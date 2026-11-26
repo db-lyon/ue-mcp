@@ -115,6 +115,11 @@
 		{
 			"Name": "GeometryProcessing",
 			"Enabled": true
+		},
+		{
+			"Name": "ModelViewViewModel",
+			"Enabled": false,
+			"Optional": true
 		}
 	]
 }
