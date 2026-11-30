@@ -128,5 +128,8 @@ The project's daemon exposes the same operations over HTTP, running the CLI comm
 | `POST /v1/plugins/install` | Body `{ name, version? }`. |
 | `POST /v1/plugins/uninstall` | Body `{ name }`. |
 | `POST /v1/plugins/update` | Body `{ name? }`. |
+| `GET /v1/plugins/ui` | Each active plugin's views and row buttons, and the sandbox proxy page to render views in. |
+| `GET /v1/plugins/ui/view` | Query `?uri=ui://<prefix>/<view>`. The view's HTML and `_meta.ui`, with an `ETag`. |
+| `POST /v1/plugins/ui/call` | Body `{ uri, action, args? }`. One call from a view, to its own plugin's `app` actions only. |
 
 A change takes effect when the server restarts, which the response says with `restartRequired`.

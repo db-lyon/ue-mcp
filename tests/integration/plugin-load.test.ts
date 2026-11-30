@@ -39,6 +39,10 @@ provides:
         description: Greets from the provided category
         schema:
           who: { type: string }
+      view_refresh:
+        task: fx_hello
+        visibility: [app]
+        description: Only the plugin's own views call this
 nativeModule:
   uePluginName: FixtureNative
   minBridgeApi: 1
@@ -119,6 +123,10 @@ describe("a loaded plugin", () => {
     const r = await server.call("fixturecat", { action: "greet", who: "provided" });
     expect(r.isError, r.text).toBe(false);
     expect(r.text).toContain("hello, provided");
+    // An app-only action is on no tool the agent sees, and the agent cannot call it.
+    expect(JSON.stringify(cat)).not.toContain("view_refresh");
+    const hidden = await server.call("fixturecat", { action: "view_refresh" });
+    expect(hidden.isError).toBe(true);
   });
 
   it("surfaces native handlers as actions that reach the editor bridge", async () => {

@@ -5,6 +5,8 @@
 // land in the issue body. This is a safety net, not a guarantee: novel token
 // shapes will pass through. Tighten as new patterns show up in the wild.
 
+import { redactSecretValues } from "../core/secret-values.js";
+
 interface SecretRule {
   name: string;
   re: RegExp;
@@ -62,8 +64,12 @@ export interface ScrubResult {
 }
 
 export function scrubSecrets(input: string): ScrubResult {
-  let text = input;
   const hits: Array<{ rule: string; count: number }> = [];
+  // Values the plugin secret store holds go first, whatever their shape: a
+  // service's key that no rule below was written for.
+  const known = redactSecretValues(input, "[REDACTED]");
+  let text = known.text;
+  if (known.count > 0) hits.push({ rule: "plugin-secret", count: known.count });
   for (const rule of RULES) {
     let count = 0;
     text = text.replace(rule.re, (match, ...args) => {

@@ -12,7 +12,7 @@ export declare function apiVersionsOverlap(a: ApiVersionRange, b: ApiVersionRang
 export declare const DAEMON_API_RANGE: ApiVersionRange;
 export declare const EXTENSION_API_RANGE: ApiVersionRange;
 export declare function extensionApiSupported(min: number, max: number): boolean;
-export declare const DAEMON_FEATURES: readonly ["checkpoints", "checkpoints.assetDiff", "skills", "context.projection", "actions.effects", "install.pendingBuild", "editor.rebuild", "ui.scopedKeys", "ui.extensions", "flows.stepApproval", "sessions.access", "journal", "tools.categories", "leases", "dialogs.native", "events.pie", "install.engineMismatch", "editor.consent", "hub"];
+export declare const DAEMON_FEATURES: readonly ["checkpoints", "checkpoints.assetDiff", "skills", "context.projection", "actions.effects", "install.pendingBuild", "editor.rebuild", "ui.scopedKeys", "ui.extensions", "flows.stepApproval", "sessions.access", "journal", "tools.categories", "leases", "dialogs.native", "events.pie", "install.engineMismatch", "editor.consent", "hub", "plugins.ui"];
 export type DaemonFeature = (typeof DAEMON_FEATURES)[number];
 export declare const DAEMON_FEATURES_BEYOND_ROUTES: {
     readonly [F in DaemonFeature]?: string;
@@ -588,6 +588,24 @@ export declare const DAEMON_ROUTES: {
         readonly feature?: DaemonFeature;
         readonly summary: string;
     };
+    readonly "plugins.ui": {
+        readonly method: "GET";
+        readonly path: "/v1/plugins/ui";
+        readonly feature?: DaemonFeature;
+        readonly summary: string;
+    };
+    readonly "plugins.ui.view": {
+        readonly method: "GET";
+        readonly path: "/v1/plugins/ui/view";
+        readonly feature?: DaemonFeature;
+        readonly summary: string;
+    };
+    readonly "plugins.ui.call": {
+        readonly method: "POST";
+        readonly path: "/v1/plugins/ui/call";
+        readonly feature?: DaemonFeature;
+        readonly summary: string;
+    };
     readonly flows: {
         readonly method: "ANY";
         readonly path: "/v1/flows/*";
@@ -630,7 +648,7 @@ export declare const DAEMON_HEADERS: {
     readonly parent: "x-ue-mcp-parent";
     readonly via: "x-ue-mcp-via";
 };
-export declare const DAEMON_EVENT_TYPES: readonly ["daemon.started", "daemon.stopping", "editor.connected", "editor.disconnected", "editor.operation", "client.connected", "client.disconnected", "call.started", "call.finished", "session.access", "leases.released", "plugins.changed", "update.available", "update.staged", "update.building", "update.applied", "update.failed", "dialog.opened", "dialog.updated", "dialog.answered", "dialog.delegated", "dialog.closed", "flow.run_started", "flow.step_started", "flow.step_completed", "flow.step_failed", "flow.run_completed", "checkpoint.created", "checkpoint.restored", "checkpoints.toggled", "checkpoints.cleared", "pie.started", "pie.ended", "pie.paused", "pie.resumed", "disruption.requested", "disruption.updated", "disruption.hold", "hub.changed", "hub.lease"];
+export declare const DAEMON_EVENT_TYPES: readonly ["daemon.started", "daemon.stopping", "editor.connected", "editor.disconnected", "editor.operation", "client.connected", "client.disconnected", "call.started", "call.finished", "session.access", "leases.released", "plugins.changed", "plugins.ui.changed", "update.available", "update.staged", "update.building", "update.applied", "update.failed", "dialog.opened", "dialog.updated", "dialog.answered", "dialog.delegated", "dialog.closed", "flow.run_started", "flow.step_started", "flow.step_completed", "flow.step_failed", "flow.run_completed", "checkpoint.created", "checkpoint.restored", "checkpoints.toggled", "checkpoints.cleared", "pie.started", "pie.ended", "pie.paused", "pie.resumed", "disruption.requested", "disruption.updated", "disruption.hold", "hub.changed", "hub.lease"];
 export declare const PIE_STATES: readonly ["started", "ended", "paused", "resumed"];
 export type PieState = (typeof PIE_STATES)[number];
 export interface PieEventData {
@@ -945,6 +963,66 @@ export interface DaemonHealth {
     uiBundles?: UiBundleInfo[];
     features?: readonly string[];
     sessions?: McpSessionInfo[];
+}
+export interface PluginUiCsp {
+    connectDomains: string[];
+    resourceDomains: string[];
+    frameDomains: string[];
+    baseUriDomains: string[];
+}
+export interface PluginUiMeta {
+    csp?: PluginUiCsp;
+    permissions?: Partial<Record<"camera" | "microphone" | "geolocation" | "clipboardWrite", Record<string, never>>>;
+    prefersBorder?: boolean;
+}
+export interface PluginUiViewInfo {
+    uri: string;
+    name: string;
+    title?: string;
+    mimeType: string;
+    hash: string;
+    prefersBorder?: boolean;
+    csp?: PluginUiCsp;
+    permissions: NonNullable<PluginUiMeta["permissions"]>;
+}
+export interface PluginUiButton {
+    id: string;
+    label: string;
+    view: string;
+}
+export interface PluginUiInfo {
+    plugin: string;
+    displayName: string | null;
+    version: string;
+    actionPrefix: string;
+    views: PluginUiViewInfo[];
+    buttons: PluginUiButton[];
+}
+export interface PluginUiList {
+    proxy: {
+        origin: string;
+        url: string;
+    } | null;
+    plugins: PluginUiInfo[];
+}
+export interface PluginUiViewResource {
+    uri: string;
+    mimeType: string;
+    text: string;
+    hash: string;
+    _meta: {
+        ui: PluginUiMeta;
+    };
+}
+export interface PluginUiCallRequest {
+    uri: string;
+    action: string;
+    args?: Record<string, unknown>;
+}
+export type PluginUiCallRefusal = "bad_request" | "unknown_view" | "unknown_action" | "not_own_action" | "not_app_visible";
+export interface PluginUiChangedData {
+    hash: string;
+    restartRequired: boolean;
 }
 export type InstallKind = "source" | "binary";
 export interface InstallMarker {

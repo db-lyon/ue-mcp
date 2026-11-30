@@ -39,10 +39,30 @@ export type ManifestSchemaField = z.infer<typeof SchemaFieldSchema>;
  */
 export const ActionEffectSchema = z.enum(["read", "mutate", "unknown"]);
 
+/**
+ * Who may call an action, as MCP Apps spells it (`_meta.ui.visibility`):
+ * `model` is the agent, `app` is a view the plugin ships. Omitted is both. An
+ * action without `model` is never advertised to the agent and costs no
+ * context; an action without `app` is refused to a view by core.
+ */
+export const ACTION_VISIBILITY = ["model", "app"] as const;
+export type ActionVisibility = (typeof ACTION_VISIBILITY)[number];
+const VisibilitySchema = z
+  .array(z.enum(ACTION_VISIBILITY))
+  .nonempty()
+  .refine((v) => new Set(v).size === v.length, { message: "visibility lists each of model and app at most once" })
+  .optional();
+
+/** An action's visibility, with the default (both) filled in. */
+export function actionVisibility(spec: { visibility?: readonly ActionVisibility[] }): readonly ActionVisibility[] {
+  return spec.visibility ?? ACTION_VISIBILITY;
+}
+
 const InjectActionSchema = z.object({
   task: z.string().min(1),
   description: z.string().optional(),
   effect: ActionEffectSchema.optional(),
+  visibility: VisibilitySchema,
   schema: z.record(z.string(), SchemaFieldSchema).optional(),
 });
 
@@ -57,6 +77,7 @@ const ProvidedActionSchema = z.object({
   task: z.string().min(1),
   description: z.string().optional(),
   effect: ActionEffectSchema.optional(),
+  visibility: VisibilitySchema,
   schema: z.record(z.string(), SchemaFieldSchema).optional(),
 });
 
@@ -161,10 +182,122 @@ const RegistryListingSchema = z.object({
 
 export type ManifestRegistryListing = z.infer<typeof RegistryListingSchema>;
 
+/**
+ * A view name, the last segment of its `ui://<actionPrefix>/<name>` URI.
+ * Dots are allowed, so a plugin may name a view after its file.
+ */
+export const UI_VIEW_NAME_RE = /^[a-z0-9][a-z0-9._-]{0,63}$/;
+
+/** The browser capabilities MCP Apps lets a view ask for (`_meta.ui.permissions`). */
+export const UI_PERMISSIONS = ["camera", "microphone", "geolocation", "clipboardWrite"] as const;
+export type UiPermission = (typeof UI_PERMISSIONS)[number];
+
+/**
+ * One origin a view's CSP may name: scheme, host and optional port, with at
+ * most a leading `*.` subdomain wildcard. No paths, no bare wildcards.
+ */
+export const UI_CSP_ORIGIN_RE = /^(https?|wss?):\/\/(\*\.)?[a-z0-9-]+(\.[a-z0-9-]+)*(:\d{1,5})?$/i;
+const CspOriginList = z
+  .array(z.string().regex(UI_CSP_ORIGIN_RE, { message: "must be an origin such as https://api.example.com (a leading *. is the only wildcard)" }))
+  .max(32)
+  .default([]);
+
+const UiCspSchema = z.object({
+  connectDomains: CspOriginList,
+  resourceDomains: CspOriginList,
+  frameDomains: CspOriginList,
+  baseUriDomains: CspOriginList,
+});
+
+export type ManifestUiCsp = z.infer<typeof UiCspSchema>;
+
+/**
+ * One view a plugin ships: a single self-contained HTML file (scripts and
+ * styles inlined) served as the MCP Apps resource `ui://<actionPrefix>/<name>`.
+ */
+const UiViewSchema = z.object({
+  entry: z.string().min(1),
+  title: z.string().min(1).max(80).optional(),
+  prefersBorder: z.boolean().optional(),
+  csp: UiCspSchema.optional(),
+  permissions: z.array(z.enum(UI_PERMISSIONS)).default([]),
+});
+
+export type ManifestUiView = z.infer<typeof UiViewSchema>;
+
+/** `ui://<actionPrefix>/<view>`, the URI a view is served at. */
+export const UI_VIEW_URI_RE = /^ui:\/\/([a-z][a-z0-9_]*)\/([a-z0-9][a-z0-9._-]{0,63})$/;
+
+/** The URI of one of a plugin's views. */
+export function uiViewUri(actionPrefix: string, view: string): string {
+  return `ui://${actionPrefix}/${view}`;
+}
+
+/**
+ * A button on the plugin's own row in a client's list of installed plugins,
+ * beside Update and Remove. Clicking it opens `view` (one of this plugin's
+ * views, by URI) in a dialog.
+ */
+const UiButtonSchema = z.object({
+  id: z.string().regex(/^[a-z][a-z0-9_-]{0,31}$/, { message: "button id must be a lowercase identifier" }),
+  label: z.string().min(1).max(24),
+  view: z.string().regex(UI_VIEW_URI_RE, { message: "view must be one of this plugin's views as ui://<actionPrefix>/<view>" }),
+});
+
+export type ManifestUiButton = z.infer<typeof UiButtonSchema>;
+
+/**
+ * The UI a plugin ships (db-lyon/ue-mcp#1963). `views` are the resources;
+ * the placements name a view. This release serves `buttons`; cards, panels
+ * and quick actions are declared beside it when they land.
+ *
+ *   ui:
+ *     views:
+ *       settings.html: { entry: dist/ui/settings.html, title: Tripo }
+ *     buttons:
+ *       - { id: settings, label: Settings, view: ui://tripo/settings.html }
+ */
+const UiSchema = z
+  .object({
+    views: z.record(z.string().regex(UI_VIEW_NAME_RE, { message: "view name must be lowercase letters, digits, '.', '_' or '-'" }), UiViewSchema).default({}),
+    buttons: z.array(UiButtonSchema).max(4).default([]),
+  })
+  .superRefine((ui, ctx) => {
+    const ids = new Set<string>();
+    ui.buttons.forEach((b, i) => {
+      if (ids.has(b.id)) ctx.addIssue({ code: "custom", path: ["buttons", i, "id"], message: `button id '${b.id}' is used twice` });
+      ids.add(b.id);
+      const view = UI_VIEW_URI_RE.exec(b.view)?.[2];
+      if (view !== undefined && !Object.prototype.hasOwnProperty.call(ui.views, view)) {
+        ctx.addIssue({ code: "custom", path: ["buttons", i, "view"], message: `'${b.view}' names no view in ui.views` });
+      }
+    });
+  });
+
+export type ManifestUi = z.infer<typeof UiSchema>;
+
+/** An environment variable name, which is what a plugin's secret is delivered as. */
+export const SECRET_NAME_RE = /^[A-Za-z_][A-Za-z0-9_]{0,127}$/;
+
+/**
+ * A credential the plugin needs from the user, such as a service's API key.
+ * ue-mcp stores the value per user on the plugin's behalf and puts it in the
+ * server's environment as `name`; it never uses the value itself.
+ */
+const SecretSchema = z.object({
+  name: z.string().regex(SECRET_NAME_RE, { message: "secret name must be an environment variable name (letters, digits, underscore; not starting with a digit)" }),
+  label: z.string().min(1).max(80),
+  url: z.string().regex(/^https:\/\/\S+$/, { message: "url must be the https page where the user gets this secret" }).optional(),
+});
+
+export type ManifestSecret = z.infer<typeof SecretSchema>;
+
 export const PluginManifestSchema = z.object({
   actionPrefix: z.string().regex(/^[a-z][a-z0-9_]*$/, {
     message: "actionPrefix must be a lowercase identifier (letters, digits, underscore; must start with a letter)",
   }),
+  /** The name a client shows for the plugin instead of its package name. */
+  displayName: z.string().min(1).max(48).optional(),
   minServerVersion: z.string().optional(),
   uePluginDependency: z.string().optional(),
   inject: z.record(z.string(), z.record(z.string(), InjectActionSchema)).default({}),
@@ -183,6 +316,12 @@ export const PluginManifestSchema = z.object({
   flows: z.record(z.string(), FlowEntrySchema).default({}),
   guards: GuardsSchema,
   registry: RegistryListingSchema.optional(),
+  ui: UiSchema.optional(),
+  secrets: z
+    .array(SecretSchema)
+    .max(16)
+    .refine((list) => new Set(list.map((s) => s.name.toUpperCase())).size === list.length, { message: "secret names must be unique" })
+    .default([]),
 });
 
 export type PluginManifest = z.infer<typeof PluginManifestSchema>;
@@ -233,6 +372,15 @@ function salvageableUnit(issuePath: ReadonlyArray<string | number>): Array<strin
   if (p[0] === "tasks" && p.length >= 2) return p.slice(0, 2);
   if (p[0] === "knowledge" && p.length >= 2) return p.slice(0, 2);
   if (p[0] === "registry") return ["registry"];
+  if (p[0] === "displayName") return ["displayName"];
+  // A bad view costs that view; a bad button list costs the buttons, and the
+  // views still serve.
+  if (p[0] === "ui" && p[1] === "views" && p.length >= 3) return p.slice(0, 3);
+  if (p[0] === "ui" && p[1] === "buttons") return ["ui", "buttons"];
+  if (p[0] === "ui") return ["ui"];
+  // The list is small and its entries depend on each other (unique names), so
+  // one bad entry drops the list: the plugin loads and stores no secret.
+  if (p[0] === "secrets") return ["secrets"];
   return null;
 }
 

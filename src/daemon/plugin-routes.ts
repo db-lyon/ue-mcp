@@ -36,6 +36,10 @@ export interface InstalledPlugin {
   categories: string[];
   /** Why the manifest failed, or which of its parts were dropped. */
   problems: string[];
+  /** The manifest's `displayName`, shown instead of the package name; null when it declares none. */
+  displayName: string | null;
+  /** Buttons the plugin adds to its own row, each opening one of its views (GET /v1/plugins/ui serves them). */
+  buttons: Array<{ id: string; label: string; view: string }>;
 }
 
 /** A row of GET /v1/plugins/catalog: the registry's own row. */
@@ -74,7 +78,7 @@ const CATALOG_TIMEOUT_MS = 8000;
 /** The plugins a project's ue-mcp.yml declares, each read from node_modules. */
 export function listInstalledPlugins(projectDir: string): InstalledPlugin[] {
   return readPluginsList(path.join(projectDir, "ue-mcp.yml")).map((entry) => {
-    const base = { name: entry.name, pinned: entry.version ?? null };
+    const base = { name: entry.name, pinned: entry.version ?? null, displayName: null, buttons: [] };
     const pkgDir = findInstalledPackage(entry.name, projectDir);
     if (!pkgDir) return { ...base, version: null, status: "missing", categories: [], problems: ["not installed in node_modules"] };
     let version: string | null = null;
@@ -91,6 +95,8 @@ export function listInstalledPlugins(projectDir: string): InstalledPlugin[] {
         status: "ok",
         categories: Object.keys(parsed.manifest.inject),
         problems: parsed.dropped.map((d) => `${d.path}: ${d.reason}`),
+        displayName: parsed.manifest.displayName ?? null,
+        buttons: (parsed.manifest.ui?.buttons ?? []).map((b) => ({ id: b.id, label: b.label, view: b.view })),
       };
     } catch (e) {
       return { ...base, version, status: "invalid", categories: [], problems: [(e as Error).message] };

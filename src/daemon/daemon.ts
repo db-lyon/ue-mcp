@@ -100,6 +100,9 @@ import { subscribeFlowEvents } from "../flow/events.js";
 import { registerModelProvider } from "../flow/model-provider.js";
 import { registerFlowStepApprover } from "../flow/step-approval.js";
 import { pluginRoutes } from "./plugin-routes.js";
+import { pluginUiRoutes } from "./plugin-ui-routes.js";
+import { startSandboxProxy, type SandboxProxy } from "./sandbox-proxy.js";
+import { viewsFingerprint } from "../extensions/plugin-ui.js";
 import { releaseStartLock, waitForStartTurn } from "./start-lock.js";
 import { checkpointRoutes } from "./checkpoint-routes.js";
 import { journalRoutes } from "./journal-routes.js";
@@ -402,6 +405,26 @@ export async function startDaemon(opts: DaemonOptions): Promise<Daemon> {
   rt.onSurfaceChanged(() => {
     for (const s of rt.sessions.list()) follow(s);
   });
+
+  // ── Plugin UI ───────────────────────────────────────────────────
+  // Every loaded plugin's record, across this project's sessions, and the
+  // views they serve. plugins.ui.changed tells a client to read them again.
+  const loadedPluginRecords = () => rt.loads.all().flatMap((l) => l.surface.pluginRecords);
+  const uiFingerprint = (): string => viewsFingerprint(loadedPluginRecords().flatMap((r) => (r.status === "active" ? r.ui?.views ?? [] : [])));
+  let lastUiFingerprint = uiFingerprint();
+  rt.onSurfaceChanged(() => {
+    const now = uiFingerprint();
+    if (now === lastUiFingerprint) return;
+    lastUiFingerprint = now;
+    events.publish("plugins.ui.changed", { hash: now, restartRequired: false });
+  });
+  // The second loopback listener: the origin a web host renders views in.
+  let sandboxProxy: SandboxProxy | null = null;
+  try {
+    sandboxProxy = await startSandboxProxy();
+  } catch (e) {
+    warn("daemon", "the plugin view sandbox proxy could not listen; plugin views cannot render in a web host", e);
+  }
 
   // ── MCP over WebSocket ──────────────────────────────────────────
   const wss = new WebSocketServer({ noServer: true });
@@ -1117,7 +1140,27 @@ export async function startDaemon(opts: DaemonOptions): Promise<Daemon> {
     ...hubRoutes(() => hubHolder.get()),
     ...toolsRoutes(rt),
     // The project's ue-mcp plugins: list, registry catalog, install, update, uninstall.
-    ...pluginRoutes({ projectDir, onChanged: () => events.publish("plugins.changed", {}) }),
+    ...pluginRoutes({
+      projectDir,
+      onChanged: () => {
+        events.publish("plugins.changed", {});
+        // The plugin set loads on restart, so the UI changes then; a client can say so now.
+        events.publish("plugins.ui.changed", { hash: uiFingerprint(), restartRequired: true });
+      },
+    }),
+    // The views plugins ship, and the calls those views make (#1963).
+    ...pluginUiRoutes({
+      records: loadedPluginRecords,
+      callAction: async (category, action, args) => {
+        const r = await rt.callAction(category, action, args);
+        return { content: r.content, isError: !!r.isError };
+      },
+      callTool: async (tool, input) => {
+        const r = await rt.callTool(tool, input);
+        return { content: r.content, isError: !!r.isError };
+      },
+      proxy: () => (sandboxProxy ? { origin: sandboxProxy.origin, url: sandboxProxy.url } : null),
+    }),
     "flows": async ({ req, res, url, path: routed }) => {
       try {
         const handled = await handleFlowRoute(rt.flowRequest, req, res, routed.slice("/v1".length), url);
@@ -1252,6 +1295,7 @@ export async function startDaemon(opts: DaemonOptions): Promise<Daemon> {
       for (const ws of wss.clients) ws.close(1001, "daemon stopping");
       for (const s of rt.sessions.list()) s.bridge.disconnect();
       if (flowHttp) await new Promise<void>((r) => flowHttp!.close(() => r()));
+      if (sandboxProxy) await sandboxProxy.close();
       await new Promise<void>((r) => httpServer.close(() => r()));
     })();
     return closing;
