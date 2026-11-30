@@ -4,7 +4,7 @@ import type { ToolDef } from "../surface/tool-types.js";
 import { categoryTool } from "../surface/category-tool.js";
 import { actions as epicActions, schema as epicSchema } from "./epic/blueprint.generated.js";
 import { specBp, schema as specSchema } from "./specs/blueprint.generated.js";
-import { blueprintDiffAction } from "./blueprint-diff.js";
+import { blueprintDiffAction, blueprintExportT3DAction } from "./blueprint-diff.js";
 import { openDiffWindowAction } from "./blueprint-diff-window.js";
 import { blueprintDiagramAction } from "./graph-diagrams.js";
 import { diagramSchema } from "../diagram/action.js";
@@ -80,7 +80,7 @@ export const blueprintTool: ToolDef = categoryTool(
     flush_ich: specBp("mutate", "Flush orphaned InheritableComponentHandler override records (invalid component-override entries invisible to read/remove_component). Recompiles + saves. Returns recordsBefore/After/Removed (#580)", "flush_inheritable_component_handler"),
     flush_component_templates: specBp("mutate", "Flush orphaned UBlueprint::ComponentTemplates left by deleted Add Component nodes using Unreal's native maintenance routine. Live Add Component templates are preserved. Recompiles + saves only when changed. Returns recordsBefore/After/Removed and removed template identities.", "flush_blueprint_component_templates"),
     set_actor_tick_settings: specBp("mutate", "Set actor CDO tick settings (#116).", "set_actor_tick_settings"),
-    export_nodes_t3d:  specBp("read", "Export graph nodes as T3D text (Ctrl+C equivalent) for bulk round-trip (#130).", "export_nodes_t3d"),
+    export_nodes_t3d:  blueprintExportT3DAction(specBp("read", "Export graph nodes as T3D text (Ctrl+C equivalent) for bulk round-trip (#130). With against, the nodes are exported as they were in an earlier state of the Blueprint, read as diff reads it (checkpoint:<id>, revision:<rev>, head, or a bare id tried as a checkpoint first), which gives a graph diff its before text next to the after text of a call without against. The earlier state is loaded into a /Temp package and unloaded again; the text names the asset's own package where it would name that one (loadedPackage, packageReferencesRewritten), so the two exports differ only where the Blueprint does. The result carries against as diff reports it. A graph or node the earlier state did not have is an error naming that state.", "export_nodes_t3d")),
     import_nodes_t3d:  specBp("mutate", "Paste a T3D node blob into a graph (Ctrl+V equivalent) for bulk authoring (#130).", "import_nodes_t3d"),
     set_cdo_property:  specBp("mutate", "Set UPROPERTY on any C++ class CDO (not just Blueprints) (#182/#183).", "set_cdo_property"),
     get_cdo_properties: specBp("read", "Read UPROPERTY values from a class CDO: a C++ class, or a Blueprint asset path, which reads its generated class (#183).", "get_cdo_properties"),
