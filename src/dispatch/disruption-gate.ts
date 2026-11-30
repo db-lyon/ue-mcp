@@ -209,7 +209,10 @@ export interface ConsentOptions {
   person?: boolean;
 }
 
-/** Whether `op` may run now for the caller in scope. An approved request is returned for completion. */
+/**
+ * Whether `op` may run now for the caller in scope. An approved request is
+ * returned for completion, and counts as running until it is completed.
+ */
 export function askConsent(
   registry: DisruptionRegistry | undefined,
   op: DisruptiveOp,
@@ -226,7 +229,11 @@ export function askConsent(
     ...(person ? { person } : {}),
     ownCalls: scope?.calls ?? [],
   });
-  if (view.state === "approved") return { proceed: true, request: view };
+  if (view.state === "approved") {
+    // Every caller runs it now under the grant and completes it after.
+    registry.begin(view.id);
+    return { proceed: true, request: view };
+  }
   return { proceed: false, request: view, message: consentRefusalMessage(view) };
 }
 
