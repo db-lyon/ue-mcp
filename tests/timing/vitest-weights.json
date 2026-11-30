@@ -1,5 +1,5 @@
 {
-  "recordedAt": "2026-11-27",
+  "recordedAt": "2026-11-30",
   "source": "seconds per test file, from vitest JSON reports. Refresh with scripts/vitest-weights.mjs.",
   "files": {
     "tests/integration/agent-guides.test.ts": 20.4,
@@ -19,6 +19,7 @@
     "tests/integration/daemon-http.test.ts": 10.5,
     "tests/integration/daemon-leases.test.ts": 14,
     "tests/integration/daemon-pie-events.test.ts": 14.7,
+    "tests/integration/daemon-plugin-ui.test.ts": 1.4,
     "tests/integration/daemon-server-mode.test.ts": 26.2,
     "tests/integration/daemon-sessions.test.ts": 7.1,
     "tests/integration/dialog-mode.test.ts": 9.9,
@@ -284,7 +285,9 @@
     "tests/unit/plugin-reserved-param.test.ts": 0,
     "tests/unit/plugin-scaffold-native.test.ts": 0,
     "tests/unit/plugin-scaffold-package.test.ts": 0,
+    "tests/unit/plugin-secrets.test.ts": 0,
     "tests/unit/plugin-superseded.test.ts": 0,
+    "tests/unit/plugin-ui.test.ts": 0.1,
     "tests/unit/plugin-update.test.ts": 0,
     "tests/unit/plugins-list.test.ts": 0,
     "tests/unit/pre-build-hygiene.test.ts": 0,

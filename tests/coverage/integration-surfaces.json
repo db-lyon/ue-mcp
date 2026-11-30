@@ -742,6 +742,11 @@
       "summary": "the daemon installs, updates and removes plugins over /v1/plugins"
     },
     {
+      "id": "daemon.plugin-ui",
+      "group": "daemon",
+      "summary": "the daemon lists and serves the views and row buttons plugins ship, runs a view's calls only to its own plugin's app-visible actions, and serves the sandbox proxy page on a second loopback origin"
+    },
+    {
       "id": "daemon.update",
       "group": "daemon",
       "summary": "the daemon reports and applies bridge updates over /v1/update"
@@ -880,6 +885,11 @@
       "id": "plugin.load.reserved-params",
       "group": "plugins",
       "summary": "a plugin action that declares a reserved routing parameter is dropped with a reason"
+    },
+    {
+      "id": "plugin.secrets",
+      "group": "plugins",
+      "summary": "a plugin's declared secrets are stored per user owner-only, delivered into the server's environment for its child processes, and never returned"
     },
     {
       "id": "plugin.load.flows",

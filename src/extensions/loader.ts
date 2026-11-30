@@ -41,6 +41,9 @@ import {
   runtimeConfigFor,
   type PluginConfigMap,
 } from "./plugin-groups.js";
+import { actionVisibility, type ManifestUiButton } from "./manifest.js";
+import { appToolName, loadPluginViews, type PluginActionRef, type PluginUiRecord, type PluginUiView } from "./plugin-ui.js";
+import { loadPluginSecrets, type PluginSecrets } from "./plugin-secrets.js";
 
 /** Per-plugin record surfaced to the `plugins` introspection category. */
 export interface PluginRecord {
@@ -69,6 +72,12 @@ export interface PluginRecord {
    *  rest of the plugin loaded. `"<manifest path>: <reason>"` each. Present
    *  and non-empty means the plugin is active but narrower than authored. */
   degraded: string[];
+  /** The manifest's `displayName`, what a client shows instead of the package name. */
+  displayName?: string;
+  /** Names of the secrets the manifest declares (never their values). */
+  secrets?: string[];
+  /** The plugin's views, row buttons and callable actions; set on an active plugin. */
+  ui?: PluginUiRecord;
 }
 
 export interface PluginLoadResult {
@@ -148,6 +157,14 @@ export async function loadPlugins(
   // Provided categories: first writer wins. Tracks the owning plugin name
   // so cross-plugin collisions surface as skip reasons on the loser.
   const provisionByCategory = new Map<string, ProvisionPlan>();
+  // What each active plugin brings to the UI routes, finished once every tool is built.
+  const appByPlugin = new Map<string, {
+    manifest: PluginManifest;
+    appCategory: string;
+    appActions: ProvisionPlan["spec"]["actions"];
+    views: PluginUiView[];
+    buttons: ManifestUiButton[];
+  }>();
 
   for (const entry of entries) {
     const record = await loadOne(
@@ -160,7 +177,42 @@ export async function loadPlugins(
     records.push(record.record);
     if (record.record.status !== "active" || !record.payload) continue;
 
-    const { manifest, pkg, taskCtors, nativeSpecs } = record.payload;
+    const { manifest, pkg, taskCtors, nativeSpecs, views, buttons } = record.payload;
+
+    // Actions without `model` visibility go on a hidden tool of their own, so
+    // no strategy advertises them; only a view of this plugin reaches them.
+    const appCategory = appToolName(manifest.actionPrefix);
+    const appActions: ProvisionPlan["spec"]["actions"] = {};
+    const addAppAction = (unit: string, name: string, spec: ProvisionPlan["spec"]["actions"][string]): void => {
+      if (appActions[name]) {
+        record.record.degraded.push(`${unit}: app-only action '${name}' is declared twice`);
+        warn("plugin", `${pkg.name}: dropped ${unit} - app-only action '${name}' is declared twice`);
+        return;
+      }
+      const ctor = taskCtors.get(spec.task);
+      if (!ctor) return;
+      appActions[name] = spec;
+      const dispatchName = `${appCategory}.${name}`;
+      taskRegistrations.push({ name: dispatchName, ctor: requiringParams(ctor, dispatchName, requiredFieldNames(spec.schema)) });
+    };
+    const modelVisible = (spec: { visibility?: readonly ("model" | "app")[] }): boolean => actionVisibility(spec).includes("model");
+    for (const [category, actions] of Object.entries(manifest.inject)) {
+      for (const [bare, spec] of Object.entries(actions)) {
+        if (modelVisible(spec)) continue;
+        addAppAction(`inject.${category}.${bare}`, bare, spec);
+        delete actions[bare];
+      }
+      if (Object.keys(actions).length === 0) delete manifest.inject[category];
+    }
+    for (const [category, provided] of Object.entries(manifest.provides)) {
+      for (const [action, spec] of Object.entries(provided.actions)) {
+        if (modelVisible(spec)) continue;
+        addAppAction(`provides.${category}.actions.${action}`, action, spec);
+        delete provided.actions[action];
+      }
+      if (Object.keys(provided.actions).length === 0) delete manifest.provides[category];
+    }
+    appByPlugin.set(pkg.name, { manifest, appCategory, appActions, views, buttons });
 
     // Register task constructors under (a) the plugin task name and (b) the
     // plugin class_path. Both are looked up by FlowRunner/registry consumers.
@@ -351,6 +403,46 @@ export async function loadPlugins(
     providedTools.push(buildProvidedTool(plan));
   }
 
+  // Each active plugin's UI record: its views and buttons, every action it
+  // ended up adding with who may call it, and the hidden tool for app-only ones.
+  for (const [pluginName, app] of appByPlugin) {
+    const rec = records.find((r) => r.name === pluginName);
+    if (!rec) continue;
+    const actions: PluginActionRef[] = [];
+    for (const [category, names] of Object.entries(rec.injected)) {
+      for (const action of names) {
+        const bare = action.slice(app.manifest.actionPrefix.length + 1);
+        const spec = app.manifest.inject[category]?.[bare];
+        actions.push({ category, action, visibility: actionVisibility(spec ?? {}) });
+      }
+    }
+    for (const [category, names] of Object.entries(rec.provided)) {
+      for (const action of names) {
+        const spec = app.manifest.provides[category]?.actions[action];
+        actions.push({ category, action, visibility: actionVisibility(spec ?? {}) });
+      }
+    }
+    for (const [action, spec] of Object.entries(app.appActions)) {
+      actions.push({ category: app.appCategory, action, visibility: actionVisibility(spec) });
+    }
+    const hasApp = Object.keys(app.appActions).length > 0;
+    rec.ui = {
+      views: app.views,
+      buttons: app.buttons,
+      actions,
+      ...(hasApp
+        ? {
+            appTool: buildProvidedTool({
+              category: app.appCategory,
+              pluginName,
+              description: `Actions of ${pluginName} only its own views call`,
+              spec: { actions: app.appActions },
+            }),
+          }
+        : {}),
+    };
+  }
+
   info(
     "plugin",
     `loaded ${records.filter((r) => r.status === "active").length}/${records.length} plugin(s)`,
@@ -375,6 +467,8 @@ interface LoadOnePayload {
   taskCtors: Map<string, TaskConstructor>;
   /** The native module's recorded handler specs, when its manifest names a file (#1282). */
   nativeSpecs?: HandlerSpecs;
+  views: PluginUiView[];
+  buttons: ManifestUiButton[];
 }
 
 interface LoadOneResult {
@@ -568,9 +662,30 @@ async function loadOne(
     }
   }
 
+  // The plugin's secrets: delivered into the environment now, before any of
+  // its tasks runs, and handed to its task code as `this.secrets`.
+  const secrets = loadPluginSecrets(pkg.name, manifest.secrets);
+  for (const ctor of new Set(taskCtors.values())) bindSecrets(ctor, secrets);
+  if (manifest.secrets.length > 0) base.secrets = manifest.secrets.map((s) => s.name);
+  if (manifest.displayName) base.displayName = manifest.displayName;
+
+  const { views, buttons } = loadPluginViews(manifest, pkg.pkgDir, base.degraded);
+
   base.flows = Object.keys(manifest.flows);
   base.status = "active";
-  return { record: base, payload: { manifest, pkg, taskCtors, nativeSpecs } };
+  return { record: base, payload: { manifest, pkg, taskCtors, nativeSpecs, views, buttons } };
+}
+
+/**
+ * Give a plugin's task class `this.secrets`. Defined on the class's own
+ * prototype rather than on a shared base, because a plugin may extend
+ * flowkit's BaseTask from its own copy, and so each plugin's classes see only
+ * that plugin's declared secrets.
+ */
+function bindSecrets(ctor: TaskConstructor, secrets: PluginSecrets): void {
+  const proto = (ctor as unknown as { prototype?: object }).prototype;
+  if (!proto) return;
+  Object.defineProperty(proto, "secrets", { get: () => secrets, configurable: true, enumerable: false });
 }
 
 function baseRecord(entry: PluginEntry): PluginRecord {

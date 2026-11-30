@@ -14,6 +14,8 @@
  * the shared cases against this side.
  */
 
+import { redactSecretValues } from "./secret-values.js";
+
 export const REDACTED = "[REDACTED]";
 
 /** Headers whose whole value is a credential. The scheme word, when there is one, is kept. */
@@ -52,7 +54,8 @@ function redactHeaderValue(value: string): string {
  */
 export function redactCredentials(text: string): string {
   if (text.length === 0) return text;
-  return text
+  // A plugin secret's value, whatever its shape (core/secret-values.ts).
+  return redactSecretValues(text, REDACTED).text
     .replace(HEADER_RE, (_m, prefix: string, value: string) => prefix + redactHeaderValue(value))
     .replace(SCHEME_RE, (_m, scheme: string, gap: string) => `${scheme}${gap}${REDACTED}`)
     .replace(KEY_VALUE_RE, (_m, prefix: string) => prefix + REDACTED);

@@ -82,6 +82,7 @@ export const DAEMON_FEATURES = [
   "install.engineMismatch",
   "editor.consent",
   "hub",
+  "plugins.ui",
 ] as const;
 
 export type DaemonFeature = (typeof DAEMON_FEATURES)[number];
@@ -278,6 +279,9 @@ export const DAEMON_ROUTES = routeTable({
   "plugins.install": { method: "POST", path: "/v1/plugins/install", summary: "{ name, version? }" },
   "plugins.uninstall": { method: "POST", path: "/v1/plugins/uninstall", summary: "{ name }" },
   "plugins.update": { method: "POST", path: "/v1/plugins/update", summary: "{ name? }" },
+  "plugins.ui": { method: "GET", path: "/v1/plugins/ui", feature: "plugins.ui", summary: "every active plugin's views and row buttons, and the sandbox proxy to render views in (PluginUiList)" },
+  "plugins.ui.view": { method: "GET", path: "/v1/plugins/ui/view", feature: "plugins.ui", summary: "?uri=ui://<prefix>/<view>: one view's HTML and _meta.ui, ETag from its hash (PluginUiViewResource)" },
+  "plugins.ui.call": { method: "POST", path: "/v1/plugins/ui/call", feature: "plugins.ui", summary: "{ uri, action, args? }: one call from a view, only to its own plugin's actions with app visibility (CallToolResult; 403 { error, code })" },
   "flows": { method: "ANY", path: "/v1/flows/*", summary: "list, plan and run flows; see flow/http-server.ts" },
   "ext": { method: "ANY", path: "/v1/ext/*", summary: "the routes each loaded extension serves under /v1/ext/<name>" },
   "ui.extension": { method: "GET", path: "/ui/ext/*", feature: "ui.extensions", summary: "each loaded extension's own bundle, at /ui/ext/<name>/" },
@@ -355,6 +359,7 @@ export const DAEMON_EVENT_TYPES = [
   "session.access",
   "leases.released",
   "plugins.changed",
+  "plugins.ui.changed",
   "update.available",
   "update.staged",
   "update.building",
@@ -849,6 +854,98 @@ export interface DaemonHealth {
   features?: readonly string[];
   /** Open MCP sessions with their access mode (feature "sessions.access"). */
   sessions?: McpSessionInfo[];
+}
+
+// ── Plugin UI ─────────────────────────────────────────────────────
+
+/** The MCP Apps CSP declaration of a view: origins only. */
+export interface PluginUiCsp {
+  connectDomains: string[];
+  resourceDomains: string[];
+  frameDomains: string[];
+  baseUriDomains: string[];
+}
+
+/** `_meta.ui` of a view, in the MCP Apps shape. */
+export interface PluginUiMeta {
+  csp?: PluginUiCsp;
+  /** `{ camera: {} }` and so on: the browser capabilities the view asks for. */
+  permissions?: Partial<Record<"camera" | "microphone" | "geolocation" | "clipboardWrite", Record<string, never>>>;
+  prefersBorder?: boolean;
+}
+
+/** One view of a plugin, as GET /v1/plugins/ui lists it. */
+export interface PluginUiViewInfo {
+  /** `ui://<actionPrefix>/<name>`. */
+  uri: string;
+  name: string;
+  title?: string;
+  /** Always `text/html;profile=mcp-app`. */
+  mimeType: string;
+  /** sha256 of the HTML, hex; the view route's ETag. */
+  hash: string;
+  prefersBorder?: boolean;
+  csp?: PluginUiCsp;
+  permissions: NonNullable<PluginUiMeta["permissions"]>;
+}
+
+/** A text button on the plugin's own row in a client's list of installed plugins; it opens `view` in a dialog. */
+export interface PluginUiButton {
+  id: string;
+  label: string;
+  /** One of this plugin's view URIs. */
+  view: string;
+}
+
+/** One active plugin with UI, as GET /v1/plugins/ui lists it. */
+export interface PluginUiInfo {
+  /** The package name. */
+  plugin: string;
+  displayName: string | null;
+  version: string;
+  actionPrefix: string;
+  views: PluginUiViewInfo[];
+  buttons: PluginUiButton[];
+}
+
+/** GET /v1/plugins/ui. */
+export interface PluginUiList {
+  /**
+   * The sandbox proxy page on the daemon's second loopback listener, an
+   * origin other than the daemon's own: a web host renders a view in an
+   * iframe of it. `url` takes `?csp=<URL-encoded JSON PluginUiCsp>`.
+   */
+  proxy: { origin: string; url: string } | null;
+  plugins: PluginUiInfo[];
+}
+
+/** GET /v1/plugins/ui/view: the resource as MCP `resources/read` would carry it. */
+export interface PluginUiViewResource {
+  uri: string;
+  mimeType: string;
+  text: string;
+  hash: string;
+  _meta: { ui: PluginUiMeta };
+}
+
+/** POST /v1/plugins/ui/call. */
+export interface PluginUiCallRequest {
+  /** The calling view. */
+  uri: string;
+  /** `<category>.<action>`, or the bare name when it is unique among the plugin's actions. */
+  action: string;
+  args?: Record<string, unknown>;
+}
+
+/** Why POST /v1/plugins/ui/call refused a call, as `{ error, code }`. */
+export type PluginUiCallRefusal = "bad_request" | "unknown_view" | "unknown_action" | "not_own_action" | "not_app_visible";
+
+/** Data of the `plugins.ui.changed` event. */
+export interface PluginUiChangedData {
+  /** A fingerprint of the listed views. */
+  hash: string;
+  /** The change loads when the server restarts (an install, update or removal). */
+  restartRequired: boolean;
 }
 
 // ── Install status ────────────────────────────────────────────────

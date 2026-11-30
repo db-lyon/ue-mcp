@@ -29,6 +29,7 @@ import { BaseTask } from "@db-lyon/flowkit";
 import type { TaskResult, RollbackRecord, TaskContext } from "@db-lyon/flowkit";
 import type { IBridge } from "../bridge/bridge.js";
 import type { FlowContext } from "./context.js";
+import type { PluginSecrets } from "../core/plugin-secret-types.js";
 
 /**
  * Base class for ue-mcp tasks. Extends flowkit's `BaseTask` and narrows the
@@ -50,6 +51,14 @@ export abstract class UeMcpTask<
    */
   protected declare readonly ctx: FlowContext;
 
+  /**
+   * The secrets this plugin's manifest declares under `secrets:`, stored per
+   * user by ue-mcp and delivered into the environment (docs/plugins-authoring.md,
+   * "Secrets"). Set by the plugin loader on the plugin's own task classes;
+   * `declare` emits no field, so it does not shadow that.
+   */
+  protected declare readonly secrets: PluginSecrets;
+
   /** The editor bridge for this run. Shortcut for `this.ctx.bridge`. */
   protected get bridge(): IBridge {
     return this.ctx.bridge;
@@ -63,3 +72,4 @@ export abstract class UeMcpTask<
 // entry point exists to keep.
 
 export type { TaskResult, RollbackRecord, TaskContext, FlowContext };
+export type { PluginSecrets, PluginSecretStatus } from "../core/plugin-secret-types.js";
