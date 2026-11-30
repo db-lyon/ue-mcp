@@ -145,6 +145,8 @@ export interface DisruptionRequest {
   attested: SubagentAttestation | null;
   /** The requester's own calls in flight beside the one asking, as of the last ask. */
   ownInflight: string[];
+  /** It was approved and handed to its requester, which runs it until `complete`. */
+  running?: boolean;
 }
 
 /** The requesting session's own side of a request. */
@@ -493,12 +495,24 @@ export class DisruptionRegistry {
     return view;
   }
 
+  /**
+   * An approved request's operation starts now, under its grant. Until
+   * `complete`, every other session's request waits on it: its steps run in
+   * this process, so nothing else would show the editor is being taken away.
+   */
+  begin(id: string): void {
+    const r = this.requests.get(id);
+    if (r && !r.closed) r.running = true;
+  }
+
   /** The operation ran (or was attempted): the request is spent. */
   complete(id: string): void {
     const r = this.requests.get(id);
     if (!r || r.closed) return;
     r.closed = { state: "done", at: this.now() };
+    r.running = false;
     this.emit({ type: "updated", request: this.view(r) });
+    this.reevaluate();
   }
 
   vote(caller: DisruptionCaller, id: string, vote: DisruptionVote, reason = ""): DisruptionView {
@@ -578,13 +592,26 @@ export class DisruptionRegistry {
     const t = this.now();
     const idleMs = this.config.idleSeconds * 1000;
     const out: DisruptionAnswer[] = [];
+    // Another session's approved operation that is running now holds this one until it completes.
+    const running = new Map<string, DisruptionRequest>();
+    for (const o of this.requests.values()) {
+      if (o !== r && o.running && !o.closed && o.requester.id !== r.requester.id) running.set(o.requester.id, o);
+    }
+    const runningAnswer = (o: DisruptionRequest) =>
+      ({ answer: "wait_until_released" as const, reason: `it is running its request ${o.id} to ${describeOp(o.op)}`, auto: true });
     for (const a of this.sessions.values()) {
       if (a.id === r.requester.id) continue;
+      const op = running.get(a.id);
+      running.delete(a.id);
+      // This process is not a session: nobody can vote or release for it. Its
+      // calls name no session (an extension's housekeeping read, the steps of
+      // an operation asked over HTTP), so counting them made a request wait on
+      // work nobody else was doing. An operation it runs counts below, as its
+      // requester's.
+      if (a.id === this.processId && !op) continue;
       // Known only from asking (a person's request, the daemon's own): it uses nothing.
-      if (!a.connected && a.lastCallAt === null && !a.hold && r.votes.get(a.id) === undefined) continue;
-      // This process's own calls (the daemon's operation steps, an extension
-      // call that names no session) hold a request only while they run.
-      const answered = answerFor(a, r.votes.get(a.id), t, a.id === this.processId ? 0 : idleMs);
+      if (!op && !a.connected && a.lastCallAt === null && !a.hold && r.votes.get(a.id) === undefined) continue;
+      const answered = op ? runningAnswer(op) : answerFor(a, r.votes.get(a.id), t, idleMs);
       const touched = this.touched(a.id);
       out.push({
         session: a.id,
@@ -593,6 +620,10 @@ export class DisruptionRegistry {
         ...answered,
         ...(touched.length > 0 ? { touched } : {}),
       });
+    }
+    // A requester known only from asking (a person over HTTP) whose operation runs now.
+    for (const o of running.values()) {
+      out.push({ session: o.requester.id, label: o.requester.label, ...(o.requester.parent ? { parent: o.requester.parent } : {}), ...runningAnswer(o) });
     }
     return out;
   }

@@ -230,15 +230,40 @@ describe("requests", () => {
     expect(r.get(view.id)!.state).toBe("approved");
   });
 
-  it("counts this process's own calls only while they run", () => {
+  it("never makes a request wait on this process's own calls, which name no session", () => {
     const r = registry();
     r.processId = "daemon";
     const daemon = { id: "daemon", label: "this server" };
-    const t = r.callStarted(daemon, "editor.start_editor");
+    // Studio's agent alone, with its own housekeeping read in flight as the daemon.
+    const studio = { id: "studio:s1", label: "Studio: one conversation" };
+    r.report(studio, { busy: [] });
+    r.callStarted(daemon, "editor.list_dirty_packages");
+    const view = r.request(studio, "stop", "editor operation stop", { subagents: "none" });
+    expect(view.answers.map((a) => a.session)).not.toContain("daemon");
+    expect(view.state).toBe("approved");
+  });
+
+  it("holds every other request while an approved operation runs, until it completes", () => {
+    const c = clock();
+    const r = registry(c);
+    r.processId = "daemon";
+    r.opened(B);
+    c.advance(4 * MIN);
+    // A's rebuild was approved and runs; its steps are this process's calls.
+    const rebuild = askConsent(r, "rebuild", "editor operation rebuild", { caller: A, subagents: "none" });
+    expect(rebuild.proceed).toBe(true);
+    r.callStarted({ id: "daemon", label: "this server" }, "project.build");
+    const other = r.request(B, "stop", "editor.stop_editor", { subagents: "none" });
+    expect(other.state).toBe("pending");
+    expect(other.answers).toEqual([expect.objectContaining({ session: A.id, answer: "wait_until_released" })]);
+    r.complete(rebuild.request!.id);
+    expect(r.get(other.id)!.state).toBe("approved");
+    // A person's operation, asked over HTTP, holds the others the same way.
     const person = { id: "http:a person", label: "a person" };
-    expect(r.request(person, "rebuild", "POST /v1/editor/rebuild", { person: true }).state).toBe("pending");
-    r.callFinished("daemon", t, "editor.start_editor", {}, true);
-    expect(r.request(person, "rebuild", "POST /v1/editor/rebuild", { person: true }).state).toBe("approved");
+    const restart = askConsent(r, "restart", "POST /v1/editor/restart", { caller: person, person: true });
+    expect(restart.proceed).toBe(true);
+    expect(r.request(A, "stop", "editor.stop_editor", { subagents: "none" }).answers).toContainEqual(
+      expect.objectContaining({ session: person.id, answer: "wait_until_released" }));
   });
 
   it("asks nobody with the mode off", () => {
