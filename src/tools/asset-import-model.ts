@@ -142,6 +142,22 @@ async function listFolder(ctx: ToolContext, destination: string): Promise<Row[]>
   }
 }
 
+/** Every content path string anywhere in a read result. */
+function collectStrings(value: unknown, into: Set<string>, depth = 0): void {
+  if (depth > 12 || value === null || value === undefined) return;
+  if (typeof value === "string") {
+    // A plain path, or one quoted after its class: Texture2D'/Game/T.T'.
+    const p = value.match(/'(\/[^']+)'/)?.[1] ?? value;
+    if (p.startsWith("/")) into.add(p);
+    return;
+  }
+  if (Array.isArray(value)) {
+    for (const v of value) collectStrings(v, into, depth + 1);
+    return;
+  }
+  if (typeof value === "object") for (const v of Object.values(value as Json)) collectStrings(v, into, depth + 1);
+}
+
 const isTexture = (c: string): boolean => /^Texture/.test(c);
 const isMaterial = (c: string): boolean => /^Material(Instance(Constant)?)?$/.test(c);
 
@@ -234,7 +250,10 @@ async function importModel(ctx: ToolContext, p: Json): Promise<Json> {
   }
 
   const before = await listFolder(ctx, destination);
-  const existing = before.find((r) => r.name === name && r.path === `${destination}/${name}`);
+  // Interchange may file the mesh in a subfolder (<name>/StaticMeshes/<name>),
+  // so a mesh of this name anywhere under the destination is the conflict.
+  const existing = before.find((r) => r.name === name
+    && (r.path === `${destination}/${name}` || r.className === "StaticMesh" || r.className === "SkeletalMesh"));
   if (existing) {
     if (onConflict === "error") {
       throw new McpError(ErrorCode.INVALID_PARAMS, `${existing.path} already exists (${existing.className}). Pass onConflict=replace to reimport over it, or another name.`);
@@ -323,23 +342,27 @@ async function importModel(ctx: ToolContext, p: Json): Promise<Json> {
   const materialRows = produced.filter((r) => isMaterial(r.className));
   const texturePackages = new Set(textures.map((r) => r.path));
 
-  // Which imported textures each material actually references. The asset
-  // registry records a package's dependencies when it is saved.
-  const materials: Json[] = materialRows.map((r) => ({ path: objectPathOf(r), className: r.className, textures: [] as string[] }));
-  if (materialRows.length > 0 && saved) {
-    const deps = await call(ctx, "get_asset_dependencies", { packages: materialRows.map((r) => r.path) })
-      .catch(() => ({}) as Json);
-    const byPackage = (deps.dependenciesByPackage as Record<string, string[]> | undefined) ?? {};
-    materialRows.forEach((r, i) => {
-      const linked = (byPackage[r.path] ?? []).filter((d) => texturePackages.has(d) || /\/Textures?\//i.test(d) || /\/T_/.test(d));
-      materials[i].textures = linked;
-    });
-    const bare = materials.filter((m) => (m.textures as string[]).length === 0);
-    if (textures.length > 0 && bare.length > 0) {
-      warnings.push(`${bare.length} material(s) reference none of the imported textures: ${bare.map((m) => m.path).join(", ")}.`);
-    }
-  } else if (materialRows.length > 0 && !saved) {
-    warnings.push("The assets were not saved, so which textures each material uses was not checked.");
+  // Which imported textures each material actually uses: the texture paths
+  // its expressions or parameter values name, plus its saved package
+  // dependencies, kept to the textures this import produced.
+  const materials: Json[] = [];
+  const deps = saved && materialRows.length > 0
+    ? await call(ctx, "get_asset_dependencies", { packages: materialRows.map((r) => r.path) }).catch(() => ({}) as Json)
+    : {};
+  const byPackage = (deps.dependenciesByPackage as Record<string, string[]> | undefined) ?? {};
+  for (const row of materialRows) {
+    const objectPath = objectPathOf(row);
+    const named = new Set<string>();
+    const reads = [call(ctx, "read_material", { assetPath: objectPath })];
+    if (row.className !== "Material") reads.push(call(ctx, "read_material_instance", { assetPath: objectPath }));
+    for (const read of await Promise.all(reads.map((r) => r.catch(() => ({}) as Json)))) collectStrings(read, named);
+    for (const d of byPackage[row.path] ?? []) named.add(d);
+    const linked = [...new Set([...named].map(packageOf).filter((pkg) => texturePackages.has(pkg)))];
+    materials.push({ path: objectPath, className: row.className, textures: linked });
+  }
+  const bare = materials.filter((m) => (m.textures as string[]).length === 0);
+  if (textures.length > 0 && bare.length > 0) {
+    warnings.push(`${bare.length} material(s) use none of the imported textures: ${bare.map((m) => m.path).join(", ")}.`);
   }
 
   if (options.importMaterials && materialRows.length === 0) {
@@ -430,6 +453,8 @@ export const importModelAction: HandlerActionSpec = {
     get_skeleton_info: "read",
     get_asset_dependencies: "read",
     get_actor_details: "read",
+    read_material: "read",
+    read_material_instance: "read",
   },
   paramSpec: IMPORT_MODEL_PARAMS,
   strictParams: true,

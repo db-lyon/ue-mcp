@@ -75,7 +75,7 @@ describe("asset(import_model)", () => {
     expect(res.animations[0].playLength).toBeGreaterThan(0);
     expect(res.textures.length).toBeGreaterThanOrEqual(1);
     expect(res.materials.length).toBeGreaterThanOrEqual(1);
-    expect(res.materials.some((m: Json) => m.textures.length > 0), JSON.stringify(res.materials)).toBe(true);
+    expect(res.materials.some((m: Json) => m.textures.length > 0), JSON.stringify(res)).toBe(true);
     expect(res.actor.label).toBe(`${LABEL_PREFIX}_Man`);
 
     // Read back independently.
@@ -96,10 +96,11 @@ describe("asset(import_model)", () => {
     expect(r.isError, r.text).toBe(false);
     const res = r.json;
     expect(res.kind).toBe("static");
-    expect(res.mesh.path).toBe(`${DIR}/Static/BoxTextured.BoxTextured`);
+    // Interchange may file the mesh in a subfolder of the destination.
+    expect(res.mesh.path).toMatch(new RegExp(`^${DIR}/Static/(.+/)?BoxTextured\\.BoxTextured$`));
     expect(res.mesh.nanite).toBe(true);
     expect(res.textures.length).toBeGreaterThanOrEqual(1);
-    expect(res.materials.some((m: Json) => m.textures.length > 0), JSON.stringify(res.materials)).toBe(true);
+    expect(res.materials.some((m: Json) => m.textures.length > 0), JSON.stringify(res)).toBe(true);
     expect(res.skeleton).toBeUndefined();
 
     const nanite = await bridgeCall("get_nanite_info", { assetPath: res.mesh.path });
