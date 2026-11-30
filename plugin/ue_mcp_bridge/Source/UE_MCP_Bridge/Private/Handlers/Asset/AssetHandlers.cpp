@@ -619,6 +619,7 @@ void FAssetHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 		MCPParam::Optional(TEXT("importUniformScale"), EType::Number, TEXT("Uniform import scale (default 1.0); 100 fixes metre-authored FBX")),
 		MCPParam::Optional(TEXT("importMorphTargets"), EType::Boolean, TEXT("Import morph targets (default true)")),
 		MCPParam::Optional(TEXT("createPhysicsAsset"), EType::Boolean, TEXT("Create a PhysicsAsset (default false)")),
+		MCPParam::Optional(TEXT("importAnimations"), EType::Boolean, TEXT("Also import the animations the file carries, bound to the imported skeleton, and read each back under animations (default false)")),
 		MCPParam::Optional(TEXT("replaceExisting"), EType::Boolean, TEXT("Replace an asset already at the destination (default true)")),
 		MCPParam::Optional(TEXT("importer"), EType::String, TEXT("auto uses Interchange on 5.8 and later, legacy on older versions; interchange passes an explicit pipeline stack")).Enum({ TEXT("auto"), TEXT("interchange"), TEXT("legacy") }),
 		MCPParam::Optional(TEXT("save"), EType::Boolean, TEXT("Save all imported assets (default false)")).Default(false),
