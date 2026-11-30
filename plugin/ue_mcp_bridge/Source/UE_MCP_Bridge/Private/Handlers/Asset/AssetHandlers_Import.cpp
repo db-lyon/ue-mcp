@@ -581,8 +581,31 @@ TSharedPtr<FJsonValue> FAssetHandlers::ImportSkeletalMesh(const TSharedPtr<FJson
 			Settings->SetBoolField(TEXT("CommonSkeletalMeshesAndAnimationsProperties.bTryAutoSelectSkeleton"), false);
 		TArray<TSharedPtr<FJsonValue>> Applied;
 		if (!MCPApplyImportSettings({ Pipeline }, Settings, Applied, Error)) return MCPError(Error);
+		TArray<TSharedPtr<FJsonValue>> StackPipelines = { MakeShared<FJsonValueString>(Pipeline->GetPathName()) };
+		// The project's glTF stack follows the assets pipeline with the glTF
+		// pipeline, which turns glTF materials into instances of the predefined
+		// glTF materials with their textures assigned. Without it the materials
+		// come in with no texture connected.
+		const FString SourceExt = FPaths::GetExtension(FileName).ToLower();
+		if (SourceExt == TEXT("glb") || SourceExt == TEXT("gltf"))
+		{
+			UObject* GltfPipeline = nullptr;
+			if (UObject* Default = LoadObject<UObject>(nullptr, TEXT("/Interchange/Pipelines/DefaultGLTFPipeline.DefaultGLTFPipeline")))
+			{
+				GltfPipeline = DuplicateObject<UObject>(Default, GetTransientPackage());
+			}
+			else if (UClass* GltfClass = LoadClass<UObject>(nullptr, TEXT("/Script/InterchangePipelines.InterchangeGLTFPipeline")))
+			{
+				GltfPipeline = NewObject<UObject>(GetTransientPackage(), GltfClass);
+			}
+			if (GltfPipeline)
+			{
+				Roots.Add(MakeUnique<FGCRootScope>(GltfPipeline));
+				StackPipelines.Add(MakeShared<FJsonValueString>(GltfPipeline->GetPathName()));
+			}
+		}
 		auto StackSettings = MakeShared<FJsonObject>();
-		StackSettings->SetArrayField(TEXT("OverridePipelines"), { MakeShared<FJsonValueString>(Pipeline->GetPathName()) });
+		StackSettings->SetArrayField(TEXT("OverridePipelines"), StackPipelines);
 		if (!MCPApplyImportSettings({ Stack }, StackSettings, Applied, Error)) return MCPError(Error);
 		Task->Options = Stack;
 	}
