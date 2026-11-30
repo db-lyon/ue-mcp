@@ -23833,6 +23833,12 @@
           "description": "Create a PhysicsAsset (default false)"
         },
         {
+          "name": "importAnimations",
+          "type": "boolean",
+          "required": false,
+          "description": "Also import the animations the file carries, bound to the imported skeleton, and read each back under animations (default false)"
+        },
+        {
           "name": "replaceExisting",
           "type": "boolean",
           "required": false,

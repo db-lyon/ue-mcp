@@ -3968,6 +3968,12 @@ export const handlerSpecs: HandlerSpecs = {
         "description": "Create a PhysicsAsset (default false)"
       },
       {
+        "name": "importAnimations",
+        "type": "boolean",
+        "required": false,
+        "description": "Also import the animations the file carries, bound to the imported skeleton, and read each back under animations (default false)"
+      },
+      {
         "name": "replaceExisting",
         "type": "boolean",
         "required": false,
@@ -7378,6 +7384,7 @@ export const schema: Record<string, z.ZodType> = {
   ignoreMissingFields: z.boolean().optional().describe("With csvString or filePath: accept rows missing row-struct fields, as the dialog's Ignore Missing Fields (create_datatable). For a .csv with rowStruct: accept rows missing row-struct fields, as the dialog's Ignore Missing Fields (import_file). CSV only: accept rows missing row-struct fields, as the dialog's Ignore Missing Fields (reimport_datatable)"),
   ignoreRedirectorReferencers: z.boolean().optional().describe("Do not count a redirector stub as a referencer (default true)"),
   imageSize: z.number().optional().describe("PNG edge length (default 1024, max 4096)"),
+  importAnimations: z.boolean().optional().describe("Also import the animations the file carries, bound to the imported skeleton, and read each back under animations (default false)"),
   importCustomAttribute: z.boolean().optional().describe("Import FBX custom attributes as curves (default true)"),
   importer: z.enum(["auto","interchange","legacy"]).optional().describe("auto uses Interchange on 5.8 and later, legacy on older versions; interchange passes an explicit pipeline stack"),
   importKeyField: z.string().optional().describe("With csvString or filePath: the column whose values name the rows, as the dialog's Import Key Field (create_datatable). For a .csv with rowStruct: the column whose values name the rows, as the dialog's Import Key Field (import_file). CSV only: the column whose values name the rows, as the dialog's Import Key Field (reimport_datatable)"),

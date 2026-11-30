@@ -489,6 +489,9 @@ TSharedPtr<FJsonValue> FAssetHandlers::ImportStaticMesh(const TSharedPtr<FJsonOb
 }
 
 
+// Defined below, beside import_animation, which reports the same shape.
+static TSharedPtr<FJsonObject> MCPDescribeImportedAnimation(UAnimSequence* Seq);
+
 TSharedPtr<FJsonValue> FAssetHandlers::ImportSkeletalMesh(const TSharedPtr<FJsonObject>& Params)
 {
 	FString FileName;
@@ -502,6 +505,7 @@ TSharedPtr<FJsonValue> FAssetHandlers::ImportSkeletalMesh(const TSharedPtr<FJson
 	const bool bImportTextures = OptionalBool(Params, TEXT("importTextures"), true);
 	const bool bImportMorphTargets = OptionalBool(Params, TEXT("importMorphTargets"), true);
 	const bool bCreatePhysicsAsset = OptionalBool(Params, TEXT("createPhysicsAsset"), false);
+	const bool bImportAnimations = OptionalBool(Params, TEXT("importAnimations"), false);
 	const bool bReplaceExisting = OptionalBool(Params, TEXT("replaceExisting"), true);
 	const bool bSave = OptionalBool(Params, TEXT("save"), false);
 	const bool bDryRun = OptionalBool(Params, TEXT("dryRun"), false);
@@ -564,7 +568,7 @@ TSharedPtr<FJsonValue> FAssetHandlers::ImportSkeletalMesh(const TSharedPtr<FJson
 		Settings->SetBoolField(TEXT("MeshPipeline.bImportStaticMeshes"), false);
 		Settings->SetBoolField(TEXT("MeshPipeline.bImportMorphTargets"), bImportMorphTargets);
 		Settings->SetBoolField(TEXT("MeshPipeline.bCreatePhysicsAsset"), bCreatePhysicsAsset);
-		Settings->SetBoolField(TEXT("AnimationPipeline.bImportAnimations"), false);
+		Settings->SetBoolField(TEXT("AnimationPipeline.bImportAnimations"), bImportAnimations);
 		Settings->SetBoolField(TEXT("MaterialPipeline.bImportMaterials"), bImportMaterials);
 		Settings->SetBoolField(TEXT("MaterialPipeline.TexturePipeline.bImportTextures"), bImportTextures);
 		Settings->SetStringField(TEXT("CommonSkeletalMeshesAndAnimationsProperties.Skeleton"), Skeleton ? Skeleton->GetPathName() : TEXT("None"));
@@ -577,8 +581,31 @@ TSharedPtr<FJsonValue> FAssetHandlers::ImportSkeletalMesh(const TSharedPtr<FJson
 			Settings->SetBoolField(TEXT("CommonSkeletalMeshesAndAnimationsProperties.bTryAutoSelectSkeleton"), false);
 		TArray<TSharedPtr<FJsonValue>> Applied;
 		if (!MCPApplyImportSettings({ Pipeline }, Settings, Applied, Error)) return MCPError(Error);
+		TArray<TSharedPtr<FJsonValue>> StackPipelines = { MakeShared<FJsonValueString>(Pipeline->GetPathName()) };
+		// The project's glTF stack follows the assets pipeline with the glTF
+		// pipeline, which turns glTF materials into instances of the predefined
+		// glTF materials with their textures assigned. Without it the materials
+		// come in with no texture connected.
+		const FString SourceExt = FPaths::GetExtension(FileName).ToLower();
+		if (SourceExt == TEXT("glb") || SourceExt == TEXT("gltf"))
+		{
+			UObject* GltfPipeline = nullptr;
+			if (UObject* Default = LoadObject<UObject>(nullptr, TEXT("/Interchange/Pipelines/DefaultGLTFPipeline.DefaultGLTFPipeline")))
+			{
+				GltfPipeline = DuplicateObject<UObject>(Default, GetTransientPackage());
+			}
+			else if (UClass* GltfClass = LoadClass<UObject>(nullptr, TEXT("/Script/InterchangePipelines.InterchangeGLTFPipeline")))
+			{
+				GltfPipeline = NewObject<UObject>(GetTransientPackage(), GltfClass);
+			}
+			if (GltfPipeline)
+			{
+				Roots.Add(MakeUnique<FGCRootScope>(GltfPipeline));
+				StackPipelines.Add(MakeShared<FJsonValueString>(GltfPipeline->GetPathName()));
+			}
+		}
 		auto StackSettings = MakeShared<FJsonObject>();
-		StackSettings->SetArrayField(TEXT("OverridePipelines"), { MakeShared<FJsonValueString>(Pipeline->GetPathName()) });
+		StackSettings->SetArrayField(TEXT("OverridePipelines"), StackPipelines);
 		if (!MCPApplyImportSettings({ Stack }, StackSettings, Applied, Error)) return MCPError(Error);
 		Task->Options = Stack;
 	}
@@ -590,7 +617,7 @@ TSharedPtr<FJsonValue> FAssetHandlers::ImportSkeletalMesh(const TSharedPtr<FJson
 		UI->bAutomatedImportShouldDetectType = false;
 		UI->bImportMesh = true;
 		UI->bImportAsSkeletal = true;
-		UI->bImportAnimations = false;
+		UI->bImportAnimations = bImportAnimations;
 		UI->bImportMaterials = bImportMaterials;
 		UI->bImportTextures = bImportTextures;
 		UI->bCreatePhysicsAsset = bCreatePhysicsAsset;
@@ -620,12 +647,16 @@ TSharedPtr<FJsonValue> FAssetHandlers::ImportSkeletalMesh(const TSharedPtr<FJson
 	for (const auto& Asset : ExistingAssets) ExistingPaths.Add(Asset.GetObjectPathString());
 	if (Skeleton) ExistingPaths.Add(Skeleton->GetPathName());
 	FModuleManager::LoadModuleChecked<FAssetToolsModule>(TEXT("AssetTools")).Get().ImportAssetTasks({ Task });
-	TArray<TSharedPtr<FJsonValue>> ImportedPaths, Meshes, NewPaths;
+	TArray<TSharedPtr<FJsonValue>> ImportedPaths, Meshes, NewPaths, Animations;
 	bool bAllSaved = bSave;
 	for (UObject* Object : Task->GetObjects())
 	{
 		if (!Object) continue;
 		ImportedPaths.Add(MakeShared<FJsonValueString>(Object->GetPathName()));
+		if (UAnimSequence* Seq = Cast<UAnimSequence>(Object))
+		{
+			Animations.Add(MakeShared<FJsonValueObject>(MCPDescribeImportedAnimation(Seq)));
+		}
 		if (Object->GetOutermost()->GetName().StartsWith(DestinationPath + TEXT("/")) && !ExistingPaths.Contains(Object->GetPathName()))
 			NewPaths.Add(MakeShared<FJsonValueString>(Object->GetPathName()));
 		if (USkeletalMesh* Mesh = Cast<USkeletalMesh>(Object))
@@ -655,6 +686,7 @@ TSharedPtr<FJsonValue> FAssetHandlers::ImportSkeletalMesh(const TSharedPtr<FJson
 	}
 	Result->SetArrayField(TEXT("importedAssets"), ImportedPaths);
 	Result->SetArrayField(TEXT("meshes"), Meshes);
+	Result->SetArrayField(TEXT("animations"), Animations);
 	Result->SetNumberField(TEXT("importedCount"), ImportedPaths.Num());
 	Result->SetBoolField(TEXT("saved"), bAllSaved && Meshes.Num() > 0);
 	Result->SetBoolField(TEXT("success"), Meshes.Num() > 0 && (!bSave || bAllSaved));

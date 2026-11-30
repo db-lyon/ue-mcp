@@ -9383,6 +9383,11 @@
         },
         {
           "suite": "live",
+          "file": "tests/live/asset-import-model.test.ts",
+          "test": "imports a rigged, textured glTF as a skeletal mesh with skeleton, physics, animation and textured material, and places it"
+        },
+        {
+          "suite": "live",
           "file": "tests/live/bcov-audio-wave.test.ts",
           "test": "spawn_ambient_sound places an AmbientSound playing the wave"
         },
@@ -11216,6 +11221,11 @@
         },
         {
           "suite": "live",
+          "file": "tests/live/asset-import-model.test.ts",
+          "test": "imports a rigged, textured glTF as a skeletal mesh with skeleton, physics, animation and textured material, and places it"
+        },
+        {
+          "suite": "live",
           "file": "tests/live/asset-native-pipeline.test.ts",
           "test": "reads static mesh sockets, regex metadata and collision with reference details"
         },
@@ -11283,6 +11293,11 @@
       "registeredIn": "LevelHandlers.cpp",
       "status": "covered",
       "tests": [
+        {
+          "suite": "live",
+          "file": "tests/live/asset-import-model.test.ts",
+          "test": "imports a textured static glTF as a Nanite static mesh, then skips and refuses a second import by onConflict"
+        },
         {
           "suite": "live",
           "file": "tests/live/bcov-level-instances.test.ts",
@@ -12183,6 +12198,11 @@
           "suite": "live",
           "file": "tests/live/animation-skeleton-create.test.ts",
           "test": "creates, assigns, saves, reloads, and precisely replays a factory skeleton"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/asset-import-model.test.ts",
+          "test": "imports a rigged, textured glTF as a skeletal mesh with skeleton, physics, animation and textured material, and places it"
         },
         {
           "suite": "live",
@@ -13570,6 +13590,11 @@
       "registeredIn": "AssetHandlers.cpp",
       "status": "covered",
       "tests": [
+        {
+          "suite": "live",
+          "file": "tests/live/asset-import-model.test.ts",
+          "test": "imports a rigged, textured glTF as a skeletal mesh with skeleton, physics, animation and textured material, and places it"
+        },
         {
           "suite": "live",
           "file": "tests/live/asset-native-pipeline.test.ts",
