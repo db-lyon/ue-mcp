@@ -1,5 +1,5 @@
 {
-  "handlerCount": 1431,
+  "handlerCount": 1432,
   "handlers": {
     "acquire_lock": {
       "category": "lock",
@@ -9764,6 +9764,42 @@
         }
       ]
     },
+    "checkpoint_export_nodes_t3d": {
+      "category": "diff",
+      "params": [
+        {
+          "name": "originalFile",
+          "type": "string",
+          "required": true,
+          "description": "The package's file on disk, under a mounted content folder"
+        },
+        {
+          "name": "fromFile",
+          "type": "string",
+          "required": true,
+          "description": "Stored copy of the earlier version"
+        },
+        {
+          "name": "graphName",
+          "type": "string",
+          "required": false,
+          "description": "Graph name or the selector list_graphs reports (default EventGraph)"
+        },
+        {
+          "name": "nodeIds",
+          "type": "array",
+          "required": false,
+          "description": "Node GUIDs or names to export (omit for the whole graph)",
+          "items": "string"
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": false,
+          "description": "What an error calls the earlier version, such as checkpoint 1a2b3c4d5e"
+        }
+      ]
+    },
     "checkpoint_open_native_diff": {
       "category": "diff",
       "params": [
@@ -18703,6 +18739,12 @@
           "required": false,
           "description": "Node GUIDs or names to export (omit for the whole graph)",
           "items": "string"
+        },
+        {
+          "name": "against",
+          "type": "string",
+          "required": false,
+          "description": "Export the graph as it was in an earlier state of assetPath instead of as it is now, read as blueprint(diff) reads it: checkpoint:<id> (an editor(checkpoint) id, resolved by the server), revision:<rev>, or a bare id, tried as a checkpoint and then as a source control revision. A revision is the provider's id, a unique prefix of 7 or more characters of it, its number, or head"
         }
       ]
     },
@@ -54328,6 +54370,9 @@
       "serverInternal": "the server's checkpoint service (src/checkpoints/service.ts)"
     },
     "checkpoint_diff_blueprint": {
+      "serverInternal": "the server's checkpoint service (src/checkpoints/service.ts)"
+    },
+    "checkpoint_export_nodes_t3d": {
       "serverInternal": "the server's checkpoint service (src/checkpoints/service.ts)"
     },
     "checkpoint_finish_restore": {
