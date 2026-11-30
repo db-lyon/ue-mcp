@@ -27,34 +27,9 @@ import { writePrivateFile } from "../core/private-file.js";
 import { addSecretValue, removeSecretValue } from "../core/secret-values.js";
 import type { ManifestSecret } from "./manifest.js";
 
-/** Where a secret's effective value comes from. */
-export type SecretSource = "env" | "store";
+import type { PluginSecrets, PluginSecretStatus } from "../core/plugin-secret-types.js";
 
-/** What a plugin, or a view through it, may know about one secret: never its value. */
-export interface PluginSecretStatus {
-  name: string;
-  label: string;
-  url?: string;
-  /** A value is available to the plugin. */
-  set: boolean;
-  /** `env` when the user's own environment variable holds it, `store` when ue-mcp does; null when unset. */
-  source: SecretSource | null;
-}
-
-/** `this.secrets` in a plugin task: the plugin's declared secrets and nothing else. */
-export interface PluginSecrets {
-  /** The value the plugin should use: the user's environment variable, else the stored one. */
-  get(name: string): string | undefined;
-  /** Store a value for this user and deliver it into the environment. */
-  set(name: string, value: string): Promise<void>;
-  /** Remove the stored value, and take it back out of the environment if ue-mcp put it there. */
-  clear(name: string): Promise<void>;
-  /** Whether each declared secret (or the one named) is set, and from where. Never the value. */
-  status(): PluginSecretStatus[];
-  status(name: string): PluginSecretStatus;
-  /** The names the manifest declares. */
-  names(): string[];
-}
+export type { PluginSecrets, PluginSecretStatus, SecretSource } from "../core/plugin-secret-types.js";
 
 interface StoreFile {
   version: 1;

@@ -29,7 +29,7 @@ import { BaseTask } from "@db-lyon/flowkit";
 import type { TaskResult, RollbackRecord, TaskContext } from "@db-lyon/flowkit";
 import type { IBridge } from "../bridge/bridge.js";
 import type { FlowContext } from "./context.js";
-import type { PluginSecrets } from "../extensions/plugin-secrets.js";
+import type { PluginSecrets } from "../core/plugin-secret-types.js";
 
 /**
  * Base class for ue-mcp tasks. Extends flowkit's `BaseTask` and narrows the
@@ -72,4 +72,4 @@ export abstract class UeMcpTask<
 // entry point exists to keep.
 
 export type { TaskResult, RollbackRecord, TaskContext, FlowContext };
-export type { PluginSecrets, PluginSecretStatus } from "../extensions/plugin-secrets.js";
+export type { PluginSecrets, PluginSecretStatus } from "../core/plugin-secret-types.js";
