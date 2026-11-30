@@ -119,6 +119,9 @@ export const ACTION_FACTS: Readonly<Record<string, ActionFacts>> = {
   "checkpoint_diff_blueprint": {
     "serverInternal": "the server's checkpoint service (src/checkpoints/service.ts)"
   },
+  "checkpoint_export_nodes_t3d": {
+    "serverInternal": "the server's checkpoint service (src/checkpoints/service.ts)"
+  },
   "checkpoint_finish_restore": {
     "timeoutSeconds": 300
   },

@@ -2,6 +2,7 @@
 
 #include "HandlerDiffPackage.h"
 #include "HandlerLogCapture.h"
+#include "HandlerUtils.h"
 
 #include "Containers/Ticker.h"
 #include "DiffUtils.h"
@@ -15,6 +16,7 @@
 #include "Misc/PackagePath.h"
 #include "Misc/Paths.h"
 #include "PackageTools.h"
+#include "SourceControlHelpers.h"
 #include "SourceControlOperations.h"
 #include "Subsystems/AssetEditorSubsystem.h"
 #include "UObject/Package.h"
@@ -149,6 +151,131 @@ namespace MCPDiffPackage
 		FText Error;
 		UPackageTools::UnloadPackages(Live, Error, /*bUnloadDirtyPackages*/ true);
 		CollectGarbage(GARBAGE_COLLECTION_KEEPFLAGS);
+	}
+
+	FAgainstRevision LoadAgainstRevision(UObject* Current, const FString& Against)
+	{
+		FAgainstRevision Out;
+		FString Wanted = Against.TrimStartAndEnd();
+		if (Wanted.StartsWith(TEXT("checkpoint:"), ESearchCase::IgnoreCase))
+		{
+			Out.Error = TEXT("Checkpoints live in the ue-mcp server's shadow history, which the editor cannot read. Call the action through the server to name a checkpoint in against.");
+			return Out;
+		}
+		if (Wanted.StartsWith(TEXT("revision:"), ESearchCase::IgnoreCase))
+		{
+			Wanted = Wanted.Mid(9).TrimStartAndEnd();
+		}
+		if (Wanted.IsEmpty())
+		{
+			Out.Error = TEXT("against names no revision.");
+			return Out;
+		}
+		UPackage* Package = Current ? Current->GetPackage() : nullptr;
+		if (!Package)
+		{
+			Out.Error = TEXT("against needs the asset as it is now, and it is not loaded.");
+			return Out;
+		}
+		const FString File = FPaths::ConvertRelativePathToFull(SourceControlHelpers::PackageFilename(Package));
+
+		ISourceControlModule& Module = ISourceControlModule::Get();
+		if (!Module.IsEnabled() || !Module.GetProvider().IsAvailable())
+		{
+			Out.Error = TEXT("No source control provider is enabled and available in this editor, so there is no revision for against to name.");
+			Out.ErrorCode = TEXT("source_control_not_enabled");
+			return Out;
+		}
+		ISourceControlProvider& Provider = Module.GetProvider();
+		Out.Provider = Provider.GetName().ToString();
+		TSharedRef<FUpdateStatus, ESPMode::ThreadSafe> Update = ISourceControlOperation::Create<FUpdateStatus>();
+		Update->SetUpdateHistory(true);
+		if (Provider.Execute(Update, File) != ECommandResult::Succeeded)
+		{
+			Out.Error = FString::Printf(TEXT("The %s provider could not read the history of %s."), *Out.Provider, *File);
+			return Out;
+		}
+		const FSourceControlStatePtr State = Provider.GetState(File, EStateCacheUsage::Use);
+		if (!State.IsValid() || !State->IsSourceControlled())
+		{
+			Out.Error = FString::Printf(TEXT("%s is not under source control, so it has no revision for against to name."), *File);
+			return Out;
+		}
+		const TSharedPtr<ISourceControlRevision, ESPMode::ThreadSafe> Revision = FindRevision(*State, Wanted, Out.Error);
+		if (!Revision.IsValid()) return Out;
+
+		Out.RevisionNumber = Revision->GetRevisionNumber();
+		Out.Loaded = LoadRevision(Revision.ToSharedRef(), Package->GetName());
+		Out.Error = Out.Loaded.Error;
+		return Out;
+	}
+
+	void Release(FRevisionPackage& Loaded)
+	{
+		if (Loaded.Package) Unload({ Loaded.Package });
+		Loaded.Package = nullptr;
+		Loaded.Asset = nullptr;
+		if (!Loaded.TempFile.IsEmpty())
+		{
+			IFileManager::Get().Delete(*Loaded.TempFile, /*RequireExists*/ false, /*EvenReadOnly*/ true, /*Quiet*/ true);
+			Loaded.TempFile.Reset();
+		}
+	}
+
+	TSharedPtr<FJsonObject> AgainstJson(const FAgainstRevision& Revision)
+	{
+		TSharedPtr<FJsonObject> Info = MakeShared<FJsonObject>();
+		Info->SetStringField(TEXT("kind"), TEXT("revision"));
+		Info->SetStringField(TEXT("provider"), Revision.Provider);
+		Info->SetStringField(TEXT("revision"), Revision.Loaded.Revision);
+		Info->SetNumberField(TEXT("revisionNumber"), Revision.RevisionNumber);
+		Info->SetStringField(TEXT("user"), Revision.Loaded.User);
+		Info->SetStringField(TEXT("date"), Revision.Loaded.Date.ToIso8601());
+		Info->SetStringField(TEXT("description"), Revision.Loaded.Description);
+		return Info;
+	}
+
+	TSharedPtr<FJsonValue> AgainstError(const FAgainstRevision& Revision)
+	{
+		TSharedPtr<FJsonObject> Error = MCPErrorObject(Revision.Error);
+		if (!Revision.ErrorCode.IsEmpty()) Error->SetStringField(TEXT("errorCode"), Revision.ErrorCode);
+		return MCPResult(Error);
+	}
+
+	int32 RewritePackageName(FString& Text, const FString& TempPackage, const FString& OriginalPackage)
+	{
+		if (TempPackage.IsEmpty() || TempPackage.Equals(OriginalPackage, ESearchCase::IgnoreCase)) return 0;
+		// A longer package name that only starts or ends with TempPackage is another package.
+		auto InPackageName = [](TCHAR Character)
+		{
+			return FChar::IsAlnum(Character) || Character == TEXT('_') || Character == TEXT('-') || Character == TEXT('/');
+		};
+		FString Out;
+		Out.Reserve(Text.Len());
+		int32 Replaced = 0;
+		int32 From = 0;
+		for (;;)
+		{
+			const int32 At = Text.Find(TempPackage, ESearchCase::IgnoreCase, ESearchDir::FromStart, From);
+			if (At == INDEX_NONE) break;
+			const int32 End = At + TempPackage.Len();
+			const bool bWhole = (At == 0 || !InPackageName(Text[At - 1])) && (End >= Text.Len() || !InPackageName(Text[End]));
+			Out.AppendChars(*Text + From, At - From);
+			if (bWhole)
+			{
+				Out += OriginalPackage;
+				++Replaced;
+			}
+			else
+			{
+				Out.AppendChars(*Text + At, TempPackage.Len());
+			}
+			From = End;
+		}
+		if (Replaced == 0) return 0;
+		Out.AppendChars(*Text + From, Text.Len() - From);
+		Text = MoveTemp(Out);
+		return Replaced;
 	}
 
 	void KeepUntilClosed(const TSharedRef<SWindow>& Window, const TArray<UPackage*>& Packages)
