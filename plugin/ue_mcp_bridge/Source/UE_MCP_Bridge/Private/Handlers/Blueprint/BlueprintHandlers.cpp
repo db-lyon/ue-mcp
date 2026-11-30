@@ -476,6 +476,7 @@ void FBlueprintHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 		SpecAssetPath,
 		SpecGraphName,
 		MCPParam::Optional(TEXT("nodeIds"), EType::Array, TEXT("Node GUIDs or names to export (omit for the whole graph)")).Items(EType::String),
+		MCPParam::Optional(TEXT("against"), EType::String, TEXT("Export the graph as it was in an earlier state of assetPath instead of as it is now, read as blueprint(diff) reads it: checkpoint:<id> (an editor(checkpoint) id, resolved by the server), revision:<rev>, or a bare id, tried as a checkpoint and then as a source control revision. A revision is the provider's id, a unique prefix of 7 or more characters of it, its number, or head")),
 	});
 	Registry.RegisterHandler(TEXT("import_nodes_t3d"), &ImportNodesT3D, {
 		SpecAssetPath,

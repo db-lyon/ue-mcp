@@ -4,11 +4,33 @@
 #include "Dom/JsonValue.h"
 #include "Dom/JsonObject.h"
 
+/**
+ * An earlier state of a Blueprint, loaded for diff into a /Temp package:
+ * what an error calls it (revision 1a2b3c4, checkpoint 5e6f7a8b9c) and the
+ * package the asset lives in, which its exported text is rewritten to name.
+ */
+struct FMCPEarlierBlueprint
+{
+	FString Label;
+	FString OriginalPackage;
+};
+
 class FBlueprintHandlers
 {
 public:
 	// Register all blueprint handlers
 	static void RegisterHandlers(class FMCPHandlerRegistry& Registry);
+
+	// export_nodes_t3d on a Blueprint already in memory: the nodes NodeIds names
+	// in GraphName (all of them when null or empty) as T3D, with singularNodes.
+	// Earlier is null for the asset as loaded now. For an earlier state, loaded
+	// by the caller into a /Temp package and unloaded by it afterwards, a missing
+	// graph or node is reported against Earlier->Label and the text names
+	// Earlier->OriginalPackage where it would name the /Temp package. The diff
+	// handlers call it for a checkpoint's copy.
+	static TSharedPtr<FJsonValue> ExportBlueprintNodesT3D(
+		class UBlueprint* Blueprint, const FString& AssetPath, const FString& GraphName,
+		const TArray<TSharedPtr<FJsonValue>>* NodeIds, const FMCPEarlierBlueprint* Earlier);
 
 	// Reusable type-string -> pin-type resolver. Shared with other categories
 	// (e.g. AssetHandlers UserDefinedStruct authoring, #735) so a single mapping

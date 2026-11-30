@@ -41,6 +41,7 @@ import {
   type AssetThumbnail,
   type ChangeEntry,
   type ChangesResult,
+  type CheckpointInfo,
   type CheckpointResult,
   type CheckpointState,
   type CheckpointTrigger,
@@ -658,13 +659,19 @@ export class SessionCheckpoints {
   }
 
   /**
-   * blueprint(diff, against=checkpoint) (#1487): the Blueprint as checkpoint `checkpoint`
-   * recorded it, loaded as a diff package, against the Blueprint as loaded now, unsaved
-   * edits included. The delta is blueprint(diff)'s, keyed on node GUIDs.
+   * The package of the Blueprint `assetPath` as checkpoint `checkpoint` recorded it, written
+   * under Saved/Diff, which the editor loads as a /Temp diff package, for `use` and removed
+   * after it. `purpose` is what the caller does with it (diff, export), for the refusals.
+   * blueprint(diff) and blueprint(export_nodes_t3d) share it.
    */
-  async blueprintDiffAgainst(checkpoint: string, assetPath: string): Promise<Json> {
+  private async withBlueprintAsOf<T>(
+    checkpoint: string,
+    assetPath: string,
+    purpose: string,
+    use: (earlier: { fromFile: string; originalFile: string; checkpoint: CheckpointInfo; short: string }) => Promise<T>,
+  ): Promise<T> {
     if (!checkpoint.trim()) throw new CheckpointError(400, "against names no checkpoint");
-    if (!this.session.bridge.isConnected) throw new CheckpointError(409, "The editor is not connected, so it cannot load the Blueprint to diff.");
+    if (!this.session.bridge.isConnected) throw new CheckpointError(409, `The editor is not connected, so it cannot load the Blueprint to ${purpose}.`);
     const key = blueprintPackageKey(this.projectDir, assetPath);
     if (!key) {
       throw new CheckpointError(400, `${assetPath} is not under /Game or the content of one of this project's plugins, so the checkpoint history holds no file for it.`);
@@ -679,20 +686,54 @@ export class SessionCheckpoints {
           throw new CheckpointError(404, `No checkpoint from ${short} on holds ${key}, and no save since recorded it: it was never written through ue-mcp or saved in the editor while checkpoints were on, so its state at that checkpoint is unknown.`);
         }
         if (out.state === "absent") {
-          throw new CheckpointError(409, `${key} did not exist at checkpoint ${short}, so there is no earlier Blueprint to diff from.`);
+          throw new CheckpointError(409, `${key} did not exist at checkpoint ${short}, so there is no earlier Blueprint to ${purpose} from.`);
         }
-        const answer = await this.callBridge("checkpoint_diff_blueprint", { originalFile: path.join(this.projectDir, key), fromFile });
-        if (!answer) throw new CheckpointError(409, "The editor's bridge plugin predates checkpoint_diff_blueprint; update it.");
-        if (answer.isBlueprint !== true) throw new CheckpointError(400, `${assetPath} at checkpoint ${short} did not load as a Blueprint.`);
-        const { isBlueprint: _b, ...diff } = answer;
-        const label = `${assetPath}@checkpoint:${short}`;
-        diff.from = label;
-        if (typeof diff.summary === "string") diff.summary = diff.summary.split(fromFile).join(label);
-        diff.against = { kind: "checkpoint", ...out.checkpoint };
-        return diff;
+        return await use({ fromFile, originalFile: path.join(this.projectDir, key), checkpoint: out.checkpoint, short });
       } finally {
         fs.rmSync(fromFile, { force: true });
       }
+    });
+  }
+
+  /**
+   * blueprint(diff, against=checkpoint) (#1487): the Blueprint as checkpoint `checkpoint`
+   * recorded it, loaded as a diff package, against the Blueprint as loaded now, unsaved
+   * edits included. The delta is blueprint(diff)'s, keyed on node GUIDs.
+   */
+  async blueprintDiffAgainst(checkpoint: string, assetPath: string): Promise<Json> {
+    return this.withBlueprintAsOf(checkpoint, assetPath, "diff", async ({ fromFile, originalFile, checkpoint: found, short }) => {
+      const answer = await this.callBridge("checkpoint_diff_blueprint", { originalFile, fromFile });
+      if (!answer) throw new CheckpointError(409, "The editor's bridge plugin predates checkpoint_diff_blueprint; update it.");
+      if (answer.isBlueprint !== true) throw new CheckpointError(400, `${assetPath} at checkpoint ${short} did not load as a Blueprint.`);
+      const { isBlueprint: _b, ...diff } = answer;
+      const label = `${assetPath}@checkpoint:${short}`;
+      diff.from = label;
+      if (typeof diff.summary === "string") diff.summary = diff.summary.split(fromFile).join(label);
+      diff.against = { kind: "checkpoint", ...found };
+      return diff;
+    });
+  }
+
+  /**
+   * blueprint(export_nodes_t3d, against=checkpoint): the T3D of a graph of the Blueprint as
+   * checkpoint `checkpoint` recorded it. The copy is loaded as a diff package, exported and
+   * unloaded; the text names the asset's own package, not the /Temp one it was loaded into.
+   */
+  async blueprintExportNodesT3DAgainst(checkpoint: string, assetPath: string, select: { graphName?: string; nodeIds?: string[] } = {}): Promise<Json> {
+    return this.withBlueprintAsOf(checkpoint, assetPath, "export", async ({ fromFile, originalFile, checkpoint: found, short }) => {
+      const answer = await this.callBridge("checkpoint_export_nodes_t3d", {
+        originalFile,
+        fromFile,
+        label: `checkpoint ${short}`,
+        ...(select.graphName ? { graphName: select.graphName } : {}),
+        ...(select.nodeIds && select.nodeIds.length > 0 ? { nodeIds: select.nodeIds } : {}),
+      });
+      if (!answer) throw new CheckpointError(409, "The editor's bridge plugin predates checkpoint_export_nodes_t3d; update it.");
+      if (answer.isBlueprint !== true) throw new CheckpointError(400, `${assetPath} at checkpoint ${short} did not load as a Blueprint.`);
+      const { isBlueprint: _b, ...exported } = answer;
+      exported.path = assetPath;
+      exported.against = { kind: "checkpoint", ...found };
+      return exported;
     });
   }
 
