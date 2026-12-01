@@ -1096,8 +1096,23 @@ TSharedPtr<FJsonValue> FSkeletalMeshHandlers::RemoveSkeletalMeshSection(const TS
 		{
 			if (Description->IsPolygonGroupValid(Group)) Description->DeletePolygonGroup(Group);
 		}
+		// A channelled attribute updates its element count only inside its per-channel
+		// remap, so on a mesh with no UV channels the triangle UV index attribute keeps
+		// its old count through Compact, and the next triangle created trips
+		// FAttributesSetBase::Insert's size check. Give it one channel while compacting.
+		TTriangleAttributesRef<TArrayView<FUVID>> TriangleUVs;
+		if (Description->TriangleAttributes().HasAttribute(MeshAttribute::Triangle::UVIndex))
+		{
+			TriangleUVs = Description->TriangleAttributes().GetAttributesRef<TArrayView<FUVID>>(MeshAttribute::Triangle::UVIndex);
+		}
+		const bool bNoUVChannels = TriangleUVs.IsValid() && TriangleUVs.GetNumChannels() == 0;
+		if (bNoUVChannels) TriangleUVs.SetNumChannels(1);
 		FElementIDRemappings Remappings;
 		Description->Compact(Remappings);
+		if (bNoUVChannels)
+		{
+			Description->TriangleAttributes().GetAttributesRef<TArrayView<FUVID>>(MeshAttribute::Triangle::UVIndex).SetNumChannels(0);
+		}
 		// The section's slot goes too when it is the last one, so no other section's index shifts.
 		TArray<FSkeletalMaterial>& Materials = Mesh->GetMaterials();
 		if (Section.MaterialIndex == Materials.Num() - 1 && Mesh->GetLODNum() == 1)
