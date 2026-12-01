@@ -4,7 +4,7 @@
  * guards, journal and locks. Every route that runs an action ends up in
  * `runCall`; what differs per route is only how its boundary built the call.
  */
-import type { TaskResult } from "@db-lyon/flowkit";
+import type { TaskDefinition, TaskResult } from "@db-lyon/flowkit";
 import type { EditorSession, SessionRegistry } from "../sessions/session.js";
 import type { SessionLoad, SessionLoads } from "../sessions/session-load.js";
 import type { ToolContext, ToolDef } from "../surface/tool-types.js";
@@ -86,6 +86,19 @@ function taskOutcome(registryTask: string, result: TaskResult, notes: string[]):
     return failed(ErrorCode.TASK_FAILED, result.error?.message ?? `Task ${registryTask} failed`, true, machineDetails(result.error));
   }
   return succeeded(result.data, notes, true);
+}
+
+/**
+ * The configured task definitions a FlowRunner would hand its tasks: the
+ * project's ue-mcp.yml tasks and its plugins'. A config that will not load
+ * leaves the plugins' own, so a task can still reach what it composes.
+ */
+function taskDefinitionsFor(loads: SessionLoads, load: SessionLoad, ctx: ToolContext): Record<string, TaskDefinition> {
+  try {
+    return loads.reloadConfigFor(ctx).tasks as Record<string, TaskDefinition>;
+  } catch {
+    return load.pluginLoad.taskDefs;
+  }
 }
 
 /** Run one call through every gate, in order, against the editor it was routed to. */
@@ -378,6 +391,12 @@ export async function runCall(deps: GateDeps, call: ActionCall<EditorSession>): 
         signal: asker.signal,
         client: asker.client,
         gatedTask: task,
+        // What FlowRunner puts on every task context, so `this.call` and
+        // `this.step` in a plugin task resolve core actions and the plugin's
+        // own, as they do in a flow. Every route a plugin action takes (agent
+        // tool call, app-only view call, daemon) dispatches through here.
+        registry: load!.registry!,
+        taskDefinitions: taskDefinitionsFor(loads, load!, loads.contextFor(session)),
       };
       const created = await load!.registry!.create(target.registryTask, ctx, target.registryParams);
       taskResult = await created.run();

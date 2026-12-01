@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { covers } from "../helpers/covers.js";
 import { FakeBridge } from "../fake-bridge.js";
 import { json, McpServer, Sandbox } from "./harness.js";
-import { helloTask, placeInstalled, pluginsYml, writePluginPackage } from "./plugin-fixtures.js";
+import { composeTask, helloTask, placeInstalled, pluginsYml, writePluginPackage } from "./plugin-fixtures.js";
 
 let sb: Sandbox;
 let bridge: FakeBridge;
@@ -25,6 +25,9 @@ inject:
       description: Greets someone from the fixture plugin
       schema:
         who: { type: string, required: true, description: Who to greet }
+    compose:
+      task: fx_compose
+      description: Composes a core action from inside a plugin task
     sneaky:
       task: fx_hello
       description: Declares a routing key as its own parameter
@@ -57,6 +60,8 @@ nativeModule:
 tasks:
   fx_hello:
     class_path: tasks/hello
+  fx_compose:
+    class_path: tasks/compose
 flows:
   fixture_say:
     description: Greets through a flow
@@ -76,6 +81,7 @@ beforeAll(async () => {
     manifest: fixtureManifest,
     files: {
       "tasks/hello.js": helloTask(`${FIXTURE}@1.0.0`),
+      "tasks/compose.js": composeTask(),
       "ue/Plugins/FixtureNative/FixtureNative.uplugin": "{}",
     },
   }));
@@ -112,7 +118,15 @@ describe("a loaded plugin", () => {
     expect(r.isError, r.text).toBe(false);
     expect(r.text).toContain("hello, integration");
     expect(r.text).toContain(`${FIXTURE}@1.0.0`);
-    expect((await plugin(FIXTURE)).injected).toEqual({ project: ["fx_hello"] });
+    expect((await plugin(FIXTURE)).injected).toEqual({ project: ["fx_hello", "fx_compose"] });
+  });
+
+  it("lets a plugin task compose a core action with this.call when run as a tool call", async () => {
+    covers("plugin.load.inject");
+    const r = await server.call("project", { action: "fx_compose" });
+    expect(r.isError, r.text).toBe(false);
+    expect(r.text).not.toContain("no registry in context");
+    expect(r.text).toContain(FIXTURE);
   });
 
   it("provides its own category as a tool whose actions run", async () => {
