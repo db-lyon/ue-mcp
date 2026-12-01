@@ -2976,6 +2976,11 @@
           "suite": "integration",
           "file": "tests/integration/plugin-load.test.ts",
           "test": "injects its prefixed action into the target category, and the action runs its task"
+        },
+        {
+          "suite": "integration",
+          "file": "tests/integration/plugin-load.test.ts",
+          "test": "lets a plugin task compose a core action with this.call when run as a tool call"
         }
       ]
     },

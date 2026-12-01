@@ -63,6 +63,20 @@ export default class Hello extends BaseTask {
 `;
 }
 
+/** A task that composes a core action through `this.call`, as a plugin's own tasks do. */
+export function composeTask(): string {
+  return `import { BaseTask } from ${JSON.stringify(FLOWKIT_URL)};
+export default class Compose extends BaseTask {
+  get taskName() { return "fixture.compose"; }
+  async execute() {
+    const listed = await this.call("plugins.list", {});
+    if (!listed.success) return { success: false, error: listed.error };
+    return { success: true, data: { composed: listed.data } };
+  }
+}
+`;
+}
+
 export function skillText(name: string, description: string, body = ""): string {
   return `---\nname: ${name}\ndescription: ${description}\n---\n\n${body}\n`;
 }
