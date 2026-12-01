@@ -95,6 +95,21 @@ ue-mcp:
 
 The user-global layer is the weakest, so a project can turn a group back on with `--local`. Plugin flows load at server start, so restart the MCP client after a change.
 
+## Plugin config
+
+A plugin that declares `config:` defaults in its manifest can be overridden per project. Put the overrides beside `groups`, under the plugin's slug:
+
+```yaml
+ue-mcp:
+  pluginConfig:
+    tripo:
+      model: v3
+      limits:
+        maxFaces: 50000
+```
+
+The layers merge as for `groups`, with the user-global file weakest. A plugin task then sees the defaults with these values over them: objects merge, arrays and scalars replace, and `null` removes a key. Restart the MCP client after a change.
+
 ## Host UE plugin dependencies
 
 A manifest can name one Unreal plugin it needs:

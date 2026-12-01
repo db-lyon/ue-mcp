@@ -312,6 +312,9 @@ export const PluginManifestSchema = z.object({
     .default({}),
   nativeModule: NativeModuleSchema.optional(),
   knowledge: z.record(z.string(), z.string()).default({}),
+  // The plugin's own settings and their defaults. A project overrides them
+  // under `pluginConfig.<slug>`; tasks read the merge as `this.config`.
+  config: z.record(z.string(), z.unknown()).default({}),
   tasks: z.record(z.string(), TaskEntrySchema).default({}),
   flows: z.record(z.string(), FlowEntrySchema).default({}),
   guards: GuardsSchema,
