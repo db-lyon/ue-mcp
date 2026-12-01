@@ -778,6 +778,26 @@ void FSkeletalMeshHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 		MCPParam::Required(TEXT("snapshotPath"), EType::String, TEXT("Snapshot file a garment edit wrote, as its rollback names it")),
 		MCPParam::Optional(TEXT("save"), EType::Boolean, TEXT("Save the mesh after the rebuild (default true)")).Default(true),
 	});
+	const FMCPParamSpec SpecMeshPath = MCPParam::Required(TEXT("skeletalMeshPath"), EType::String, TEXT("SkeletalMesh asset path"));
+	const FMCPParamSpec SpecGarmentSection = MCPParam::Required(TEXT("garmentSection"), EType::Integer, TEXT("Render section of the garment"));
+	const FMCPParamSpec SpecBodySections = MCPParam::Required(TEXT("bodySections"), EType::Array, TEXT("Render sections of the body the garment must stay outside")).Items(EType::Integer);
+	Registry.RegisterHandlerWithTimeout(TEXT("measure_section_penetration"), &MeasureSectionPenetration, 300.0f, {
+		SpecMeshPath, SpecGarmentSection, SpecBodySections,
+		MCPParam::Optional(TEXT("lodIndex"), EType::Integer, TEXT("Source LOD (default 0)")),
+		MCPParam::Optional(TEXT("animationPath"), EType::String, TEXT("AnimSequence to pose both sections with; omit for the reference pose")),
+		MCPParam::Optional(TEXT("time"), EType::Number, TEXT("Seconds into animationPath (default 0)")),
+		MCPParam::Optional(TEXT("offset"), EType::Number, TEXT("First penetrating vertex to list, deepest first (default 0)")),
+		MCPParam::Optional(TEXT("limit"), EType::Integer, TEXT("Penetrating vertices to list, 0 to 20000 (default 100)")),
+	});
+	Registry.RegisterHandlerWithTimeout(TEXT("offset_section_outward"), &OffsetSectionOutward, 600.0f, {
+		SpecMeshPath, SpecGarmentSection, SpecBodySections,
+		MCPParam::Optional(TEXT("lodIndex"), EType::Integer, TEXT("Source LOD (default 0)")),
+		MCPParam::Optional(TEXT("clearance"), EType::Number, TEXT("Gap to leave between garment and body, in cm, 0 to 50 (default 0.5)")),
+		MCPParam::Optional(TEXT("smoothingIterations"), EType::Integer, TEXT("Passes that spread each move to its garment neighbours, 0 to 20 (default 2)")),
+		MCPParam::Optional(TEXT("maxIterations"), EType::Number, TEXT("Measure and offset rounds before giving up, 1 to 20 (default 6)")),
+		MCPSharedParam::DryRun().Describe(TEXT("Measure and plan the move without writing")),
+		MCPParam::Optional(TEXT("save"), EType::Boolean, TEXT("Save the mesh after the rebuild (default true)")).Default(true),
+	});
 	Registry.RegisterHandlerWithTimeout(TEXT("transform_skinned_part"), &TransformSkinnedPart, 600.0f, {
 		SpecAssetPath,
 		MCPParam::Required(TEXT("boneName"), EType::String, TEXT("Bone to move; every vertex skinned to it or to a bone below it moves by its weight")),

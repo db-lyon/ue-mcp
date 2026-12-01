@@ -28,4 +28,7 @@ private:
 	static TSharedPtr<FJsonValue> RestrictInfluences(const TSharedPtr<FJsonObject>& Params);
 	// The rollback of a whole-section edit: positions and weights from a snapshot file.
 	static TSharedPtr<FJsonValue> RestoreSnapshot(const TSharedPtr<FJsonObject>& Params);
+	// Garment-in-body measurement and offset, in SkeletalMeshHandlers_Penetration.cpp (#2176).
+	static TSharedPtr<FJsonValue> MeasureSectionPenetration(const TSharedPtr<FJsonObject>& Params);
+	static TSharedPtr<FJsonValue> OffsetSectionOutward(const TSharedPtr<FJsonObject>& Params);
 };
