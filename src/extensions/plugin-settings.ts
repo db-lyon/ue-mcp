@@ -65,6 +65,8 @@ export function deepFreeze<T>(value: T): T {
 export function withPluginConfig(ctor: TaskConstructor, config: Plain): TaskConstructor {
   const frozen = deepFreeze(config);
   const Base = ctor as unknown as new (...args: unknown[]) => object;
+  // A guard already has its own `this.config`, the options it was declared with.
+  if ("config" in Base.prototype) return ctor;
   class WithPluginConfig extends Base {}
   Object.defineProperty(WithPluginConfig.prototype, "config", { get: () => frozen, enumerable: false, configurable: true });
   Object.defineProperty(WithPluginConfig, "name", { value: ctor.name });

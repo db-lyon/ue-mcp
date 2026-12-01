@@ -218,7 +218,7 @@ A task reads the result as `this.config`, whether it runs as a tool call, a view
 const { model, limits } = this.config;
 ```
 
-A project overrides any key under `pluginConfig.<slug>` in its config, and [Using plugins](plugins-using.md#plugin-config) covers that. Objects merge deeply with the project's values winning, arrays and scalars replace, and `null` removes a key. `this.config` is deep-frozen, so a task cannot change it. `groups` belongs to flow groups and is never part of it. The settings are read when the server loads plugins, as group toggles are.
+A project overrides any key under `pluginConfig.<slug>` in its config, and [Using plugins](plugins-using.md#plugin-config) covers that. Objects merge deeply with the project's values winning, arrays and scalars replace, and `null` removes a key. `this.config` is deep-frozen, so a task cannot change it. `groups` belongs to flow groups and is never part of it. A [guard](guards.md) keeps its own `this.config`, the options it was declared with. The settings are read when the server loads plugins, as group toggles are.
 
 ## Views and row buttons
 
