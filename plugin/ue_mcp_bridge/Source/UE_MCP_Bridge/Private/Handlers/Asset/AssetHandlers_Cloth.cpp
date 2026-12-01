@@ -81,7 +81,7 @@ namespace
 	{
 		Out->SetStringField(TEXT("clothingAsset"), Base->GetName());
 		Out->SetStringField(TEXT("className"), Base->GetClass()->GetName());
-		Out->SetNumberField(TEXT("lodCount"), Base->GetNumLods());
+		Out->SetNumberField(TEXT("lodCount"), MCPCloth::ClothingLodCount(Base));
 		if (UClothingAssetCommon* Cloth = Cast<UClothingAssetCommon>(Base))
 		{
 			Out->SetNumberField(TEXT("vertexCount"), Cloth->LodData.Num() > 0 ? Cloth->LodData[0].PhysicalMeshData.Vertices.Num() : 0);
@@ -442,7 +442,7 @@ TSharedPtr<FJsonValue> FAssetClothHandlers::CreateClothingFromSection(const TSha
 
 	if (bBind && bRemoveFromMesh)
 	{
-		return MCPError(TEXT("bind and removeFromMesh cannot both be true: removeFromMesh deletes the section the clothing would bind to. Bind it to another section with bind_cloth_to_section afterwards, or leave removeFromMesh false."));
+		return MCPError(TEXT("bind and removeFromMesh cannot both be true: removeFromMesh disables the section the clothing would bind to. Bind it to another section with bind_cloth_to_section afterwards, or leave removeFromMesh false."));
 	}
 
 	USkeletalMesh* Mesh = LoadAssetByPath<USkeletalMesh>(MeshPath);
@@ -548,7 +548,7 @@ TSharedPtr<FJsonValue> FAssetClothHandlers::CreateClothingFromSection(const TSha
 	Result->SetBoolField(TEXT("rollbackLossy"), bRemoveFromMesh);
 	if (bRemoveFromMesh)
 	{
-		Result->SetStringField(TEXT("rollbackNote"), TEXT("The rollback removes the clothing asset. The render section removeFromMesh deleted is not restored; reimport the mesh to get it back."));
+		Result->SetStringField(TEXT("rollbackNote"), TEXT("The rollback removes the clothing asset. The source section removeFromMesh disabled stays disabled, and the engine's rebuild can drop that section from lower LODs; reimport the mesh to restore them."));
 	}
 
 	if (bBind)
@@ -956,8 +956,8 @@ void FAssetClothHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 		MCPParam::Required(TEXT("lodIndex"), EType::Integer, TEXT("Mesh LOD holding the section")),
 		MCPParam::Required(TEXT("sectionIndex"), EType::Integer, TEXT("Render section whose geometry becomes the simulation mesh")),
 		MCPParam::Optional(TEXT("clothingAsset"), EType::String, TEXT("Name of the new clothing asset (default <Mesh>_Cloth_L<lod>_S<section>); an existing one of that name is returned unchanged")),
-		MCPParam::Optional(TEXT("physicsAssetPath"), EType::String, TEXT("PhysicsAsset whose spheres and capsules become the cloth's collision")),
-		MCPParam::Optional(TEXT("removeFromMesh"), EType::Boolean, TEXT("Delete the render section after building, for a low-poly section that drives another (default false)")).Default(false),
+		MCPParam::Optional(TEXT("physicsAssetPath"), EType::String, TEXT("PhysicsAsset whose spheres and capsules become the cloth's collision")).Alias(TEXT("physicsAsset")),
+		MCPParam::Optional(TEXT("removeFromMesh"), EType::Boolean, TEXT("The editor's Remove from Mesh: disable the source section so it stops rendering, for a proxy section that drives another one (default false)")).Default(false),
 		MCPParam::Optional(TEXT("bind"), EType::Boolean, TEXT("Bind the new asset to the same section through the verified bind (default false)")).Default(false),
 	});
 	Registry.RegisterHandler(TEXT("remove_clothing_asset"), &RemoveClothingAsset, {

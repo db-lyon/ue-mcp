@@ -1899,8 +1899,31 @@ TSharedPtr<FJsonValue> FAssetHandlers::ReadClothData(const TSharedPtr<FJsonObjec
 {
 	FString MeshPath;
 	if (auto Err = RequireString(Params, TEXT("skeletalMeshPath"), MeshPath)) return Err;
-	USkeletalMesh* Mesh = LoadAssetByPath<USkeletalMesh>(MeshPath);
-	if (!Mesh) return MCPError(FString::Printf(TEXT("SkeletalMesh not found: %s"), *MeshPath));
+	UObject* Loaded = LoadAssetByPath<UObject>(MeshPath);
+	USkeletalMesh* Mesh = Cast<USkeletalMesh>(Loaded);
+	if (!Mesh)
+	{
+		// #2170: a dataflow Chaos Cloth Asset (CA_*) is a skinned asset of its
+		// own, not a skeletal mesh with clothing on its sections. Report its
+		// LODs rather than "not found" or a count of zero.
+		if (USkinnedAsset* Skinned = Cast<USkinnedAsset>(Loaded))
+		{
+			const int32 LodCount = MCPCloth::SkinnedAssetLodCount(Skinned);
+			auto Result = MCPSuccess();
+			Result->SetStringField(TEXT("assetPath"), Skinned->GetPathName());
+			Result->SetStringField(TEXT("className"), Skinned->GetClass()->GetName());
+			Result->SetStringField(TEXT("assetKind"), TEXT("chaosClothAsset"));
+			Result->SetNumberField(TEXT("lodCount"), LodCount);
+			Result->SetNumberField(TEXT("clothingAssetCount"), 0);
+			Result->SetArrayField(TEXT("clothingAssets"), TArray<TSharedPtr<FJsonValue>>());
+			Result->SetArrayField(TEXT("sections"), TArray<TSharedPtr<FJsonValue>>());
+			Result->SetStringField(TEXT("note"), FString::Printf(
+				TEXT("%s is a %s, not a skeletal mesh: its cloth LODs come from its Dataflow graph and it simulates on a Chaos Cloth Component rather than on a mesh section. lodCount is the LOD count the graph produced; 0 means the graph has not produced any yet."),
+				*Skinned->GetName(), *Skinned->GetClass()->GetName()));
+			return MCPResult(Result);
+		}
+		return MCPError(FString::Printf(TEXT("SkeletalMesh not found: %s"), *MeshPath));
+	}
 
 	// #1139: a clothing asset only simulates on a render section whose
 	// ClothingData names it, so report every section's binding.
@@ -1947,11 +1970,35 @@ TSharedPtr<FJsonValue> FAssetHandlers::ReadClothData(const TSharedPtr<FJsonObjec
 	TArray<TSharedPtr<FJsonValue>> Unbound;
 	for (UClothingAssetBase* Base : Mesh->GetMeshClothingAssets())
 	{
+		if (!Base) continue;
 		UClothingAssetCommon* Cloth = Cast<UClothingAssetCommon>(Base);
-		if (!Cloth) continue;
+		if (!Cloth)
+		{
+			// #2170: clothing made from a dataflow Chaos Cloth Asset is not a
+			// UClothingAssetCommon. It used to be skipped, so the mesh read as
+			// having no clothing at all; report what the base class can say.
+			TSharedPtr<FJsonObject> AObj = MakeShared<FJsonObject>();
+			AObj->SetStringField(TEXT("name"), Base->GetName());
+			AObj->SetStringField(TEXT("className"), Base->GetClass()->GetName());
+			AObj->SetNumberField(TEXT("lodCount"), MCPCloth::ClothingLodCount(Base));
+#if UE_MCP_HAS_5_8_API
+			if (const USkinnedAsset* Source = Base->GetSkinnedAssetDependency()) AObj->SetStringField(TEXT("sourceAsset"), Source->GetPathName());
+#endif
+			const TArray<TSharedPtr<FJsonValue>>* Bindings = BindingsByGuid.Find(Base->GetAssetGuid());
+			AObj->SetArrayField(TEXT("boundSections"), Bindings ? *Bindings : TArray<TSharedPtr<FJsonValue>>());
+			AObj->SetBoolField(TEXT("bound"), Bindings && Bindings->Num() > 0);
+			AObj->SetBoolField(TEXT("editable"), false);
+			AObj->SetStringField(TEXT("note"), TEXT("Dataflow-backed clothing: its configs and weight maps live in the source Chaos Cloth Asset's Dataflow graph, so set_cloth_config and set_cloth_weight_map cannot edit it here."));
+			if (!Bindings || Bindings->Num() == 0) Unbound.Add(MakeShared<FJsonValueString>(Base->GetName()));
+			Assets.Add(MakeShared<FJsonValueObject>(AObj));
+			continue;
+		}
 
 		TSharedPtr<FJsonObject> AObj = MakeShared<FJsonObject>();
 		AObj->SetStringField(TEXT("name"), Cloth->GetName());
+		AObj->SetStringField(TEXT("className"), Cloth->GetClass()->GetName());
+		AObj->SetNumberField(TEXT("lodCount"), Cloth->LodData.Num());
+		AObj->SetBoolField(TEXT("editable"), true);
 		const TArray<TSharedPtr<FJsonValue>>* Bindings = BindingsByGuid.Find(Cloth->GetAssetGuid());
 		AObj->SetArrayField(TEXT("boundSections"), Bindings ? *Bindings : TArray<TSharedPtr<FJsonValue>>());
 		AObj->SetBoolField(TEXT("bound"), Bindings && Bindings->Num() > 0);
@@ -2047,8 +2094,11 @@ TSharedPtr<FJsonValue> FAssetHandlers::BindClothToSection(const TSharedPtr<FJson
 	if (MCPIsProtectedAssetPath(Mesh->GetPathName())) return MCPProtectedPathError(Mesh->GetPathName());
 
 	FString Error;
-	UClothingAssetCommon* Cloth = MCPCloth::FindMeshClothingAsset(Mesh, ClothingAssetName, Error);
+	// Any clothing class binds: a UClothingAssetCommon, or clothing made from a
+	// dataflow Chaos Cloth Asset (#2170), which binds clothing LOD = mesh LOD.
+	UClothingAssetBase* Cloth = MCPCloth::FindMeshClothingAssetAny(Mesh, ClothingAssetName, Error);
 	if (!Cloth) return MCPError(Error);
+	UClothingAssetCommon* ClothCommon = Cast<UClothingAssetCommon>(Cloth);
 	FSkelMeshSection* Section = MCPCloth::FindClothSection(Mesh, LodIndex, SectionIndex, Error);
 	if (!Section) return MCPError(Error);
 	if (Section->bDisabled)
@@ -2056,12 +2106,21 @@ TSharedPtr<FJsonValue> FAssetHandlers::BindClothToSection(const TSharedPtr<FJson
 		return MCPError(FString::Printf(TEXT("Section %d of LOD %d is disabled and cannot carry cloth"), SectionIndex, LodIndex));
 	}
 
-	const int32 AssetLodCount = Cloth->LodData.Num();
-	if (AssetLodCount == 0) return MCPError(FString::Printf(TEXT("Clothing asset '%s' has no LOD data to bind"), *Cloth->GetName()));
-	const int32 AssetLodIndex = bHasAssetLodIndex ? RequestedAssetLodIndex : FMath::Min(LodIndex, AssetLodCount - 1);
+	const int32 AssetLodCount = MCPCloth::ClothingLodCount(Cloth);
+	if (AssetLodCount == 0)
+	{
+		return MCPError(ClothCommon
+			? FString::Printf(TEXT("Clothing asset '%s' has no LOD data to bind"), *Cloth->GetName())
+			: FString::Printf(TEXT("Clothing asset '%s' (%s) has no LODs: its Chaos Cloth Asset's Dataflow graph has produced none. Evaluate the graph in the Chaos Cloth Asset editor, or build the clothing from a section with create_clothing_from_section."), *Cloth->GetName(), *Cloth->GetClass()->GetName()));
+	}
+	const int32 AssetLodIndex = bHasAssetLodIndex ? RequestedAssetLodIndex : (ClothCommon ? FMath::Min(LodIndex, AssetLodCount - 1) : LodIndex);
 	if (AssetLodIndex < 0 || AssetLodIndex >= AssetLodCount)
 	{
 		return MCPError(FString::Printf(TEXT("assetLodIndex %d out of range for '%s' (0-%d)"), AssetLodIndex, *Cloth->GetName(), AssetLodCount - 1));
+	}
+	if (!ClothCommon && AssetLodIndex != LodIndex)
+	{
+		return MCPError(FString::Printf(TEXT("'%s' is dataflow clothing (%s), which binds clothing LOD = mesh LOD: pass assetLodIndex %d or omit it"), *Cloth->GetName(), *Cloth->GetClass()->GetName(), LodIndex));
 	}
 
 	TSharedPtr<FJsonObject> Previous = MCPCloth::DescribeClothSection(Mesh, *Section);
@@ -2076,7 +2135,7 @@ TSharedPtr<FJsonValue> FAssetHandlers::BindClothToSection(const TSharedPtr<FJson
 		Noop->SetNumberField(TEXT("lodIndex"), LodIndex);
 		Noop->SetNumberField(TEXT("sectionIndex"), SectionIndex);
 		Noop->SetObjectField(TEXT("section"), Previous);
-		Noop->SetArrayField(TEXT("lodMap"), MCPCloth::LodMapToJson(Cloth));
+		if (ClothCommon) Noop->SetArrayField(TEXT("lodMap"), MCPCloth::LodMapToJson(ClothCommon));
 		return MCPResult(Noop);
 	}
 

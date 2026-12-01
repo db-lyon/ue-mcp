@@ -17,7 +17,7 @@ const SOURCE = "/Engine/EngineMeshes/SkeletalCube";
 const CLOTH = "Cloth_Cube";
 
 type Json = Record<string, unknown>;
-type Section = { lodIndex: number; sectionIndex: number; usesCloth: boolean; clothingAsset: string | null; assetLodIndex?: number };
+type Section = { lodIndex: number; sectionIndex: number; usesCloth: boolean; clothingAsset: string | null; assetLodIndex?: number; disabled?: boolean };
 type ClothAsset = { name: string; bound: boolean; lodMap: number[]; lods: Array<{ numVertices: number }>; configs: Record<string, Record<string, string>> };
 
 const body = (r: TestResult): Json => (r.result && typeof r.result === "object" ? (r.result as Json) : {});
@@ -152,6 +152,40 @@ describe("clothing authored through the bridge", () => {
     expect(s.usesCloth).toBe(true);
     expect(s.clothingAsset).toBe(CLOTH);
   }, 120_000);
+});
+
+describe("the proxy route: one section's clothing drives another (#2179)", () => {
+  const DRAGON = "/ControlRigModules/Modules/Meshes/SKM_Dragon_Template";
+  const PROXY_MESH = `${DIR}/SKM_ClothProxy`;
+  type ProxySection = Section & { renderVertexCount: number; clothMappingVertexCount?: number };
+
+  it("a proxy made with removeFromMesh binds to a different section, and the engine maps every render vertex", async () => {
+    await call("duplicate_asset", { sourcePath: DRAGON, destinationPath: PROXY_MESH });
+    const lod0 = async () => ((await call("read_cloth_data", { skeletalMeshPath: PROXY_MESH })).sections as ProxySection[]).filter((s) => s.lodIndex === 0);
+    const before = await lod0();
+    expect(before.length).toBeGreaterThanOrEqual(2);
+    const source = [...before].sort((a, b) => a.renderVertexCount - b.renderVertexCount)[0];
+    const target = before.find((s) => s.sectionIndex !== source.sectionIndex) as ProxySection;
+
+    const created = await call("create_clothing_from_section", {
+      skeletalMeshPath: PROXY_MESH, lodIndex: 0, sectionIndex: source.sectionIndex, clothingAsset: "Cloth_Proxy", removeFromMesh: true,
+    });
+    expect(created.removedFromMesh).toBe(true);
+    expect(created.rollbackLossy).toBe(true);
+    // Remove from Mesh disables the source section, as the editor's checkbox does.
+    const after = await lod0();
+    expect(after).toHaveLength(before.length);
+    expect(after.find((s) => s.sectionIndex === source.sectionIndex)?.disabled).toBe(true);
+    const targetNow = after.find((s) => s.sectionIndex === target.sectionIndex) as ProxySection;
+    expect(targetNow.disabled).toBe(false);
+
+    const bound = await call("bind_cloth_to_section", { skeletalMeshPath: PROXY_MESH, lodIndex: 0, sectionIndex: targetNow.sectionIndex, clothingAsset: "Cloth_Proxy" });
+    expect((bound.verification as Json).verified).toBe(true);
+    const driven = (await lod0()).find((s) => s.sectionIndex === targetNow.sectionIndex) as ProxySection;
+    expect(driven.usesCloth).toBe(true);
+    expect(driven.clothingAsset).toBe("Cloth_Proxy");
+    expect(driven.clothMappingVertexCount).toBe(driven.renderVertexCount);
+  }, 180_000);
 });
 
 describe("cloth weight maps without painting (#2174)", () => {
