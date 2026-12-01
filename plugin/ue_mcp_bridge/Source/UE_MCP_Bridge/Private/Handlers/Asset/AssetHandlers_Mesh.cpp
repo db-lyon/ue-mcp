@@ -28,6 +28,7 @@
 #include "ClothLODData.h"
 #include "PointWeightMap.h"
 #include "ClothConfigBase.h"
+#include "AssetClothShared.h"
 #include "Rendering/SkeletalMeshRenderData.h"
 #include "Rendering/SkeletalMeshModel.h"
 #include "Rendering/SkeletalMeshLODModel.h"
@@ -1955,6 +1956,10 @@ TSharedPtr<FJsonValue> FAssetHandlers::ReadClothData(const TSharedPtr<FJsonObjec
 		AObj->SetArrayField(TEXT("boundSections"), Bindings ? *Bindings : TArray<TSharedPtr<FJsonValue>>());
 		AObj->SetBoolField(TEXT("bound"), Bindings && Bindings->Num() > 0);
 		if (!Bindings || Bindings->Num() == 0) Unbound.Add(MakeShared<FJsonValueString>(Cloth->GetName()));
+		// #2169: LodMap[meshLod] is the clothing LOD the engine thinks that mesh
+		// LOD is bound to. An entry that is not -1 on a mesh LOD where no
+		// section names the asset is stale, and makes a later bind fail.
+		AObj->SetArrayField(TEXT("lodMap"), MCPCloth::LodMapToJson(Cloth));
 
 		// Configs (each a UClothConfigBase subclass) - dump editable UPROPERTYs.
 		TSharedPtr<FJsonObject> Configs = MakeShared<FJsonObject>();
@@ -2016,71 +2021,11 @@ TSharedPtr<FJsonValue> FAssetHandlers::ReadClothData(const TSharedPtr<FJsonObjec
 	return MCPResult(Result);
 }
 
-namespace
-{
-	/** The mesh's clothing asset by name, or its only one when Name is empty. */
-	UClothingAssetCommon* FindMeshClothingAsset(USkeletalMesh* Mesh, const FString& Name, FString& OutError)
-	{
-		TArray<UClothingAssetCommon*> All;
-		for (UClothingAssetBase* Base : Mesh->GetMeshClothingAssets())
-		{
-			if (UClothingAssetCommon* Cloth = Cast<UClothingAssetCommon>(Base)) All.Add(Cloth);
-		}
-		TArray<FString> Names;
-		for (UClothingAssetCommon* Cloth : All)
-		{
-			if (!Name.IsEmpty() && Cloth->GetName() == Name) return Cloth;
-			Names.Add(Cloth->GetName());
-		}
-		if (Name.IsEmpty() && All.Num() == 1) return All[0];
-		OutError = All.Num() == 0
-			? FString::Printf(TEXT("SkeletalMesh %s has no clothing assets"), *Mesh->GetPathName())
-			: Name.IsEmpty()
-				? FString::Printf(TEXT("SkeletalMesh has %d clothing assets; pass clothingAsset as one of [%s]"), All.Num(), *FString::Join(Names, TEXT(", ")))
-				: FString::Printf(TEXT("Clothing asset '%s' not found; available: [%s]"), *Name, *FString::Join(Names, TEXT(", ")));
-		return nullptr;
-	}
-
-	/** Validate lodIndex/sectionIndex against the imported model. */
-	FSkelMeshSection* FindClothSection(USkeletalMesh* Mesh, int32 LodIndex, int32 SectionIndex, FString& OutError)
-	{
-		FSkeletalMeshModel* Model = Mesh->GetImportedModel();
-		if (!Model || Model->LODModels.Num() == 0)
-		{
-			OutError = TEXT("SkeletalMesh has no imported model data");
-			return nullptr;
-		}
-		if (LodIndex < 0 || LodIndex >= Model->LODModels.Num())
-		{
-			OutError = FString::Printf(TEXT("lodIndex %d out of range (0-%d)"), LodIndex, Model->LODModels.Num() - 1);
-			return nullptr;
-		}
-		FSkeletalMeshLODModel& LodModel = Model->LODModels[LodIndex];
-		if (SectionIndex < 0 || SectionIndex >= LodModel.Sections.Num())
-		{
-			OutError = FString::Printf(TEXT("sectionIndex %d out of range for LOD %d (0-%d)"), SectionIndex, LodIndex, LodModel.Sections.Num() - 1);
-			return nullptr;
-		}
-		return &LodModel.Sections[SectionIndex];
-	}
-
-	TSharedPtr<FJsonObject> DescribeClothSection(USkeletalMesh* Mesh, const FSkelMeshSection& Section)
-	{
-		TSharedPtr<FJsonObject> Obj = MakeShared<FJsonObject>();
-		const bool bBound = Section.ClothingData.IsValid();
-		Obj->SetBoolField(TEXT("usesCloth"), bBound);
-		UClothingAssetBase* Asset = bBound ? Mesh->GetClothingAsset(Section.ClothingData.AssetGuid) : nullptr;
-		if (Asset) Obj->SetStringField(TEXT("clothingAsset"), Asset->GetName());
-		else Obj->SetField(TEXT("clothingAsset"), MakeShared<FJsonValueNull>());
-		if (bBound) Obj->SetNumberField(TEXT("assetLodIndex"), Section.ClothingData.AssetLodIndex);
-		return Obj;
-	}
-}
-
 // ─── #1139 bind_cloth_to_section ────────────────────────────────────
 // Apply a clothing asset to one render section, the way the skeletal mesh
 // editor's section clothing dropdown does. Whatever the section held is
-// unbound first.
+// unbound first, a stale LodMap entry is cleared, and the section is read back:
+// a bind that did not take is an error, not a success (#2169).
 TSharedPtr<FJsonValue> FAssetHandlers::BindClothToSection(const TSharedPtr<FJsonObject>& Params)
 {
 	// Every parameter is read before anything can fail (#1057).
@@ -2102,9 +2047,9 @@ TSharedPtr<FJsonValue> FAssetHandlers::BindClothToSection(const TSharedPtr<FJson
 	if (MCPIsProtectedAssetPath(Mesh->GetPathName())) return MCPProtectedPathError(Mesh->GetPathName());
 
 	FString Error;
-	UClothingAssetCommon* Cloth = FindMeshClothingAsset(Mesh, ClothingAssetName, Error);
+	UClothingAssetCommon* Cloth = MCPCloth::FindMeshClothingAsset(Mesh, ClothingAssetName, Error);
 	if (!Cloth) return MCPError(Error);
-	FSkelMeshSection* Section = FindClothSection(Mesh, LodIndex, SectionIndex, Error);
+	FSkelMeshSection* Section = MCPCloth::FindClothSection(Mesh, LodIndex, SectionIndex, Error);
 	if (!Section) return MCPError(Error);
 	if (Section->bDisabled)
 	{
@@ -2119,7 +2064,7 @@ TSharedPtr<FJsonValue> FAssetHandlers::BindClothToSection(const TSharedPtr<FJson
 		return MCPError(FString::Printf(TEXT("assetLodIndex %d out of range for '%s' (0-%d)"), AssetLodIndex, *Cloth->GetName(), AssetLodCount - 1));
 	}
 
-	TSharedPtr<FJsonObject> Previous = DescribeClothSection(Mesh, *Section);
+	TSharedPtr<FJsonObject> Previous = MCPCloth::DescribeClothSection(Mesh, *Section);
 	UClothingAssetBase* PreviousAsset = Section->ClothingData.IsValid() ? Mesh->GetClothingAsset(Section->ClothingData.AssetGuid) : nullptr;
 	const int32 PreviousAssetLod = Section->ClothingData.AssetLodIndex;
 	if (PreviousAsset == Cloth && PreviousAssetLod == AssetLodIndex)
@@ -2131,31 +2076,20 @@ TSharedPtr<FJsonValue> FAssetHandlers::BindClothToSection(const TSharedPtr<FJson
 		Noop->SetNumberField(TEXT("lodIndex"), LodIndex);
 		Noop->SetNumberField(TEXT("sectionIndex"), SectionIndex);
 		Noop->SetObjectField(TEXT("section"), Previous);
+		Noop->SetArrayField(TEXT("lodMap"), MCPCloth::LodMapToJson(Cloth));
 		return MCPResult(Noop);
 	}
 
-	bool bBound = false;
+	TSharedPtr<FJsonObject> Verify;
+	if (!MCPCloth::BindVerified(Mesh, Cloth, LodIndex, SectionIndex, AssetLodIndex, PreviousAsset, Verify, Error))
 	{
-		Mesh->Modify();
-		FScopedSkeletalMeshPostEditChange ScopedPostEditChange(Mesh);
-		if (PreviousAsset)
-		{
-#if UE_MCP_HAS_5_8_API
-			PreviousAsset->UnbindFromSkeletalMesh(Mesh, LodIndex, SectionIndex);
-#else
-			PreviousAsset->UnbindFromSkeletalMesh(Mesh, LodIndex);
-#endif
-		}
-		bBound = Cloth->BindToSkeletalMesh(Mesh, LodIndex, SectionIndex, AssetLodIndex);
-	}
-
-	// Sections is re-read: binding can rebuild the LOD's section array.
-	Section = FindClothSection(Mesh, LodIndex, SectionIndex, Error);
-	if (!bBound)
-	{
-		return MCPError(FString::Printf(TEXT("BindToSkeletalMesh refused '%s' on LOD %d section %d (asset LOD %d). The Output Log names the reason, usually a mesh/cloth vertex mismatch.%s"),
-			*Cloth->GetName(), LodIndex, SectionIndex, AssetLodIndex,
-			PreviousAsset ? TEXT(" The section's previous clothing asset was already unbound.") : TEXT("")));
+		TSharedPtr<FJsonObject> Err = MCPErrorObject(Error);
+		Err->SetStringField(TEXT("errorCode"), TEXT("cloth_bind_not_applied"));
+		Err->SetStringField(TEXT("skeletalMesh"), Mesh->GetPathName());
+		Err->SetStringField(TEXT("clothingAsset"), Cloth->GetName());
+		Err->SetObjectField(TEXT("previous"), Previous);
+		Err->SetObjectField(TEXT("verification"), Verify);
+		return MakeShared<FJsonValueObject>(Err);
 	}
 
 	auto Result = MCPSuccess();
@@ -2166,7 +2100,8 @@ TSharedPtr<FJsonValue> FAssetHandlers::BindClothToSection(const TSharedPtr<FJson
 	Result->SetNumberField(TEXT("sectionIndex"), SectionIndex);
 	Result->SetNumberField(TEXT("assetLodIndex"), AssetLodIndex);
 	Result->SetObjectField(TEXT("previous"), Previous);
-	if (Section) Result->SetObjectField(TEXT("section"), DescribeClothSection(Mesh, *Section));
+	Result->SetObjectField(TEXT("section"), Verify->GetObjectField(TEXT("section")));
+	Result->SetObjectField(TEXT("verification"), Verify);
 	Result->SetBoolField(TEXT("hasActiveClothingAssetsForLod"), Mesh->HasActiveClothingAssetsForLOD(LodIndex));
 	{
 		FString SaveReason;
@@ -2212,7 +2147,7 @@ TSharedPtr<FJsonValue> FAssetHandlers::UnbindClothFromSection(const TSharedPtr<F
 	if (MCPIsProtectedAssetPath(Mesh->GetPathName())) return MCPProtectedPathError(Mesh->GetPathName());
 
 	FString Error;
-	FSkelMeshSection* Section = FindClothSection(Mesh, LodIndex, SectionIndex, Error);
+	FSkelMeshSection* Section = MCPCloth::FindClothSection(Mesh, LodIndex, SectionIndex, Error);
 	if (!Section) return MCPError(Error);
 
 	UClothingAssetBase* Bound = Section->ClothingData.IsValid() ? Mesh->GetClothingAsset(Section->ClothingData.AssetGuid) : nullptr;
@@ -2224,7 +2159,7 @@ TSharedPtr<FJsonValue> FAssetHandlers::UnbindClothFromSection(const TSharedPtr<F
 		Noop->SetStringField(TEXT("skeletalMesh"), Mesh->GetPathName());
 		Noop->SetNumberField(TEXT("lodIndex"), LodIndex);
 		Noop->SetNumberField(TEXT("sectionIndex"), SectionIndex);
-		Noop->SetObjectField(TEXT("section"), DescribeClothSection(Mesh, *Section));
+		Noop->SetObjectField(TEXT("section"), MCPCloth::DescribeClothSection(Mesh, *Section));
 		return MCPResult(Noop);
 	}
 	if (!ExpectedName.IsEmpty() && Bound->GetName() != ExpectedName)
@@ -2251,11 +2186,7 @@ TSharedPtr<FJsonValue> FAssetHandlers::UnbindClothFromSection(const TSharedPtr<F
 	{
 		Mesh->Modify();
 		FScopedSkeletalMeshPostEditChange ScopedPostEditChange(Mesh);
-#if UE_MCP_HAS_5_8_API
-		Bound->UnbindFromSkeletalMesh(Mesh, LodIndex, SectionIndex);
-#else
-		Bound->UnbindFromSkeletalMesh(Mesh, LodIndex);
-#endif
+		MCPCloth::UnbindSection(Bound, Mesh, LodIndex, SectionIndex);
 	}
 
 	auto Result = MCPSuccess();
@@ -2265,9 +2196,13 @@ TSharedPtr<FJsonValue> FAssetHandlers::UnbindClothFromSection(const TSharedPtr<F
 	Result->SetNumberField(TEXT("lodIndex"), LodIndex);
 	Result->SetNumberField(TEXT("sectionIndex"), SectionIndex);
 	Result->SetArrayField(TEXT("releasedSections"), Released);
-	if (FSkelMeshSection* After = FindClothSection(Mesh, LodIndex, SectionIndex, Error))
+	if (FSkelMeshSection* After = MCPCloth::FindClothSection(Mesh, LodIndex, SectionIndex, Error))
 	{
-		Result->SetObjectField(TEXT("section"), DescribeClothSection(Mesh, *After));
+		Result->SetObjectField(TEXT("section"), MCPCloth::DescribeClothSection(Mesh, *After));
+	}
+	if (UClothingAssetCommon* BoundCommon = Cast<UClothingAssetCommon>(Bound))
+	{
+		Result->SetArrayField(TEXT("lodMap"), MCPCloth::LodMapToJson(BoundCommon));
 	}
 	{
 		FString SaveReason;
