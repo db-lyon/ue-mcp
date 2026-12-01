@@ -798,6 +798,28 @@ void FSkeletalMeshHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 		MCPSharedParam::DryRun().Describe(TEXT("Measure and plan the move without writing")),
 		MCPParam::Optional(TEXT("save"), EType::Boolean, TEXT("Save the mesh after the rebuild (default true)")).Default(true),
 	});
+	// Double-walled garments and the single-layer proxy cloth simulates in their place (#2180).
+	const FMCPParamSpec SpecMaxGap = MCPParam::Optional(TEXT("maxGapCm"), EType::Number, TEXT("Farthest apart two layers can be and still count as one double wall, in cm, above 0 and at most 50 (default 2)"));
+	const FMCPParamSpec SpecOpposition = MCPParam::Optional(TEXT("minOpposition"), EType::Number, TEXT("How opposed the two layers' normals must be, 0 to 1, as minus their dot product (default 0.5)"));
+	Registry.RegisterHandlerWithTimeout(TEXT("measure_section_layers"), &MeasureSectionLayers, 300.0f, {
+		SpecMeshPath, SpecGarmentSection, SpecMaxGap, SpecOpposition,
+		MCPParam::Optional(TEXT("lodIndex"), EType::Integer, TEXT("Source LOD (default 0)")),
+		MCPParam::Optional(TEXT("includeVertexIds"), EType::Boolean, TEXT("List the outer, inner and single-walled vertex IDs (default true)")),
+	});
+	Registry.RegisterHandlerWithTimeout(TEXT("build_garment_proxy_section"), &BuildGarmentProxySection, 600.0f, {
+		SpecMeshPath, SpecGarmentSection, SpecMaxGap, SpecOpposition,
+		MCPParam::Optional(TEXT("lodIndex"), EType::Integer, TEXT("Source LOD (default 0)")),
+		MCPParam::Optional(TEXT("cellSizeCm"), EType::Number, TEXT("Decimation cell: source vertices in one cell merge into one proxy vertex, 0 (none) to 100 cm (default 2)")),
+		MCPParam::Optional(TEXT("materialSlotName"), EType::String, TEXT("Material slot of the new section (default <garment slot>_Proxy); must not exist yet")),
+		MCPSharedParam::DryRun().Describe(TEXT("Report the layers and the proxy's size without writing")),
+		MCPParam::Optional(TEXT("save"), EType::Boolean, TEXT("Save the mesh after the rebuild (default true)")).Default(true),
+	});
+	Registry.RegisterHandlerWithTimeout(TEXT("remove_skeletal_mesh_section"), &RemoveSkeletalMeshSection, 600.0f, {
+		SpecMeshPath,
+		MCPParam::Required(TEXT("sectionIndex"), EType::Integer, TEXT("Render section whose geometry to delete from the source LOD")),
+		MCPParam::Optional(TEXT("lodIndex"), EType::Integer, TEXT("Source LOD (default 0)")),
+		MCPParam::Optional(TEXT("save"), EType::Boolean, TEXT("Save the mesh after the rebuild (default true)")).Default(true),
+	});
 	Registry.RegisterHandlerWithTimeout(TEXT("transform_skinned_part"), &TransformSkinnedPart, 600.0f, {
 		SpecAssetPath,
 		MCPParam::Required(TEXT("boneName"), EType::String, TEXT("Bone to move; every vertex skinned to it or to a bone below it moves by its weight")),
