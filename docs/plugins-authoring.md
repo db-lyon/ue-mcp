@@ -105,6 +105,7 @@ knowledge:
 | `inject` | `<built-in category>: { <bare action>: { task, description?, effect?, schema? } }`. |
 | `provides` | See [Providing categories](#providing-categories). |
 | `tasks` | `<task name>: { class_path, description? }`. Every `inject` and `provides` action names one. |
+| `config` | The plugin's own settings and their defaults, any object. See [Plugin config](#plugin-config). |
 | `flows` | See [Flows](#flows). |
 | `knowledge` | `<category>: <path>`. See [Knowledge files](#knowledge-files). |
 | `guards` | See [Guards](guards.md). |
@@ -200,6 +201,24 @@ export default class InspectActor extends UeMcpTask<{ actorLabel: string; includ
 - A multi-step mutation can return a `rollback: { taskName, payload }` record so a flow with `rollback_on_failure` can undo it.
 
 The full base class is in the [UeMcpTask reference](flows.md#uemcptask-reference).
+
+## Plugin config
+
+A manifest declares its settings and defaults under `config:`:
+
+```yaml
+config:
+  model: v2
+  limits: { maxFaces: 20000 }
+```
+
+A task reads the result as `this.config`, whether it runs as a tool call, a view call, through the daemon or as a flow step:
+
+```ts
+const { model, limits } = this.config;
+```
+
+A project overrides any key under `pluginConfig.<slug>` in its config, and [Using plugins](plugins-using.md#plugin-config) covers that. Objects merge deeply with the project's values winning, arrays and scalars replace, and `null` removes a key. `this.config` is deep-frozen, so a task cannot change it. `groups` belongs to flow groups and is never part of it. A [guard](guards.md) keeps its own `this.config`, the options it was declared with. The settings are read when the server loads plugins, as group toggles are.
 
 ## Views and row buttons
 

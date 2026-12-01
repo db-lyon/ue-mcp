@@ -867,6 +867,11 @@
       "summary": "a project plugin's inject tasks appear as actions on the target category and run"
     },
     {
+      "id": "plugin.load.settings",
+      "group": "plugins",
+      "summary": "a plugin's config defaults merge with the project's pluginConfig overrides and reach its tasks as this.config"
+    },
+    {
       "id": "plugin.load.provides",
       "group": "plugins",
       "summary": "a project plugin's provides category appears as its own tool and runs"

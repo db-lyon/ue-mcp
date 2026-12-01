@@ -41,6 +41,7 @@ import {
   runtimeConfigFor,
   type PluginConfigMap,
 } from "./plugin-groups.js";
+import { mergePluginConfig, pluginOverrides, withPluginConfig } from "./plugin-settings.js";
 import { actionVisibility, type ManifestUiButton } from "./manifest.js";
 import { appToolName, loadPluginViews, type PluginActionRef, type PluginUiRecord, type PluginUiView } from "./plugin-ui.js";
 import { loadPluginSecrets, type PluginSecrets } from "./plugin-secrets.js";
@@ -178,6 +179,11 @@ export async function loadPlugins(
     if (record.record.status !== "active" || !record.payload) continue;
 
     const { manifest, pkg, taskCtors, nativeSpecs, views, buttons } = record.payload;
+
+    // Each task class reads the plugin's settings as `this.config`: the
+    // manifest's defaults with the project's `pluginConfig.<slug>` over them.
+    const settings = mergePluginConfig(manifest.config, pluginOverrides(runtimeConfigFor(pluginConfig, pkg.name)));
+    for (const [taskName, ctor] of taskCtors) taskCtors.set(taskName, withPluginConfig(ctor, settings));
 
     // Actions without `model` visibility go on a hidden tool of their own, so
     // no strategy advertises them; only a view of this plugin reaches them.
