@@ -1,5 +1,5 @@
 {
-  "handlerCount": 1411,
+  "handlerCount": 1415,
   "handlers": {
     "acquire_lock": {
       "category": "lock",
@@ -12912,6 +12912,61 @@
         }
       ],
       "contractExempt": "Creates and saves an interface at the contract path; nothing it reads fails first"
+    },
+    "create_clothing_from_section": {
+      "category": "asset",
+      "params": [
+        {
+          "name": "skeletalMeshPath",
+          "type": "string",
+          "required": true,
+          "description": "SkeletalMesh asset path",
+          "aliases": [
+            "assetPath"
+          ]
+        },
+        {
+          "name": "lodIndex",
+          "type": "integer",
+          "required": true,
+          "description": "Mesh LOD holding the section"
+        },
+        {
+          "name": "sectionIndex",
+          "type": "integer",
+          "required": true,
+          "description": "Render section whose geometry becomes the simulation mesh"
+        },
+        {
+          "name": "clothingAsset",
+          "type": "string",
+          "required": false,
+          "description": "Name of the new clothing asset (default <Mesh>_Cloth_L<lod>_S<section>); an existing one of that name is returned unchanged"
+        },
+        {
+          "name": "physicsAssetPath",
+          "type": "string",
+          "required": false,
+          "description": "PhysicsAsset whose spheres and capsules become the cloth's collision",
+          "aliases": [
+            "physicsAsset"
+          ]
+        },
+        {
+          "name": "removeFromMesh",
+          "type": "boolean",
+          "required": false,
+          "description": "The editor's Remove from Mesh: disable the source section so it stops rendering, for a proxy section that drives another one (default false)",
+          "default": false
+        },
+        {
+          "name": "bind",
+          "type": "boolean",
+          "required": false,
+          "description": "Bind the new asset to the same section through the verified bind (default false)",
+          "default": false
+        }
+      ]
     },
     "create_concurrency": {
       "category": "audio",
@@ -33292,6 +33347,57 @@
         }
       ]
     },
+    "read_cloth_weight_map": {
+      "category": "asset",
+      "params": [
+        {
+          "name": "skeletalMeshPath",
+          "type": "string",
+          "required": true,
+          "description": "SkeletalMesh asset path",
+          "aliases": [
+            "assetPath"
+          ]
+        },
+        {
+          "name": "clothingAsset",
+          "type": "string",
+          "required": false,
+          "description": "Clothing asset by name (optional when the mesh has one)"
+        },
+        {
+          "name": "assetLodIndex",
+          "type": "integer",
+          "required": false,
+          "description": "LOD inside the clothing asset (default 0)"
+        },
+        {
+          "name": "mapName",
+          "type": "string",
+          "required": true,
+          "description": "Weight map target: MaxDistance, BackstopDistance, BackstopRadius, AnimDriveStiffness, AnimDriveDamping, TetherEndsMask, or a Chaos target such as EdgeStiffness, Drag or Lift; an unknown name lists the valid ones"
+        },
+        {
+          "name": "offset",
+          "type": "number",
+          "required": false,
+          "description": "First vertex of the page (default 0)"
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "description": "Values per page (default 1000, at most 10000)"
+        },
+        {
+          "name": "includePositions",
+          "type": "boolean",
+          "required": false,
+          "description": "Also return each vertex's component-space position (default false)",
+          "default": false
+        }
+      ]
+    },
     "read_component_properties": {
       "category": "blueprint",
       "params": [
@@ -35613,6 +35719,26 @@
           "aliases": [
             "nodePath"
           ]
+        }
+      ]
+    },
+    "remove_clothing_asset": {
+      "category": "asset",
+      "params": [
+        {
+          "name": "skeletalMeshPath",
+          "type": "string",
+          "required": true,
+          "description": "SkeletalMesh asset path",
+          "aliases": [
+            "assetPath"
+          ]
+        },
+        {
+          "name": "clothingAsset",
+          "type": "string",
+          "required": true,
+          "description": "Clothing asset to unbind from every section and remove"
         }
       ]
     },
@@ -42046,6 +42172,172 @@
           "type": "string",
           "required": false,
           "description": "Only configs whose class or key contains this"
+        }
+      ]
+    },
+    "set_cloth_weight_map": {
+      "category": "asset",
+      "params": [
+        {
+          "name": "skeletalMeshPath",
+          "type": "string",
+          "required": true,
+          "description": "SkeletalMesh asset path",
+          "aliases": [
+            "assetPath"
+          ]
+        },
+        {
+          "name": "clothingAsset",
+          "type": "string",
+          "required": false,
+          "description": "Clothing asset by name (optional when the mesh has one)"
+        },
+        {
+          "name": "assetLodIndex",
+          "type": "integer",
+          "required": false,
+          "description": "LOD inside the clothing asset (default 0)"
+        },
+        {
+          "name": "mapName",
+          "type": "string",
+          "required": true,
+          "description": "Weight map target: MaxDistance, BackstopDistance, BackstopRadius, AnimDriveStiffness, AnimDriveDamping, TetherEndsMask, or a Chaos target such as EdgeStiffness, Drag or Lift; an unknown name lists the valid ones"
+        },
+        {
+          "name": "fill",
+          "type": "number",
+          "required": false,
+          "description": "Set every vertex to this value first"
+        },
+        {
+          "name": "weights",
+          "type": "array",
+          "required": false,
+          "description": "One value per simulation vertex, in vertex order",
+          "items": "number"
+        },
+        {
+          "name": "vertexWeights",
+          "type": "array",
+          "required": false,
+          "description": "Values for chosen vertices",
+          "items": "object",
+          "fields": [
+            {
+              "name": "index",
+              "type": "integer",
+              "required": true,
+              "description": "Simulation vertex index"
+            },
+            {
+              "name": "value",
+              "type": "number",
+              "required": true,
+              "description": "Value for that vertex"
+            }
+          ]
+        },
+        {
+          "name": "regions",
+          "type": "array",
+          "required": false,
+          "description": "Regions applied in order after fill, weights and vertexWeights; a vertex must meet every selector a region gives",
+          "items": "object",
+          "fields": [
+            {
+              "name": "value",
+              "type": "number",
+              "required": true,
+              "description": "Value the region's vertices take"
+            },
+            {
+              "name": "falloff",
+              "type": "number",
+              "required": false,
+              "description": "Distance in cm over which the value blends into the existing one outside an axis, box or sphere boundary (default 0, a hard edge)",
+              "minimum": 0
+            },
+            {
+              "name": "bones",
+              "type": "array",
+              "required": false,
+              "description": "Vertices skinned to these bones",
+              "items": "string"
+            },
+            {
+              "name": "minWeight",
+              "type": "number",
+              "required": false,
+              "description": "With bones: the summed skin weight on them a vertex needs (default 0.5)",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "name": "axis",
+              "type": "string",
+              "required": false,
+              "description": "Component-space axis for above and below",
+              "enum": [
+                "x",
+                "y",
+                "z"
+              ]
+            },
+            {
+              "name": "above",
+              "type": "number",
+              "required": false,
+              "description": "With axis: vertices at or above this coordinate"
+            },
+            {
+              "name": "below",
+              "type": "number",
+              "required": false,
+              "description": "With axis: vertices at or below this coordinate"
+            },
+            {
+              "name": "boxMin",
+              "type": "array",
+              "required": false,
+              "description": "Component-space box corner [x, y, z], with boxMax",
+              "items": "number"
+            },
+            {
+              "name": "boxMax",
+              "type": "array",
+              "required": false,
+              "description": "Component-space box corner [x, y, z], with boxMin",
+              "items": "number"
+            },
+            {
+              "name": "center",
+              "type": "array",
+              "required": false,
+              "description": "Component-space sphere centre [x, y, z], with radius",
+              "items": "number"
+            },
+            {
+              "name": "nearBone",
+              "type": "string",
+              "required": false,
+              "description": "Sphere centred on this bone's reference pose, with radius"
+            },
+            {
+              "name": "nearSocket",
+              "type": "string",
+              "required": false,
+              "description": "Sphere centred on this socket, with radius"
+            },
+            {
+              "name": "radius",
+              "type": "number",
+              "required": false,
+              "description": "Sphere radius in cm, with center, nearBone or nearSocket",
+              "minimum": 0
+            }
+          ]
         }
       ]
     },

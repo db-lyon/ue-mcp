@@ -1677,6 +1677,61 @@ export const handlerSpecs: HandlerSpecs = {
       }
     ]
   },
+  "create_clothing_from_section": {
+    "category": "asset",
+    "params": [
+      {
+        "name": "skeletalMeshPath",
+        "type": "string",
+        "required": true,
+        "description": "SkeletalMesh asset path",
+        "aliases": [
+          "assetPath"
+        ]
+      },
+      {
+        "name": "lodIndex",
+        "type": "integer",
+        "required": true,
+        "description": "Mesh LOD holding the section"
+      },
+      {
+        "name": "sectionIndex",
+        "type": "integer",
+        "required": true,
+        "description": "Render section whose geometry becomes the simulation mesh"
+      },
+      {
+        "name": "clothingAsset",
+        "type": "string",
+        "required": false,
+        "description": "Name of the new clothing asset (default <Mesh>_Cloth_L<lod>_S<section>); an existing one of that name is returned unchanged"
+      },
+      {
+        "name": "physicsAssetPath",
+        "type": "string",
+        "required": false,
+        "description": "PhysicsAsset whose spheres and capsules become the cloth's collision",
+        "aliases": [
+          "physicsAsset"
+        ]
+      },
+      {
+        "name": "removeFromMesh",
+        "type": "boolean",
+        "required": false,
+        "description": "The editor's Remove from Mesh: disable the source section so it stops rendering, for a proxy section that drives another one (default false)",
+        "default": false
+      },
+      {
+        "name": "bind",
+        "type": "boolean",
+        "required": false,
+        "description": "Bind the new asset to the same section through the verified bind (default false)",
+        "default": false
+      }
+    ]
+  },
   "create_curvetable": {
     "category": "asset",
     "params": [
@@ -4885,6 +4940,57 @@ export const handlerSpecs: HandlerSpecs = {
       }
     ]
   },
+  "read_cloth_weight_map": {
+    "category": "asset",
+    "params": [
+      {
+        "name": "skeletalMeshPath",
+        "type": "string",
+        "required": true,
+        "description": "SkeletalMesh asset path",
+        "aliases": [
+          "assetPath"
+        ]
+      },
+      {
+        "name": "clothingAsset",
+        "type": "string",
+        "required": false,
+        "description": "Clothing asset by name (optional when the mesh has one)"
+      },
+      {
+        "name": "assetLodIndex",
+        "type": "integer",
+        "required": false,
+        "description": "LOD inside the clothing asset (default 0)"
+      },
+      {
+        "name": "mapName",
+        "type": "string",
+        "required": true,
+        "description": "Weight map target: MaxDistance, BackstopDistance, BackstopRadius, AnimDriveStiffness, AnimDriveDamping, TetherEndsMask, or a Chaos target such as EdgeStiffness, Drag or Lift; an unknown name lists the valid ones"
+      },
+      {
+        "name": "offset",
+        "type": "number",
+        "required": false,
+        "description": "First vertex of the page (default 0)"
+      },
+      {
+        "name": "limit",
+        "type": "integer",
+        "required": false,
+        "description": "Values per page (default 1000, at most 10000)"
+      },
+      {
+        "name": "includePositions",
+        "type": "boolean",
+        "required": false,
+        "description": "Also return each vertex's component-space position (default false)",
+        "default": false
+      }
+    ]
+  },
   "read_curvetable": {
     "category": "asset",
     "params": [
@@ -5446,6 +5552,26 @@ export const handlerSpecs: HandlerSpecs = {
             "elements"
           ]
         ]
+      }
+    ]
+  },
+  "remove_clothing_asset": {
+    "category": "asset",
+    "params": [
+      {
+        "name": "skeletalMeshPath",
+        "type": "string",
+        "required": true,
+        "description": "SkeletalMesh asset path",
+        "aliases": [
+          "assetPath"
+        ]
+      },
+      {
+        "name": "clothingAsset",
+        "type": "string",
+        "required": true,
+        "description": "Clothing asset to unbind from every section and remove"
       }
     ]
   },
@@ -6054,6 +6180,172 @@ export const handlerSpecs: HandlerSpecs = {
         "type": "string",
         "required": false,
         "description": "Only configs whose class or key contains this"
+      }
+    ]
+  },
+  "set_cloth_weight_map": {
+    "category": "asset",
+    "params": [
+      {
+        "name": "skeletalMeshPath",
+        "type": "string",
+        "required": true,
+        "description": "SkeletalMesh asset path",
+        "aliases": [
+          "assetPath"
+        ]
+      },
+      {
+        "name": "clothingAsset",
+        "type": "string",
+        "required": false,
+        "description": "Clothing asset by name (optional when the mesh has one)"
+      },
+      {
+        "name": "assetLodIndex",
+        "type": "integer",
+        "required": false,
+        "description": "LOD inside the clothing asset (default 0)"
+      },
+      {
+        "name": "mapName",
+        "type": "string",
+        "required": true,
+        "description": "Weight map target: MaxDistance, BackstopDistance, BackstopRadius, AnimDriveStiffness, AnimDriveDamping, TetherEndsMask, or a Chaos target such as EdgeStiffness, Drag or Lift; an unknown name lists the valid ones"
+      },
+      {
+        "name": "fill",
+        "type": "number",
+        "required": false,
+        "description": "Set every vertex to this value first"
+      },
+      {
+        "name": "weights",
+        "type": "array",
+        "required": false,
+        "description": "One value per simulation vertex, in vertex order",
+        "items": "number"
+      },
+      {
+        "name": "vertexWeights",
+        "type": "array",
+        "required": false,
+        "description": "Values for chosen vertices",
+        "items": "object",
+        "fields": [
+          {
+            "name": "index",
+            "type": "integer",
+            "required": true,
+            "description": "Simulation vertex index"
+          },
+          {
+            "name": "value",
+            "type": "number",
+            "required": true,
+            "description": "Value for that vertex"
+          }
+        ]
+      },
+      {
+        "name": "regions",
+        "type": "array",
+        "required": false,
+        "description": "Regions applied in order after fill, weights and vertexWeights; a vertex must meet every selector a region gives",
+        "items": "object",
+        "fields": [
+          {
+            "name": "value",
+            "type": "number",
+            "required": true,
+            "description": "Value the region's vertices take"
+          },
+          {
+            "name": "falloff",
+            "type": "number",
+            "required": false,
+            "description": "Distance in cm over which the value blends into the existing one outside an axis, box or sphere boundary (default 0, a hard edge)",
+            "minimum": 0
+          },
+          {
+            "name": "bones",
+            "type": "array",
+            "required": false,
+            "description": "Vertices skinned to these bones",
+            "items": "string"
+          },
+          {
+            "name": "minWeight",
+            "type": "number",
+            "required": false,
+            "description": "With bones: the summed skin weight on them a vertex needs (default 0.5)",
+            "minimum": 0,
+            "maximum": 1
+          },
+          {
+            "name": "axis",
+            "type": "string",
+            "required": false,
+            "description": "Component-space axis for above and below",
+            "enum": [
+              "x",
+              "y",
+              "z"
+            ]
+          },
+          {
+            "name": "above",
+            "type": "number",
+            "required": false,
+            "description": "With axis: vertices at or above this coordinate"
+          },
+          {
+            "name": "below",
+            "type": "number",
+            "required": false,
+            "description": "With axis: vertices at or below this coordinate"
+          },
+          {
+            "name": "boxMin",
+            "type": "array",
+            "required": false,
+            "description": "Component-space box corner [x, y, z], with boxMax",
+            "items": "number"
+          },
+          {
+            "name": "boxMax",
+            "type": "array",
+            "required": false,
+            "description": "Component-space box corner [x, y, z], with boxMin",
+            "items": "number"
+          },
+          {
+            "name": "center",
+            "type": "array",
+            "required": false,
+            "description": "Component-space sphere centre [x, y, z], with radius",
+            "items": "number"
+          },
+          {
+            "name": "nearBone",
+            "type": "string",
+            "required": false,
+            "description": "Sphere centred on this bone's reference pose, with radius"
+          },
+          {
+            "name": "nearSocket",
+            "type": "string",
+            "required": false,
+            "description": "Sphere centred on this socket, with radius"
+          },
+          {
+            "name": "radius",
+            "type": "number",
+            "required": false,
+            "description": "Sphere radius in cm, with center, nearBone or nearSocket",
+            "minimum": 0
+          }
+        ]
       }
     ]
   },
@@ -7263,9 +7555,9 @@ export const schema: Record<string, z.ZodType> = {
   allowSeamCollapse: z.boolean().optional().describe("Let the simplifier collapse UV, normal and material seams (default true)"),
   angleThreshold: z.number().optional().describe("How far from coplanar still counts as coplanar (simplifyMode planar or polygroup, default 0.001)"),
   applyPlaneCut: z.boolean().optional().describe("Remove the geometry on the far side of the plane before reflecting (default true)"),
-  assetLodIndex: z.number().int().optional().describe("LOD inside the clothing asset (default: lodIndex, clamped)"),
+  assetLodIndex: z.number().int().optional().describe("LOD inside the clothing asset (default: lodIndex, clamped) (bind_cloth_to_section). LOD inside the clothing asset (default 0) (read_cloth_weight_map, set_cloth_weight_map)"),
   assetName: z.string().optional().describe("Alias for name"),
-  assetPath: z.string().optional().describe("CurveTable asset path (add_curvetable_key, add_curvetable_row, get_curvetable_keys, import_curvetable, list_curvetable_rows, read_curvetable, remove_curvetable_row, rename_curvetable_row, set_curvetable_keys). DataTable asset path (add_datatable_row, clone_datatable_rows, fill_datatable_from_json, get_datatable_row, read_datatable, reimport_datatable, remove_datatable_row, remove_datatable_rows, rename_datatable_row, set_datatable_cell, set_datatable_cells, set_datatable_row, update_datatable_row). EdGraph-backed asset path (add_graph_node, connect_graph_pins, disconnect_graph_pins, read_asset_graph, remove_graph_node). StaticMesh, SkeletalMesh or Skeleton asset path (add_socket, list_asset_sockets, list_sockets, remove_socket). Asset path; a Blueprint path writes its generated-class CDO (append_asset_array_elements, remove_asset_array_elements, set_asset_property). StaticMesh to cut; it is never modified (apply_mesh_fracture). StaticMesh to read (apply_mesh_hole_fill, apply_mesh_mirror, apply_mesh_remesh, apply_mesh_simplify). Asset to check (asset_health_check). Alias for skeletalMeshPath (bind_cloth_to_section, read_cloth_data, set_cloth_config, unbind_cloth_from_section). StaticMesh or SkeletalMesh asset path (check_uvs, export_uv_layout, get_mesh_bounds, get_mesh_geometry, get_mesh_info, measure_mesh_geometry, read_mesh_materials, read_uv_channels, set_socket_transform, set_uv_channel_count, transform_uvs, unwrap_uvs). CustomizableObject asset path (compile_customizable_object). Object path of the new pipeline (create_interchange_pipeline). Asset that owns the new subobject (create_subobject). Asset to delete (delete_asset). Blueprint, Skeleton or SkeletalMesh to diff from (diff_asset). Data asset path (edit_collection_entry). UserDefinedEnum asset path (edit_user_defined_enum). UserDefinedStruct asset path (edit_user_defined_struct, list_struct_fields, rename_struct_field). Asset to export (export_asset). Texture2D asset path (export_texture, get_texture_info, set_texture_settings). Asset to reload from disk (force_reload_asset). StaticMesh asset path (generate_lightmap_uvs, get_mesh_collision, get_static_mesh_build_settings, set_mesh_material, set_mesh_nav, set_mesh_simple_collision, set_static_mesh_build_settings). StaticMesh whose collision to build or clear (generate_mesh_collision). One SkeletalMesh (generate_skeletal_mesh_lods). Alias for packagePath (get_asset_dependencies, get_asset_referencers). Asset path; a Blueprint path reads its generated-class CDO (get_asset_properties, read_asset_properties). StaticMesh asset path; keep the same path on every snapshot page (get_static_mesh_geometry). StringTable asset path (get_stringtable_entry, import_stringtable, import_stringtable_csv, list_stringtable_keys, read_stringtable, remove_stringtable_entry, remove_stringtable_entry_metadata, set_stringtable_entry, set_stringtable_entry_metadata). Asset holding the Text property; a Blueprint means its class defaults (get_text_localization, set_text_localization). UEnum or UserDefinedEnum asset path (list_enum_values). SkeletalMesh or Skeleton asset path (list_skeleton_bones). Asset to rename in its own folder, together with newName (move_asset, rename_asset). Asset path (read_asset). Imported asset path (read_import_sources). SkeletalMesh asset path (read_skeletal_mesh_bone_vertex_bounds, read_skeletal_mesh_build_settings, read_skeletal_mesh_skin_weights, read_skeletal_mesh_vertices, set_sk_material_slots, set_skeletal_mesh_optimize_for_instancing, set_skeletal_mesh_skin_weights, transform_skinned_part). StaticMesh to recenter (recenter_pivot). Imported asset to rebuild from its source file (reimport_asset). Asset whose package to reload (reload_package). Asset to save; omit it and assetPaths to save every dirty asset under /Game (save_asset). StaticMesh to scale (scale_mesh_geometry). CurveFloat, CurveVector or CurveLinearColor asset path (set_curve_keys)"),
+  assetPath: z.string().optional().describe("CurveTable asset path (add_curvetable_key, add_curvetable_row, get_curvetable_keys, import_curvetable, list_curvetable_rows, read_curvetable, remove_curvetable_row, rename_curvetable_row, set_curvetable_keys). DataTable asset path (add_datatable_row, clone_datatable_rows, fill_datatable_from_json, get_datatable_row, read_datatable, reimport_datatable, remove_datatable_row, remove_datatable_rows, rename_datatable_row, set_datatable_cell, set_datatable_cells, set_datatable_row, update_datatable_row). EdGraph-backed asset path (add_graph_node, connect_graph_pins, disconnect_graph_pins, read_asset_graph, remove_graph_node). StaticMesh, SkeletalMesh or Skeleton asset path (add_socket, list_asset_sockets, list_sockets, remove_socket). Asset path; a Blueprint path writes its generated-class CDO (append_asset_array_elements, remove_asset_array_elements, set_asset_property). StaticMesh to cut; it is never modified (apply_mesh_fracture). StaticMesh to read (apply_mesh_hole_fill, apply_mesh_mirror, apply_mesh_remesh, apply_mesh_simplify). Asset to check (asset_health_check). Alias for skeletalMeshPath (bind_cloth_to_section, create_clothing_from_section, read_cloth_data, read_cloth_weight_map, remove_clothing_asset, set_cloth_config, set_cloth_weight_map, unbind_cloth_from_section). StaticMesh or SkeletalMesh asset path (check_uvs, export_uv_layout, get_mesh_bounds, get_mesh_geometry, get_mesh_info, measure_mesh_geometry, read_mesh_materials, read_uv_channels, set_socket_transform, set_uv_channel_count, transform_uvs, unwrap_uvs). CustomizableObject asset path (compile_customizable_object). Object path of the new pipeline (create_interchange_pipeline). Asset that owns the new subobject (create_subobject). Asset to delete (delete_asset). Blueprint, Skeleton or SkeletalMesh to diff from (diff_asset). Data asset path (edit_collection_entry). UserDefinedEnum asset path (edit_user_defined_enum). UserDefinedStruct asset path (edit_user_defined_struct, list_struct_fields, rename_struct_field). Asset to export (export_asset). Texture2D asset path (export_texture, get_texture_info, set_texture_settings). Asset to reload from disk (force_reload_asset). StaticMesh asset path (generate_lightmap_uvs, get_mesh_collision, get_static_mesh_build_settings, set_mesh_material, set_mesh_nav, set_mesh_simple_collision, set_static_mesh_build_settings). StaticMesh whose collision to build or clear (generate_mesh_collision). One SkeletalMesh (generate_skeletal_mesh_lods). Alias for packagePath (get_asset_dependencies, get_asset_referencers). Asset path; a Blueprint path reads its generated-class CDO (get_asset_properties, read_asset_properties). StaticMesh asset path; keep the same path on every snapshot page (get_static_mesh_geometry). StringTable asset path (get_stringtable_entry, import_stringtable, import_stringtable_csv, list_stringtable_keys, read_stringtable, remove_stringtable_entry, remove_stringtable_entry_metadata, set_stringtable_entry, set_stringtable_entry_metadata). Asset holding the Text property; a Blueprint means its class defaults (get_text_localization, set_text_localization). UEnum or UserDefinedEnum asset path (list_enum_values). SkeletalMesh or Skeleton asset path (list_skeleton_bones). Asset to rename in its own folder, together with newName (move_asset, rename_asset). Asset path (read_asset). Imported asset path (read_import_sources). SkeletalMesh asset path (read_skeletal_mesh_bone_vertex_bounds, read_skeletal_mesh_build_settings, read_skeletal_mesh_skin_weights, read_skeletal_mesh_vertices, set_sk_material_slots, set_skeletal_mesh_optimize_for_instancing, set_skeletal_mesh_skin_weights, transform_skinned_part). StaticMesh to recenter (recenter_pivot). Imported asset to rebuild from its source file (reimport_asset). Asset whose package to reload (reload_package). Asset to save; omit it and assetPaths to save every dirty asset under /Game (save_asset). StaticMesh to scale (scale_mesh_geometry). CurveFloat, CurveVector or CurveLinearColor asset path (set_curve_keys)"),
   assetPathA: z.string().optional().describe("First Texture2D"),
   assetPathB: z.string().optional().describe("Second Texture2D"),
   assetPaths: z.array(z.string()).optional().describe("The exact assets to read (bulk_read_asset_properties). Assets to delete (delete_asset_batch). The exact assets to act on, the safest way to drive it (fix_asset_hygiene). Assets to reload from disk together in one pass, 1-500; use instead of assetPath (force_reload_asset). SkeletalMeshes, at most 500 (generate_skeletal_mesh_lods). Alias for packages (get_asset_dependencies, get_asset_referencers). Texture2D asset paths, 1-500; use instead of assetPath (get_texture_info, set_texture_settings). StaticMeshes to recenter together; the first sets the reference pivot (recenter_pivot). Save exactly these loaded packages (asset, object or package paths) and no others; each is reported saved, notDirty or failed (save_asset). Object or package paths to index (default every asset in the indexed folders) (semantic_search_index)"),
@@ -7280,6 +7572,7 @@ export const schema: Record<string, z.ZodType> = {
   backupPath: z.string().optional().describe("Copy the source here before an inPlace edit, the only way back to the original geometry"),
   backupToChannel: z.number().optional().describe("Copy the existing UVs here first"),
   bHasNavigationData: z.boolean().optional().describe("Whether the mesh generates navigation data"),
+  bind: z.boolean().optional().describe("Bind the new asset to the same section through the verified bind (default false)"),
   boneName: z.string().optional().describe("Bone to attach to (SkeletalMesh and Skeleton, default root) (add_socket). Bone to move; every vertex skinned to it or to a bone below it moves by its weight (transform_skinned_part)"),
   boneNames: z.array(z.string()).optional().describe("Bones to report; omit for every bone that owns at least one vertex (read_skeletal_mesh_bone_vertex_bounds). Keep vertices weighted to any of these bones; omit to keep every vertex (read_skeletal_mesh_vertices)"),
   boundaryConstraint: z.string().optional().describe("Fixed | Refine | Free (default) | Ignore"),
@@ -7298,7 +7591,7 @@ export const schema: Record<string, z.ZodType> = {
   clearColor: z.record(z.string(), z.unknown()).optional().describe("Linear clear color {r, g, b, a} (default transparent)"),
   clearNavCollision: z.boolean().optional().describe("Remove the mesh's NavCollision"),
   clones: z.array(z.object({ sourceRow: z.string().describe("Existing row to copy"), rowName: z.string().describe("Unused destination row name"), overrides: z.record(z.string(), z.unknown()).optional().describe("Nested or dotted struct field patches; omitted fields are preserved") })).optional().describe("1-500 row clone requests; destinations must be unused"),
-  clothingAsset: z.string().optional().describe("Clothing asset by name (optional when the mesh has one) (bind_cloth_to_section). Only the clothing asset with this name (set_cloth_config). Refuse unless the section is bound to this clothing asset (unbind_cloth_from_section)"),
+  clothingAsset: z.string().optional().describe("Clothing asset by name (optional when the mesh has one) (bind_cloth_to_section, read_cloth_weight_map, set_cloth_weight_map). Name of the new clothing asset (default <Mesh>_Cloth_L<lod>_S<section>); an existing one of that name is returned unchanged (create_clothing_from_section). Clothing asset to unbind from every section and remove (remove_clothing_asset). Only the clothing asset with this name (set_cloth_config). Refuse unless the section is bound to this clothing asset (unbind_cloth_from_section)"),
   collisionTraceFlag: z.string().optional().describe("UseDefault | UseSimpleAndComplex | UseSimpleAsComplex | UseComplexAsSimple, with or without the CTF_ prefix (default unchanged)"),
   columns: z.array(z.string()).optional().describe("Row-struct fields to return; each row keeps Name and these fields, and an unknown name is refused with the valid list"),
   combineMeshes: z.boolean().optional().describe("Combine every mesh in the file into one (default false)"),
@@ -7354,6 +7647,7 @@ export const schema: Record<string, z.ZodType> = {
   filename: z.string().optional().describe("Alias for filePath"),
   filePath: z.string().optional().describe(".csv file to fill the new table from (create_datatable). Alias for outputPath (export_texture). Source FBX on disk; exclusive with filePaths (import_animation). JSON or CSV file to replace the table from (import_curvetable). Source file on disk (import_file, import_skeletal_mesh, import_static_mesh, import_texture). Font file on disk: .ttf, .otf, .ttc or .otc (import_font). CSV file to merge into the table (import_stringtable). Alias for csvPath (import_stringtable_csv). New source file to record and reimport from (reimport_asset). .csv (or .json) file to replace the table from (reimport_datatable)"),
   filePaths: z.array(z.string()).optional().describe("Batch: up to 200 FBX files imported into one folder with the same settings"),
+  fill: z.number().optional().describe("Set every vertex to this value first"),
   fillHoles: z.boolean().optional().describe("Cap each piece where the plane cut it (default true) (apply_mesh_fracture). Close the holes the cut opens (default true) (mesh_boolean)"),
   fillMethod: z.string().optional().describe("Automatic (default) | MinimalFill | PolygonTriangulation | TriangleFan | PlanarProjection"),
   fix: z.string().optional().describe("naming (rename to the convention) | unreferenced (quarantine or delete)"),
@@ -7402,6 +7696,7 @@ export const schema: Record<string, z.ZodType> = {
   includeMetadata: z.boolean().optional().describe("Include registry metadata: skeletonPath and playLength in seconds; unavailable playLength is null (default false)"),
   includeOverlap: z.boolean().optional().describe("Compute the overlapping-area fraction (default true)"),
   includePins: z.boolean().optional().describe("Include each node's pins and links (default true)"),
+  includePositions: z.boolean().optional().describe("Also return each vertex's component-space position (default false)"),
   includeTransforms: z.boolean().optional().describe("Include rest-pose transforms (default true)"),
   includeValues: z.boolean().optional().describe("Include each property's value (default true) (get_asset_properties). Include each property's value (default false) (read_asset_properties)"),
   includeWorlds: z.boolean().optional().describe("Report maps as unreferenced too (default false)"),
@@ -7423,13 +7718,14 @@ export const schema: Record<string, z.ZodType> = {
   keys: z.array(z.record(z.string(), z.unknown())).optional().describe("Replacement keys, [] to clear: [{time, value, interpMode? (cubic default, linear, constant, none), tangentMode? (auto|smartAuto|user|break|none), tangentWeightMode? (none|arrive|leave|both), arriveTangent?, leaveTangent?, arriveTangentWeight?, leaveTangentWeight?}]. A tangent given without tangentMode is kept as a user tangent (set_curve_keys). Replacement keys: [{time, value, interpMode?, arriveTangent?, leaveTangent?}] (set_curvetable_keys)"),
   keyTimeTolerance: z.number().optional().describe("How close an existing key must be to be updated rather than added"),
   lightmapResolution: z.number().optional().describe("The mesh's lightmap resolution"),
-  limit: z.number().int().optional().describe("Rows to return (default 200, max 2000) (bulk_read_asset_properties). Rows per page, 1 to 5000 (default 500) (list_assets). Bones per page (default every bone) (list_skeleton_bones). Rows per page, 1 to 2000 (default 50) (list_textures, search_assets_fts). Rows per page, 1 to 200 (default 20) (quick_search). Selected vertices to return inline, 1 to 20000 (default 2000); ignored with dumpToFile (read_skeletal_mesh_vertices). Most results to return, 1 to 200 (default 20) (semantic_search)"),
+  limit: z.number().int().optional().describe("Rows to return (default 200, max 2000) (bulk_read_asset_properties). Rows per page, 1 to 5000 (default 500) (list_assets). Bones per page (default every bone) (list_skeleton_bones). Rows per page, 1 to 2000 (default 50) (list_textures, search_assets_fts). Rows per page, 1 to 200 (default 20) (quick_search). Values per page (default 1000, at most 10000) (read_cloth_weight_map). Selected vertices to return inline, 1 to 20000 (default 2000); ignored with dumpToFile (read_skeletal_mesh_vertices). Most results to return, 1 to 200 (default 20) (semantic_search)"),
   loadingPolicy: z.string().optional().describe("LazyLoad (default) | Stream | Inline"),
   lodCount: z.number().int().optional().describe("Total LODs including LOD 0, 1 to 8"),
   lodGroup: z.string().optional().describe("Texture LOD group, applied to the imported texture (import_texture). Texture group, with or without TEXTUREGROUP_: World, Weapon, WeaponNormalMap, WeaponSpecular and the other engine values (set_texture_settings)"),
-  lodIndex: z.number().int().optional().describe("LOD to read when lodType names one (default 0) (apply_mesh_fracture, apply_mesh_hole_fill, apply_mesh_mirror, apply_mesh_remesh, apply_mesh_simplify, generate_mesh_collision). Mesh LOD (bind_cloth_to_section, unbind_cloth_from_section). Source LOD to act on (default 0) (check_uvs, export_uv_layout, generate_lightmap_uvs, read_uv_channels, set_uv_channel_count, transform_uvs, unwrap_uvs). LOD to read (default 0) (get_mesh_geometry). Source model (LOD) to read (default 0) (get_static_mesh_build_settings). Source model or render LOD index (default 0) (get_static_mesh_geometry). LOD to measure (default 0) (measure_mesh_geometry). LOD of each input to read when lodType names one (default 0) (mesh_boolean). Only return this LOD mapping; omitted returns every LOD (read_mesh_materials). Source LOD (default 0); generated LODs without source geometry are refused (read_skeletal_mesh_bone_vertex_bounds, read_skeletal_mesh_skin_weights, read_skeletal_mesh_vertices, set_skeletal_mesh_skin_weights). LOD to target (default 0); not with allLods (read_skeletal_mesh_build_settings, set_skeletal_mesh_optimize_for_instancing). Source model (LOD) to write (default 0) (set_static_mesh_build_settings)"),
+  lodIndex: z.number().int().optional().describe("LOD to read when lodType names one (default 0) (apply_mesh_fracture, apply_mesh_hole_fill, apply_mesh_mirror, apply_mesh_remesh, apply_mesh_simplify, generate_mesh_collision). Mesh LOD (bind_cloth_to_section, unbind_cloth_from_section). Source LOD to act on (default 0) (check_uvs, export_uv_layout, generate_lightmap_uvs, read_uv_channels, set_uv_channel_count, transform_uvs, unwrap_uvs). Mesh LOD holding the section (create_clothing_from_section). LOD to read (default 0) (get_mesh_geometry). Source model (LOD) to read (default 0) (get_static_mesh_build_settings). Source model or render LOD index (default 0) (get_static_mesh_geometry). LOD to measure (default 0) (measure_mesh_geometry). LOD of each input to read when lodType names one (default 0) (mesh_boolean). Only return this LOD mapping; omitted returns every LOD (read_mesh_materials). Source LOD (default 0); generated LODs without source geometry are refused (read_skeletal_mesh_bone_vertex_bounds, read_skeletal_mesh_skin_weights, read_skeletal_mesh_vertices, set_skeletal_mesh_skin_weights). LOD to target (default 0); not with allLods (read_skeletal_mesh_build_settings, set_skeletal_mesh_optimize_for_instancing). Source model (LOD) to write (default 0) (set_static_mesh_build_settings)"),
   lods: z.array(z.number().int()).optional().describe("LOD indices whose source vertices move (default every LOD); generated LODs follow their base LOD"),
   lodType: z.string().optional().describe("MaxAvailable (default, ignores lodIndex) | HiResSourceModel | SourceModel | RenderData"),
+  mapName: z.string().optional().describe("Weight map target: MaxDistance, BackstopDistance, BackstopRadius, AnimDriveStiffness, AnimDriveDamping, TetherEndsMask, or a Chaos target such as EdgeStiffness, Drag or Lift; an unknown name lists the valid ones"),
   markAsCustomized: z.boolean().optional().describe("Mark the collision customized so a reimport keeps it (default true)"),
   matchSubclasses: z.boolean().optional().describe("Also match subclasses of classNames (default true)"),
   materialPath: z.string().optional().describe("Material to assign"),
@@ -7470,7 +7766,7 @@ export const schema: Record<string, z.ZodType> = {
   noCompression: z.boolean().optional().describe("Factory option: import uncompressed"),
   node: z.string().optional().describe("Node to remove: nodeGuid, path, name or unique title"),
   nodeClass: z.string().optional().describe("Class the node action spawns"),
-  offset: z.number().optional().describe("Refused: the row offset was replaced by cursor paging, because a row number cannot report that the folder changed. Use cursor and limit (list_assets). First bone index of the page (default 0) (list_skeleton_bones). First selected vertex to return (default 0); ignored with dumpToFile (read_skeletal_mesh_vertices)"),
+  offset: z.number().optional().describe("Refused: the row offset was replaced by cursor paging, because a row number cannot report that the folder changed. Use cursor and limit (list_assets). First bone index of the page (default 0) (list_skeleton_bones). First vertex of the page (default 0) (read_cloth_weight_map). First selected vertex to return (default 0); ignored with dumpToFile (read_skeletal_mesh_vertices)"),
   oldName: z.string().optional().describe("Row to rename"),
   onConflict: z.string().optional().describe("skip (default) | update | error (add_socket). When a piece asset exists: error (default) | replace (apply_mesh_fracture). When the output asset exists: error (default) | replace (apply_mesh_hole_fill, apply_mesh_mirror, apply_mesh_remesh, apply_mesh_simplify). update (default) | skip | error (bulk_upsert_data_assets). When the asset already exists: skip (default) returns it untouched | error refuses; it never overwrites (create_asset_by_class, create_data_asset, create_datatable, create_render_target_2d). skip (default) returns an existing table; error refuses (create_curvetable, create_stringtable). skip (default) | error (create_customizable_object). When the font exists: skip (default, report it) | error | update (rewrite its default typeface) (create_font). skip (default) returns an existing pipeline; error refuses (create_interchange_pipeline). reuse (default) | error (create_subobject). skip (default) returns an existing enum; error refuses (create_user_defined_enum). skip (default) returns an existing struct; error refuses (create_user_defined_struct). skip (default) returns an existing destination; error refuses (duplicate_asset). When the face exists: skip (default, report it) | error | replace (reimport its bytes) (import_font). When outputPath exists: error (default) | replace (mesh_boolean)"),
   op: z.string().optional().describe("add_value | rename_value | remove_value (edit_user_defined_enum). add_field | rename_field | set_field_type | remove_field (edit_user_defined_struct). generate (default) | clear (generate_mesh_collision). set (default) | add | remove | copy (set_uv_channel_count)"),
@@ -7491,6 +7787,8 @@ export const schema: Record<string, z.ZodType> = {
   path: z.string().optional().describe("Alias for assetPath (add_curvetable_key, add_curvetable_row, add_datatable_row, add_graph_node, append_asset_array_elements, apply_mesh_fracture, apply_mesh_hole_fill, apply_mesh_mirror, apply_mesh_remesh, apply_mesh_simplify, asset_health_check, check_uvs, clone_datatable_rows, compile_customizable_object, connect_graph_pins, create_subobject, delete_asset, diff_asset, disconnect_graph_pins, edit_collection_entry, edit_user_defined_enum, edit_user_defined_struct, export_asset, export_texture, export_uv_layout, fill_datatable_from_json, force_reload_asset, generate_lightmap_uvs, generate_mesh_collision, get_asset_properties, get_curvetable_keys, get_datatable_row, get_mesh_geometry, get_static_mesh_build_settings, get_static_mesh_geometry, get_stringtable_entry, get_text_localization, get_texture_info, import_curvetable, import_stringtable, import_stringtable_csv, list_curvetable_rows, list_enum_values, list_skeleton_bones, list_stringtable_keys, list_struct_fields, measure_mesh_geometry, read_asset, read_asset_graph, read_asset_properties, read_curvetable, read_datatable, read_import_sources, read_stringtable, read_uv_channels, recenter_pivot, reimport_asset, reimport_datatable, reload_package, remove_asset_array_elements, remove_curvetable_row, remove_datatable_row, remove_datatable_rows, remove_graph_node, remove_stringtable_entry, remove_stringtable_entry_metadata, rename_curvetable_row, rename_datatable_row, rename_struct_field, save_asset, scale_mesh_geometry, set_asset_property, set_curve_keys, set_curvetable_keys, set_datatable_cell, set_datatable_cells, set_datatable_row, set_mesh_material, set_sk_material_slots, set_static_mesh_build_settings, set_stringtable_entry, set_stringtable_entry_metadata, set_text_localization, set_texture_settings, set_uv_channel_count, transform_uvs, unwrap_uvs, update_datatable_row). Content folder to create, e.g. /Game/Foo (create_folder). Content folder to delete (delete_folder). Content path to diagnose (diagnose_registry)"),
   paths: z.array(z.string()).optional().describe("Content folders to create; combined with path (create_folder). Alias for assetPaths (delete_asset_batch). Content folders to delete (delete_folder). Redirector packages, or the folders holding them (fixup_redirectors)"),
   pattern: z.string().optional().describe("slice (default) | grid | random"),
+  physicsAsset: z.string().optional().describe("Alias for physicsAssetPath"),
+  physicsAssetPath: z.string().optional().describe("PhysicsAsset whose spheres and capsules become the cloth's collision"),
   pieces: z.number().int().optional().describe("Pieces along axis for slice, at least 2 (default 4)"),
   pivot: z.object({ x: z.number(), y: z.number(), z: z.number() }).optional().describe("Mesh-space point that stays fixed (default the mesh origin)"),
   planeCount: z.number().int().optional().describe("Random planes to cut with (default 3)"),
@@ -7518,6 +7816,7 @@ export const schema: Record<string, z.ZodType> = {
   refreshFiles: z.boolean().optional().describe("Re-walk Source/ and Config/ now instead of using the listing cached for 2 seconds (default false)"),
   regenerateImported: z.boolean().optional().describe("Also regenerate LODs that were imported rather than generated (default false)"),
   regexIgnoreCase: z.boolean().optional().describe("Case-insensitive nameRegex (default true)"),
+  regions: z.array(z.object({ value: z.number().describe("Value the region's vertices take"), falloff: z.number().min(0).optional().describe("Distance in cm over which the value blends into the existing one outside an axis, box or sphere boundary (default 0, a hard edge)"), bones: z.array(z.string()).optional().describe("Vertices skinned to these bones"), minWeight: z.number().min(0).max(1).optional().describe("With bones: the summed skin weight on them a vertex needs (default 0.5)"), axis: z.enum(["x","y","z"]).optional().describe("Component-space axis for above and below"), above: z.number().optional().describe("With axis: vertices at or above this coordinate"), below: z.number().optional().describe("With axis: vertices at or below this coordinate"), boxMin: z.array(z.number()).optional().describe("Component-space box corner [x, y, z], with boxMax"), boxMax: z.array(z.number()).optional().describe("Component-space box corner [x, y, z], with boxMin"), center: z.array(z.number()).optional().describe("Component-space sphere centre [x, y, z], with radius"), nearBone: z.string().optional().describe("Sphere centred on this bone's reference pose, with radius"), nearSocket: z.string().optional().describe("Sphere centred on this socket, with radius"), radius: z.number().min(0).optional().describe("Sphere radius in cm, with center, nearBone or nearSocket") })).optional().describe("Regions applied in order after fill, weights and vertexWeights; a vertex must meet every selector a region gives"),
   relativeDensity: z.number().optional().describe("-2 to 2, bias toward more or fewer triangles in curved regions (remeshMode adaptive, default 0)"),
   relativeLocation: z.object({ x: z.number(), y: z.number(), z: z.number() }).optional().describe("Socket location relative to its parent (add_socket). New relative location (set_socket_transform)"),
   relativeRotation: z.object({ pitch: z.number(), yaw: z.number(), roll: z.number() }).optional().describe("Socket rotation relative to its parent (add_socket). New relative rotation (set_socket_transform)"),
@@ -7525,6 +7824,7 @@ export const schema: Record<string, z.ZodType> = {
   remeshMode: z.string().optional().describe("uniform (default, even edge lengths) | adaptive (denser where the surface curves)"),
   removeDegenerateFirst: z.boolean().optional().describe("Drop zero-area triangles before welding and filling (default false)"),
   removeDegenerates: z.boolean().optional().describe("Drop degenerate triangles when writing back into an existing mesh (default false)"),
+  removeFromMesh: z.boolean().optional().describe("The editor's Remove from Mesh: disable the source section so it stops rendering, for a proxy section that drives another one (default false)"),
   removeFullyContainedShapes: z.boolean().optional().describe("Drop shapes entirely inside another (default true)"),
   removeRedundantKeys: z.boolean().optional().describe("Strip keys that do not change the value (default true)"),
   renames: z.array(z.object({ sourcePath: z.string().optional().describe("Asset to move, with destinationPath or with newPackagePath + newName"), destinationPath: z.string().optional().describe("Full destination package path including the asset name, e.g. /Game/Props/SM_Rock; a path naming an existing folder is refused"), assetPath: z.string().optional().describe("Asset to rename in place, with newName"), newPackagePath: z.string().optional().describe("Destination folder, with sourcePath and newName"), newName: z.string().optional().describe("New asset name, with assetPath or with sourcePath + newPackagePath") })).optional().describe("Rename descriptors, each exactly one of {sourcePath, destinationPath}, {assetPath, newName} or {sourcePath, newPackagePath, newName}; any other key is refused"),
@@ -7549,7 +7849,7 @@ export const schema: Record<string, z.ZodType> = {
   scale: z.record(z.string(), z.unknown()).optional().describe("UV-space scale {u, v}; a zero component is refused"),
   scaleCollision: z.boolean().optional().describe("Scale the simple collision with the geometry (default true)"),
   scaleSockets: z.boolean().optional().describe("Move socket locations with the geometry (default true)"),
-  sectionIndex: z.number().int().optional().describe("Render section to bind (bind_cloth_to_section). One render section (omit for every section) (get_mesh_geometry). One render section (omit to measure the whole LOD) (measure_mesh_geometry). Render section to unbind (unbind_cloth_from_section)"),
+  sectionIndex: z.number().int().optional().describe("Render section to bind (bind_cloth_to_section). Render section whose geometry becomes the simulation mesh (create_clothing_from_section). One render section (omit for every section) (get_mesh_geometry). One render section (omit to measure the whole LOD) (measure_mesh_geometry). Render section to unbind (unbind_cloth_from_section)"),
   seed: z.number().int().optional().describe("Seed for plane placement and jitter (default 0); the same seed gives the same pieces"),
   selection: z.record(z.string(), z.unknown()).optional().describe("What to transform: {mode: all|island|normal|polygonGroup, islandIndices?, normalDirection?, normalAngleTolerance?, polygonGroups?, materialSlotNames?}"),
   setLightmapCoordinateIndex: z.boolean().optional().describe("Point LightMapCoordinateIndex at the destination channel (default true)"),
@@ -7620,6 +7920,8 @@ export const schema: Record<string, z.ZodType> = {
   values: z.array(z.string()).optional().describe("Initial enumerator display names"),
   vertexCount: z.number().int().optional().describe("Vertex count to reduce to, at least 4 (simplifyMode vertexCount or editorVertexCount)"),
   vertexIndices: z.array(z.number().int()).optional().describe("Source MeshDescription vertex IDs to read (1-256)"),
+  vertexWeights: z.array(z.object({ index: z.number().int().describe("Simulation vertex index"), value: z.number().describe("Value for that vertex") })).optional().describe("Values for chosen vertices"),
+  weights: z.array(z.number()).optional().describe("One value per simulation vertex, in vertex order"),
   weldAlongPlane: z.boolean().optional().describe("Weld the two halves along the plane (default true)"),
   weldFirst: z.boolean().optional().describe("Weld coincident boundary edges before filling (default true) (apply_mesh_hole_fill). Weld coincident edges before fitting, so unwelded faces fit as one island rather than one shape each (default true) (generate_mesh_collision)"),
   weldTolerance: z.number().optional().describe("How close two boundary edges must be to weld (default 1e-6) (apply_mesh_hole_fill). How close two edges must be to weld (default 1e-6) (generate_mesh_collision)"),

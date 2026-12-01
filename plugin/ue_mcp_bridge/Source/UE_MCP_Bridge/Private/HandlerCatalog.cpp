@@ -4,6 +4,7 @@
 #include "Handlers/Checkpoint/CheckpointHandlers.h"
 #include "Handlers/Asset/AssetHandlers.h"
 #include "Handlers/Asset/AssetHandlers_Geometry.h"
+#include "Handlers/Asset/AssetHandlers_Cloth.h"
 #include "Handlers/Asset/AssetHandlers_MeshBoolean.h"
 #include "Handlers/Asset/AssetHandlers_MeshBuild.h"
 #include "Handlers/Asset/AssetHandlers_BulkRead.h"
@@ -52,6 +53,8 @@ void MCPHandlerCatalog::RegisterAllHandlers(FMCPHandlerRegistry& Registry)
 	FAssetGeometryHandlers::RegisterHandlers(Registry);
 	FAssetMeshBooleanHandlers::RegisterHandlers(Registry);
 	FAssetMeshBuildHandlers::RegisterHandlers(Registry);
+	// #2173: clothing authoring (create from section, remove).
+	FAssetClothHandlers::RegisterHandlers(Registry);
 	// #909: bulk_read_asset_properties, in its own translation unit so a
 	// library-wide read lands without reopening AssetHandlers.cpp.
 	FAssetBulkReadHandlers::RegisterHandlers(Registry);

@@ -137,6 +137,9 @@ public class UE_MCP_Bridge : ModuleRules
 				"StaticMeshDescription",
 				"ClothingSystemRuntimeCommon",
 				"ClothingSystemRuntimeInterface",
+				// FClothingSystemEditorInterfaceModule::GetClothingAssetFactory, which
+				// asset(create_clothing_from_section) builds a clothing asset through.
+				"ClothingSystemEditorInterface",
 				"SubobjectDataInterface",
 				// UE::Trace::IsChannel, ToggleChannel, EnumerateChannels and
 				// GetStatistics, which editor(start_trace) and its channel actions

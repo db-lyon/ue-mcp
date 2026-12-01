@@ -850,10 +850,42 @@ namespace
 		FString Error;
 	};
 
+	/**
+	 * Why a package must not be loaded as a diff copy, or empty when it may (#2170, #2179).
+	 * A dataflow Chaos Cloth or Outfit Asset loaded under /Temp/Diff carries a Dataflow
+	 * graph whose references lead back to the original asset, and the editor overflowed
+	 * its stack right after such a copy was made, three times. The class comes from the
+	 * asset registry, so nothing is loaded to decide.
+	 */
+	FString CkDiffUnloadableReason(const FPackagePath& OriginalPath)
+	{
+		const FName PackageName(*OriginalPath.GetPackageName());
+		if (PackageName.IsNone()) return FString();
+		TArray<FAssetData> Assets;
+		FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry")).Get().GetAssetsByPackageName(PackageName, Assets);
+		for (const FAssetData& Asset : Assets)
+		{
+			const FString ClassName = Asset.AssetClassPath.GetAssetName().ToString();
+			if (ClassName.StartsWith(TEXT("ChaosClothAsset")) || ClassName.StartsWith(TEXT("ChaosOutfitAsset")))
+			{
+				return FString::Printf(
+					TEXT("%s is a %s, and checkpoint diffs do not load copies of those: loading one under /Temp/Diff crashed the editor with a stack overflow. The checkpoint still holds and restores the file; read the live asset with asset(read_cloth_data) or asset(get_properties)."),
+					*PackageName.ToString(), *ClassName);
+			}
+		}
+		return FString();
+	}
+
 	/** The asset (or, for an actor package, nothing) and its package, loaded for diff. */
 	FCkDiffSide CkDiffLoad(const FString& File, const FPackagePath& OriginalPath)
 	{
 		FCkDiffSide Side;
+		const FString Unloadable = CkDiffUnloadableReason(OriginalPath);
+		if (!Unloadable.IsEmpty())
+		{
+			Side.Error = Unloadable;
+			return Side;
+		}
 		if (!IFileManager::Get().FileExists(*File))
 		{
 			Side.Error = FString::Printf(TEXT("the package could not be loaded for diff: %s does not exist"), *File);

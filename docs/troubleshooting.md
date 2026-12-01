@@ -244,6 +244,12 @@ if hit.hit:
 
 The result carries `hit`, `location`, `impact_point`, `impact_normal`, `distance`, `actor_path`, `actor_label`, `component_name`, `physical_material`, `world` and `error` (empty when the trace ran). The class exists whenever the bridge is loaded.
 
+## Editor Crash When a Script Drives an Asset Editor's Preview
+
+A script that reaches into an open asset editor's preview scene, such as the skeletal mesh or animation editor's `DebugSkelMeshComponent` and its `AnimPreviewInstance`, can crash the editor with `Cast of nullptr to AnimationAsset failed`. The preview belongs to the editor tab, which resets and replaces it when the tab refreshes, so a script that holds or edits it races the tab. No ue-mcp action touches these objects; the only route to them is `editor(execute_python)` or `editor(run_python_file)`.
+
+Close the asset editor before running such a script, or work on the asset itself instead of its preview: `asset(read_skeletal_mesh_vertices)`, the skin weight and cloth actions, and an actor placed in a level all read or pose the mesh without the preview.
+
 ## Asset Path Issues
 
 UE-MCP expects Unreal asset paths:

@@ -8,6 +8,8 @@ import { describe, it, expect, vi } from "vitest";
 import { engineMinor, epicEngineRefusal, epicEngineRefusalFor } from "../../src/surface/epic-engines.js";
 import { actionPreparation, runAction } from "../../src/flow/run-action.js";
 import { EPIC_CATALOG_ENGINES } from "../../src/tools/epic/catalog-engines.js";
+import { EPIC_TOOL_REPLACEMENTS } from "../../src/surface/epic-replacements.js";
+import { ALL_TOOLS } from "../../src/tools.js";
 import type { ActionSpec, ToolDef } from "../../src/surface/tool-types.js";
 import type { FlowContext } from "../../src/flow/context.js";
 
@@ -67,6 +69,29 @@ describe("a call on an engine without the tool", () => {
     const result = await runAction(ctx, "blueprint.epic_x", spec, { blueprint: "/Game/BP" }, prep);
     expect(call).not.toHaveBeenCalled();
     expect(result.data).toMatchObject({ success: false, errorCode: "unsupported_engine_version", availableOn: ["5.9"] });
+  });
+
+  it("names the replacement for a tool an engine replaced with one that takes other arguments (#2171)", () => {
+    const refusal = epicEngineRefusalFor(ALL_TOOLS, "asset.epic_save_assets", "5.9.0");
+    expect(refusal?.availableOn).toEqual(["5.8"]);
+    expect(refusal?.replacement).toContain("asset(save) with assetPaths");
+    expect(refusal?.error).toContain("asset(epic_save_asset)");
+    expect(epicEngineRefusalFor(ALL_TOOLS, "asset.epic_save_assets", "5.8.0")).toBeNull();
+  });
+
+  it("keys every replacement by a wrapped tool and names actions that exist", () => {
+    const wrapped = new Set<string>();
+    const actions = new Set<string>();
+    for (const tool of ALL_TOOLS) {
+      for (const [name, action] of Object.entries(tool.actions)) {
+        actions.add(`${tool.name}(${name})`);
+        if (action.kind === "bridge" && action.epicTool) wrapped.add(action.epicTool.name);
+      }
+    }
+    for (const [tool, text] of Object.entries(EPIC_TOOL_REPLACEMENTS)) {
+      expect(wrapped, tool).toContain(tool);
+      for (const named of text.match(/[a-z_]+\([a-z_]+\)/g) ?? []) expect(actions, `${tool}: ${named}`).toContain(named);
+    }
   });
 
   it("is sent to a 5.9 editor", async () => {

@@ -48,6 +48,7 @@
 #include "Handlers/Widget/WidgetHandlers.h"
 #include "Handlers/Asset/AssetHandlers.h"
 #include "Handlers/Asset/AssetHandlers_Geometry.h"
+#include "Handlers/Asset/AssetHandlers_Cloth.h"
 #include "Handlers/Asset/AssetHandlers_BulkRead.h"
 #include "Handlers/Asset/AssetHandlers_MeshBoolean.h"
 #include "Handlers/Asset/AssetHandlers_MeshBuild.h"
@@ -228,6 +229,7 @@ bool FMCPHandlerSpecContractTest::RunTest(const FString& Parameters)
 	FAssetBulkReadHandlers::RegisterHandlers(Registry);
 	FAssetMeshBooleanHandlers::RegisterHandlers(Registry);
 	FAssetMeshBuildHandlers::RegisterHandlers(Registry);
+	FAssetClothHandlers::RegisterHandlers(Registry);
 	FSkeletalMeshHandlers::RegisterHandlers(Registry);
 	FLockHandlers::RegisterHandlers(Registry);
 	FDiffHandlers::RegisterHandlers(Registry);
