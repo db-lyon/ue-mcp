@@ -15,6 +15,9 @@
  *           automatic skinning weights a poncho.
  *   Sash    A closed box 1 cm thick in front of the body, skinned to spine_01:
  *           a double-walled garment, two sheets with opposed normals.
+ *   Wrap    Only on request: an open tube around the lower torso whose front is
+ *           lined 0.8 cm inside, so it is partly double-walled, with two quads
+ *           missing from its back (#2180).
  */
 import * as fs from "node:fs";
 import * as os from "node:os";
@@ -118,6 +121,39 @@ function sashPrimitive(): Builder {
   return b;
 }
 
+export const WRAP = { segments: 48, rows: 10, liningFirst: 3, liningLast: 21, holes: [[4, 36], [6, 40]] as [number, number][] };
+
+/**
+ * A partly double-walled garment with holes: an elliptical tube around the lower
+ * torso, open at the top and bottom, with a lining 0.8 cm inside its front, facing
+ * the body, and two missing quads in its back.
+ */
+function wrapPrimitive(): Builder {
+  const b = new Builder();
+  const { segments, rows, liningFirst, liningLast, holes } = WRAP;
+  const y0 = 0.92, y1 = 1.2;
+  const at = (inset: number, i: number, j: number): V3 => {
+    const t = (2 * Math.PI * (j % segments)) / segments;
+    return [(0.24 - inset) * Math.cos(t), y0 + ((y1 - y0) * i) / rows, (0.17 - inset) * Math.sin(t)];
+  };
+  const missing = new Set(holes.map(([i, j]) => `${i},${j}`));
+  for (let i = 0; i < rows; i++) {
+    for (let j = 0; j < segments; j++) {
+      if (missing.has(`${i},${j}`)) continue;
+      // u up and v around the tube face up x tangent: outward.
+      const a = b.vertex(at(0, i, j), torsoWeight), c = b.vertex(at(0, i + 1, j), torsoWeight);
+      const d = b.vertex(at(0, i + 1, j + 1), torsoWeight), e = b.vertex(at(0, i, j + 1), torsoWeight);
+      b.indices.push(a, c, d, a, d, e);
+    }
+    for (let j = liningFirst; j < liningLast; j++) {
+      const a = b.vertex(at(0.008, i, j), torsoWeight), c = b.vertex(at(0.008, i + 1, j), torsoWeight);
+      const d = b.vertex(at(0.008, i + 1, j + 1), torsoWeight), e = b.vertex(at(0.008, i, j + 1), torsoWeight);
+      b.indices.push(a, d, c, a, e, d);
+    }
+  }
+  return b;
+}
+
 function bodyPrimitive(): Builder {
   const b = new Builder();
   b.box([-0.15, 0.9, -0.1], [0.15, 1.5, 0.1], 8, torsoWeight);
@@ -138,8 +174,8 @@ function ponchoPrimitive(): Builder {
 }
 
 /** Writes the character to a .glb and returns its path. */
-export function writeGarmentGlb(dir: string = fs.mkdtempSync(path.join(os.tmpdir(), "ue-mcp-garment-"))): string {
-  const prims = [bodyPrimitive(), ponchoPrimitive(), sashPrimitive()];
+export function writeGarmentGlb(dir: string = fs.mkdtempSync(path.join(os.tmpdir(), "ue-mcp-garment-")), withWrap = false): string {
+  const prims = [bodyPrimitive(), ponchoPrimitive(), sashPrimitive(), ...(withWrap ? [wrapPrimitive()] : [])];
   const chunks: Buffer[] = [];
   const views: Json[] = [];
   const accessors: Json[] = [];
@@ -211,6 +247,7 @@ export function writeGarmentGlb(dir: string = fs.mkdtempSync(path.join(os.tmpdir
       { name: "Body", pbrMetallicRoughness: { baseColorFactor: [0.8, 0.65, 0.55, 1], metallicFactor: 0, roughnessFactor: 1 } },
       { name: "Poncho", pbrMetallicRoughness: { baseColorFactor: [0.2, 0.4, 0.8, 1], metallicFactor: 0, roughnessFactor: 1 } },
       { name: "Sash", pbrMetallicRoughness: { baseColorFactor: [0.7, 0.2, 0.2, 1], metallicFactor: 0, roughnessFactor: 1 } },
+      ...(withWrap ? [{ name: "Wrap", pbrMetallicRoughness: { baseColorFactor: [0.3, 0.6, 0.3, 1], metallicFactor: 0, roughnessFactor: 1 } }] : []),
     ],
     buffers: [{ byteLength: offset }],
     bufferViews: views,
@@ -246,11 +283,13 @@ export interface GarmentMesh {
   bodySection: number;
   ponchoSection: number;
   sashSection: number;
+  /** Only when imported with the wrap. */
+  wrapSection?: number;
 }
 
-/** Imports the character into dir and finds its Body and Poncho render sections by material slot. */
-export async function importGarmentMesh(bridge: EditorBridge, dir: string, name: string, createPhysicsAsset: boolean): Promise<GarmentMesh> {
-  const file = writeGarmentGlb();
+/** Imports the character into dir and finds its render sections by material slot. */
+export async function importGarmentMesh(bridge: EditorBridge, dir: string, name: string, createPhysicsAsset: boolean, withWrap = false): Promise<GarmentMesh> {
+  const file = writeGarmentGlb(undefined, withWrap);
   const imported = await must(bridge, "import_skeletal_mesh", {
     filePath: file, packagePath: dir, name, importMaterials: true, importTextures: false,
     importAnimations: false, createPhysicsAsset, replaceExisting: true, save: true,
@@ -258,7 +297,7 @@ export async function importGarmentMesh(bridge: EditorBridge, dir: string, name:
   fs.rmSync(path.dirname(file), { recursive: true, force: true });
   const meshPath = String((imported.meshes as Json[])[0].assetPath);
   const sections: Record<string, number> = {};
-  for (const sectionIndex of [0, 1, 2]) {
+  for (const sectionIndex of withWrap ? [0, 1, 2, 3] : [0, 1, 2]) {
     const report = await must(bridge, "read_skeletal_mesh_weight_report", { assetPath: meshPath, sectionIndex });
     sections[String(report.selection.materialSlotName).toLowerCase()] = sectionIndex;
   }
@@ -267,5 +306,8 @@ export async function importGarmentMesh(bridge: EditorBridge, dir: string, name:
     if (found === undefined) throw new Error(`No ${name} section by material slot: ${JSON.stringify(sections)}`);
     return found;
   };
-  return { meshPath, bodySection: find("body"), ponchoSection: find("poncho"), sashSection: find("sash") };
+  return {
+    meshPath, bodySection: find("body"), ponchoSection: find("poncho"), sashSection: find("sash"),
+    ...(withWrap ? { wrapSection: find("wrap") } : {}),
+  };
 }

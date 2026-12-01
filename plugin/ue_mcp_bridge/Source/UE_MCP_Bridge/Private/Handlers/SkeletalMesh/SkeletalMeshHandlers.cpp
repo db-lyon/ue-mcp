@@ -809,9 +809,20 @@ void FSkeletalMeshHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 	Registry.RegisterHandlerWithTimeout(TEXT("build_garment_proxy_section"), &BuildGarmentProxySection, 600.0f, {
 		SpecMeshPath, SpecGarmentSection, SpecMaxGap, SpecOpposition,
 		MCPParam::Optional(TEXT("lodIndex"), EType::Integer, TEXT("Source LOD (default 0)")),
-		MCPParam::Optional(TEXT("cellSizeCm"), EType::Number, TEXT("Decimation cell: source vertices in one cell merge into one proxy vertex, 0 (none) to 100 cm (default 2)")),
+		MCPParam::Optional(TEXT("targetEdgeLengthCm"), EType::Number, TEXT("Edge length the sheet is remeshed to, 0.1 to 100 cm (default the garment's longest side / 40, clamped to 0.5 to 8)")),
+		MCPParam::Optional(TEXT("maxHolePerimeterCm"), EType::Number, TEXT("Holes with a shorter perimeter are filled; longer ones are openings (neck, arms, hem) and are kept (default 8 x targetEdgeLengthCm)")),
+		MCPParam::Optional(TEXT("boundarySmoothingIterations"), EType::Integer, TEXT("Smoothing passes over each opening's outline, 0 to 50 (default 3)")),
+		MCPParam::Optional(TEXT("inwardOffsetCm"), EType::Number, TEXT("How far inside the garment's outer surface the sheet sits, 0 to 10 cm (default 0.1)")),
+		MCPParam::Optional(TEXT("bodySections"), EType::Array, TEXT("Render sections of the body; when given, sheet vertices inside them count against maxPenetratingVertices")).Items(EType::Integer),
+		MCPParam::Optional(TEXT("maxDoubleWalledShare"), EType::Number, TEXT("Refuse when more of the sheet than this is still double-walled, 0 to 1 (default 0)")),
+		MCPParam::Optional(TEXT("minCoverage"), EType::Number, TEXT("Refuse when the sheet covers less of the garment's surface than this, 0 to 1 (default 0.95)")),
+		MCPParam::Optional(TEXT("minTriangleAngleDegrees"), EType::Number, TEXT("Refuse when any sheet triangle has a smaller angle, 0 to 60 (default 10)")),
+		MCPParam::Optional(TEXT("maxEdgeLengthSpread"), EType::Number, TEXT("Refuse when the edge lengths' standard deviation over their mean is above this (default 0.45)")),
+		MCPParam::Optional(TEXT("maxBoundaryDeviationCm"), EType::Number, TEXT("Refuse when the sheet's outline strays farther than this from the garment's (default 1.5 x targetEdgeLengthCm)")),
+		MCPParam::Optional(TEXT("maxSelfIntersections"), EType::Integer, TEXT("Refuse when more pairs of sheet triangles cross than this (default 0)")),
+		MCPParam::Optional(TEXT("maxPenetratingVertices"), EType::Integer, TEXT("With bodySections, refuse when more sheet vertices than this are inside the body (default 0)")),
 		MCPParam::Optional(TEXT("materialSlotName"), EType::String, TEXT("Material slot of the new section (default <garment slot>_Proxy); must not exist yet")),
-		MCPSharedParam::DryRun().Describe(TEXT("Report the layers and the proxy's size without writing")),
+		MCPSharedParam::DryRun().Describe(TEXT("Build and validate the sheet and return its quality report without writing")),
 		MCPParam::Optional(TEXT("save"), EType::Boolean, TEXT("Save the mesh after the rebuild (default true)")).Default(true),
 	});
 	Registry.RegisterHandlerWithTimeout(TEXT("remove_skeletal_mesh_section"), &RemoveSkeletalMeshSection, 600.0f, {

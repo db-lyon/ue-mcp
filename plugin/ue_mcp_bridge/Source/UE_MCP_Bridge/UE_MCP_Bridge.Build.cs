@@ -105,6 +105,13 @@ public class UE_MCP_Bridge : ModuleRules
 				"MovieScene",
 				"MovieSceneTracks",
 				"MeshDescription",
+				// FDynamicMesh3, its AABB tree, boundary loops, distance and winding
+				// queries (GeometryCore, an engine module), and the isotropic
+				// remesher, constraints, projection targets and hole filler
+				// (DynamicMesh, in the GeometryProcessing plugin) that
+				// asset(build_garment_proxy_section) builds its sheet with.
+				"GeometryCore",
+				"DynamicMesh",
 				"NavigationSystem",
 				"Niagara",
 				"NiagaraEditor",
