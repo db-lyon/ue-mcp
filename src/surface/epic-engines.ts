@@ -7,6 +7,7 @@
 import type { ToolDef } from "./tool-types.js";
 import { engineMinor, type EpicToolRef } from "./epic-input.js";
 import { EPIC_CATALOG_ENGINES } from "../tools/epic/catalog-engines.js";
+import { EPIC_TOOL_REPLACEMENTS } from "./epic-replacements.js";
 
 export { engineMinor };
 
@@ -17,6 +18,8 @@ export interface EngineVersionRefusal {
   error: string;
   engineVersion: string;
   availableOn: string[];
+  /** What to call instead on this engine, when the tool was replaced by one the call cannot be routed to (#2171). */
+  replacement?: string;
 }
 
 /**
@@ -36,14 +39,17 @@ export function epicEngineRefusal(
     : undefined;
   const editor = engineMinor(engineVersion);
   if (!tool || !engines || !editor || !recorded.includes(editor) || engines.includes(editor)) return null;
+  const replacement = EPIC_TOOL_REPLACEMENTS[tool.name];
   return {
     success: false,
     errorCode: "unsupported_engine_version",
     error:
       `${task} wraps the engine tool '${tool.name}', which the UE ${editor} toolset registry does not have, `
-      + `so the call was not sent. It is available on UE ${engines.join(", ")}.`,
+      + `so the call was not sent. It is available on UE ${engines.join(", ")}.`
+      + (replacement ? ` ${replacement}` : ""),
     engineVersion: editor,
     availableOn: [...engines],
+    ...(replacement ? { replacement } : {}),
   };
 }
 
