@@ -23,4 +23,9 @@ private:
 	static TSharedPtr<FJsonValue> GenerateSkeletalMeshLods(const TSharedPtr<FJsonObject>& Params);
 	// A bone and its skinned vertices moved together in every LOD, in SkeletalMeshHandlers_TransformPart.cpp (#1614).
 	static TSharedPtr<FJsonValue> TransformSkinnedPart(const TSharedPtr<FJsonObject>& Params);
+	// Per-bone weight share and influence restriction over whole sections (#2175).
+	static TSharedPtr<FJsonValue> ReadWeightReport(const TSharedPtr<FJsonObject>& Params);
+	static TSharedPtr<FJsonValue> RestrictInfluences(const TSharedPtr<FJsonObject>& Params);
+	// The rollback of a whole-section edit: positions and weights from a snapshot file.
+	static TSharedPtr<FJsonValue> RestoreSnapshot(const TSharedPtr<FJsonObject>& Params);
 };
