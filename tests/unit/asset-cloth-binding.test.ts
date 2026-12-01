@@ -35,6 +35,33 @@ describe("asset cloth section binding (#1139)", () => {
   });
 });
 
+describe("cloth authoring actions (#2173, #2174)", () => {
+  it("route to their bridge handlers with the declared effects", () => {
+    const expected: Record<string, string> = {
+      create_clothing_from_section: "mutate",
+      remove_clothing_asset: "mutate",
+      set_cloth_weight_map: "mutate",
+      read_cloth_weight_map: "read",
+    };
+    for (const [name, effect] of Object.entries(expected)) {
+      const spec = assetTool.actions[name];
+      expect(spec.kind === "bridge" && spec.bridge, name).toBe(name);
+      expect(spec.effect, name).toBe(effect);
+    }
+  });
+
+  it("declare the parameters the C++ handlers read", () => {
+    const required = (method: string) => handlerSpecs[method].params.filter((p) => p.required).map((p) => p.name);
+    const all = (method: string) => handlerSpecs[method].params.map((p) => p.name);
+    expect(required("create_clothing_from_section")).toEqual(["skeletalMeshPath", "lodIndex", "sectionIndex"]);
+    expect(all("create_clothing_from_section")).toEqual(expect.arrayContaining(["clothingAsset", "physicsAssetPath", "removeFromMesh", "bind"]));
+    expect(required("remove_clothing_asset")).toEqual(["skeletalMeshPath", "clothingAsset"]);
+    expect(required("set_cloth_weight_map")).toEqual(["skeletalMeshPath", "mapName"]);
+    expect(all("set_cloth_weight_map")).toEqual(expect.arrayContaining(["clothingAsset", "assetLodIndex", "fill", "weights", "vertexWeights", "regions"]));
+    expect(all("read_cloth_weight_map")).toEqual(expect.arrayContaining(["offset", "limit", "includePositions"]));
+  });
+});
+
 describe("epic_assign_clothing_to_section is read back (#2169)", () => {
   const envelope = {
     toolset: "ChaosClothAssetToolset.ChaosClothAssetToolset",

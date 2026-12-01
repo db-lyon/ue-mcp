@@ -110,7 +110,9 @@ const BASELINE = {
   // on disk, and the bridge has no action that restores a previous package file.
   // 196: the Playtest Hub's player (#2146) replaced step-list scripts and clip assets. A play, a recording, a stop
   // and a verdict move a PIE session on, which nothing reverses; the hub plays again instead.
-  mutationsWithoutRollback: 196,
+  // 197: asset(remove_clothing_asset) (#2173) discards the clothing asset's simulation mesh, configs and weight
+  // maps; create_clothing_from_section rebuilds one from the section but not what was painted on the old one.
+  mutationsWithoutRollback: 197,
   // Zero, and held there by a flat assertion. Every mutation with no inverse
   // now says so in its own result body with the reason, which is the half a
   // caller can act on.
