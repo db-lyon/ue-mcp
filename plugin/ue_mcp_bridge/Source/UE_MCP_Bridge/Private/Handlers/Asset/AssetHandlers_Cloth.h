@@ -6,7 +6,8 @@
 
 /**
  * Clothing authoring on a skeletal mesh: creating a clothing asset from a
- * render section and removing one (#2173).
+ * render section and removing one (#2173), and writing and reading its point
+ * weight maps (#2174).
  *
  * A separate class rather than another FAssetHandlers partition, so these
  * register themselves without reopening AssetHandlers.cpp. The actions still
@@ -22,4 +23,7 @@ public:
 private:
 	static TSharedPtr<FJsonValue> CreateClothingFromSection(const TSharedPtr<FJsonObject>& Params);
 	static TSharedPtr<FJsonValue> RemoveClothingAsset(const TSharedPtr<FJsonObject>& Params);
+	// #2174: point weight maps (MaxDistance and the rest) without painting.
+	static TSharedPtr<FJsonValue> SetClothWeightMap(const TSharedPtr<FJsonObject>& Params);
+	static TSharedPtr<FJsonValue> ReadClothWeightMap(const TSharedPtr<FJsonObject>& Params);
 };

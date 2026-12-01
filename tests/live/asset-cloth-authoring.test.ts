@@ -3,8 +3,9 @@
  * Clothing authored entirely through the bridge on a copy of the engine's
  * SkeletalCube: clothing data created from a render section, bound through the
  * verified bind (including over a stale LodMap entry), configured, unbound and
- * removed again.
- * Refs #2169, #2173
+ * removed again, and its point weight maps written by fill, per-vertex values
+ * and regions and read back.
+ * Refs #2169, #2173, #2174
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { callBridge, disconnectBridge, getBridge, type TestResult } from "../setup.js";
@@ -150,5 +151,113 @@ describe("clothing authored through the bridge", () => {
     const s = await section0();
     expect(s.usesCloth).toBe(true);
     expect(s.clothingAsset).toBe(CLOTH);
+  }, 120_000);
+});
+
+describe("cloth weight maps without painting (#2174)", () => {
+  type Page = { vertexCount: number; min: number; max: number; weights: number[]; positions?: number[][]; source: string };
+
+  async function readMap(mapName = "MaxDistance"): Promise<Page> {
+    return (await call("read_cloth_weight_map", { skeletalMeshPath: MESH, clothingAsset: CLOTH, mapName, includePositions: true, limit: 10000 })) as unknown as Page;
+  }
+
+  async function setMap(params: Json): Promise<Json> {
+    return call("set_cloth_weight_map", { skeletalMeshPath: MESH, clothingAsset: CLOTH, mapName: "MaxDistance", ...params });
+  }
+
+  const median = (xs: number[]): number => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
+
+  it("fill 0 pins every vertex, and the simulation mesh reads back 0", async () => {
+    await setMap({ fill: 10 });
+    const set = await setMap({ fill: 0 });
+    expect((set.readBack as Json).verified).toBe(true);
+    expect(Number(set.changedCount)).toBe(Number(set.vertexCount));
+    const page = await readMap();
+    expect(page.source).toBe("simulationMesh");
+    expect(page.weights).toHaveLength(page.vertexCount);
+    expect(page.min).toBe(0);
+    expect(page.max).toBe(0);
+  }, 120_000);
+
+  it("fill 0 then a height region of 3 frees only the vertices above the threshold", async () => {
+    const before = await readMap();
+    const zs = (before.positions as number[][]).map((p) => p[2]);
+    const threshold = median(zs);
+    const set = await setMap({ fill: 0, regions: [{ value: 3, axis: "z", above: threshold }] });
+    const page = await readMap();
+    const above = zs.filter((z) => z >= threshold).length;
+    expect((set.regionVertexCounts as number[])[0]).toBe(above);
+    page.weights.forEach((w, i) => expect(w).toBeCloseTo(zs[i] >= threshold ? 3 : 0, 4));
+    expect(page.max).toBeCloseTo(3, 4);
+  }, 120_000);
+
+  it("a bone region selects the vertices skinned to those bones", async () => {
+    const listed = await call("list_skeleton_bones", { assetPath: MESH });
+    const bones = (listed.bones as Array<{ name: string }>).map((b) => b.name);
+    const set = await setMap({ fill: 0, regions: [{ value: 5, bones, minWeight: 0.5 }] });
+    const page = await readMap();
+    // Every vertex's weights sum to 1 across the mesh's bones.
+    expect((set.regionVertexCounts as number[])[0]).toBe(page.vertexCount);
+    for (const w of page.weights) expect(w).toBeCloseTo(5, 4);
+
+    const bad = await callBridge(bridge, "set_cloth_weight_map", { skeletalMeshPath: MESH, clothingAsset: CLOTH, mapName: "MaxDistance", regions: [{ value: 1, bones: ["NoSuchBone"] }] });
+    expect(succeeded(bad)).toBe(false);
+    expect(String(body(bad).error)).toContain("NoSuchBone");
+  }, 120_000);
+
+  it("a sphere region with falloff blends between the sphere and the existing value", async () => {
+    const before = await readMap();
+    const positions = before.positions as number[][];
+    const dist = positions.map((p) => Math.hypot(p[0], p[1], p[2]));
+    const radius = Math.min(...dist) + 1;
+    const falloff = Math.max(...dist) - radius + 1;
+    await setMap({ fill: 0, regions: [{ value: 4, center: [0, 0, 0], radius, falloff }] });
+    const page = await readMap();
+    page.weights.forEach((w, i) => {
+      const t = dist[i] <= radius ? 1 : Math.min(1, Math.max(0, 1 - (dist[i] - radius) / falloff));
+      expect(w).toBeCloseTo(4 * t, 3);
+    });
+
+    const near = await setMap({ fill: 0, regions: [{ value: 2, nearBone: (await call("list_skeleton_bones", { assetPath: MESH }) as { bones: Array<{ name: string }> }).bones[0].name, radius: 100000 }] });
+    expect((near.regionVertexCounts as number[])[0]).toBe(page.vertexCount);
+  }, 120_000);
+
+  it("vertexWeights and weights set exact per-vertex values, and the rollback carries the previous ones", async () => {
+    const before = await readMap();
+    const set = await setMap({ vertexWeights: [{ index: 0, value: 7 }] });
+    const rollback = set.rollback as { method: string; payload: { weights: number[] } };
+    expect(rollback.method).toBe("set_cloth_weight_map");
+    expect(rollback.payload.weights).toEqual(before.weights.map((w) => expect.closeTo(w, 4)));
+    expect((await readMap()).weights[0]).toBeCloseTo(7, 4);
+
+    const ramp = before.weights.map((_, i) => i % 3);
+    await setMap({ weights: ramp });
+    (await readMap()).weights.forEach((w, i) => expect(w).toBeCloseTo(i % 3, 4));
+
+    await call("set_cloth_weight_map", rollback.payload as unknown as Json);
+    (await readMap()).weights.forEach((w, i) => expect(w).toBeCloseTo(before.weights[i], 4));
+  }, 120_000);
+
+  it("refuses values outside the map's range and unknown map names, leaving the map as it was", async () => {
+    const before = await readMap();
+    const negative = await callBridge(bridge, "set_cloth_weight_map", { skeletalMeshPath: MESH, clothingAsset: CLOTH, mapName: "MaxDistance", fill: -1 });
+    expect(succeeded(negative)).toBe(false);
+    expect(String(body(negative).error)).toContain("out of range");
+    const blend = await callBridge(bridge, "set_cloth_weight_map", { skeletalMeshPath: MESH, clothingAsset: CLOTH, mapName: "AnimDriveStiffness", fill: 2 });
+    expect(succeeded(blend)).toBe(false);
+    const unknown = await callBridge(bridge, "set_cloth_weight_map", { skeletalMeshPath: MESH, clothingAsset: CLOTH, mapName: "Wobble", fill: 0 });
+    expect(succeeded(unknown)).toBe(false);
+    expect(String(body(unknown).error)).toContain("MaxDistance");
+    expect((await readMap()).weights).toEqual(before.weights);
+  }, 120_000);
+
+  it("writes a map the asset had no mask for and reads it back", async () => {
+    const set = await setMap({ mapName: "AnimDriveStiffness", fill: 0.25 });
+    expect((set.readBack as Json).verified).toBe(true);
+    const page = await readMap("AnimDriveStiffness");
+    expect(page.min).toBeCloseTo(0.25, 4);
+    expect(page.max).toBeCloseTo(0.25, 4);
+    const listed = (await readCloth()).assets.find((a) => a.name === CLOTH) as unknown as { lods: Array<{ pointWeightMaps: Array<{ name: string }> }> };
+    expect(listed.lods[0].pointWeightMaps.map((m) => m.name)).toContain("AnimDriveStiffness");
   }, 120_000);
 });
