@@ -47,6 +47,14 @@ private:
 	static TSharedPtr<FJsonValue> GetPhysicsAssetConstraints(const TSharedPtr<FJsonObject>& Params);
 	static TSharedPtr<FJsonValue> SetPhysicsAssetConstraintLimits(const TSharedPtr<FJsonObject>& Params);
 	static TSharedPtr<FJsonValue> SetPhysicsAssetBodyMaterial(const TSharedPtr<FJsonObject>& Params);
+	static TSharedPtr<FJsonValue> GetPhysicsAssetBodies(const TSharedPtr<FJsonObject>& Params);
+	static TSharedPtr<FJsonValue> SetPhysicsAssetBodyShapes(const TSharedPtr<FJsonObject>& Params);
+	// A body for a bone that has none, and its removal, the rollback of the add (#2177).
+	static TSharedPtr<FJsonValue> AddPhysicsAssetBody(const TSharedPtr<FJsonObject>& Params);
+	static TSharedPtr<FJsonValue> RemovePhysicsAssetBody(const TSharedPtr<FJsonObject>& Params);
+	// Bodies against the skin they cover, and drawn over the mesh, in AnimationHandlers_PhysicsFit.cpp (#2177).
+	static TSharedPtr<FJsonValue> CheckPhysicsAssetFit(const TSharedPtr<FJsonObject>& Params);
+	static TSharedPtr<FJsonValue> CapturePhysicsAssetBodies(const TSharedPtr<FJsonObject>& Params);
 
 	// Read handlers for animation asset types
 	static TSharedPtr<FJsonValue> ReadAnimBlueprint(const TSharedPtr<FJsonObject>& Params);

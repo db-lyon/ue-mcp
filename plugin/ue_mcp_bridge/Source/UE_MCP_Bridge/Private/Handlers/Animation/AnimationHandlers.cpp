@@ -5,6 +5,7 @@
 #include "HandlerAssetCreate.h"
 #include "HandlerJsonProperty.h"
 #include "HandlerAnimNotify.h"
+#include "HandlerPhysicsAsset.h"
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "AssetToolsModule.h"
 #include "IAssetTools.h"
@@ -30,6 +31,11 @@
 #include "PhysicsEngine/ConstraintInstance.h"
 // UPhysicalMaterial, which set_physics_asset_body_material assigns to each body.
 #include "PhysicalMaterials/PhysicalMaterial.h"
+// FScopedTransaction around set_physics_asset_body_shapes, so the edit is one undo step.
+#include "ScopedTransaction.h"
+// The condensed writer set_physics_asset_body_shapes compares shape lists with.
+#include "Serialization/JsonSerializer.h"
+#include "Policies/CondensedJsonPrintPolicy.h"
 #include "Engine/SkeletalMeshSocket.h"
 // PhysicsEngine/SkeletalBodySetup.h is unavailable as a public include on
 // UE 5.4. USkeletalBodySetup is still defined transitively via PhysicsAsset.h.
@@ -242,6 +248,106 @@ void FAnimationHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 		}),
 		MCPParam::Optional(TEXT("save"), EType::Boolean, TEXT("Save the asset after the edit (default true)")).Default(true),
 	}, MCPSpec::AtLeastOne({ { TEXT("physicalMaterialPath") }, { TEXT("bodies") } }));
+	Registry.RegisterHandler(TEXT("get_physics_asset_bodies"), &GetPhysicsAssetBodies, {
+		AssetPath(TEXT("PhysicsAsset asset path, or a SkeletalMesh whose assigned PhysicsAsset to read")),
+		MCPParam::Optional(TEXT("boneNames"), EType::Array, TEXT("Only these bodies, by bone name (default every body); an unknown bone is refused")).Items(EType::String),
+		MCPParam::Optional(TEXT("skeletalMeshPath"), EType::String, TEXT("Mesh whose reference pose places the shapes in component space (default the SkeletalMesh passed, else the asset's preview mesh)")),
+	});
+	Registry.RegisterHandler(TEXT("set_physics_asset_body_shapes"), &SetPhysicsAssetBodyShapes, {
+		AssetPath(TEXT("PhysicsAsset asset path, or a SkeletalMesh whose assigned PhysicsAsset to edit")),
+		MCPParam::Required(TEXT("bodyShapes"), EType::Array, TEXT("Bodies to edit, at most 256, one entry per bone; this is how the rollback replays")).Items(EType::Object).WithFields({
+			MCPParam::RequiredField(TEXT("boneName"), EType::String, TEXT("Bone whose body to edit")),
+			MCPParam::OptionalField(TEXT("mode"), EType::String, TEXT("replace (default): each shape list given replaces that kind on the body and kinds not given are kept; append: the shapes are added after the existing ones")).Enum({ TEXT("replace"), TEXT("append") }),
+			MCPParam::OptionalField(TEXT("sphyls"), EType::Array, TEXT("Capsules, at most 64, in bone space; length is the cylinder between the two hemispheres")).Items(EType::Object).WithFields({
+				MCPParam::OptionalField(TEXT("center"), EType::Vec3, TEXT("Centre in bone space, default zero")),
+				MCPParam::OptionalField(TEXT("rotation"), EType::Rotator, TEXT("Rotation in bone space, default zero (the capsule axis is Z)")),
+				MCPParam::RequiredField(TEXT("radius"), EType::Number, TEXT("Radius, greater than 0")).Min(0),
+				MCPParam::RequiredField(TEXT("length"), EType::Number, TEXT("Cylinder length, 0 or more")).Min(0),
+				MCPParam::OptionalField(TEXT("name"), EType::String, TEXT("Shape name, default none")),
+				MCPParam::OptionalField(TEXT("collisionEnabled"), EType::String, TEXT("Per-shape collision, default QueryAndPhysics")).Enum({ TEXT("NoCollision"), TEXT("QueryOnly"), TEXT("PhysicsOnly"), TEXT("QueryAndPhysics"), TEXT("ProbeOnly"), TEXT("QueryAndProbe") }),
+				MCPParam::OptionalField(TEXT("contributeToMass"), EType::Boolean, TEXT("Whether the shape counts toward the body's mass, default true")),
+				MCPParam::OptionalField(TEXT("restOffset"), EType::Number, TEXT("Contact rest offset, default 0")),
+			}),
+			MCPParam::OptionalField(TEXT("spheres"), EType::Array, TEXT("Spheres, at most 64, in bone space")).Items(EType::Object).WithFields({
+				MCPParam::OptionalField(TEXT("center"), EType::Vec3, TEXT("Centre in bone space, default zero")),
+				MCPParam::RequiredField(TEXT("radius"), EType::Number, TEXT("Radius, greater than 0")).Min(0),
+				MCPParam::OptionalField(TEXT("name"), EType::String, TEXT("Shape name, default none")),
+				MCPParam::OptionalField(TEXT("collisionEnabled"), EType::String, TEXT("Per-shape collision, default QueryAndPhysics")).Enum({ TEXT("NoCollision"), TEXT("QueryOnly"), TEXT("PhysicsOnly"), TEXT("QueryAndPhysics"), TEXT("ProbeOnly"), TEXT("QueryAndProbe") }),
+				MCPParam::OptionalField(TEXT("contributeToMass"), EType::Boolean, TEXT("Whether the shape counts toward the body's mass, default true")),
+				MCPParam::OptionalField(TEXT("restOffset"), EType::Number, TEXT("Contact rest offset, default 0")),
+			}),
+			MCPParam::OptionalField(TEXT("boxes"), EType::Array, TEXT("Boxes, at most 64, in bone space; x, y and z are full extents")).Items(EType::Object).WithFields({
+				MCPParam::OptionalField(TEXT("center"), EType::Vec3, TEXT("Centre in bone space, default zero")),
+				MCPParam::OptionalField(TEXT("rotation"), EType::Rotator, TEXT("Rotation in bone space, default zero")),
+				MCPParam::RequiredField(TEXT("x"), EType::Number, TEXT("Full extent along X, greater than 0")).Min(0),
+				MCPParam::RequiredField(TEXT("y"), EType::Number, TEXT("Full extent along Y, greater than 0")).Min(0),
+				MCPParam::RequiredField(TEXT("z"), EType::Number, TEXT("Full extent along Z, greater than 0")).Min(0),
+				MCPParam::OptionalField(TEXT("name"), EType::String, TEXT("Shape name, default none")),
+				MCPParam::OptionalField(TEXT("collisionEnabled"), EType::String, TEXT("Per-shape collision, default QueryAndPhysics")).Enum({ TEXT("NoCollision"), TEXT("QueryOnly"), TEXT("PhysicsOnly"), TEXT("QueryAndPhysics"), TEXT("ProbeOnly"), TEXT("QueryAndProbe") }),
+				MCPParam::OptionalField(TEXT("contributeToMass"), EType::Boolean, TEXT("Whether the shape counts toward the body's mass, default true")),
+				MCPParam::OptionalField(TEXT("restOffset"), EType::Number, TEXT("Contact rest offset, default 0")),
+			}),
+		}),
+		MCPParam::Optional(TEXT("dryRun"), EType::Boolean, TEXT("Validate and report the shapes each body would get without changing anything (default false)")).Default(false),
+		MCPParam::Optional(TEXT("save"), EType::Boolean, TEXT("Save the asset after the edit (default true)")).Default(true),
+	});
+	// Physics asset fit against the skin it covers, for cloth collision (#2177).
+	const FMCPParamSpec SpecFitMesh = MCPParam::Optional(TEXT("skeletalMeshPath"), EType::String, TEXT("Mesh whose skin to measure against (default the SkeletalMesh passed, else the asset's preview mesh)"));
+	const FMCPParamSpec SpecFitLod = MCPParam::Optional(TEXT("lodIndex"), EType::Integer, TEXT("Source LOD of the mesh to read vertices from (default 0)"));
+	const TArray<FMCPParamField> ShapeCommonFields = {
+		MCPParam::OptionalField(TEXT("name"), EType::String, TEXT("Shape name, default none")),
+		MCPParam::OptionalField(TEXT("collisionEnabled"), EType::String, TEXT("Per-shape collision, default QueryAndPhysics")).Enum({ TEXT("NoCollision"), TEXT("QueryOnly"), TEXT("PhysicsOnly"), TEXT("QueryAndPhysics"), TEXT("ProbeOnly"), TEXT("QueryAndProbe") }),
+		MCPParam::OptionalField(TEXT("contributeToMass"), EType::Boolean, TEXT("Whether the shape counts toward the body's mass, default true")),
+		MCPParam::OptionalField(TEXT("restOffset"), EType::Number, TEXT("Contact rest offset, default 0")),
+	};
+	auto WithCommon = [&ShapeCommonFields](TArray<FMCPParamField> Fields) { Fields.Append(ShapeCommonFields); return Fields; };
+	Registry.RegisterHandler(TEXT("add_physics_asset_body"), &AddPhysicsAssetBody, {
+		AssetPath(TEXT("PhysicsAsset asset path, or a SkeletalMesh whose assigned PhysicsAsset to edit")),
+		MCPParam::Required(TEXT("boneName"), EType::String, TEXT("Bone to give a body; it must not have one")),
+		MCPParam::Optional(TEXT("sphyls"), EType::Array, TEXT("Capsules in bone space; omit every shape list to fit a capsule to the skin")).Items(EType::Object).WithFields(WithCommon({
+			MCPParam::OptionalField(TEXT("center"), EType::Vec3, TEXT("Centre in bone space, default zero")),
+			MCPParam::OptionalField(TEXT("rotation"), EType::Rotator, TEXT("Rotation in bone space, default zero (the capsule axis is Z)")),
+			MCPParam::RequiredField(TEXT("radius"), EType::Number, TEXT("Radius, greater than 0")).Min(0),
+			MCPParam::RequiredField(TEXT("length"), EType::Number, TEXT("Cylinder length, 0 or more")).Min(0),
+		})),
+		MCPParam::Optional(TEXT("spheres"), EType::Array, TEXT("Spheres in bone space")).Items(EType::Object).WithFields(WithCommon({
+			MCPParam::OptionalField(TEXT("center"), EType::Vec3, TEXT("Centre in bone space, default zero")),
+			MCPParam::RequiredField(TEXT("radius"), EType::Number, TEXT("Radius, greater than 0")).Min(0),
+		})),
+		MCPParam::Optional(TEXT("boxes"), EType::Array, TEXT("Boxes in bone space; x, y and z are full extents")).Items(EType::Object).WithFields(WithCommon({
+			MCPParam::OptionalField(TEXT("center"), EType::Vec3, TEXT("Centre in bone space, default zero")),
+			MCPParam::OptionalField(TEXT("rotation"), EType::Rotator, TEXT("Rotation in bone space, default zero")),
+			MCPParam::RequiredField(TEXT("x"), EType::Number, TEXT("Full extent along X, greater than 0")).Min(0),
+			MCPParam::RequiredField(TEXT("y"), EType::Number, TEXT("Full extent along Y, greater than 0")).Min(0),
+			MCPParam::RequiredField(TEXT("z"), EType::Number, TEXT("Full extent along Z, greater than 0")).Min(0),
+		})),
+		MCPParam::Optional(TEXT("fitMinWeight"), EType::Number, TEXT("When fitting, use vertices weighing at least this much on the bone, above 0 and at most 1 (default 0.25)")),
+		MCPParam::Optional(TEXT("parentBoneName"), EType::String, TEXT("Body to constrain the new one to (default the nearest ancestor with a body)")),
+		MCPParam::Optional(TEXT("createConstraint"), EType::Boolean, TEXT("Join the new body to its parent body with a limited constraint (default true)")),
+		SpecFitMesh, SpecFitLod,
+		MCPSharedParam::DryRun().Describe(TEXT("Report the body and constraint that would be added without changing anything")),
+		MCPParam::Optional(TEXT("save"), EType::Boolean, TEXT("Save the asset after the edit (default true)")).Default(true),
+	});
+	Registry.RegisterHandler(TEXT("remove_physics_asset_body"), &RemovePhysicsAssetBody, {
+		AssetPath(TEXT("PhysicsAsset asset path, or a SkeletalMesh whose assigned PhysicsAsset to edit")),
+		MCPParam::Required(TEXT("boneName"), EType::String, TEXT("Bone whose body to remove, with the constraints that use it")),
+		MCPParam::Optional(TEXT("save"), EType::Boolean, TEXT("Save the asset after the edit (default true)")).Default(true),
+	});
+	Registry.RegisterHandlerWithTimeout(TEXT("check_physics_asset_fit"), &CheckPhysicsAssetFit, 300.0f, {
+		AssetPath(TEXT("PhysicsAsset asset path, or a SkeletalMesh whose assigned PhysicsAsset to check")),
+		SpecFitMesh, SpecFitLod,
+		MCPParam::Optional(TEXT("garmentSection"), EType::Integer, TEXT("Render section of a garment; the bones carrying its weight are checked for bodies")),
+		MCPParam::Optional(TEXT("toleranceCm"), EType::Number, TEXT("Gap or overflow beyond which a body is flagged, in cm, above 0 (default 2)")),
+		MCPParam::Optional(TEXT("minVertexCount"), EType::Integer, TEXT("Bones dominating fewer vertices than this are not listed as missing a body (default 8)")),
+	});
+	Registry.RegisterHandlerWithTimeout(TEXT("capture_physics_asset_bodies"), &CapturePhysicsAssetBodies, 300.0f, {
+		AssetPath(TEXT("PhysicsAsset asset path, or a SkeletalMesh whose assigned PhysicsAsset to draw")),
+		SpecFitMesh,
+		MCPParam::Required(TEXT("outputPath"), EType::String, TEXT("PNG to write: absolute, or relative to Saved/; .png is appended when missing")),
+		MCPParam::Optional(TEXT("width"), EType::Integer, TEXT("Image width in pixels, 64 to 4096 (default 1024)")),
+		MCPParam::Optional(TEXT("height"), EType::Integer, TEXT("Image height in pixels, 64 to 4096 (default 1024)")),
+		MCPParam::Optional(TEXT("viewDirection"), EType::Vec3, TEXT("Direction from the mesh toward the camera (default 0,1,0.25, the front of a character facing +Y)")),
+	}, MCPSpec::ContractExempt(TEXT("renders an offscreen preview world and writes an image file")));
 	Registry.RegisterHandler(TEXT("read_anim_blueprint"), &ReadAnimBlueprint, {
 		AssetPath(TEXT("AnimBlueprint asset path")),
 	});
@@ -2496,6 +2602,989 @@ TSharedPtr<FJsonValue> FAnimationHandlers::SetPhysicsAssetBodyMaterial(const TSh
 		MCPSetRollback(Result, TEXT("set_physics_asset_body_material"), Payload);
 	}
 	SaveIfChanged(PhysicsAsset, bSave, ChangedCount, TEXT("materials"), Result);
+	return MCPResult(Result);
+}
+
+// ---------------------------------------------------------------------------
+// Physics asset body collision shapes
+//
+// get_physics_asset_info lists body bone names only, and editor Python cannot
+// reach the shapes: SkeletalBodySetups is not exposed, and the KSphylElem fields
+// are not attribute-accessible. These read and write each body's AggGeom
+// (spheres, boxes and capsules) in bone space. A write ends with
+// InvalidatePhysicsData, CreatePhysicsMeshes and PostEditChangeProperty on
+// AggGeom, the same refresh the Physics Asset Editor runs, so components using
+// the asset rebuild their physics state.
+// ---------------------------------------------------------------------------
+namespace MCPPhysicsAssetShapes
+{
+	constexpr int32 MaxBodies = 256;
+	constexpr int32 MaxShapesPerKind = 64;
+
+	FString CollisionName(ECollisionEnabled::Type Value)
+	{
+		const UEnum* Enum = StaticEnum<ECollisionEnabled::Type>();
+		return Enum ? Enum->GetNameStringByValue(static_cast<int64>(Value)) : FString::FromInt(static_cast<int32>(Value));
+	}
+
+	bool ParseCollision(const FString& Text, ECollisionEnabled::Type& Out)
+	{
+		const UEnum* Enum = StaticEnum<ECollisionEnabled::Type>();
+		if (!Enum) return false;
+		const int64 Value = Enum->GetValueByNameString(Text);
+		if (Value == INDEX_NONE) return false;
+		Out = static_cast<ECollisionEnabled::Type>(Value);
+		return true;
+	}
+
+	const TCHAR* PhysicsTypeName(EPhysicsType Type)
+	{
+		switch (Type)
+		{
+		case PhysType_Kinematic: return TEXT("Kinematic");
+		case PhysType_Simulated: return TEXT("Simulated");
+		default: return TEXT("Default");
+		}
+	}
+
+	/** The fields every shape kind shares. */
+	void CommonFields(const TSharedPtr<FJsonObject>& Obj, const FKShapeElem& Elem)
+	{
+		Obj->SetStringField(TEXT("name"), Elem.GetName().IsNone() ? FString() : Elem.GetName().ToString());
+		Obj->SetStringField(TEXT("collisionEnabled"), CollisionName(Elem.GetCollisionEnabled()));
+		Obj->SetBoolField(TEXT("contributeToMass"), Elem.GetContributeToMass());
+		Obj->SetNumberField(TEXT("restOffset"), Elem.RestOffset);
+	}
+
+	TSharedPtr<FJsonObject> SphylJson(const FKSphylElem& Elem)
+	{
+		TSharedPtr<FJsonObject> Obj = MakeShared<FJsonObject>();
+		Obj->SetObjectField(TEXT("center"), MCPVec3ToJsonObject(Elem.Center));
+		Obj->SetObjectField(TEXT("rotation"), MCPRotatorToJsonObject(Elem.Rotation));
+		Obj->SetNumberField(TEXT("radius"), Elem.Radius);
+		Obj->SetNumberField(TEXT("length"), Elem.Length);
+		CommonFields(Obj, Elem);
+		return Obj;
+	}
+
+	TSharedPtr<FJsonObject> SphereJson(const FKSphereElem& Elem)
+	{
+		TSharedPtr<FJsonObject> Obj = MakeShared<FJsonObject>();
+		Obj->SetObjectField(TEXT("center"), MCPVec3ToJsonObject(Elem.Center));
+		Obj->SetNumberField(TEXT("radius"), Elem.Radius);
+		CommonFields(Obj, Elem);
+		return Obj;
+	}
+
+	TSharedPtr<FJsonObject> BoxJson(const FKBoxElem& Elem)
+	{
+		TSharedPtr<FJsonObject> Obj = MakeShared<FJsonObject>();
+		Obj->SetObjectField(TEXT("center"), MCPVec3ToJsonObject(Elem.Center));
+		Obj->SetObjectField(TEXT("rotation"), MCPRotatorToJsonObject(Elem.Rotation));
+		Obj->SetNumberField(TEXT("x"), Elem.X);
+		Obj->SetNumberField(TEXT("y"), Elem.Y);
+		Obj->SetNumberField(TEXT("z"), Elem.Z);
+		CommonFields(Obj, Elem);
+		return Obj;
+	}
+
+	TSharedPtr<FJsonObject> TaperedCapsuleJson(const FKTaperedCapsuleElem& Elem)
+	{
+		TSharedPtr<FJsonObject> Obj = MakeShared<FJsonObject>();
+		Obj->SetObjectField(TEXT("center"), MCPVec3ToJsonObject(Elem.Center));
+		Obj->SetObjectField(TEXT("rotation"), MCPRotatorToJsonObject(Elem.Rotation));
+		Obj->SetNumberField(TEXT("radius0"), Elem.Radius0);
+		Obj->SetNumberField(TEXT("radius1"), Elem.Radius1);
+		Obj->SetNumberField(TEXT("length"), Elem.Length);
+		CommonFields(Obj, Elem);
+		return Obj;
+	}
+
+	template <typename ElemType>
+	TArray<TSharedPtr<FJsonValue>> ListJson(const TArray<ElemType>& Elems, TFunctionRef<TSharedPtr<FJsonObject>(const ElemType&)> ToJson, bool bWithIndex)
+	{
+		TArray<TSharedPtr<FJsonValue>> Out;
+		for (int32 Index = 0; Index < Elems.Num(); ++Index)
+		{
+			TSharedPtr<FJsonObject> Obj = ToJson(Elems[Index]);
+			if (bWithIndex) Obj->SetNumberField(TEXT("index"), Index);
+			Out.Add(MakeShared<FJsonValueObject>(Obj));
+		}
+		return Out;
+	}
+
+	TArray<TSharedPtr<FJsonValue>> SphylsJson(const FKAggregateGeom& Geom, bool bWithIndex = false)
+	{
+		return ListJson<FKSphylElem>(Geom.SphylElems, [](const FKSphylElem& E) { return SphylJson(E); }, bWithIndex);
+	}
+
+	TArray<TSharedPtr<FJsonValue>> SpheresJson(const FKAggregateGeom& Geom, bool bWithIndex = false)
+	{
+		return ListJson<FKSphereElem>(Geom.SphereElems, [](const FKSphereElem& E) { return SphereJson(E); }, bWithIndex);
+	}
+
+	TArray<TSharedPtr<FJsonValue>> BoxesJson(const FKAggregateGeom& Geom, bool bWithIndex = false)
+	{
+		return ListJson<FKBoxElem>(Geom.BoxElems, [](const FKBoxElem& E) { return BoxJson(E); }, bWithIndex);
+	}
+
+	/** The three editable lists as one comparable string. */
+	FString EditableShapesKey(const FKAggregateGeom& Geom)
+	{
+		TSharedPtr<FJsonObject> Obj = MakeShared<FJsonObject>();
+		Obj->SetArrayField(TEXT("sphyls"), SphylsJson(Geom));
+		Obj->SetArrayField(TEXT("spheres"), SpheresJson(Geom));
+		Obj->SetArrayField(TEXT("boxes"), BoxesJson(Geom));
+		FString Out;
+		const TSharedRef<TJsonWriter<TCHAR, TCondensedJsonPrintPolicy<TCHAR>>> Writer = TJsonWriterFactory<TCHAR, TCondensedJsonPrintPolicy<TCHAR>>::Create(&Out);
+		FJsonSerializer::Serialize(Obj.ToSharedRef(), Writer);
+		return Out;
+	}
+
+	/** Bounds of every shape on the body, in bone space; null when it has none. */
+	TSharedPtr<FJsonValue> BoundsJson(const FKAggregateGeom& Geom)
+	{
+		if (Geom.GetElementCount() == 0) return MakeShared<FJsonValueNull>();
+		const FBox Box = Geom.CalcAABB(FTransform::Identity);
+		if (!Box.IsValid) return MakeShared<FJsonValueNull>();
+		TSharedPtr<FJsonObject> Obj = MakeShared<FJsonObject>();
+		Obj->SetObjectField(TEXT("min"), MCPVec3ToJsonObject(Box.Min));
+		Obj->SetObjectField(TEXT("max"), MCPVec3ToJsonObject(Box.Max));
+		Obj->SetObjectField(TEXT("center"), MCPVec3ToJsonObject(Box.GetCenter()));
+		Obj->SetObjectField(TEXT("extent"), MCPVec3ToJsonObject(Box.GetExtent()));
+		return MakeShared<FJsonValueObject>(Obj);
+	}
+
+	bool IsFiniteVector(const FVector& V) { return FMath::IsFinite(V.X) && FMath::IsFinite(V.Y) && FMath::IsFinite(V.Z); }
+	bool IsFiniteRotator(const FRotator& R) { return FMath::IsFinite(R.Pitch) && FMath::IsFinite(R.Yaw) && FMath::IsFinite(R.Roll); }
+
+	/** Reads center, rotation and the shared fields. Returns an error message, empty on success. */
+	FString ParseCommon(const TSharedPtr<FJsonObject>& Obj, const FString& Where, FKShapeElem& Elem, FVector& Center, FRotator* Rotation)
+	{
+		Center = FVector::ZeroVector;
+		const TSharedPtr<FJsonObject>* Sub = nullptr;
+		if (Obj->HasField(TEXT("center")))
+		{
+			if (!Obj->TryGetObjectField(TEXT("center"), Sub) || !Sub || !ReadVec3FieldsStrict(*Sub, Center) || !IsFiniteVector(Center))
+			{
+				return FString::Printf(TEXT("%scenter must be {x, y, z} with finite numbers"), *Where);
+			}
+		}
+		if (Rotation)
+		{
+			*Rotation = FRotator::ZeroRotator;
+			if (Obj->HasField(TEXT("rotation")))
+			{
+				if (!Obj->TryGetObjectField(TEXT("rotation"), Sub) || !Sub || !ReadRotatorFieldsStrict(*Sub, *Rotation) || !IsFiniteRotator(*Rotation))
+				{
+					return FString::Printf(TEXT("%srotation must be {pitch, yaw, roll} with finite numbers"), *Where);
+				}
+			}
+		}
+		FString Name;
+		if (Obj->TryGetStringField(TEXT("name"), Name))
+		{
+			Elem.SetName(Name.IsEmpty() ? FName(NAME_None) : FName(*Name));
+		}
+		FString Collision;
+		if (Obj->TryGetStringField(TEXT("collisionEnabled"), Collision))
+		{
+			ECollisionEnabled::Type Parsed;
+			if (!ParseCollision(Collision, Parsed))
+			{
+				return FString::Printf(TEXT("%scollisionEnabled is '%s'; use NoCollision, QueryOnly, PhysicsOnly, QueryAndPhysics, ProbeOnly or QueryAndProbe"), *Where, *Collision);
+			}
+			Elem.SetCollisionEnabled(Parsed);
+		}
+		bool bMass = true;
+		if (Obj->TryGetBoolField(TEXT("contributeToMass"), bMass))
+		{
+			Elem.SetContributeToMass(bMass);
+		}
+		if (Obj->HasField(TEXT("restOffset")))
+		{
+			double RestOffset = 0.0;
+			if (!Obj->TryGetNumberField(TEXT("restOffset"), RestOffset) || !FMath::IsFinite(RestOffset))
+			{
+				return FString::Printf(TEXT("%srestOffset must be a finite number"), *Where);
+			}
+			Elem.RestOffset = static_cast<float>(RestOffset);
+		}
+		return FString();
+	}
+
+	/** A required dimension that must be finite and above (or, when bAllowZero, at least) zero. */
+	FString ParseDimension(const TSharedPtr<FJsonObject>& Obj, const FString& Where, const TCHAR* Key, bool bAllowZero, float& Out)
+	{
+		double Value = 0.0;
+		if (!Obj->TryGetNumberField(Key, Value))
+		{
+			return FString::Printf(TEXT("%s%s is required"), *Where, Key);
+		}
+		if (!FMath::IsFinite(Value) || Value < 0.0 || (!bAllowZero && Value <= 0.0))
+		{
+			return FString::Printf(TEXT("%s%s must be a finite number %s 0, got %g"), *Where, Key, bAllowZero ? TEXT("of at least") : TEXT("greater than"), Value);
+		}
+		Out = static_cast<float>(Value);
+		return FString();
+	}
+
+	/** One parsed body entry: the shape lists it gives, and how they apply. */
+	struct FBodyShapesEdit
+	{
+		FString BoneName;
+		bool bAppend = false;
+		TOptional<TArray<FKSphylElem>> Sphyls;
+		TOptional<TArray<FKSphereElem>> Spheres;
+		TOptional<TArray<FKBoxElem>> Boxes;
+	};
+
+	/** Reads one shape list off Obj into Out; bPresent says whether the key was given. */
+	template <typename ElemType>
+	FString ReadShapeList(const TSharedPtr<FJsonObject>& Obj, const FString& Where, const TCHAR* Key,
+		TFunctionRef<FString(const TSharedPtr<FJsonObject>&, const FString&, ElemType&)> ReadOne, TOptional<TArray<ElemType>>& Out)
+	{
+		if (!Obj->HasField(Key)) return FString();
+		const TArray<TSharedPtr<FJsonValue>>* Arr = nullptr;
+		if (!Obj->TryGetArrayField(Key, Arr) || !Arr)
+		{
+			return FString::Printf(TEXT("%s%s must be an array"), *Where, Key);
+		}
+		if (Arr->Num() > MaxShapesPerKind)
+		{
+			return FString::Printf(TEXT("%s%s has %d shapes; at most %d per body"), *Where, Key, Arr->Num(), MaxShapesPerKind);
+		}
+		TArray<ElemType> Elems;
+		for (int32 Index = 0; Index < Arr->Num(); ++Index)
+		{
+			const TSharedPtr<FJsonObject>* ShapeObj = nullptr;
+			if (!(*Arr)[Index].IsValid() || !(*Arr)[Index]->TryGetObject(ShapeObj) || !ShapeObj || !(*ShapeObj).IsValid())
+			{
+				return FString::Printf(TEXT("%s%s[%d] must be an object"), *Where, Key, Index);
+			}
+			ElemType Elem;
+			const FString Error = ReadOne(*ShapeObj, FString::Printf(TEXT("%s%s[%d]."), *Where, Key, Index), Elem);
+			if (!Error.IsEmpty()) return Error;
+			Elems.Add(Elem);
+		}
+		Out = MoveTemp(Elems);
+		return FString();
+	}
+
+	FString ParseShapeLists(const TSharedPtr<FJsonObject>& Obj, const FString& Where, FBodyShapesEdit& Out);
+
+	/** Reads one bodyShapes[] entry. Returns an error message, empty on success. */
+	FString ParseBodyEdit(const TSharedPtr<FJsonObject>& Obj, int32 BodyIndex, FBodyShapesEdit& Out)
+	{
+		const FString Where = FString::Printf(TEXT("bodyShapes[%d]."), BodyIndex);
+		if (!Obj->TryGetStringField(TEXT("boneName"), Out.BoneName) || Out.BoneName.IsEmpty())
+		{
+			return FString::Printf(TEXT("%sboneName is required"), *Where);
+		}
+		FString Mode = TEXT("replace");
+		if (Obj->HasField(TEXT("mode")) && !Obj->TryGetStringField(TEXT("mode"), Mode))
+		{
+			return FString::Printf(TEXT("%smode must be replace or append"), *Where);
+		}
+		if (Mode.Equals(TEXT("append"), ESearchCase::IgnoreCase))
+		{
+			Out.bAppend = true;
+		}
+		else if (!Mode.Equals(TEXT("replace"), ESearchCase::IgnoreCase))
+		{
+			return FString::Printf(TEXT("%smode is '%s'; use replace or append"), *Where, *Mode);
+		}
+
+		const FString Error = ParseShapeLists(Obj, Where, Out);
+		if (!Error.IsEmpty()) return Error;
+
+		if (!Out.Sphyls.IsSet() && !Out.Spheres.IsSet() && !Out.Boxes.IsSet())
+		{
+			return FString::Printf(TEXT("bodyShapes[%d] gives no sphyls, spheres or boxes; pass at least one list (an empty list with mode replace clears that kind)"), BodyIndex);
+		}
+		return FString();
+	}
+
+	/** Reads the sphyls, spheres and boxes lists off Obj, each in full, so a bad shape refuses the call. */
+	FString ParseShapeLists(const TSharedPtr<FJsonObject>& Obj, const FString& Where, FBodyShapesEdit& Out)
+	{
+		FString Error = ReadShapeList<FKSphylElem>(Obj, Where, TEXT("sphyls"),
+			[](const TSharedPtr<FJsonObject>& S, const FString& W, FKSphylElem& Elem) -> FString
+			{
+				FString Err = ParseCommon(S, W, Elem, Elem.Center, &Elem.Rotation);
+				if (Err.IsEmpty()) Err = ParseDimension(S, W, TEXT("radius"), false, Elem.Radius);
+				if (Err.IsEmpty()) Err = ParseDimension(S, W, TEXT("length"), true, Elem.Length);
+				return Err;
+			}, Out.Sphyls);
+		if (Error.IsEmpty())
+		{
+			Error = ReadShapeList<FKSphereElem>(Obj, Where, TEXT("spheres"),
+				[](const TSharedPtr<FJsonObject>& S, const FString& W, FKSphereElem& Elem) -> FString
+				{
+					FString Err = ParseCommon(S, W, Elem, Elem.Center, nullptr);
+					if (Err.IsEmpty()) Err = ParseDimension(S, W, TEXT("radius"), false, Elem.Radius);
+					return Err;
+				}, Out.Spheres);
+		}
+		if (Error.IsEmpty())
+		{
+			Error = ReadShapeList<FKBoxElem>(Obj, Where, TEXT("boxes"),
+				[](const TSharedPtr<FJsonObject>& S, const FString& W, FKBoxElem& Elem) -> FString
+				{
+					FString Err = ParseCommon(S, W, Elem, Elem.Center, &Elem.Rotation);
+					if (Err.IsEmpty()) Err = ParseDimension(S, W, TEXT("x"), false, Elem.X);
+					if (Err.IsEmpty()) Err = ParseDimension(S, W, TEXT("y"), false, Elem.Y);
+					if (Err.IsEmpty()) Err = ParseDimension(S, W, TEXT("z"), false, Elem.Z);
+					return Err;
+				}, Out.Boxes);
+		}
+		return Error;
+	}
+
+	/** Applies one edit to a copy of Geom and returns the copy. */
+	FKAggregateGeom Apply(const FKAggregateGeom& Geom, const FBodyShapesEdit& Edit)
+	{
+		FKAggregateGeom Out = Geom;
+		if (Edit.Sphyls.IsSet())
+		{
+			if (!Edit.bAppend) Out.SphylElems.Reset();
+			Out.SphylElems.Append(Edit.Sphyls.GetValue());
+		}
+		if (Edit.Spheres.IsSet())
+		{
+			if (!Edit.bAppend) Out.SphereElems.Reset();
+			Out.SphereElems.Append(Edit.Spheres.GetValue());
+		}
+		if (Edit.Boxes.IsSet())
+		{
+			if (!Edit.bAppend) Out.BoxElems.Reset();
+			Out.BoxElems.Append(Edit.Boxes.GetValue());
+		}
+		return Out;
+	}
+
+	/** The editable lists of Geom, each with its index. */
+	void SetShapeLists(const TSharedPtr<FJsonObject>& Obj, const FKAggregateGeom& Geom, bool bWithIndex)
+	{
+		Obj->SetArrayField(TEXT("sphyls"), SphylsJson(Geom, bWithIndex));
+		Obj->SetArrayField(TEXT("spheres"), SpheresJson(Geom, bWithIndex));
+		Obj->SetArrayField(TEXT("boxes"), BoxesJson(Geom, bWithIndex));
+	}
+
+	/**
+	 * The body's bone and each shape's centre and rotation in component space at the
+	 * reference pose (#2177), in the same order as the bone-space lists. Sizes do not
+	 * change between the spaces unless the bone is scaled, so only placement is given.
+	 */
+	TSharedPtr<FJsonObject> ComponentSpaceJson(const FKAggregateGeom& Geom, const FTransform& Bone)
+	{
+		auto Place = [&Bone](const FTransform& Local, bool bWithRotation) -> TSharedPtr<FJsonValue>
+		{
+			const FTransform World = Local * Bone;
+			TSharedPtr<FJsonObject> Obj = MakeShared<FJsonObject>();
+			Obj->SetObjectField(TEXT("center"), MCPVec3ToJsonObject(World.GetLocation()));
+			if (bWithRotation) Obj->SetObjectField(TEXT("rotation"), MCPRotatorToJsonObject(World.Rotator()));
+			return MakeShared<FJsonValueObject>(Obj);
+		};
+		TArray<TSharedPtr<FJsonValue>> Sphyls, Spheres, Boxes, Tapered;
+		for (const FKSphylElem& E : Geom.SphylElems) Sphyls.Add(Place(E.GetTransform(), true));
+		for (const FKSphereElem& E : Geom.SphereElems) Spheres.Add(Place(FTransform(E.Center), false));
+		for (const FKBoxElem& E : Geom.BoxElems) Boxes.Add(Place(E.GetTransform(), true));
+		for (const FKTaperedCapsuleElem& E : Geom.TaperedCapsuleElems) Tapered.Add(Place(E.GetTransform(), true));
+		TSharedPtr<FJsonObject> Out = MakeShared<FJsonObject>();
+		Out->SetObjectField(TEXT("bone"), MCPTransformToJsonObject(Bone));
+		Out->SetArrayField(TEXT("sphyls"), Sphyls);
+		Out->SetArrayField(TEXT("spheres"), Spheres);
+		Out->SetArrayField(TEXT("boxes"), Boxes);
+		Out->SetArrayField(TEXT("taperedCapsules"), Tapered);
+		if (Geom.GetElementCount() > 0)
+		{
+			const FBox Box = Geom.CalcAABB(Bone);
+			if (Box.IsValid)
+			{
+				TSharedPtr<FJsonObject> Bounds = MakeShared<FJsonObject>();
+				Bounds->SetObjectField(TEXT("min"), MCPVec3ToJsonObject(Box.Min));
+				Bounds->SetObjectField(TEXT("max"), MCPVec3ToJsonObject(Box.Max));
+				Out->SetObjectField(TEXT("bounds"), Bounds);
+			}
+		}
+		return Out;
+	}
+}
+
+// ---------------------------------------------------------------------------
+// get_physics_asset_bodies
+// ---------------------------------------------------------------------------
+TSharedPtr<FJsonValue> FAnimationHandlers::GetPhysicsAssetBodies(const TSharedPtr<FJsonObject>& Params)
+{
+	using namespace MCPPhysicsAssetEdit;
+	using namespace MCPPhysicsAssetShapes;
+
+	// Every parameter is read before anything can fail (#1057).
+	const TArray<TSharedPtr<FJsonValue>>* NamesArr = nullptr;
+	const bool bHasNames = TryGetArrayParam(Params, TEXT("boneNames"), NamesArr) && NamesArr;
+	const FString MeshOverride = OptionalString(Params, TEXT("skeletalMeshPath"));
+	FString AssetPath;
+	if (auto Err = RequireString(Params, TEXT("assetPath"), AssetPath)) return Err;
+
+	UPhysicsAsset* PhysicsAsset = nullptr;
+	USkeletalMesh* PoseMesh = nullptr;
+	if (auto Err = MCPPhysicsAssetGeometry::ResolveAssetAndMesh(AssetPath, MeshOverride, PhysicsAsset, PoseMesh)) return Err;
+	// Component space at the reference pose needs a mesh's reference skeleton (#2177).
+	const TArray<FTransform> BindPose = PoseMesh ? MCPSkinSection::BindPose(PoseMesh->GetRefSkeleton()) : TArray<FTransform>();
+
+	TArray<USkeletalBodySetup*> Bodies;
+	if (bHasNames)
+	{
+		TArray<FString> Unknown;
+		for (const FString& Name : JsonArrayToStringList(NamesArr))
+		{
+			if (USkeletalBodySetup* Body = FindBody(PhysicsAsset, FName(*Name))) Bodies.AddUnique(Body);
+			else Unknown.Add(Name);
+		}
+		if (Unknown.Num() > 0)
+		{
+			TArray<FString> Known;
+			for (const USkeletalBodySetup* Body : PhysicsAsset->SkeletalBodySetups)
+			{
+				if (Body) Known.Add(Body->BoneName.ToString());
+			}
+			return MCPError(FString::Printf(TEXT("No body for bone %s on %s. Bodies: %s"),
+				*FString::Join(Unknown, TEXT(", ")), *PhysicsAsset->GetName(), *FString::Join(Known, TEXT(", "))));
+		}
+	}
+	else
+	{
+		for (USkeletalBodySetup* Body : PhysicsAsset->SkeletalBodySetups)
+		{
+			if (Body) Bodies.Add(Body);
+		}
+	}
+
+	TArray<TSharedPtr<FJsonValue>> Rows;
+	for (USkeletalBodySetup* Body : Bodies)
+	{
+		const FKAggregateGeom& Geom = Body->AggGeom;
+		TSharedPtr<FJsonObject> Row = MakeShared<FJsonObject>();
+		Row->SetStringField(TEXT("boneName"), Body->BoneName.ToString());
+		Row->SetNumberField(TEXT("bodyIndex"), PhysicsAsset->SkeletalBodySetups.IndexOfByKey(Body));
+		Row->SetStringField(TEXT("physicsType"), PhysicsTypeName(Body->PhysicsType));
+		Row->SetStringField(TEXT("collisionEnabled"), CollisionName(Body->DefaultInstance.GetCollisionEnabled(false)));
+		Row->SetBoolField(TEXT("collisionResponseEnabled"), Body->CollisionReponse != EBodyCollisionResponse::BodyCollision_Disabled);
+		Row->SetBoolField(TEXT("considerForBounds"), Body->bConsiderForBounds);
+		const UPhysicalMaterial* Material = Body->PhysMaterial.Get();
+		Row->SetStringField(TEXT("physicalMaterialPath"), Material ? Material->GetPathName() : FString());
+		Row->SetNumberField(TEXT("shapeCount"), Geom.GetElementCount());
+		SetShapeLists(Row, Geom, true);
+		Row->SetArrayField(TEXT("taperedCapsules"), ListJson<FKTaperedCapsuleElem>(Geom.TaperedCapsuleElems,
+			[](const FKTaperedCapsuleElem& E) { return TaperedCapsuleJson(E); }, true));
+		Row->SetNumberField(TEXT("convexCount"), Geom.ConvexElems.Num());
+		int32 ConvexVertices = 0;
+		for (const FKConvexElem& Convex : Geom.ConvexElems) ConvexVertices += Convex.VertexData.Num();
+		Row->SetNumberField(TEXT("convexVertexCount"), ConvexVertices);
+		Row->SetField(TEXT("bounds"), BoundsJson(Geom));
+		const int32 BoneIndex = PoseMesh ? PoseMesh->GetRefSkeleton().FindRawBoneIndex(Body->BoneName) : INDEX_NONE;
+		if (BindPose.IsValidIndex(BoneIndex))
+		{
+			Row->SetObjectField(TEXT("componentSpace"), ComponentSpaceJson(Geom, BindPose[BoneIndex]));
+		}
+		Rows.Add(MakeShared<FJsonValueObject>(Row));
+	}
+
+	auto Result = MCPSuccess();
+	Result->SetStringField(TEXT("physicsAssetName"), PhysicsAsset->GetName());
+	Result->SetStringField(TEXT("physicsAssetPath"), PhysicsAsset->GetPathName());
+	if (PoseMesh)
+	{
+		Result->SetStringField(TEXT("skeletalMeshPath"), PoseMesh->GetPathName());
+		Result->SetStringField(TEXT("componentSpace"), TEXT("each body's componentSpace places its shapes on the mesh's reference pose"));
+	}
+	else
+	{
+		Result->SetStringField(TEXT("componentSpace"), TEXT("omitted: the PhysicsAsset has no preview mesh; pass skeletalMeshPath for component-space shapes"));
+	}
+	Result->SetStringField(TEXT("space"), TEXT("bone"));
+	Result->SetNumberField(TEXT("bodyCount"), PhysicsAsset->SkeletalBodySetups.Num());
+	Result->SetArrayField(TEXT("bodies"), Rows);
+	Result->SetNumberField(TEXT("count"), Rows.Num());
+	return MCPResult(Result);
+}
+
+// ---------------------------------------------------------------------------
+// set_physics_asset_body_shapes
+// ---------------------------------------------------------------------------
+TSharedPtr<FJsonValue> FAnimationHandlers::SetPhysicsAssetBodyShapes(const TSharedPtr<FJsonObject>& Params)
+{
+	using namespace MCPPhysicsAssetEdit;
+	using namespace MCPPhysicsAssetShapes;
+
+	// Every parameter is read before anything can fail (#1057).
+	const TArray<TSharedPtr<FJsonValue>>* BodiesArr = nullptr;
+	const bool bHasBodies = TryGetArrayParam(Params, TEXT("bodyShapes"), BodiesArr) && BodiesArr;
+	const bool bDryRun = OptionalBool(Params, TEXT("dryRun"), false);
+	const bool bSave = OptionalBool(Params, TEXT("save"), true);
+	FString AssetPath;
+	if (auto Err = RequireString(Params, TEXT("assetPath"), AssetPath)) return Err;
+	if (!bHasBodies || BodiesArr->Num() == 0)
+	{
+		return MCPError(TEXT("Nothing to write: pass a non-empty bodyShapes array"));
+	}
+	if (BodiesArr->Num() > MaxBodies)
+	{
+		return MCPError(FString::Printf(TEXT("bodyShapes has %d entries; at most %d per call"), BodiesArr->Num(), MaxBodies));
+	}
+
+	// Parse and validate every shape before resolving anything, so a bad value changes nothing.
+	TArray<FBodyShapesEdit> Edits;
+	TSet<FString> SeenBones;
+	for (int32 Index = 0; Index < BodiesArr->Num(); ++Index)
+	{
+		const TSharedPtr<FJsonObject>* EntryObj = nullptr;
+		if (!(*BodiesArr)[Index].IsValid() || !(*BodiesArr)[Index]->TryGetObject(EntryObj) || !EntryObj || !(*EntryObj).IsValid())
+		{
+			return MCPError(FString::Printf(TEXT("bodyShapes[%d] must be an object"), Index));
+		}
+		FBodyShapesEdit Edit;
+		const FString Error = ParseBodyEdit(*EntryObj, Index, Edit);
+		if (!Error.IsEmpty()) return MCPError(Error);
+		bool bDuplicate = false;
+		SeenBones.Add(Edit.BoneName.ToLower(), &bDuplicate);
+		if (bDuplicate)
+		{
+			return MCPError(FString::Printf(TEXT("bodyShapes[%d] repeats bone %s; give each body one entry"), Index, *Edit.BoneName));
+		}
+		Edits.Add(MoveTemp(Edit));
+	}
+
+	UPhysicsAsset* PhysicsAsset = nullptr;
+	if (auto Err = Resolve(AssetPath, PhysicsAsset)) return Err;
+
+	// Resolve every bone before the first write, so a typo changes nothing.
+	TArray<USkeletalBodySetup*> Targets;
+	TArray<FString> Unknown;
+	for (const FBodyShapesEdit& Edit : Edits)
+	{
+		USkeletalBodySetup* Body = FindBody(PhysicsAsset, FName(*Edit.BoneName));
+		if (!Body) Unknown.Add(Edit.BoneName);
+		Targets.Add(Body);
+	}
+	if (Unknown.Num() > 0)
+	{
+		TArray<FString> Known;
+		for (const USkeletalBodySetup* Body : PhysicsAsset->SkeletalBodySetups)
+		{
+			if (Body) Known.Add(Body->BoneName.ToString());
+		}
+		return MCPError(FString::Printf(TEXT("No body for bone %s on %s. Nothing was changed. Bodies: %s"),
+			*FString::Join(Unknown, TEXT(", ")), *PhysicsAsset->GetName(), *FString::Join(Known, TEXT(", "))));
+	}
+	if (bSave && !bDryRun)
+	{
+		if (auto Blocked = MCPAssetWriteBlockedError(PhysicsAsset, PhysicsAsset->GetPathName(), TEXT("edit this physics asset's body shapes"))) return Blocked;
+	}
+
+	// The geometry each body would end with, computed on copies, and the state before.
+	TArray<FKAggregateGeom> Planned;
+	TArray<FKAggregateGeom> Before;
+	TArray<bool> Changes;
+	int32 ChangedCount = 0;
+	for (int32 Index = 0; Index < Edits.Num(); ++Index)
+	{
+		Before.Add(Targets[Index]->AggGeom);
+		Planned.Add(Apply(Before[Index], Edits[Index]));
+		const bool bChanged = EditableShapesKey(Planned[Index]) != EditableShapesKey(Before[Index]);
+		Changes.Add(bChanged);
+		if (bChanged) ++ChangedCount;
+	}
+
+	if (!bDryRun && ChangedCount > 0)
+	{
+		const FScopedTransaction Transaction(NSLOCTEXT("UE_MCP", "SetPhysicsAssetBodyShapes", "Set Physics Asset Body Shapes"));
+		PhysicsAsset->Modify();
+		FProperty* AggGeomProperty = FindFProperty<FProperty>(UBodySetup::StaticClass(), GET_MEMBER_NAME_CHECKED(UBodySetup, AggGeom));
+		for (int32 Index = 0; Index < Edits.Num(); ++Index)
+		{
+			if (!Changes[Index]) continue;
+			USkeletalBodySetup* Body = Targets[Index];
+			Body->Modify();
+			// Only the editable kinds are assigned; tapered capsules, convex hulls and level sets stay as they were.
+			Body->AggGeom.SphylElems = Planned[Index].SphylElems;
+			Body->AggGeom.SphereElems = Planned[Index].SphereElems;
+			Body->AggGeom.BoxElems = Planned[Index].BoxElems;
+			Body->InvalidatePhysicsData();
+			Body->CreatePhysicsMeshes();
+			FPropertyChangedEvent Event(AggGeomProperty, EPropertyChangeType::ValueSet);
+			Body->PostEditChangeProperty(Event);
+		}
+		PhysicsAsset->UpdateBoundsBodiesArray();
+		PhysicsAsset->RefreshPhysicsAssetChange();
+		PhysicsAsset->MarkPackageDirty();
+	}
+
+	// Read back what each body holds now (on a dry run, what it would hold).
+	TArray<TSharedPtr<FJsonValue>> Rows;
+	TArray<TSharedPtr<FJsonValue>> RollbackEntries;
+	TArray<FString> Mismatched;
+	for (int32 Index = 0; Index < Edits.Num(); ++Index)
+	{
+		const FBodyShapesEdit& Edit = Edits[Index];
+		const FKAggregateGeom& Now = bDryRun ? Planned[Index] : Targets[Index]->AggGeom;
+		const bool bVerified = bDryRun || EditableShapesKey(Now) == EditableShapesKey(Planned[Index]);
+		if (!bVerified) Mismatched.Add(Edit.BoneName);
+
+		TSharedPtr<FJsonObject> Row = MakeShared<FJsonObject>();
+		Row->SetStringField(TEXT("boneName"), Targets[Index]->BoneName.ToString());
+		Row->SetStringField(TEXT("mode"), Edit.bAppend ? TEXT("append") : TEXT("replace"));
+		Row->SetBoolField(bDryRun ? TEXT("wouldChange") : TEXT("changed"), Changes[Index]);
+		if (!bDryRun) Row->SetBoolField(TEXT("verified"), bVerified);
+		SetShapeLists(Row, Now, true);
+		Row->SetField(TEXT("bounds"), BoundsJson(Now));
+		TSharedPtr<FJsonObject> Previous = MakeShared<FJsonObject>();
+		SetShapeLists(Previous, Before[Index], true);
+		Row->SetObjectField(TEXT("previous"), Previous);
+		Rows.Add(MakeShared<FJsonValueObject>(Row));
+
+		// The rollback restores only the kinds this call touched, as they were before it.
+		if (Changes[Index])
+		{
+			TSharedPtr<FJsonObject> Restore = MakeShared<FJsonObject>();
+			Restore->SetStringField(TEXT("boneName"), Targets[Index]->BoneName.ToString());
+			Restore->SetStringField(TEXT("mode"), TEXT("replace"));
+			if (Edit.Sphyls.IsSet()) Restore->SetArrayField(TEXT("sphyls"), SphylsJson(Before[Index]));
+			if (Edit.Spheres.IsSet()) Restore->SetArrayField(TEXT("spheres"), SpheresJson(Before[Index]));
+			if (Edit.Boxes.IsSet()) Restore->SetArrayField(TEXT("boxes"), BoxesJson(Before[Index]));
+			RollbackEntries.Add(MakeShared<FJsonValueObject>(Restore));
+		}
+	}
+
+	auto Result = MCPSuccess();
+	Result->SetStringField(TEXT("physicsAssetPath"), PhysicsAsset->GetPathName());
+	Result->SetStringField(TEXT("space"), TEXT("bone"));
+	Result->SetArrayField(TEXT("bodies"), Rows);
+	Result->SetNumberField(TEXT("count"), Rows.Num());
+	Result->SetNumberField(TEXT("changedCount"), ChangedCount);
+	Result->SetBoolField(TEXT("unchanged"), ChangedCount == 0);
+	if (bDryRun)
+	{
+		Result->SetBoolField(TEXT("dryRun"), true);
+		Result->SetBoolField(TEXT("saved"), false);
+		return MCPResult(Result);
+	}
+	if (Mismatched.Num() > 0)
+	{
+		Result->SetBoolField(TEXT("success"), false);
+		Result->SetStringField(TEXT("error"), FString::Printf(TEXT("The shapes read back differently from what was written on %s"), *FString::Join(Mismatched, TEXT(", "))));
+	}
+	if (ChangedCount > 0)
+	{
+		MCPSetUpdated(Result);
+		TSharedPtr<FJsonObject> Payload = MakeShared<FJsonObject>();
+		Payload->SetStringField(TEXT("assetPath"), PhysicsAsset->GetPathName());
+		Payload->SetArrayField(TEXT("bodyShapes"), RollbackEntries);
+		Payload->SetBoolField(TEXT("save"), bSave);
+		MCPSetRollback(Result, TEXT("set_physics_asset_body_shapes"), Payload);
+	}
+	SaveIfChanged(PhysicsAsset, bSave, ChangedCount, TEXT("shapes"), Result);
+	return MCPResult(Result);
+}
+
+// ---------------------------------------------------------------------------
+// add_physics_asset_body / remove_physics_asset_body (#2177)
+//
+// An auto-generated physics asset often has no clavicle, neck or lower-arm
+// bodies, and cloth hanging from those bones then has nothing to collide with.
+// These add a body to a bone that has none (a capsule fitted to the skin by
+// default, joined to its parent body the way the engine's own body creation
+// does) and remove one, which is the add's rollback.
+// ---------------------------------------------------------------------------
+namespace MCPPhysicsAssetBodies
+{
+	/** The nearest ancestor of Bone that has a body, or NAME_None. */
+	FName ParentWithBody(const UPhysicsAsset* Asset, const FReferenceSkeleton& Ref, const FName Bone)
+	{
+		int32 Index = Ref.FindBoneIndex(Bone);
+		if (Index == INDEX_NONE) return NAME_None;
+		for (Index = Ref.GetParentIndex(Index); Index != INDEX_NONE; Index = Ref.GetParentIndex(Index))
+		{
+			const FName Name = Ref.GetBoneName(Index);
+			if (Asset->FindBodyIndex(Name) != INDEX_NONE) return Name;
+		}
+		return NAME_None;
+	}
+
+	/**
+	 * Removes body BodyIndex as the engine's FPhysicsAssetUtils::DestroyBody does: its
+	 * collision pairs and every constraint that names its bone go, and the pairs of
+	 * later bodies shift down one index. Returns the removed constraints' joint names.
+	 */
+	TArray<FString> DestroyBody(UPhysicsAsset* Asset, int32 BodyIndex)
+	{
+		const FName Bone = Asset->SkeletalBodySetups[BodyIndex]->BoneName;
+		TMap<FRigidBodyIndexPair, bool> Table;
+		for (const TPair<FRigidBodyIndexPair, bool>& Entry : Asset->CollisionDisableTable)
+		{
+			int32 A = Entry.Key.Indices[0];
+			int32 B = Entry.Key.Indices[1];
+			if (A == BodyIndex || B == BodyIndex) continue;
+			if (A > BodyIndex) --A;
+			if (B > BodyIndex) --B;
+			Table.Add(FRigidBodyIndexPair(A, B), Entry.Value);
+		}
+		Asset->CollisionDisableTable = MoveTemp(Table);
+		TArray<FString> Removed;
+		for (int32 Index = Asset->ConstraintSetup.Num() - 1; Index >= 0; --Index)
+		{
+			const UPhysicsConstraintTemplate* Constraint = Asset->ConstraintSetup[Index];
+			if (!Constraint) continue;
+			if (Constraint->DefaultInstance.ConstraintBone1 == Bone || Constraint->DefaultInstance.ConstraintBone2 == Bone)
+			{
+				Removed.Add(Constraint->DefaultInstance.JointName.ToString());
+				Asset->ConstraintSetup.RemoveAt(Index);
+			}
+		}
+		Asset->SkeletalBodySetups.RemoveAt(BodyIndex);
+		Asset->UpdateBodySetupIndexMap();
+		Asset->UpdateBoundsBodiesArray();
+		return Removed;
+	}
+}
+
+TSharedPtr<FJsonValue> FAnimationHandlers::AddPhysicsAssetBody(const TSharedPtr<FJsonObject>& Params)
+{
+	using namespace MCPPhysicsAssetEdit;
+	using namespace MCPPhysicsAssetShapes;
+	using namespace MCPPhysicsAssetBodies;
+
+	// Every parameter is read before anything can fail (#1057).
+	MCPReadParamsAhead(Params, {
+		TEXT("assetPath"), TEXT("boneName"), TEXT("sphyls"), TEXT("spheres"), TEXT("boxes"), TEXT("fitMinWeight"),
+		TEXT("parentBoneName"), TEXT("createConstraint"), TEXT("skeletalMeshPath"), TEXT("lodIndex"), TEXT("dryRun"), TEXT("save") });
+	FString AssetPath;
+	if (auto Err = RequireString(Params, TEXT("assetPath"), AssetPath)) return Err;
+	FString BoneString;
+	if (auto Err = RequireString(Params, TEXT("boneName"), BoneString)) return Err;
+	const FString MeshOverride = OptionalString(Params, TEXT("skeletalMeshPath"));
+	const double FitMinWeight = OptionalNumber(Params, TEXT("fitMinWeight"), 0.25);
+	if (!FMath::IsFinite(FitMinWeight) || FitMinWeight <= 0.0 || FitMinWeight > 1.0) return MCPError(TEXT("fitMinWeight must be above 0 and at most 1"));
+	const FString ParentString = OptionalString(Params, TEXT("parentBoneName"));
+	const bool bConstraint = OptionalBool(Params, TEXT("createConstraint"), true);
+	const int32 LodIndex = OptionalInt(Params, TEXT("lodIndex"), 0);
+	const bool bDryRun = OptionalBool(Params, TEXT("dryRun"), false);
+	const bool bSave = OptionalBool(Params, TEXT("save"), true);
+
+	FBodyShapesEdit Shapes;
+	const FString ShapeError = ParseShapeLists(Params, FString(), Shapes);
+	if (!ShapeError.IsEmpty()) return MCPError(ShapeError);
+
+	UPhysicsAsset* PhysicsAsset = nullptr;
+	USkeletalMesh* Mesh = nullptr;
+	if (auto Err = MCPPhysicsAssetGeometry::ResolveAssetAndMesh(AssetPath, MeshOverride, PhysicsAsset, Mesh)) return Err;
+	if (auto Err = MCPPhysicsAssetGeometry::RequireMesh(PhysicsAsset, Mesh)) return Err;
+	const FName Bone(*BoneString);
+	if (PhysicsAsset->FindBodyIndex(Bone) != INDEX_NONE)
+	{
+		return MCPError(FString::Printf(TEXT("%s already has a body for %s; change its shapes with set_physics_asset_body_shapes"), *PhysicsAsset->GetName(), *BoneString));
+	}
+	const FReferenceSkeleton& Ref = Mesh->GetRefSkeleton();
+	const int32 BoneIndex = Ref.FindRawBoneIndex(Bone);
+	if (BoneIndex == INDEX_NONE) return MCPError(FString::Printf(TEXT("'%s' is not a bone of %s"), *BoneString, *Mesh->GetPathName()));
+	const TArray<FTransform> BindPose = MCPSkinSection::BindPose(Ref);
+
+	// The shapes given, or one capsule fitted to the vertices weighted to the bone.
+	FKAggregateGeom Geom;
+	bool bFitted = false;
+	int32 FitVertexCount = 0;
+	if (Shapes.Sphyls.IsSet() || Shapes.Spheres.IsSet() || Shapes.Boxes.IsSet())
+	{
+		Geom = Apply(Geom, Shapes);
+		if (Geom.GetElementCount() == 0) return MCPError(TEXT("The shape lists are all empty; give at least one shape, or omit them all to fit a capsule"));
+	}
+	else
+	{
+		TArray<TArray<FVector>> PerBone;
+		if (auto Err = MCPPhysicsAssetGeometry::VerticesPerBone(Mesh, LodIndex, FitMinWeight, PerBone)) return Err;
+		TArray<FVector> Local;
+		for (const FVector& Point : PerBone[BoneIndex]) Local.Add(BindPose[BoneIndex].InverseTransformPosition(Point));
+		FitVertexCount = Local.Num();
+		const MCPPhysicsAssetGeometry::FCapsuleFit Fit = MCPPhysicsAssetGeometry::FitCapsule(Local);
+		if (!Fit.bValid)
+		{
+			return MCPError(FString::Printf(TEXT("Only %d vertices weigh at least %g on %s, too few to fit a capsule; lower fitMinWeight or pass sphyls, spheres or boxes"),
+				FitVertexCount, FitMinWeight, *BoneString));
+		}
+		FKSphylElem Capsule(static_cast<float>(Fit.Radius), static_cast<float>(Fit.Length));
+		Capsule.Center = Fit.Center;
+		Capsule.Rotation = Fit.Rotation;
+		Geom.SphylElems.Add(Capsule);
+		bFitted = true;
+	}
+
+	// The body the new one is constrained to.
+	FName Parent = NAME_None;
+	if (!ParentString.IsEmpty())
+	{
+		Parent = FName(*ParentString);
+		if (PhysicsAsset->FindBodyIndex(Parent) == INDEX_NONE)
+		{
+			return MCPError(FString::Printf(TEXT("parentBoneName %s has no body on %s"), *ParentString, *PhysicsAsset->GetName()));
+		}
+	}
+	else
+	{
+		Parent = ParentWithBody(PhysicsAsset, Ref, Bone);
+	}
+	const int32 ParentBone = Parent.IsNone() ? INDEX_NONE : Ref.FindRawBoneIndex(Parent);
+	const bool bMakeConstraint = bConstraint && ParentBone != INDEX_NONE;
+
+	auto Result = MCPSuccess();
+	Result->SetStringField(TEXT("physicsAssetPath"), PhysicsAsset->GetPathName());
+	Result->SetStringField(TEXT("skeletalMeshPath"), Mesh->GetPathName());
+	Result->SetStringField(TEXT("boneName"), BoneString);
+	Result->SetStringField(TEXT("space"), TEXT("bone"));
+	SetShapeLists(Result, Geom, false);
+	Result->SetObjectField(TEXT("componentSpace"), ComponentSpaceJson(Geom, BindPose[BoneIndex]));
+	Result->SetBoolField(TEXT("fitted"), bFitted);
+	if (bFitted)
+	{
+		Result->SetNumberField(TEXT("fitVertexCount"), FitVertexCount);
+		Result->SetNumberField(TEXT("fitMinWeight"), FitMinWeight);
+	}
+	TSharedPtr<FJsonObject> ConstraintJson = MakeShared<FJsonObject>();
+	ConstraintJson->SetBoolField(TEXT("created"), bMakeConstraint && !bDryRun);
+	if (!Parent.IsNone()) ConstraintJson->SetStringField(TEXT("parentBoneName"), Parent.ToString());
+	if (!bConstraint) ConstraintJson->SetStringField(TEXT("note"), TEXT("createConstraint=false: the body moves on its own"));
+	else if (ParentBone == INDEX_NONE) ConstraintJson->SetStringField(TEXT("note"), TEXT("No ancestor of the bone has a body, so the new body is a root and has no constraint"));
+	Result->SetObjectField(TEXT("constraint"), ConstraintJson);
+
+	if (bDryRun)
+	{
+		Result->SetBoolField(TEXT("dryRun"), true);
+		Result->SetBoolField(TEXT("saved"), false);
+		MCPSetNoRollback(Result, TEXT("dryRun changed nothing."));
+		return MCPResult(Result);
+	}
+	if (bSave)
+	{
+		if (auto Blocked = MCPAssetWriteBlockedError(PhysicsAsset, PhysicsAsset->GetPathName(), TEXT("add a body to this physics asset"))) return Blocked;
+	}
+
+	int32 BodyIndex = INDEX_NONE;
+	{
+		const FScopedTransaction Transaction(NSLOCTEXT("UE_MCP", "AddPhysicsAssetBody", "Add Physics Asset Body"));
+		PhysicsAsset->Modify();
+		// What FPhysicsAssetUtils::CreateNewBody sets on a new body.
+		USkeletalBodySetup* Body = NewObject<USkeletalBodySetup>(PhysicsAsset, NAME_None, RF_Transactional);
+		Body->CollisionTraceFlag = CTF_UseSimpleAsComplex;
+		Body->PhysicsType = PhysType_Default;
+		Body->BoneName = Bone;
+		Body->AggGeom = Geom;
+		BodyIndex = PhysicsAsset->SkeletalBodySetups.Add(Body);
+		PhysicsAsset->UpdateBodySetupIndexMap();
+		PhysicsAsset->UpdateBoundsBodiesArray();
+		Body->InvalidatePhysicsData();
+		Body->CreatePhysicsMeshes();
+		if (bMakeConstraint)
+		{
+			// The joint sits at the child bone's origin, limited on every angular axis,
+			// as the engine's physics asset generation creates it.
+			UPhysicsConstraintTemplate* Constraint = NewObject<UPhysicsConstraintTemplate>(PhysicsAsset, NAME_None, RF_Transactional);
+			FConstraintInstance& Instance = Constraint->DefaultInstance;
+			Instance.JointName = Bone;
+			Instance.ConstraintBone1 = Bone;
+			Instance.ConstraintBone2 = Parent;
+			Instance.SetAngularSwing1Motion(EAngularConstraintMotion::ACM_Limited);
+			Instance.SetAngularSwing2Motion(EAngularConstraintMotion::ACM_Limited);
+			Instance.SetAngularTwistMotion(EAngularConstraintMotion::ACM_Limited);
+			Instance.SetRefFrame(EConstraintFrame::Frame1, FTransform::Identity);
+			Instance.SetRefFrame(EConstraintFrame::Frame2, BindPose[BoneIndex].GetRelativeTransform(BindPose[ParentBone]));
+			Constraint->SetDefaultProfile(Instance);
+			PhysicsAsset->ConstraintSetup.Add(Constraint);
+			PhysicsAsset->DisableCollision(BodyIndex, PhysicsAsset->FindBodyIndex(Parent));
+		}
+		PhysicsAsset->RefreshPhysicsAssetChange();
+		PhysicsAsset->MarkPackageDirty();
+	}
+
+	Result->SetNumberField(TEXT("bodyIndex"), BodyIndex);
+	Result->SetNumberField(TEXT("bodyCount"), PhysicsAsset->SkeletalBodySetups.Num());
+	Result->SetBoolField(TEXT("dryRun"), false);
+	MCPSetCreated(Result);
+	TSharedPtr<FJsonObject> Payload = MakeShared<FJsonObject>();
+	Payload->SetStringField(TEXT("assetPath"), PhysicsAsset->GetPathName());
+	Payload->SetStringField(TEXT("boneName"), BoneString);
+	Payload->SetBoolField(TEXT("save"), bSave);
+	MCPSetRollback(Result, TEXT("remove_physics_asset_body"), Payload);
+	SaveIfChanged(PhysicsAsset, bSave, 1, TEXT("body"), Result);
+	return MCPResult(Result);
+}
+
+TSharedPtr<FJsonValue> FAnimationHandlers::RemovePhysicsAssetBody(const TSharedPtr<FJsonObject>& Params)
+{
+	using namespace MCPPhysicsAssetEdit;
+	using namespace MCPPhysicsAssetShapes;
+	using namespace MCPPhysicsAssetBodies;
+
+	// Every parameter is read before anything can fail (#1057).
+	MCPReadParamsAhead(Params, { TEXT("assetPath"), TEXT("boneName"), TEXT("save") });
+	FString AssetPath;
+	if (auto Err = RequireString(Params, TEXT("assetPath"), AssetPath)) return Err;
+	FString BoneString;
+	if (auto Err = RequireString(Params, TEXT("boneName"), BoneString)) return Err;
+	const bool bSave = OptionalBool(Params, TEXT("save"), true);
+
+	UPhysicsAsset* PhysicsAsset = nullptr;
+	if (auto Err = Resolve(AssetPath, PhysicsAsset)) return Err;
+	const int32 BodyIndex = PhysicsAsset->FindBodyIndex(FName(*BoneString));
+	auto Result = MCPSuccess();
+	Result->SetStringField(TEXT("physicsAssetPath"), PhysicsAsset->GetPathName());
+	Result->SetStringField(TEXT("boneName"), BoneString);
+	if (BodyIndex == INDEX_NONE)
+	{
+		// Already gone: a replayed removal is a no-op, not a failure.
+		Result->SetBoolField(TEXT("alreadyDeleted"), true);
+		Result->SetBoolField(TEXT("saved"), false);
+		MCPSetNoRollback(Result, TEXT("There was no body for the bone, so nothing was removed."));
+		return MCPResult(Result);
+	}
+	if (bSave)
+	{
+		if (auto Blocked = MCPAssetWriteBlockedError(PhysicsAsset, PhysicsAsset->GetPathName(), TEXT("remove a body from this physics asset"))) return Blocked;
+	}
+
+	USkeletalBodySetup* Body = PhysicsAsset->SkeletalBodySetups[BodyIndex];
+	const FKAggregateGeom Geom = Body->AggGeom;
+	FName Parent = NAME_None;
+	for (const UPhysicsConstraintTemplate* Constraint : PhysicsAsset->ConstraintSetup)
+	{
+		if (Constraint && Constraint->DefaultInstance.ConstraintBone1 == Body->BoneName) Parent = Constraint->DefaultInstance.ConstraintBone2;
+	}
+	TArray<FString> RemovedConstraints;
+	{
+		const FScopedTransaction Transaction(NSLOCTEXT("UE_MCP", "RemovePhysicsAssetBody", "Remove Physics Asset Body"));
+		PhysicsAsset->Modify();
+		RemovedConstraints = DestroyBody(PhysicsAsset, BodyIndex);
+		PhysicsAsset->RefreshPhysicsAssetChange();
+		PhysicsAsset->MarkPackageDirty();
+	}
+
+	Result->SetBoolField(TEXT("deleted"), true);
+	Result->SetNumberField(TEXT("bodyCount"), PhysicsAsset->SkeletalBodySetups.Num());
+	Result->SetArrayField(TEXT("removedConstraints"), MCPStringListToJson(RemovedConstraints));
+	SetShapeLists(Result, Geom, false);
+	// The rollback adds the body back with its sphere, box and capsule shapes and a
+	// default limited joint to its old parent; tuned joint limits come back as defaults.
+	TSharedPtr<FJsonObject> Payload = MakeShared<FJsonObject>();
+	Payload->SetStringField(TEXT("assetPath"), PhysicsAsset->GetPathName());
+	Payload->SetStringField(TEXT("boneName"), BoneString);
+	Payload->SetArrayField(TEXT("sphyls"), SphylsJson(Geom));
+	Payload->SetArrayField(TEXT("spheres"), SpheresJson(Geom));
+	Payload->SetArrayField(TEXT("boxes"), BoxesJson(Geom));
+	if (!Parent.IsNone()) Payload->SetStringField(TEXT("parentBoneName"), Parent.ToString());
+	Payload->SetBoolField(TEXT("createConstraint"), !Parent.IsNone());
+	Payload->SetBoolField(TEXT("save"), bSave);
+	MCPSetRollback(Result, TEXT("add_physics_asset_body"), Payload);
+	Result->SetStringField(TEXT("rollbackNote"), TEXT("The rollback restores the body's capsules, spheres and boxes and a limited joint to its old parent; tapered capsules, convex hulls and tuned joint limits are not carried."));
+	SaveIfChanged(PhysicsAsset, bSave, 1, TEXT("body removal"), Result);
 	return MCPResult(Result);
 }
 
