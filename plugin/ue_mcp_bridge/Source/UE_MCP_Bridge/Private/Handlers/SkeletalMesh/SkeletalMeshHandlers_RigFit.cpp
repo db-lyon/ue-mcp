@@ -521,7 +521,7 @@ namespace MCPRigFit
 	inline TSharedPtr<FJsonValue> ParsePieces(const TSharedPtr<FJsonObject>& Params, TArray<TPair<FString, TArray<FString>>>& Out)
 	{
 		const TSharedPtr<FJsonObject>* Object = nullptr;
-		if (!Params->TryGetObjectField(TEXT("pieceNodes"), Object) || !Object || !Object->IsValid())
+		if (!TryGetObjectParam(Params, TEXT("pieceNodes"), Object) || !Object || !Object->IsValid())
 		{
 			return MCPError(TEXT("pieceNodes must be an object mapping each piece name to an array of node names"));
 		}
@@ -588,7 +588,7 @@ TSharedPtr<FJsonValue> FSkeletalMeshHandlers::FitRiggedMeshToSkeleton(const TSha
 	double HeightCm = 0.0;
 	if (HasParam(Params, TEXT("targetHeight")))
 	{
-		const TSharedPtr<FJsonValue> Value = Params->TryGetField(TEXT("targetHeight"));
+		const TSharedPtr<FJsonValue> Value = TryGetParam(Params, TEXT("targetHeight"));
 		double Number = 0.0;
 		FString Text;
 		if (Value.IsValid() && Value->Type == EJson::Number && Value->TryGetNumber(Number))
