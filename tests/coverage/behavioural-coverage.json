@@ -3314,6 +3314,11 @@
         {
           "suite": "live",
           "file": "tests/live/bcov-editor-diagnostics.test.ts",
+          "test": "capture_screenshot resolves a relative path with a folder against the project and a bare name under Saved/Screenshots (#2192)"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/bcov-editor-diagnostics.test.ts",
           "test": "capture_screenshot with target=window writes a PNG to the given path"
         },
         {
@@ -8724,6 +8729,21 @@
           "suite": "automation",
           "file": "plugin/ue_mcp_bridge/Source/UE_MCP_Bridge/Private/Tests/AssetExportTests.cpp",
           "test": "UE.MCP.Asset.Export.RegisteredTextureExporter"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/asset-mesh-export.test.ts",
+          "test": "exports the cube to .glb and FBX, with collision changing the FBX"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/asset-mesh-export.test.ts",
+          "test": "writes FBX with the requested options and refuses ones that do not apply"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/asset-mesh-export.test.ts",
+          "test": "writes a .glb whose skin and meshes match the reported counts"
         },
         {
           "suite": "live",
@@ -15268,6 +15288,11 @@
           "suite": "live",
           "file": "tests/live/asset-cloth-authoring.test.ts",
           "test": "a sphere region with falloff blends between the sphere and the existing value"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/asset-mesh-export.test.ts",
+          "test": "writes a .glb whose skin and meshes match the reported counts"
         },
         {
           "suite": "live",
