@@ -29,7 +29,7 @@ import type { BridgeCallOptions, IBridge } from "../bridge/bridge.js";
 import type { ProjectContext } from "../config/project.js";
 import { isDialogRefusal } from "../bridge/dialog-refusal.js";
 import { ACTION_FACTS } from "../bridge/action-facts.generated.js";
-import type { DialogBlock, DialogPromptFn } from "../contract/daemon.js";
+import type { DialogBlock, DialogForm, DialogFormSet, DialogPromptFn } from "../contract/daemon.js";
 import type { ElicitFn, ElicitPrimitiveSchema, ElicitResult } from "../core/elicit.js";
 import type { DialogMode } from "../config/modes.js";
 import { readEnv } from "../core/env.js";
@@ -93,6 +93,12 @@ export interface BlockingDialog {
    */
   combos?: DialogCombo[];
   textFields?: DialogTextField[];
+  /**
+   * The dialog's input as one form: tables with row ids, checkboxes, text
+   * fields and combos. list_dialogs and the status file both report it;
+   * respond_to_dialog's `set` takes its ids.
+   */
+  form?: DialogForm;
   /**
    * Set for a native Win32 dialog the editor process shows (a GPU device loss,
    * an assert box), read from outside the process because the bridge cannot
@@ -382,7 +388,47 @@ function asDialog(v: unknown): BlockingDialog | null {
     ...(Array.isArray(r.textFields) && r.textFields.length > 0
       ? { textFields: (r.textFields as DialogTextField[]) }
       : {}),
+    ...(isForm(r.form) ? { form: r.form } : {}),
   };
+}
+
+/**
+ * A fresh read of a form over the one already held. The status file leaves a
+ * combo's options out, so a combo it reports keeps the options list_dialogs
+ * gave it, for as long as it is the same combo.
+ */
+function mergeForm(fresh: DialogForm | undefined, previous: DialogForm | undefined): DialogForm {
+  if (!fresh) return previous!;
+  if (!previous) return fresh;
+  return {
+    ...fresh,
+    combos: fresh.combos.map((c) => {
+      if (c.options) return c;
+      const before = previous.combos.find((p) => p.index === c.index && p.label === c.label);
+      return before?.options ? { ...c, options: before.options, optionsReadable: before.optionsReadable } : c;
+    }),
+  };
+}
+
+/** A prompt answer's content.set, kept only when it is a non-empty list of well-formed entries. */
+function formSetOf(v: unknown): DialogFormSet[] | null {
+  if (!Array.isArray(v) || v.length === 0) return null;
+  const ok = v.every((e) => {
+    if (typeof e !== "object" || e === null) return false;
+    const r = e as Record<string, unknown>;
+    if (typeof r.row === "string" || typeof r.checkbox === "string") return typeof r.checked === "boolean";
+    if (typeof r.textField === "number") return typeof r.text === "string";
+    if (typeof r.combo === "number") return typeof r.option === "string" || typeof r.optionIndex === "number";
+    return false;
+  });
+  return ok ? (v as DialogFormSet[]) : null;
+}
+
+/** A form as the plugin reports it: an object holding at least its tables and checkboxes. */
+function isForm(v: unknown): v is DialogForm {
+  if (typeof v !== "object" || v === null) return false;
+  const f = v as Record<string, unknown>;
+  return Array.isArray(f.tables) && Array.isArray(f.checkboxes);
 }
 
 /** The rows, blocks and field values one read reported, for comparing two reads of the same dialog. */
@@ -393,6 +439,9 @@ function contentOf(dialog: BlockingDialog): string {
     dialog.native?.details ?? null,
     dialog.combos?.map((c) => c.value) ?? null,
     dialog.textFields?.map((f) => f.value) ?? null,
+    // A combo's options come from list_dialogs alone, so a status read that
+    // leaves them out is not a change.
+    dialog.form ? { ...dialog.form, combos: dialog.form.combos.map((c) => c.value) } : null,
   ]);
 }
 
@@ -430,6 +479,7 @@ export interface DialogEvent {
   buttons: string[];
   items?: DialogItem[];
   blocks?: DialogBlock[];
+  form?: DialogForm;
   /** opened: the mode that applies to it. */
   mode?: DialogMode;
   /** answered: the button pressed, and the route it came by. `person` is a press a person made directly, such as from a UI's card. */
@@ -512,6 +562,7 @@ export interface GuardDeps {
   press: (
     buttonLabel: string,
     items?: Array<{ index: number; checked: boolean }>,
+    set?: DialogFormSet[],
   ) => Promise<unknown>;
   /** Present only when the connected client advertised elicitation. */
   elicit?: () => ElicitFn | undefined;
@@ -656,6 +707,7 @@ export class DialogGuard {
       buttons: dialog.buttons,
       ...(dialog.items ? { items: dialog.items } : {}),
       ...(dialog.blocks ? { blocks: dialog.blocks } : {}),
+      ...(dialog.form ? { form: dialog.form } : {}),
       ...(dialog.native ? { native: dialog.native } : {}),
       ...extra,
     });
@@ -754,6 +806,7 @@ export class DialogGuard {
       ...(!dialog.items && previous.items ? { items: previous.items } : {}),
       ...(!dialog.blocks && previous.blocks ? { blocks: previous.blocks } : {}),
       ...(!dialog.native && previous.native ? { native: previous.native } : {}),
+      ...(dialog.form || previous.form ? { form: mergeForm(dialog.form, previous.form) } : {}),
     };
     this.blocking = merged;
     if (contentOf(merged) !== contentOf(previous)) this.emit("updated", merged);
@@ -1155,6 +1208,7 @@ export class DialogGuard {
             buttons: dialog.buttons,
             ...(dialog.items ? { items: dialog.items } : {}),
             ...(dialog.blocks ? { blocks: dialog.blocks } : {}),
+            ...(dialog.form ? { form: dialog.form } : {}),
             ...(dialog.native ? { native: dialog.native } : {}),
             subject,
             minHumanMs,
@@ -1298,11 +1352,18 @@ export class DialogGuard {
           ? content?.[itemKey(item.index)] === true
           : Array.isArray(picked) ? picked.includes(itemKey(item.index)) : item.checked,
       }));
+      // An extension that drew the dialog's form answers with content.set:
+      // rows and checkboxes by id, text fields and combos by index, applied
+      // with the press. It names what the person changed, so it replaces the
+      // per-item ticks rather than joining them.
+      const set = formSetOf(content?.set);
       // Called with ONE argument when there is nothing to tick, so a dialog
       // that offers no items presses exactly as it always did.
-      const reply = selections.length > 0
-        ? await this.deps.press(chosen, selections)
-        : await this.deps.press(chosen);
+      const reply = set
+        ? await this.deps.press(chosen, undefined, set)
+        : selections.length > 0
+          ? await this.deps.press(chosen, selections)
+          : await this.deps.press(chosen);
       const r = typeof reply === "object" && reply !== null
         ? (reply as Record<string, unknown>)
         : {};
@@ -1743,8 +1804,12 @@ export function sessionGuardDeps(
     ...(extension?.askWaitMs !== undefined ? { askWaitMs: extension.askWaitMs } : {}),
     mode: () => resolveDialogMode({ projectDir: session.projectDir, canElicit }).mode,
     probe: () => session.guarded.call("list_dialogs", {}),
-    press: (buttonLabel: string, items?: Array<{ index: number; checked: boolean }>) =>
-      session.guarded.call("respond_to_dialog", { buttonLabel, ...(items ? { items } : {}) }),
+    press: (buttonLabel: string, items?: Array<{ index: number; checked: boolean }>, set?: DialogFormSet[]) =>
+      session.guarded.call("respond_to_dialog", {
+        buttonLabel,
+        ...(items ? { items } : {}),
+        ...(set && set.length > 0 ? { set } : {}),
+      }),
     ...(elicit ? { elicit: () => (canElicit ? elicit() : undefined) } : {}),
     ...(elicit ? { elicitationNote: () => elicitationUnrenderedNote(elicit()?.client?.()) } : {}),
     isConnected: () => session.bridge.isConnected,

@@ -106,6 +106,15 @@ public:
 	using FModalProvider = TFunction<bool(FString& OutTitle, FString& OutMessage, TArray<FString>& OutButtons, bool& OutBlocksGameThread)>;
 	void SetModalProvider(FModalProvider Provider);
 
+	/**
+	 * The input controls of the modal the modal provider described: its
+	 * tables, checkboxes, text fields and combos, as list_dialogs reports them
+	 * under `form`. Asked only while a modal is reported, and published as
+	 * modal.form. Null when the provider has nothing to add.
+	 */
+	using FModalFormProvider = TFunction<TSharedPtr<FJsonObject>()>;
+	void SetModalFormProvider(FModalFormProvider Provider);
+
 	/** Remaining shader jobs and asset compiles. Supplied by the bridge module. */
 	using FCompileProvider = TFunction<void(int32& OutShaderJobs, int32& OutAssetCompiles)>;
 	void SetCompileProvider(FCompileProvider Provider);
@@ -180,6 +189,9 @@ private:
 	FString ModalTitle;
 	FString ModalMessage;
 	TArray<FString> ModalButtons;
+	/** Built on the game thread and never changed after, so the writer thread
+	 *  may serialise it under the lock. */
+	TSharedPtr<FJsonObject> ModalForm;
 
 	int32 RemainingShaderJobs = 0;
 	int32 RemainingAssetCompiles = 0;
@@ -204,7 +216,11 @@ private:
 	// Written on the game thread before the first capture that uses them, read
 	// on the game thread only, so they need no lock of their own.
 	FModalProvider ModalProvider;
+	FModalFormProvider ModalFormProvider;
 	FCompileProvider CompileProvider;
+	/** The last form the provider gave, and when: re-read at most four times a second. */
+	TSharedPtr<FJsonObject> CachedModalForm;
+	double CachedModalFormSeconds = 0.0;
 
 	/** Bind the slow-task events on whichever feedback context GWarn is now. */
 	void RebindFeedbackContextIfNeeded();

@@ -28,6 +28,7 @@ import { promisify } from "node:util";
 import * as log from "../core/log.js";
 import { powershellEnv } from "../core/powershell-env.js";
 import { bridgeStateDir, STATE_FILES } from "../bridge/wire-contract.js";
+import type { DialogForm } from "../contract/daemon.js";
 
 const execFileAsync = promisify(execFile);
 const IS_WINDOWS = process.platform === "win32";
@@ -770,6 +771,8 @@ export interface EngineSnapshotModal {
   message: string;
   buttons: string[];
   blocksGameThread?: boolean;
+  /** The dialog's input controls; a plugin older than this field leaves it out. */
+  form?: DialogForm;
 }
 
 /**

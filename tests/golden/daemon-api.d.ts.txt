@@ -786,6 +786,55 @@ export type DialogBlock = {
     checked?: Array<boolean | null>;
     items?: Array<number | null>;
 };
+export interface DialogForm {
+    tables: Array<{
+        columns: string[];
+        rows: Array<{
+            id: string;
+            cells: string[];
+            checked: boolean | null;
+            enabled: boolean;
+        }>;
+    }>;
+    checkboxes: Array<{
+        id: string;
+        label: string;
+        checked: boolean;
+        enabled: boolean;
+    }>;
+    textFields: Array<{
+        index: number;
+        label: string;
+        value: string;
+        hint?: string;
+        readOnly: boolean;
+        enabled: boolean;
+    }>;
+    combos: Array<{
+        index: number;
+        label: string;
+        value: string;
+        enabled: boolean;
+        optionsReadable?: boolean;
+        options?: string[];
+    }>;
+}
+export type DialogFormSet = {
+    row: string;
+    checked: boolean;
+} | {
+    checkbox: string;
+    checked: boolean;
+} | {
+    textField: number;
+    text: string;
+} | {
+    combo: number;
+    option: string;
+} | {
+    combo: number;
+    optionIndex: number;
+};
 export interface DialogPromptRequest extends ElicitParams {
     dialog: {
         editor: string;
@@ -799,6 +848,7 @@ export interface DialogPromptRequest extends ElicitParams {
             checked: boolean;
         }>;
         blocks?: DialogBlock[];
+        form?: DialogForm;
         native?: {
             hwnd: string;
             pid: number;
@@ -826,6 +876,7 @@ export interface DialogEventData {
         checked: boolean;
     }>;
     blocks?: DialogBlock[];
+    form?: DialogForm;
     mode?: "auto" | "interactive" | "defer";
     button?: string;
     via?: "prompt" | "action" | "person";

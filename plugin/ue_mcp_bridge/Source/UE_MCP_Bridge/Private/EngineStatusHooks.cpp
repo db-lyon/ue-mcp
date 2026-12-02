@@ -28,6 +28,7 @@ void FMCPEngineStatusHooks::Install()
 	FMCPEngineStatus& Status = FMCPEngineStatus::Get();
 
 	Status.SetModalProvider(ModalProvider());
+	Status.SetModalFormProvider([]() { return FDialogHandlers::DescribeActiveModalForm(); });
 
 	Status.SetCompileProvider([](int32& OutShaderJobs, int32& OutAssetCompiles)
 	{
@@ -85,6 +86,7 @@ void FMCPEngineStatusHooks::Remove()
 {
 	FMCPEngineStatus& Status = FMCPEngineStatus::Get();
 	Status.SetModalProvider(nullptr);
+	Status.SetModalFormProvider(nullptr);
 	Status.SetCompileProvider(nullptr);
 
 	if (FSlateApplication::IsInitialized())

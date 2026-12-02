@@ -89,6 +89,16 @@ public:
 		bool* OutBlocksGameThread = nullptr);
 
 	/**
+	 * The input of the modal DescribeActiveModal describes, as list_dialogs
+	 * reports it under `form`: its tables (columns, and rows with an id, cells
+	 * and checkbox state), its checkboxes, text fields and combos. Combo
+	 * options are left out, since reading them ticks the picker's menu. Null
+	 * when no modal is up. Game thread only; FMCPEngineStatus captures it into
+	 * the snapshot's modal.form.
+	 */
+	static TSharedPtr<FJsonObject> DescribeActiveModalForm();
+
+	/**
 	 * One modal's buttons, in the order Slate laid them out. Public only so the
 	 * file-local label matchers in DialogHandlers.cpp can name it; nothing
 	 * outside that file uses it.
@@ -123,6 +133,8 @@ public:
 		/** Whether the texts after this box are its cells: true for a row that
 		 *  starts with its box, false for a box labelled from before it. */
 		bool bOwnsFollowingText = true;
+		/** The box sits in a list's column header: its select-all box. */
+		bool bInHeader = false;
 	};
 
 	/**

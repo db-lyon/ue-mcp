@@ -39978,6 +39978,63 @@
               "description": "The text the field ends up holding"
             }
           ]
+        },
+        {
+          "name": "set",
+          "type": "array",
+          "required": false,
+          "description": "The dialog's form controls to set before the button is pressed, named as list_dialogs reports them under form: a table row or checkbox by id, a text field or combo by index. Each is read back under setApplied, and a row id the dialog no longer has refuses the call with its current rows",
+          "items": "object",
+          "fields": [
+            {
+              "name": "row",
+              "type": "string",
+              "required": false,
+              "description": "Id of a table row from form.tables[].rows[].id"
+            },
+            {
+              "name": "checkbox",
+              "type": "string",
+              "required": false,
+              "description": "Id of a checkbox from form.checkboxes[].id"
+            },
+            {
+              "name": "checked",
+              "type": "boolean",
+              "required": false,
+              "description": "Whether the row or checkbox ends up ticked"
+            },
+            {
+              "name": "textField",
+              "type": "number",
+              "required": false,
+              "description": "Index of a text field from form.textFields[].index"
+            },
+            {
+              "name": "text",
+              "type": "string",
+              "required": false,
+              "description": "The text the field ends up holding"
+            },
+            {
+              "name": "combo",
+              "type": "number",
+              "required": false,
+              "description": "Index of a combo from form.combos[].index"
+            },
+            {
+              "name": "option",
+              "type": "string",
+              "required": false,
+              "description": "Combo option to select, by its label"
+            },
+            {
+              "name": "optionIndex",
+              "type": "number",
+              "required": false,
+              "description": "Combo option to select, by its index"
+            }
+          ]
         }
       ],
       "choices": [
@@ -39998,6 +40055,9 @@
             ],
             [
               "textFields"
+            ],
+            [
+              "set"
             ]
           ]
         }
