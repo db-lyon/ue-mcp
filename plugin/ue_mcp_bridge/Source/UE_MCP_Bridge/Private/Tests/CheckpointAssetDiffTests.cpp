@@ -23,6 +23,7 @@
 #include "HandlerPackageSave.h"
 #include "HandlerRegistry.h"
 #include "HandlerUtils.h"
+#include "Handlers/Diff/CheckpointDiffCompare.h"
 #include "Handlers/Diff/CheckpointDiffValue.h"
 #include "Handlers/Diff/CheckpointThumbnail.h"
 #include "Handlers/Diff/DiffHandlers.h"
@@ -30,6 +31,8 @@
 #include "IImageWrapper.h"
 #include "IImageWrapperModule.h"
 #include "MCPScopedTestMount.h"
+#include "MCPCkDiffCycleTestTypes.h"
+#include "Misc/ScopeExit.h"
 #include "Materials/Material.h"
 #include "Materials/MaterialExpressionConstant.h"
 #include "Materials/MaterialExpressionScalarParameter.h"
@@ -760,9 +763,106 @@ bool FMCPCheckpointDiffValueResolveTest::RunTest(const FString& Parameters)
 		}
 	}
 	TestTrue(TEXT("the diff reports the texture parameters"), bSawParameters);
+	// The checkpoint diff's own walk, with its cycle guard, returns what the engine's does where there is no cycle.
+	{
+		TArray<FSingleObjectDiffEntry> Guarded;
+		MCPCkDiffCompareStructs(MicClass, MA, MA, MicClass, MB, MB, Guarded);
+		TArray<FString> EnginePaths, GuardedPaths;
+		for (const FSingleObjectDiffEntry& E : Entries) EnginePaths.Add(FString::Printf(TEXT("%s/%d"), *E.Identifier.ToDisplayName(), (int32)E.DiffType));
+		for (const FSingleObjectDiffEntry& E : Guarded) GuardedPaths.Add(FString::Printf(TEXT("%s/%d"), *E.Identifier.ToDisplayName(), (int32)E.DiffType));
+		TestEqual(TEXT("the guarded walk matches DiffUtils::CompareUnrelatedStructs"), FString::Join(GuardedPaths, TEXT(", ")), FString::Join(EnginePaths, TEXT(", ")));
+	}
 	const FPropertySoftPath SecondTexture = CkDiffTestPath({ TEXT("TextureParameterValues"), TEXT("1"), TEXT("ParameterValue") });
 	TestTrue(TEXT("second texture parameter resolves where it exists"), MCPCkDiffResolveLeaf(SecondTexture, MicClass, MA).IsValid());
 	TestFalse(TEXT("second texture parameter is empty where it does not"), MCPCkDiffResolveLeaf(SecondTexture, MicClass, MB).IsValid());
+	return true;
+}
+
+namespace
+{
+	/** Every property record's path in a checkpoint diff result, sorted and joined. */
+	FString CkDiffTestPathList(const TSharedPtr<FJsonObject>& Result)
+	{
+		TArray<FString> Paths;
+		for (const TSharedPtr<FJsonValue>& S : Result->GetArrayField(TEXT("sections")))
+		{
+			const TArray<TSharedPtr<FJsonValue>>* Entries = nullptr;
+			if (!S->AsObject()->TryGetArrayField(TEXT("entries"), Entries)) continue;
+			for (const TSharedPtr<FJsonValue>& E : *Entries)
+			{
+				FString Path;
+				if (E->AsObject()->TryGetStringField(TEXT("path"), Path)) Paths.Add(Path);
+			}
+		}
+		Paths.Sort();
+		return FString::Join(Paths, TEXT(", "));
+	}
+}
+
+// Two subobjects of one asset that point at each other, as a skeletal mesh's
+// clothing data can. The engine's details diff walks into an inline subobject of
+// the same package and came back to the pair it was already comparing until the
+// stack overflowed, in the two-version diff and in the diff against class
+// defaults alike (ue-mcp#2186). Both now finish and still report what changed.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FMCPCheckpointAssetDiffSubobjectCycleTest,
+	"UE.MCP.Diff.CheckpointAsset.SubobjectCycleFinishes",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FMCPCheckpointAssetDiffSubobjectCycleTest::RunTest(const FString& Parameters)
+{
+	FMCPScopedTestMount Mount(TEXT("/UEMCPCkDiffCycleTest/"), TEXT("UEMCPCkDiffCycleTest"));
+	const FString DiffDir = FPaths::ConvertRelativePathToFull(FPaths::Combine(FPaths::DiffDir(), TEXT("UE_MCP_CkDiffTest")));
+	ON_SCOPE_EXIT { IFileManager::Get().DeleteDirectory(*DiffDir, false, true); };
+
+	UPackage* Package = CreatePackage(TEXT("/UEMCPCkDiffCycleTest/CkCycle"));
+	UUEMCPCkDiffCycleAsset* Asset = NewObject<UUEMCPCkDiffCycleAsset>(Package, TEXT("CkCycle"), RF_Public | RF_Standalone);
+	if (!TestTrue(TEXT("the asset's subobjects point at each other"),
+		Asset->First && Asset->Second && Asset->First->Next == Asset->Second && Asset->Second->Next == Asset->First)) return false;
+	const UUEMCPCkDiffCycleAsset* Defaults = GetDefault<UUEMCPCkDiffCycleAsset>();
+	if (!TestTrue(TEXT("the class defaults' subobjects point at each other"),
+		Defaults->First && Defaults->Second && Defaults->First->Next == Defaults->Second && Defaults->Second->Next == Defaults->First)) return false;
+
+	Asset->First->Value = 1.f;
+	FString Reason;
+	if (!TestTrue(TEXT("first version saves"), SaveAssetPackageChecked(Asset, Reason))) { AddError(Reason); return false; }
+	const FString Before = CkDiffTestSnapshot(Package, TEXT("CkCycle-before"));
+
+	Asset->First->Value = 2.f;
+	Asset->Second->Value = 3.f;
+	Asset->Plain = 7;
+	if (!TestTrue(TEXT("second version saves"), SaveAssetPackageChecked(Asset, Reason))) { AddError(Reason); return false; }
+	const FString After = CkDiffTestSnapshot(Package, TEXT("CkCycle-after"));
+
+	FString Original;
+	FPackageName::TryConvertLongPackageNameToFilename(Package->GetName(), Original, FPackageName::GetAssetPackageExtension());
+	FMCPHandlerRegistry Registry;
+	FDiffHandlers::RegisterHandlers(Registry);
+	// Each node is reached from its own root and from the other node's Next; the walk
+	// stops where it would come back to the node it started from.
+	const FString Expected = TEXT("First Next Value, First Value, Plain, Second Next Value, Second Value");
+
+	// Two versions.
+	{
+		TSharedPtr<FJsonObject> Params = MakeShared<FJsonObject>();
+		Params->SetStringField(TEXT("originalFile"), Original);
+		Params->SetStringField(TEXT("fromFile"), Before);
+		Params->SetStringField(TEXT("toFile"), After);
+		const TSharedPtr<FJsonObject> Diff = CkDiffTestCall(*this, Registry, TEXT("checkpoint_diff_asset"), Params);
+		if (!Diff.IsValid() || !TestTrue(TEXT("two-version diff succeeds"), Diff->GetBoolField(TEXT("success")))) return false;
+		TestEqual(TEXT("two versions: each node's value once under each path that reaches it, and the plain property"), CkDiffTestPathList(Diff), Expected);
+	}
+
+	// One version, against the class defaults.
+	{
+		TSharedPtr<FJsonObject> Params = MakeShared<FJsonObject>();
+		Params->SetStringField(TEXT("originalFile"), Original);
+		Params->SetStringField(TEXT("toFile"), After);
+		const TSharedPtr<FJsonObject> Diff = CkDiffTestCall(*this, Registry, TEXT("checkpoint_diff_asset"), Params);
+		if (!Diff.IsValid() || !TestTrue(TEXT("diff against defaults succeeds"), Diff->GetBoolField(TEXT("success")))) return false;
+		TestEqual(TEXT("one version is an added asset"), Diff->GetStringField(TEXT("status")), FString(TEXT("added")));
+		TestEqual(TEXT("against defaults: each node's value once under each path that reaches it, and the plain property"), CkDiffTestPathList(Diff), Expected);
+	}
 	return true;
 }
 
