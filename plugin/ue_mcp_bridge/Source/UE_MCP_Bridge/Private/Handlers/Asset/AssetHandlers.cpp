@@ -1015,7 +1015,11 @@ void FAssetHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 	Registry.RegisterHandler(TEXT("export_asset"), &ExportAsset, {
 		MCPParam::Required(TEXT("assetPath"), EType::String, TEXT("Asset to export")).Alias(TEXT("path")),
 		MCPParam::Required(TEXT("outputPath"), EType::String, TEXT("File to write; a relative path resolves against the project directory")),
-		MCPParam::Optional(TEXT("format"), EType::String, TEXT("DataTable: json | csv; MaterialInstance: json (resolved parameters and overrides). Meshes use the FBX exporter; textures use PNG, selected by outputPath extension")),
+		MCPParam::Optional(TEXT("format"), EType::String, TEXT("DataTable: json | csv; MaterialInstance: json (resolved parameters and overrides). Meshes pick the exporter from the outputPath extension (.fbx, or .glb/.gltf through the glTF Exporter plugin); a format given for a mesh must match it. Textures use PNG")),
+		MCPParam::Optional(TEXT("lod"), EType::Integer, TEXT("Mesh: the LOD to export (default 0). glTF writes that LOD alone; FBX accepts only 0")),
+		MCPParam::Optional(TEXT("levelOfDetail"), EType::Boolean, TEXT("FBX mesh: write every LOD as an LOD group (default: the editor's saved FBX export setting)")),
+		MCPParam::Optional(TEXT("includeMorphTargets"), EType::Boolean, TEXT("Skeletal mesh, FBX or glTF: include morph targets (default: the exporter's setting)")),
+		MCPParam::Optional(TEXT("collision"), EType::Boolean, TEXT("FBX static mesh: write simple collision as UCX meshes (default: the editor's saved FBX export setting)")),
 		MCPSharedParam::DryRun().Describe(TEXT("Validate and report without importing, writing or saving (default false)")),
 		MCPParam::Optional(TEXT("replaceExisting"), EType::Boolean, TEXT("Overwrite the output file (default true)")),
 	});

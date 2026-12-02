@@ -2722,7 +2722,31 @@ export const handlerSpecs: HandlerSpecs = {
         "name": "format",
         "type": "string",
         "required": false,
-        "description": "DataTable: json | csv; MaterialInstance: json (resolved parameters and overrides). Meshes use the FBX exporter; textures use PNG, selected by outputPath extension"
+        "description": "DataTable: json | csv; MaterialInstance: json (resolved parameters and overrides). Meshes pick the exporter from the outputPath extension (.fbx, or .glb/.gltf through the glTF Exporter plugin); a format given for a mesh must match it. Textures use PNG"
+      },
+      {
+        "name": "lod",
+        "type": "integer",
+        "required": false,
+        "description": "Mesh: the LOD to export (default 0). glTF writes that LOD alone; FBX accepts only 0"
+      },
+      {
+        "name": "levelOfDetail",
+        "type": "boolean",
+        "required": false,
+        "description": "FBX mesh: write every LOD as an LOD group (default: the editor's saved FBX export setting)"
+      },
+      {
+        "name": "includeMorphTargets",
+        "type": "boolean",
+        "required": false,
+        "description": "Skeletal mesh, FBX or glTF: include morph targets (default: the exporter's setting)"
+      },
+      {
+        "name": "collision",
+        "type": "boolean",
+        "required": false,
+        "description": "FBX static mesh: write simple collision as UCX meshes (default: the editor's saved FBX export setting)"
       },
       {
         "name": "dryRun",
@@ -8109,6 +8133,7 @@ export const schema: Record<string, z.ZodType> = {
   clearNavCollision: z.boolean().optional().describe("Remove the mesh's NavCollision"),
   clones: z.array(z.object({ sourceRow: z.string().describe("Existing row to copy"), rowName: z.string().describe("Unused destination row name"), overrides: z.record(z.string(), z.unknown()).optional().describe("Nested or dotted struct field patches; omitted fields are preserved") })).optional().describe("1-500 row clone requests; destinations must be unused"),
   clothingAsset: z.string().optional().describe("Clothing asset by name (optional when the mesh has one) (bind_cloth_to_section, read_cloth_weight_map, set_cloth_weight_map). Name of the new clothing asset (default <Mesh>_Cloth_L<lod>_S<section>); an existing one of that name is returned unchanged (create_clothing_from_section). Clothing asset to unbind from every section and remove (remove_clothing_asset). Only the clothing asset with this name (set_cloth_config). Refuse unless the section is bound to this clothing asset (unbind_cloth_from_section)"),
+  collision: z.boolean().optional().describe("FBX static mesh: write simple collision as UCX meshes (default: the editor's saved FBX export setting)"),
   collisionTraceFlag: z.string().optional().describe("UseDefault | UseSimpleAndComplex | UseSimpleAsComplex | UseComplexAsSimple, with or without the CTF_ prefix (default unchanged)"),
   columns: z.array(z.string()).optional().describe("Row-struct fields to return; each row keeps Name and these fields, and an unknown name is refused with the valid list"),
   combineMeshes: z.boolean().optional().describe("Combine every mesh in the file into one (default false)"),
@@ -8175,7 +8200,7 @@ export const schema: Record<string, z.ZodType> = {
   flipV: z.boolean().optional().describe("Mirror across V"),
   fontFaces: z.array(z.string()).optional().describe("FontFace asset paths, one typeface entry each"),
   force: z.boolean().optional().describe("Delete even when other packages reference it, closing open editors (default false) (delete_asset). Delete referenced assets too, closing open editors (default false) (delete_asset_batch). Also delete the assets inside (default false: only empty folders) (delete_folder). Rebuild even when the settings already match (generate_lightmap_uvs). World renames only: merge into a destination that already holds external packages (used by rollback) (move_asset, rename_asset). Write the package even when it is not dirty (needs assetPath or assetPaths) (save_asset). With no assetPaths: clear the index and rebuild every embedding instead of reusing cached ones (default false) (semantic_search_index)"),
-  format: z.string().optional().describe("R8 | RG8 | RGBA8 | RGBA8_SRGB | R16F | RG16F | RGBA16F | R32F | RG32F | RGBA32F | RGB10A2 (default RGBA8_SRGB) (create_render_target_2d). DataTable: json | csv; MaterialInstance: json (resolved parameters and overrides). Meshes use the FBX exporter; textures use PNG, selected by outputPath extension (export_asset). json | csv (default: from the file extension) (import_curvetable)"),
+  format: z.string().optional().describe("R8 | RG8 | RGBA8 | RGBA8_SRGB | R16F | RG16F | RGBA16F | R32F | RG32F | RGBA32F | RGB10A2 (default RGBA8_SRGB) (create_render_target_2d). DataTable: json | csv; MaterialInstance: json (resolved parameters and overrides). Meshes pick the exporter from the outputPath extension (.fbx, or .glb/.gltf through the glTF Exporter plugin); a format given for a mesh must match it. Textures use PNG (export_asset). json | csv (default: from the file extension) (import_curvetable)"),
   fromChannel: z.number().optional().describe("Source channel (op=copy)"),
   gapWidth: z.number().optional().describe("How far apart the halves of each cut are pushed, in centimetres (default 0.01)"),
   garmentSection: z.number().int().optional().describe("Render section of the garment"),
@@ -8212,6 +8237,7 @@ export const schema: Record<string, z.ZodType> = {
   includeIslands: z.boolean().optional().describe("Include the per-island breakdown (default true)"),
   includeMeshInfo: z.boolean().optional().describe("Include mesh summary and static mesh collision for each queried asset (default false)"),
   includeMetadata: z.boolean().optional().describe("Include registry metadata: skeletonPath and playLength in seconds; unavailable playLength is null (default false)"),
+  includeMorphTargets: z.boolean().optional().describe("Skeletal mesh, FBX or glTF: include morph targets (default: the exporter's setting)"),
   includeOverlap: z.boolean().optional().describe("Compute the overlapping-area fraction (default true)"),
   includePins: z.boolean().optional().describe("Include each node's pins and links (default true)"),
   includePositions: z.boolean().optional().describe("Also return each vertex's component-space position (default false)"),
@@ -8237,9 +8263,11 @@ export const schema: Record<string, z.ZodType> = {
   keyFilter: z.string().optional().describe("Case-insensitive substring filter on keys"),
   keys: z.array(z.record(z.string(), z.unknown())).optional().describe("Replacement keys, [] to clear: [{time, value, interpMode? (cubic default, linear, constant, none), tangentMode? (auto|smartAuto|user|break|none), tangentWeightMode? (none|arrive|leave|both), arriveTangent?, leaveTangent?, arriveTangentWeight?, leaveTangentWeight?}]. A tangent given without tangentMode is kept as a user tangent (set_curve_keys). Replacement keys: [{time, value, interpMode?, arriveTangent?, leaveTangent?}] (set_curvetable_keys)"),
   keyTimeTolerance: z.number().optional().describe("How close an existing key must be to be updated rather than added"),
+  levelOfDetail: z.boolean().optional().describe("FBX mesh: write every LOD as an LOD group (default: the editor's saved FBX export setting)"),
   lightmapResolution: z.number().optional().describe("The mesh's lightmap resolution"),
   limit: z.number().int().optional().describe("Rows to return (default 200, max 2000) (bulk_read_asset_properties). Rows per page, 1 to 5000 (default 500) (list_assets). Bones per page (default every bone) (list_skeleton_bones). Rows per page, 1 to 2000 (default 50) (list_textures, search_assets_fts). Penetrating vertices to list, 0 to 20000 (default 100) (measure_section_penetration). Rows per page, 1 to 200 (default 20) (quick_search). Values per page (default 1000, at most 10000) (read_cloth_weight_map). Selected vertices to return inline, 1 to 20000 (default 2000); ignored with dumpToFile (read_skeletal_mesh_vertices). Most results to return, 1 to 200 (default 20) (semantic_search)"),
   loadingPolicy: z.string().optional().describe("LazyLoad (default) | Stream | Inline"),
+  lod: z.number().int().optional().describe("Mesh: the LOD to export (default 0). glTF writes that LOD alone; FBX accepts only 0"),
   lodCount: z.number().int().optional().describe("Total LODs including LOD 0, 1 to 8"),
   lodGroup: z.string().optional().describe("Texture LOD group, applied to the imported texture (import_texture). Texture group, with or without TEXTUREGROUP_: World, Weapon, WeaponNormalMap, WeaponSpecular and the other engine values (set_texture_settings)"),
   lodIndex: z.number().int().optional().describe("LOD to read when lodType names one (default 0) (apply_mesh_fracture, apply_mesh_hole_fill, apply_mesh_mirror, apply_mesh_remesh, apply_mesh_simplify, generate_mesh_collision). Mesh LOD (bind_cloth_to_section, unbind_cloth_from_section). Source LOD (default 0) (build_garment_proxy_section, measure_section_layers, measure_section_penetration, offset_section_outward, remove_skeletal_mesh_section). Source LOD to act on (default 0) (check_uvs, export_uv_layout, generate_lightmap_uvs, read_uv_channels, set_uv_channel_count, transform_uvs, unwrap_uvs). Mesh LOD holding the section (create_clothing_from_section). LOD to read (default 0) (get_mesh_geometry). Source model (LOD) to read (default 0) (get_static_mesh_build_settings). Source model or render LOD index (default 0) (get_static_mesh_geometry). LOD to measure (default 0) (measure_mesh_geometry). LOD of each input to read when lodType names one (default 0) (mesh_boolean). Only return this LOD mapping; omitted returns every LOD (read_mesh_materials). Source LOD (default 0); generated LODs without source geometry are refused (read_skeletal_mesh_bone_vertex_bounds, read_skeletal_mesh_skin_weights, read_skeletal_mesh_vertices, read_skeletal_mesh_weight_report, restrict_skeletal_mesh_influences, set_skeletal_mesh_skin_weights). LOD to target (default 0); not with allLods (read_skeletal_mesh_build_settings, set_skeletal_mesh_optimize_for_instancing). Source model (LOD) to write (default 0) (set_static_mesh_build_settings)"),

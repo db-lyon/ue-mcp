@@ -9404,7 +9404,7 @@
           "name": "filename",
           "type": "string",
           "required": true,
-          "description": "Image path to write; .png is appended without an image extension",
+          "description": "Image path to write: absolute, or relative to the project folder (Saved/Renders/shot.png). A bare file name with no folder lands in Saved/Screenshots. .png is appended without an image extension",
           "aliases": [
             "outputPath"
           ]
@@ -18460,7 +18460,31 @@
           "name": "format",
           "type": "string",
           "required": false,
-          "description": "DataTable: json | csv; MaterialInstance: json (resolved parameters and overrides). Meshes use the FBX exporter; textures use PNG, selected by outputPath extension"
+          "description": "DataTable: json | csv; MaterialInstance: json (resolved parameters and overrides). Meshes pick the exporter from the outputPath extension (.fbx, or .glb/.gltf through the glTF Exporter plugin); a format given for a mesh must match it. Textures use PNG"
+        },
+        {
+          "name": "lod",
+          "type": "integer",
+          "required": false,
+          "description": "Mesh: the LOD to export (default 0). glTF writes that LOD alone; FBX accepts only 0"
+        },
+        {
+          "name": "levelOfDetail",
+          "type": "boolean",
+          "required": false,
+          "description": "FBX mesh: write every LOD as an LOD group (default: the editor's saved FBX export setting)"
+        },
+        {
+          "name": "includeMorphTargets",
+          "type": "boolean",
+          "required": false,
+          "description": "Skeletal mesh, FBX or glTF: include morph targets (default: the exporter's setting)"
+        },
+        {
+          "name": "collision",
+          "type": "boolean",
+          "required": false,
+          "description": "FBX static mesh: write simple collision as UCX meshes (default: the editor's saved FBX export setting)"
         },
         {
           "name": "dryRun",

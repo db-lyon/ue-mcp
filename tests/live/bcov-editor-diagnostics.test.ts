@@ -124,6 +124,26 @@ describe("screenshots", () => {
     expect(fs.existsSync(String(shot.filename))).toBe(true);
     expect(fs.statSync(String(shot.filename)).size).toBeGreaterThan(100);
   }, 60_000);
+
+  it("capture_screenshot resolves a relative path with a folder against the project and a bare name under Saved/Screenshots (#2192)", async () => {
+    const rel = `Saved/BCovShots_${process.pid}/renders/rel.png`;
+    const shot = await call("capture_screenshot", { outputPath: rel, target: "window" });
+    const written = String(shot.filename).replace(/\\/g, "/");
+    expect(path.isAbsolute(written)).toBe(true);
+    expect(written.endsWith(`/${rel}`)).toBe(true);
+    expect(written).not.toContain("/Screenshots/");
+    expect(fs.existsSync(written)).toBe(true);
+    const projectDir = written.slice(0, -rel.length);
+
+    const bareName = `bcov-bare-${process.pid}.png`;
+    const bare = await call("capture_screenshot", { filename: bareName, target: "window" });
+    const bareWritten = String(bare.filename).replace(/\\/g, "/");
+    expect(bareWritten).toBe(`${projectDir}Saved/Screenshots/${bareName}`);
+    expect(fs.existsSync(bareWritten)).toBe(true);
+
+    fs.rmSync(`${projectDir}Saved/BCovShots_${process.pid}`, { recursive: true, force: true });
+    fs.rmSync(bareWritten, { force: true });
+  }, 60_000);
 });
 
 describe("performance readouts", () => {
