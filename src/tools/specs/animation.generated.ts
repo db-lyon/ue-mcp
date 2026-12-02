@@ -2343,6 +2343,35 @@ export const handlerSpecs: HandlerSpecs = {
       }
     ]
   },
+  "compare_rigs": {
+    "category": "animation",
+    "params": [
+      {
+        "name": "a",
+        "type": "string",
+        "required": true,
+        "description": "First rig: a SkeletalMesh or Skeleton asset path, or a .glb, .gltf or .fbx file, read without leaving assets behind; usually the project skeleton"
+      },
+      {
+        "name": "b",
+        "type": "string",
+        "required": true,
+        "description": "Second rig, in the same forms; it is turned, scaled and placed onto a before bones are compared"
+      },
+      {
+        "name": "angleToleranceDegrees",
+        "type": "number",
+        "required": false,
+        "description": "Largest bone frame difference that still counts as the same frame, 0 to 180 (default 5)"
+      },
+      {
+        "name": "distanceToleranceCm",
+        "type": "number",
+        "required": false,
+        "description": "Largest joint distance after matching height and facing that still counts as the same proportions (default 2)"
+      }
+    ]
+  },
   "compose_pose_sequence": {
     "category": "animation",
     "params": [
@@ -6575,10 +6604,12 @@ export const handlerSpecs: HandlerSpecs = {
 
 /** Every key the spec'd animation handlers declare, aliases included. */
 export const schema: Record<string, z.ZodType> = {
+  a: z.string().optional().describe("First rig: a SkeletalMesh or Skeleton asset path, or a .glb, .gltf or .fbx file, read without leaving assets behind; usually the project skeleton"),
   actorLabel: z.string().optional().describe("Actor editor label. Labels are not unique, so a label naming several actors is refused; pass actorPath then"),
   actorPath: z.string().optional().describe("Full actor object path, the unambiguous selector; wins over actorLabel"),
   add: z.array(z.string()).optional().describe("Curve names to add"),
   addDefaultChannels: z.boolean().optional().describe("Add Trajectory and Pose default channels so the schema is buildable (default true)"),
+  angleToleranceDegrees: z.number().optional().describe("Largest bone frame difference that still counts as the same frame, 0 to 180 (default 5)"),
   animAssetPath: z.string().optional().describe("AnimSequence or BlendSpace the state plays"),
   animation: z.string().optional().describe("AnimSequence to add as a sample (add_blend_sample). AnimSequence to swap into the sample (set_blend_sample)"),
   animBlueprintClassPath: z.string().optional().describe("AnimBlueprintGeneratedClass object path, e.g. /Game/Animations/ABP_Name.ABP_Name_C, not the AnimBlueprint asset path"),
@@ -6598,6 +6629,7 @@ export const schema: Record<string, z.ZodType> = {
   axisMin: z.number().optional().describe("Axis minimum (default 0)"),
   axisName: z.string().optional().describe("Axis display name (default Speed)"),
   axisVertical: z.string().optional().describe("Vertical axis name (default Direction) (create_blendspace). Vertical axis name; ignored on a BlendSpace1D (populate_blendspace)"),
+  b: z.string().optional().describe("Second rig, in the same forms; it is turned, scaled and placed onto a before bones are compared"),
   bakeTimecode: z.boolean().optional().describe("Bake timecode attributes onto the root (default false)"),
   baseCostBias: z.number().optional().describe("Flat cost added to every pose"),
   binding: z.string().optional().describe("update (default) | becomeRelevant | initialUpdate"),
@@ -6651,6 +6683,7 @@ export const schema: Record<string, z.ZodType> = {
   directory: z.string().optional().describe("Folder to scope the read to (list_anim_assets, list_skeletal_meshes). Batch: every AnimSequence in this folder (read_anim_sequence). Content root to scan (default every root) (scan_animation_tracks)"),
   disableReselection: z.boolean().optional().describe("Disallow reselecting poses from the same asset"),
   displayRate: z.number().optional().describe("LevelSequence display rate in frames per second (default the source rate)"),
+  distanceToleranceCm: z.number().optional().describe("Largest joint distance after matching height and facing that still counts as the same proportions (default 2)"),
   dryRun: z.boolean().optional().describe("Report the body and constraint that would be added without changing anything (add_physics_asset_body). Validate and report the shapes each body would get without changing anything (default false) (set_physics_asset_body_shapes)"),
   duration: z.number().optional().describe("Window length in seconds, greater than 0"),
   easeCurve: z.string().optional().describe("linear (default) | smooth"),
