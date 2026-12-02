@@ -1,5 +1,5 @@
 {
-  "handlerCount": 1429,
+  "handlerCount": 1430,
   "handlers": {
     "acquire_lock": {
       "category": "lock",
@@ -11477,6 +11477,35 @@
           "type": "object",
           "required": false,
           "description": "The later snapshot object itself"
+        }
+      ]
+    },
+    "compare_rigs": {
+      "category": "animation",
+      "params": [
+        {
+          "name": "a",
+          "type": "string",
+          "required": true,
+          "description": "First rig: a SkeletalMesh or Skeleton asset path, or a .glb, .gltf or .fbx file, read without leaving assets behind; usually the project skeleton"
+        },
+        {
+          "name": "b",
+          "type": "string",
+          "required": true,
+          "description": "Second rig, in the same forms; it is turned, scaled and placed onto a before bones are compared"
+        },
+        {
+          "name": "angleToleranceDegrees",
+          "type": "number",
+          "required": false,
+          "description": "Largest bone frame difference that still counts as the same frame, 0 to 180 (default 5)"
+        },
+        {
+          "name": "distanceToleranceCm",
+          "type": "number",
+          "required": false,
+          "description": "Largest joint distance after matching height and facing that still counts as the same proportions (default 2)"
         }
       ]
     },
@@ -54173,6 +54202,9 @@
     },
     "close_window": {
       "modalSafe": true
+    },
+    "compare_rigs": {
+      "timeoutSeconds": 300
     },
     "compile_customizable_object": {
       "timeoutSeconds": 600

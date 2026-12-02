@@ -203,6 +203,12 @@ void FAnimationHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 	Registry.RegisterHandler(TEXT("get_skeleton_info"), &GetSkeletonInfo, {
 		AssetPath(TEXT("SkeletalMesh, or a Skeleton, asset path")),
 	});
+	Registry.RegisterHandlerWithTimeout(TEXT("compare_rigs"), &CompareRigs, 300.0f, {
+		MCPParam::Required(TEXT("a"), EType::String, TEXT("First rig: a SkeletalMesh or Skeleton asset path, or a .glb, .gltf or .fbx file, read without leaving assets behind; usually the project skeleton")),
+		MCPParam::Required(TEXT("b"), EType::String, TEXT("Second rig, in the same forms; it is turned, scaled and placed onto a before bones are compared")),
+		MCPParam::Optional(TEXT("angleToleranceDegrees"), EType::Number, TEXT("Largest bone frame difference that still counts as the same frame, 0 to 180 (default 5)")),
+		MCPParam::Optional(TEXT("distanceToleranceCm"), EType::Number, TEXT("Largest joint distance after matching height and facing that still counts as the same proportions (default 2)")),
+	});
 	Registry.RegisterHandler(TEXT("list_animation_sockets"), &ListSockets, {
 		AssetPath(TEXT("SkeletalMesh asset path")),
 	});

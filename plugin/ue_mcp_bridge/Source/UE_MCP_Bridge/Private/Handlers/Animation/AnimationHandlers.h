@@ -269,4 +269,8 @@ private:
 	// Planted-foot speed of a clip, which every retarget changes by the target
 	// skeleton's leg-length ratio and so has to be re-measured per clip.
 	static TSharedPtr<FJsonValue> MeasureNaturalSpeed(const TSharedPtr<FJsonObject>& Params);
+
+	// #2190 - height, axes and per-bone frame differences between two rigs.
+	// Lives in AnimationHandlers_CompareRigs.cpp.
+	static TSharedPtr<FJsonValue> CompareRigs(const TSharedPtr<FJsonObject>& Params);
 };
