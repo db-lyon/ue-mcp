@@ -3477,6 +3477,21 @@
           "suite": "live",
           "file": "tests/live/checkpoint-asset-diff.test.ts",
           "test": "checkpoint_diff_asset reports a version it cannot load, with the reason"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/checkpoint-cloth-diff.test.ts",
+          "test": "diffs one version against class defaults without overflowing the stack"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/checkpoint-cloth-diff.test.ts",
+          "test": "diffs the version before the change against class defaults too"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/checkpoint-cloth-diff.test.ts",
+          "test": "diffs two versions without overflowing the stack and reports the clothing change"
         }
       ]
     },
@@ -19890,6 +19905,21 @@
           "suite": "live",
           "file": "tests/live/chaos-cloth-asset.test.ts",
           "test": "survives every reflected read of the asset"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/checkpoint-cloth-diff.test.ts",
+          "test": "diffs one version against class defaults without overflowing the stack"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/checkpoint-cloth-diff.test.ts",
+          "test": "diffs the version before the change against class defaults too"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/checkpoint-cloth-diff.test.ts",
+          "test": "diffs two versions without overflowing the stack and reports the clothing change"
         },
         {
           "suite": "live",
