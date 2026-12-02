@@ -5239,6 +5239,15 @@ TSharedPtr<FJsonValue> FAssetHandlers::ExportAsset(const TSharedPtr<FJsonObject>
 	const FString RequestedFormat = OptionalString(Params, TEXT("format")).ToLower();
 	const bool bDryRun = OptionalBool(Params, TEXT("dryRun"), false);
 	const bool bReplaceExisting = OptionalBool(Params, TEXT("replaceExisting"), true);
+	// #2189: the mesh options, read here for the same reason.
+	const bool bHasLod = HasParam(Params, TEXT("lod"));
+	const int32 ExportLod = OptionalInt(Params, TEXT("lod"), 0);
+	const bool bHasLevelOfDetail = HasParam(Params, TEXT("levelOfDetail"));
+	const bool bLevelOfDetail = OptionalBool(Params, TEXT("levelOfDetail"), false);
+	const bool bHasMorphTargets = HasParam(Params, TEXT("includeMorphTargets"));
+	const bool bIncludeMorphTargets = OptionalBool(Params, TEXT("includeMorphTargets"), false);
+	const bool bHasCollision = HasParam(Params, TEXT("collision"));
+	const bool bCollision = OptionalBool(Params, TEXT("collision"), false);
 
 	// #930: same resolution as asset(read), which opened assets this action
 	// reported as missing.
@@ -5297,11 +5306,6 @@ TSharedPtr<FJsonValue> FAssetHandlers::ExportAsset(const TSharedPtr<FJsonObject>
 	const FString OutputExtension = FPaths::GetExtension(AbsOutputPath).ToLower();
 	const bool bFbxOutput = OutputExtension == TEXT("fbx");
 	const bool bGltfOutput = OutputExtension == TEXT("glb") || OutputExtension == TEXT("gltf");
-	const bool bHasLod = HasParam(Params, TEXT("lod"));
-	const bool bHasLevelOfDetail = HasParam(Params, TEXT("levelOfDetail"));
-	const bool bHasMorphTargets = HasParam(Params, TEXT("includeMorphTargets"));
-	const bool bHasCollision = HasParam(Params, TEXT("collision"));
-	const int32 ExportLod = OptionalInt(Params, TEXT("lod"), 0);
 	// A mesh still compiling reads as having no render LODs.
 	if (StaticMesh) FStaticMeshCompilingManager::Get().FinishCompilation({ StaticMesh });
 	if (SkeletalMesh)
@@ -5360,9 +5364,9 @@ TSharedPtr<FJsonValue> FAssetHandlers::ExportAsset(const TSharedPtr<FJsonObject>
 		// export without options has always used, then apply what was passed.
 		UFbxExportOption* FbxOptions = NewObject<UFbxExportOption>();
 		FbxOptions->LoadOptions();
-		if (bHasLevelOfDetail) FbxOptions->LevelOfDetail = OptionalBool(Params, TEXT("levelOfDetail"), false);
-		if (bHasMorphTargets) FbxOptions->bExportMorphTargets = OptionalBool(Params, TEXT("includeMorphTargets"), false);
-		if (bHasCollision) FbxOptions->Collision = OptionalBool(Params, TEXT("collision"), false);
+		if (bHasLevelOfDetail) FbxOptions->LevelOfDetail = bLevelOfDetail;
+		if (bHasMorphTargets) FbxOptions->bExportMorphTargets = bIncludeMorphTargets;
+		if (bHasCollision) FbxOptions->Collision = bCollision;
 		bAllLods = FbxOptions->LevelOfDetail && MeshLodCount > 1;
 		ExportOptions = FbxOptions;
 	}
@@ -5378,7 +5382,7 @@ TSharedPtr<FJsonValue> FAssetHandlers::ExportAsset(const TSharedPtr<FJsonObject>
 		{
 			if (!MCPExportSetOption(GltfOptions, TEXT("DefaultLevelOfDetail"), ExportLod))
 				return MCPError(TEXT("This engine's glTF exporter has no DefaultLevelOfDetail option, so lod cannot be applied."));
-			if (bHasMorphTargets && !MCPExportSetOption(GltfOptions, TEXT("bExportMorphTargets"), OptionalBool(Params, TEXT("includeMorphTargets"), false) ? 1 : 0))
+			if (bHasMorphTargets && !MCPExportSetOption(GltfOptions, TEXT("bExportMorphTargets"), bIncludeMorphTargets ? 1 : 0))
 				return MCPError(TEXT("This engine's glTF exporter has no bExportMorphTargets option, so includeMorphTargets cannot be applied."));
 		}
 		ExportOptions = GltfOptions;
