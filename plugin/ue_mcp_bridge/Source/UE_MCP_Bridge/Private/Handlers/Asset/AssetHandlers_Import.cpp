@@ -67,7 +67,14 @@
 #include "Internationalization/StringTableCore.h"
 #include "Internationalization/TextKey.h"
 #include "Exporters/Exporter.h"
+#include "Exporters/FbxExportOption.h"
 #include "AssetExportTask.h"
+#include "Rendering/SkeletalMeshLODModel.h"
+#include "Rendering/SkeletalMeshModel.h"
+#include "Modules/ModuleManager.h"
+#include "UObject/UnrealType.h"
+#include "StaticMeshCompiler.h"
+#include "SkinnedAssetCompiler.h"
 #include "Misc/ScopeExit.h"
 #include "ScopedTransaction.h"
 
@@ -5187,6 +5194,37 @@ TSharedPtr<FJsonValue> FAssetHandlers::ReimportAsset(const TSharedPtr<FJsonObjec
 // --- Socket Handlers --------------------------------------------------
 
 
+// #2189: the glTF exporter lives in the GLTFExporter plugin, which the bridge
+// does not link against. Its options class is found by name, loading the
+// module first when the plugin is enabled but not loaded yet.
+static UClass* MCPExportFindGLTFOptionsClass()
+{
+	const TCHAR* ClassPath = TEXT("/Script/GLTFExporter.GLTFExportOptions");
+	UClass* OptionsClass = FindObject<UClass>(nullptr, ClassPath);
+	if (!OptionsClass && FModuleManager::Get().ModuleExists(TEXT("GLTFExporter")))
+	{
+		FModuleManager::Get().LoadModule(TEXT("GLTFExporter"));
+		OptionsClass = FindObject<UClass>(nullptr, ClassPath);
+	}
+	return OptionsClass;
+}
+
+/** Sets a reflected bool or int32 option by name; false when this engine's options class lacks it. */
+static bool MCPExportSetOption(UObject* Options, const TCHAR* Name, int32 Value)
+{
+	if (FBoolProperty* BoolProp = FindFProperty<FBoolProperty>(Options->GetClass(), Name))
+	{
+		BoolProp->SetPropertyValue_InContainer(Options, Value != 0);
+		return true;
+	}
+	if (FIntProperty* IntProp = FindFProperty<FIntProperty>(Options->GetClass(), Name))
+	{
+		IntProp->SetPropertyValue_InContainer(Options, Value);
+		return true;
+	}
+	return false;
+}
+
 // ---------------------------------------------------------------------------
 // export_asset - Export an asset to disk (DataTable → JSON/CSV, Texture2D → PNG, etc.)
 // ---------------------------------------------------------------------------
@@ -5252,6 +5290,101 @@ TSharedPtr<FJsonValue> FAssetHandlers::ExportAsset(const TSharedPtr<FJsonObject>
 		if (bJsonExtension) InstanceData = FMaterialHandlers::DescribeMaterialInstance(Instance);
 	}
 
+	// #2189: mesh export options. FBX writes LOD 0, or every LOD as an LOD
+	// group with levelOfDetail; glTF writes the one LOD named by lod.
+	UStaticMesh* StaticMesh = Cast<UStaticMesh>(Asset);
+	USkeletalMesh* SkeletalMesh = Cast<USkeletalMesh>(Asset);
+	const FString OutputExtension = FPaths::GetExtension(AbsOutputPath).ToLower();
+	const bool bFbxOutput = OutputExtension == TEXT("fbx");
+	const bool bGltfOutput = OutputExtension == TEXT("glb") || OutputExtension == TEXT("gltf");
+	const bool bHasLod = Params->HasField(TEXT("lod"));
+	const bool bHasLevelOfDetail = Params->HasField(TEXT("levelOfDetail"));
+	const bool bHasMorphTargets = Params->HasField(TEXT("includeMorphTargets"));
+	const bool bHasCollision = Params->HasField(TEXT("collision"));
+	const int32 ExportLod = OptionalInt(Params, TEXT("lod"), 0);
+	// A mesh still compiling reads as having no render LODs.
+	if (StaticMesh) FStaticMeshCompilingManager::Get().FinishCompilation({ StaticMesh });
+	if (SkeletalMesh)
+	{
+		USkinnedAsset* const Compiling[] = { SkeletalMesh };
+		FSkinnedAssetCompilingManager::Get().FinishCompilation(Compiling);
+	}
+	int32 MeshLodCount = 0;
+	if (StaticMesh) MeshLodCount = StaticMesh->GetNumLODs();
+	if (SkeletalMesh) MeshLodCount = SkeletalMesh->GetLODNum();
+	if (!StaticMesh && !SkeletalMesh && (bHasLod || bHasLevelOfDetail || bHasMorphTargets || bHasCollision))
+	{
+		return MCPError(FString::Printf(TEXT("lod, levelOfDetail, includeMorphTargets and collision apply to static and skeletal meshes; '%s' is a %s."), *AssetPath, *Asset->GetClass()->GetName()));
+	}
+	if ((StaticMesh || SkeletalMesh) && !RequestedFormat.IsEmpty() && RequestedFormat != OutputExtension)
+	{
+		return MCPError(FString::Printf(TEXT("format '%s' does not match the outputPath extension '.%s'. Mesh exports pick the exporter from the extension: use .fbx, .glb or .gltf."), *RequestedFormat, *OutputExtension));
+	}
+	if (StaticMesh || SkeletalMesh)
+	{
+		if (ExportLod < 0 || ExportLod >= FMath::Max(MeshLodCount, 1))
+		{
+			return MCPError(FString::Printf(TEXT("lod %d is out of range: '%s' has %d LOD(s), 0 to %d."), ExportLod, *AssetPath, MeshLodCount, FMath::Max(MeshLodCount - 1, 0)));
+		}
+		if (bFbxOutput && ExportLod != 0)
+		{
+			return MCPError(TEXT("The FBX exporter writes LOD 0, or every LOD with levelOfDetail=true. To export one other LOD on its own, write a .glb or .gltf file."));
+		}
+		if (bGltfOutput && bHasLevelOfDetail)
+		{
+			return MCPError(TEXT("levelOfDetail applies to FBX output. A glTF file holds one LOD: choose it with lod."));
+		}
+		if (bHasCollision && !bFbxOutput)
+		{
+			return MCPError(TEXT("collision applies to FBX output only."));
+		}
+		if (bHasCollision && !StaticMesh)
+		{
+			return MCPError(TEXT("collision applies to static meshes: the FBX exporter writes no collision for a skeletal mesh."));
+		}
+		if (bHasMorphTargets && !SkeletalMesh)
+		{
+			return MCPError(TEXT("includeMorphTargets applies to skeletal meshes; a static mesh has no morph targets."));
+		}
+		if ((bHasLod || bHasLevelOfDetail || bHasMorphTargets) && !bFbxOutput && !bGltfOutput)
+		{
+			return MCPError(FString::Printf(TEXT("lod, levelOfDetail and includeMorphTargets apply to .fbx, .glb and .gltf output, not '.%s'."), *OutputExtension));
+		}
+	}
+
+	UObject* ExportOptions = nullptr;
+	bool bAllLods = false;
+	if ((StaticMesh || SkeletalMesh) && bFbxOutput)
+	{
+		// Start from the editor's saved FBX export settings, which is what an
+		// export without options has always used, then apply what was passed.
+		UFbxExportOption* FbxOptions = NewObject<UFbxExportOption>();
+		FbxOptions->LoadOptions();
+		if (bHasLevelOfDetail) FbxOptions->LevelOfDetail = OptionalBool(Params, TEXT("levelOfDetail"), false);
+		if (bHasMorphTargets) FbxOptions->bExportMorphTargets = OptionalBool(Params, TEXT("includeMorphTargets"), false);
+		if (bHasCollision) FbxOptions->Collision = OptionalBool(Params, TEXT("collision"), false);
+		bAllLods = FbxOptions->LevelOfDetail && MeshLodCount > 1;
+		ExportOptions = FbxOptions;
+	}
+	else if (bGltfOutput)
+	{
+		UClass* GltfOptionsClass = MCPExportFindGLTFOptionsClass();
+		if (!GltfOptionsClass)
+		{
+			return MCPError(TEXT("glTF export needs the glTF Exporter plugin (GLTFExporter), which is not enabled in this project. Enable it in Edit > Plugins and restart the editor, or export to .fbx."));
+		}
+		UObject* GltfOptions = NewObject<UObject>(GetTransientPackage(), GltfOptionsClass);
+		if (StaticMesh || SkeletalMesh)
+		{
+			if (!MCPExportSetOption(GltfOptions, TEXT("DefaultLevelOfDetail"), ExportLod))
+				return MCPError(TEXT("This engine's glTF exporter has no DefaultLevelOfDetail option, so lod cannot be applied."));
+			if (bHasMorphTargets && !MCPExportSetOption(GltfOptions, TEXT("bExportMorphTargets"), OptionalBool(Params, TEXT("includeMorphTargets"), false) ? 1 : 0))
+				return MCPError(TEXT("This engine's glTF exporter has no bExportMorphTargets option, so includeMorphTargets cannot be applied."));
+		}
+		ExportOptions = GltfOptions;
+	}
+	FGCRootScope ExportOptionsRoot(ExportOptions);
+
 	// Whether the output file was already there decides whether this call
 	// created one or overwrote one. bReplaceIdentical below is true, so
 	// reporting "created" unconditionally would call every overwrite a create.
@@ -5313,6 +5446,7 @@ TSharedPtr<FJsonValue> FAssetHandlers::ExportAsset(const TSharedPtr<FJsonObject>
 		ExportTask->bAutomated = true;
 		ExportTask->bPrompt = false;
 		ExportTask->bReplaceIdentical = true;
+		ExportTask->Options = ExportOptions;
 
 		bool bSuccess = UExporter::RunAssetExportTask(ExportTask);
 
@@ -5334,6 +5468,37 @@ TSharedPtr<FJsonValue> FAssetHandlers::ExportAsset(const TSharedPtr<FJsonObject>
 		Result->SetNumberField(TEXT("rowCount"), DataTable->GetRowMap().Num());
 	}
 	Result->SetNumberField(TEXT("bytes"), IFileManager::Get().FileSize(*AbsOutputPath));
+	// #2189: what went into the file, counted at the exported LOD (LOD 0 when
+	// an FBX holds every LOD).
+	if (StaticMesh || SkeletalMesh)
+	{
+		Result->SetStringField(TEXT("format"), OutputExtension);
+		Result->SetNumberField(TEXT("lod"), ExportLod);
+		Result->SetBoolField(TEXT("allLods"), bAllLods);
+		Result->SetNumberField(TEXT("lodCount"), MeshLodCount);
+		if (StaticMesh)
+		{
+			Result->SetNumberField(TEXT("vertexCount"), StaticMesh->GetNumVertices(ExportLod));
+			Result->SetNumberField(TEXT("triangleCount"), StaticMesh->GetNumTriangles(ExportLod));
+			Result->SetNumberField(TEXT("materialCount"), StaticMesh->GetStaticMaterials().Num());
+		}
+		else
+		{
+			int32 Vertices = 0, Triangles = 0;
+			const FSkeletalMeshModel* Model = SkeletalMesh->GetImportedModel();
+			if (Model && Model->LODModels.IsValidIndex(ExportLod))
+			{
+				const FSkeletalMeshLODModel& LodModel = Model->LODModels[ExportLod];
+				Vertices = static_cast<int32>(LodModel.NumVertices);
+				for (const FSkelMeshSection& Section : LodModel.Sections) Triangles += static_cast<int32>(Section.NumTriangles);
+			}
+			Result->SetNumberField(TEXT("boneCount"), SkeletalMesh->GetRefSkeleton().GetNum());
+			Result->SetNumberField(TEXT("vertexCount"), Vertices);
+			Result->SetNumberField(TEXT("triangleCount"), Triangles);
+			Result->SetNumberField(TEXT("materialCount"), SkeletalMesh->GetMaterials().Num());
+			Result->SetNumberField(TEXT("morphTargetCount"), SkeletalMesh->GetMorphTargets().Num());
+		}
+	}
 	if (InstanceData.IsValid())
 	{
 		Result->SetStringField(TEXT("format"), TEXT("json"));
