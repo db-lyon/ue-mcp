@@ -5297,10 +5297,10 @@ TSharedPtr<FJsonValue> FAssetHandlers::ExportAsset(const TSharedPtr<FJsonObject>
 	const FString OutputExtension = FPaths::GetExtension(AbsOutputPath).ToLower();
 	const bool bFbxOutput = OutputExtension == TEXT("fbx");
 	const bool bGltfOutput = OutputExtension == TEXT("glb") || OutputExtension == TEXT("gltf");
-	const bool bHasLod = Params->HasField(TEXT("lod"));
-	const bool bHasLevelOfDetail = Params->HasField(TEXT("levelOfDetail"));
-	const bool bHasMorphTargets = Params->HasField(TEXT("includeMorphTargets"));
-	const bool bHasCollision = Params->HasField(TEXT("collision"));
+	const bool bHasLod = HasParam(Params, TEXT("lod"));
+	const bool bHasLevelOfDetail = HasParam(Params, TEXT("levelOfDetail"));
+	const bool bHasMorphTargets = HasParam(Params, TEXT("includeMorphTargets"));
+	const bool bHasCollision = HasParam(Params, TEXT("collision"));
 	const int32 ExportLod = OptionalInt(Params, TEXT("lod"), 0);
 	// A mesh still compiling reads as having no render LODs.
 	if (StaticMesh) FStaticMeshCompilingManager::Get().FinishCompilation({ StaticMesh });

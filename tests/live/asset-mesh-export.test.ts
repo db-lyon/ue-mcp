@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { callBridge, disconnectBridge, getBridge, type TestResult } from "../setup.js";
+import { disconnectBridge, getBridge, type TestResult } from "../setup.js";
 import type { EditorBridge } from "../../src/bridge/bridge.js";
 
 const SKELETAL = "/Engine/Tutorial/SubEditors/TutorialAssets/Character/TutorialTPP";
