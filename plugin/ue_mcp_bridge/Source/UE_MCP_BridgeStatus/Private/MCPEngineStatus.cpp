@@ -288,6 +288,11 @@ void FMCPEngineStatus::SetModalProvider(FModalProvider Provider)
 	ModalProvider = MoveTemp(Provider);
 }
 
+void FMCPEngineStatus::SetModalFormProvider(FModalFormProvider Provider)
+{
+	ModalFormProvider = MoveTemp(Provider);
+}
+
 void FMCPEngineStatus::SetCompileProvider(FCompileProvider Provider)
 {
 	CompileProvider = MoveTemp(Provider);
@@ -409,6 +414,27 @@ void FMCPEngineStatus::CaptureNow()
 	const bool bLocalModal = bDescribedModal
 		&& (!LocalModalTitle.IsEmpty() || LocalModalButtons.Num() > 0);
 
+	// The dialog's input (its rows and their ticks, its checkboxes and fields),
+	// so a reader of the snapshot can draw the whole question, not only its
+	// buttons. Asked only while a dialog is up, and at most four times a
+	// second: this runs every Slate frame, and the snapshot is written no more
+	// often than that.
+	TSharedPtr<FJsonObject> LocalModalForm;
+	if (bLocalModal && ModalFormProvider)
+	{
+		const double FormNow = FPlatformTime::Seconds();
+		if (!CachedModalForm.IsValid() || FormNow - CachedModalFormSeconds >= 0.25)
+		{
+			CachedModalForm = ModalFormProvider();
+			CachedModalFormSeconds = FormNow;
+		}
+		LocalModalForm = CachedModalForm;
+	}
+	else
+	{
+		CachedModalForm.Reset();
+	}
+
 	// A details-view dialog yields kilobytes of widget text. The snapshot is
 	// rewritten to disk four times a second, so keep it to the part that
 	// identifies the prompt; list_dialogs still returns the whole thing.
@@ -439,6 +465,7 @@ void FMCPEngineStatus::CaptureNow()
 		ModalTitle = MoveTemp(LocalModalTitle);
 		ModalMessage = MoveTemp(LocalModalMessage);
 		ModalButtons = MoveTemp(LocalModalButtons);
+		ModalForm = MoveTemp(LocalModalForm);
 		RemainingShaderJobs = LocalShaderJobs;
 		RemainingAssetCompiles = LocalAssetCompiles;
 	}
@@ -530,6 +557,10 @@ TSharedPtr<FJsonObject> FMCPEngineStatus::Snapshot() const
 			ButtonsJson.Add(MakeShared<FJsonValueString>(Button));
 		}
 		Modal->SetArrayField(TEXT("buttons"), ButtonsJson);
+		if (ModalForm.IsValid())
+		{
+			Modal->SetObjectField(TEXT("form"), ModalForm);
+		}
 		// Whether the engine is parked behind this window, or merely showing
 		// it. A reader that treats the second as the first refuses work that
 		// would have succeeded, which is what #1118 reported.

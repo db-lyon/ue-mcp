@@ -6211,6 +6211,11 @@
         },
         {
           "suite": "live",
+          "file": "tests/live/dialog-form.test.ts",
+          "test": "reports only its answers as buttons, its rows as a table, and saves only the rows left ticked"
+        },
+        {
+          "suite": "live",
           "file": "tests/live/material-compile-render.test.ts",
           "test": "fails each edit, recompile and the reads report it, in one shape"
         },
@@ -8663,6 +8668,11 @@
           "suite": "live",
           "file": "tests/live/blueprint-component-property-pie.test.ts",
           "test": "reinstances the possessed pawn without binding any delegate twice, and the value reads back"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/dialog-form.test.ts",
+          "test": "reports only its answers as buttons, its rows as a table, and saves only the rows left ticked"
         },
         {
           "suite": "live",
@@ -14299,6 +14309,11 @@
         },
         {
           "suite": "live",
+          "file": "tests/live/dialog-form.test.ts",
+          "test": "reports only its answers as buttons, its rows as a table, and saves only the rows left ticked"
+        },
+        {
+          "suite": "live",
           "file": "tests/live/dialog-gate.test.ts",
           "test": "defer withholds the press calls on a plain asset read"
         },
@@ -14459,6 +14474,11 @@
           "suite": "live",
           "file": "tests/live/bcov-editor-world.test.ts",
           "test": "list_dirty_packages and get_world_state report a package left dirty by an unsaved write"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/dialog-form.test.ts",
+          "test": "reports only its answers as buttons, its rows as a table, and saves only the rows left ticked"
         },
         {
           "suite": "live",
@@ -23421,6 +23441,11 @@
         },
         {
           "suite": "live",
+          "file": "tests/live/dialog-form.test.ts",
+          "test": "reports only its answers as buttons, its rows as a table, and saves only the rows left ticked"
+        },
+        {
+          "suite": "live",
           "file": "tests/live/dialog-gate.test.ts",
           "test": "defer withholds the press calls on a plain asset read"
         },
@@ -23990,6 +24015,11 @@
           "suite": "live",
           "file": "tests/live/checkpoints.test.ts",
           "test": "checkpoint_arm with enabled false stops recording"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/dialog-form.test.ts",
+          "test": "reports only its answers as buttons, its rows as a table, and saves only the rows left ticked"
         },
         {
           "suite": "live",
@@ -26944,6 +26974,11 @@
           "suite": "live",
           "file": "tests/live/bcov-project.test.ts",
           "test": "editor set_property on a settings class persists the config property and reads it back"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/dialog-form.test.ts",
+          "test": "reports only its answers as buttons, its rows as a table, and saves only the rows left ticked"
         }
       ]
     },

@@ -602,11 +602,54 @@ export type DialogBlock =
     };
 
 /**
+ * A dialog's input as one form, beside its `buttons`, which hold only the
+ * dialog's answers (never a column heading, a list row, a link or a picker's
+ * menu button).
+ *
+ *   tables      each shown list or tree view: its visible column headings and
+ *               per row an `id`, its cells in column order, and `checked`
+ *               (null for a row without a checkbox).
+ *   checkboxes  each checkbox outside a table and outside a column header.
+ *   textFields  each editable text box, by index.
+ *   combos      each drop-down picker, by index. `options` is present only
+ *               where the reader could list them without opening the menu
+ *               (list_dialogs; not the status file).
+ *
+ * A row's id is its cells joined with " | ", with " #2", " #3" on rows that
+ * show the same cells; a checkbox's id is its label, made unique the same way.
+ * Ids name the same control on the next read for as long as it shows the same
+ * thing. Answer with `DialogFormSet` entries.
+ */
+export interface DialogForm {
+  tables: Array<{
+    columns: string[];
+    rows: Array<{ id: string; cells: string[]; checked: boolean | null; enabled: boolean }>;
+  }>;
+  checkboxes: Array<{ id: string; label: string; checked: boolean; enabled: boolean }>;
+  textFields: Array<{ index: number; label: string; value: string; hint?: string; readOnly: boolean; enabled: boolean }>;
+  combos: Array<{ index: number; label: string; value: string; enabled: boolean; optionsReadable?: boolean; options?: string[] }>;
+}
+
+/**
+ * One control to set before the button is pressed: respond_to_dialog's `set`,
+ * and a dialog prompt's `content.set`. A row id the dialog no longer has
+ * refuses the press, with the rows it has now.
+ */
+export type DialogFormSet =
+  | { row: string; checked: boolean }
+  | { checkbox: string; checked: boolean }
+  | { textField: number; text: string }
+  | { combo: number; option: string }
+  | { combo: number; optionIndex: number };
+
+/**
  * A blocking dialog put to a daemon extension, for a call that extension made.
  *
  * The same form an MCP client is elicited with (`message`, `requestedSchema`,
  * answered with `content.button` and, for a dialog with rows, `content.items`),
  * plus the dialog itself so the extension can draw it rather than parse it.
+ * An extension that draws `dialog.form` answers with `content.set`, a
+ * `DialogFormSet[]` applied with the press in one call.
  */
 export interface DialogPromptRequest extends ElicitParams {
   dialog: {
@@ -620,6 +663,8 @@ export interface DialogPromptRequest extends ElicitParams {
     items?: Array<{ index: number; label: string; cells: string[]; checked: boolean }>;
     /** The body as paragraphs and tables, when the plugin reports it; `message` otherwise. */
     blocks?: DialogBlock[];
+    /** The dialog's input controls, when the plugin reports them. */
+    form?: DialogForm;
     /**
      * Set for a native Win32 dialog of the editor process (a GPU device loss,
      * an assert box): its window handle, process, kind, a plain summary, and
@@ -661,6 +706,8 @@ export interface DialogEventData {
   items?: Array<{ index: number; label: string; cells: string[]; checked: boolean }>;
   /** The body as paragraphs and tables, when the plugin reports it. */
   blocks?: DialogBlock[];
+  /** The dialog's input controls, when the plugin reports them. */
+  form?: DialogForm;
   mode?: "auto" | "interactive" | "defer";
   button?: string;
   /** `person`: pressed by a person directly, through `nativeDialogs.press` or POST /v1/dialogs/native/press. */

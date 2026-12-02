@@ -37,7 +37,9 @@
 #include "UE_MCP_BridgeModule.h"
 #include "HandlerRegistry.h"
 #include "HandlerUtils.h"
+#include "HandlerDialogWidgets.h"
 #include "Misc/CoreDelegates.h"
+#include "Misc/ScopeExit.h"
 #include "Misc/MessageDialog.h"     // #603 re-show real dialog
 #include "GenericPlatform/GenericPlatformMisc.h" // EAppMsgCategory
 #include "HAL/PlatformTime.h"
@@ -408,7 +410,17 @@ void FDialogHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 			MCPParam::RequiredField(TEXT("index"), EType::Number, TEXT("Text field index from list_dialogs")),
 			MCPParam::RequiredField(TEXT("text"), EType::String, TEXT("The text the field ends up holding")),
 		}),
-	}, MCPSpec::AtLeastOne({ { TEXT("buttonLabel") }, { TEXT("buttonIndex") }, { TEXT("dialogAction") }, { TEXT("combos") }, { TEXT("textFields") } })
+		MCPParam::Optional(TEXT("set"), EType::Array, TEXT("The dialog's form controls to set before the button is pressed, named as list_dialogs reports them under form: a table row or checkbox by id, a text field or combo by index. Each is read back under setApplied, and a row id the dialog no longer has refuses the call with its current rows")).Items(EType::Object).WithFields({
+			MCPParam::OptionalField(TEXT("row"), EType::String, TEXT("Id of a table row from form.tables[].rows[].id")),
+			MCPParam::OptionalField(TEXT("checkbox"), EType::String, TEXT("Id of a checkbox from form.checkboxes[].id")),
+			MCPParam::OptionalField(TEXT("checked"), EType::Boolean, TEXT("Whether the row or checkbox ends up ticked")),
+			MCPParam::OptionalField(TEXT("textField"), EType::Number, TEXT("Index of a text field from form.textFields[].index")),
+			MCPParam::OptionalField(TEXT("text"), EType::String, TEXT("The text the field ends up holding")),
+			MCPParam::OptionalField(TEXT("combo"), EType::Number, TEXT("Index of a combo from form.combos[].index")),
+			MCPParam::OptionalField(TEXT("option"), EType::String, TEXT("Combo option to select, by its label")),
+			MCPParam::OptionalField(TEXT("optionIndex"), EType::Number, TEXT("Combo option to select, by its index")),
+		}),
+	}, MCPSpec::AtLeastOne({ { TEXT("buttonLabel") }, { TEXT("buttonIndex") }, { TEXT("dialogAction") }, { TEXT("combos") }, { TEXT("textFields") }, { TEXT("set") } })
 		.ContractExempt(TEXT("presses a button on the active modal dialog")).ModalSafe());
 
 	// #1231: every open modal and floating window, not only the one the gate
@@ -1200,19 +1212,6 @@ namespace MCPWindowControl
 		return !ActiveModal.IsValid() || ActiveModal.Get() == &Window.Get() || Window->IsDescendantOf(ActiveModal);
 	}
 
-	/**
-	 * SButton and the public classes derived from it. Slate has no is-a test
-	 * without RTTI, so the cast to SButton is valid only for a type named here.
-	 */
-	static bool IsButton(const TSharedRef<SWidget>& Widget)
-	{
-		static const FName ButtonType(TEXT("SButton"));
-		static const FName HyperlinkType(TEXT("SHyperlink"));
-		static const FName PrimaryButtonType(TEXT("SPrimaryButton"));
-		static const FName SimpleButtonType(TEXT("SSimpleButton"));
-		const FName Type = Widget->GetType();
-		return Type == ButtonType || Type == HyperlinkType || Type == PrimaryButtonType || Type == SimpleButtonType;
-	}
 
 	/** The text a label widget shows. Editable fields are never read. */
 	static bool ReadDisplayedText(const TSharedRef<SWidget>& Widget, FString& OutText)
@@ -1281,17 +1280,26 @@ namespace MCPWindowControl
 
 	/**
 	 * Depth first over visible widgets. A button's label is the first text
-	 * inside it, and text inside a button belongs to that button.
+	 * inside it, and text inside a button belongs to that button. Only a
+	 * window's answers are buttons: a column heading, a list row's widgets, an
+	 * expander, a link or a picker's menu button is not one, and its text is
+	 * the window's text (MCPDialogWidgets).
 	 */
-	static void WalkWindowContent(const TSharedRef<SWidget>& Widget, int32 EnclosingButton, FWindowContent& Out)
+	static void WalkWindowContent(const TSharedRef<SWidget>& Widget, int32 EnclosingButton, int32 NonActionDepth, FWindowContent& Out)
 	{
 		if (!Widget->GetVisibility().IsVisible())
 		{
 			return;
 		}
 
+		const FName Type = Widget->GetType();
+		if (MCPDialogWidgets::IsNonActionHost(Type))
+		{
+			++NonActionDepth;
+		}
+
 		int32 ButtonIndex = EnclosingButton;
-		if (IsButton(Widget))
+		if (NonActionDepth == 0 && MCPDialogWidgets::IsPushButtonType(Type))
 		{
 			FWindowButton Entry;
 			Entry.Button = StaticCastSharedRef<SButton>(Widget);
@@ -1316,7 +1324,7 @@ namespace MCPWindowControl
 		{
 			for (int32 Index = 0; Index < Children->Num(); ++Index)
 			{
-				WalkWindowContent(Children->GetChildAt(Index), ButtonIndex, Out);
+				WalkWindowContent(Children->GetChildAt(Index), ButtonIndex, NonActionDepth, Out);
 			}
 		}
 	}
@@ -1324,7 +1332,7 @@ namespace MCPWindowControl
 	static FWindowContent CollectWindowContent(const TSharedRef<SWindow>& Window)
 	{
 		FWindowContent Content;
-		WalkWindowContent(Window, INDEX_NONE, Content);
+		WalkWindowContent(Window, INDEX_NONE, 0, Content);
 
 		const FString Title = Window->GetTitle().ToString();
 		Content.Texts.RemoveAll([&Title](const FString& Text) { return Text == Title; });
@@ -1629,7 +1637,7 @@ namespace MCPDialogStructure
 	 */
 	static bool IsButtonType(const FName& Type)
 	{
-		return Type == TEXT("SButton") || Type == TEXT("SPrimaryButton") || Type == TEXT("SSimpleButton");
+		return MCPDialogWidgets::IsPushButtonType(Type);
 	}
 
 	static bool IsTableView(const FName& Type)
@@ -2311,6 +2319,276 @@ namespace MCPDialogFields
 	}
 }
 
+/**
+ * A modal's input as one form: what a person fills in before pressing one of
+ * the buttons.
+ *
+ *   tables      each shown list or tree view: its column headings, and per
+ *               row an id, its cells in column order and its checkbox state.
+ *   checkboxes  each shown checkbox outside a table and outside a column
+ *               header, with its label.
+ *   textFields  and combos, as list_dialogs already reports them.
+ *
+ * A row's id is its cells joined with " | ", so it names the same row on the
+ * next read for as long as the row shows the same thing. Two rows showing the
+ * same cells are told apart with " #2", " #3" in layout order. A checkbox's
+ * id is its label, made unique the same way. respond_to_dialog's `set` takes
+ * these ids, and refuses one that no longer names a row.
+ *
+ * One reader for list_dialogs, respond_to_dialog and the status snapshot, so
+ * the form a caller reads is the form it sets.
+ *
+ * Named namespace, for the unity build (see MCPDialogPolicy above).
+ */
+namespace MCPDialogForm
+{
+	struct FRow
+	{
+		FString Id;
+		TArray<FString> Cells;
+		/** 1 ticked, 0 not ticked, -1 the row has no checkbox. */
+		int32 Checked = -1;
+		bool bEnabled = true;
+		TSharedPtr<SCheckBox> Box;
+	};
+
+	struct FTable
+	{
+		TArray<FString> Columns;
+		TArray<FRow> Rows;
+	};
+
+	struct FCheckbox
+	{
+		FString Id;
+		FString Label;
+		bool bChecked = false;
+		bool bEnabled = true;
+		TSharedPtr<SCheckBox> Box;
+	};
+
+	struct FForm
+	{
+		TArray<FTable> Tables;
+		TArray<FCheckbox> Checkboxes;
+	};
+
+	/** Base, or Base #n when an earlier entry already took it. */
+	static FString UniqueId(const FString& Base, TMap<FString, int32>& Seen)
+	{
+		int32& Count = Seen.FindOrAdd(Base);
+		++Count;
+		return Count == 1 ? Base : FString::Printf(TEXT("%s #%d"), *Base, Count);
+	}
+
+	static void CollectTableViews(const TSharedRef<SWidget>& Widget, TArray<TSharedRef<SWidget>>& Out)
+	{
+		if (!MCPDialogStructure::IsShown(Widget)) return;
+		if (MCPDialogStructure::IsTableView(Widget->GetType()))
+		{
+			Out.Add(Widget);
+			return;
+		}
+		if (FChildren* Children = Widget->GetChildren())
+		{
+			for (int32 i = 0; i < Children->Num(); ++i)
+			{
+				CollectTableViews(Children->GetChildAt(i), Out);
+			}
+		}
+	}
+
+	static FForm Read(const TSharedRef<SWindow>& Modal, const TArray<FDialogHandlers::FModalItem>& Items)
+	{
+		FForm Form;
+		TMap<FString, int32> SeenRows;
+		TSet<SCheckBox*> RowBoxes;
+
+		TArray<TSharedRef<SWidget>> Views;
+		CollectTableViews(Modal, Views);
+		for (const TSharedRef<SWidget>& View : Views)
+		{
+			const MCPDialogStructure::FBlock Block = MCPDialogStructure::ReadTable(View);
+			FTable Table;
+			Table.Columns = Block.Columns;
+			for (int32 r = 0; r < Block.Rows.Num(); ++r)
+			{
+				FRow Row;
+				Row.Cells = Block.Rows[r];
+				const FString Joined = FString::Join(Row.Cells, TEXT(" | ")).TrimStartAndEnd();
+				Row.Id = UniqueId(Joined.IsEmpty() ? FString::Printf(TEXT("row %d"), r) : Joined, SeenRows);
+				Row.Checked = Block.Checked[r];
+				Row.Box = Block.Boxes[r];
+				if (Row.Box.IsValid())
+				{
+					Row.bEnabled = MCPDialogFields::IsEffectivelyEnabled(Row.Box.ToSharedRef());
+					RowBoxes.Add(Row.Box.Get());
+				}
+				Table.Rows.Add(MoveTemp(Row));
+			}
+			Form.Tables.Add(MoveTemp(Table));
+		}
+
+		TMap<FString, int32> SeenBoxes;
+		for (int32 i = 0; i < Items.Num(); ++i)
+		{
+			const FDialogHandlers::FModalItem& Item = Items[i];
+			if (!Item.Box.IsValid() || Item.bInHeader || RowBoxes.Contains(Item.Box.Get()))
+			{
+				continue;
+			}
+			FCheckbox Box;
+			Box.Label = !Item.FieldLabel.IsEmpty() ? Item.FieldLabel : (Item.Cells.Num() > 0 ? Item.Cells[0] : FString());
+			Box.Id = UniqueId(Box.Label.IsEmpty() ? FString::Printf(TEXT("checkbox %d"), Form.Checkboxes.Num()) : Box.Label, SeenBoxes);
+			Box.bChecked = Item.Box->IsChecked();
+			Box.bEnabled = MCPDialogFields::IsEffectivelyEnabled(Item.Box.ToSharedRef());
+			Box.Box = Item.Box;
+			Form.Checkboxes.Add(MoveTemp(Box));
+		}
+		return Form;
+	}
+
+	static TSharedPtr<FJsonValue> CheckedValue(int32 Checked)
+	{
+		if (Checked < 0) return MakeShared<FJsonValueNull>();
+		return MakeShared<FJsonValueBoolean>(Checked == 1);
+	}
+
+	/** The rows and checkboxes alone: what a refused set is answered with. */
+	static void AddChoices(const TSharedPtr<FJsonObject>& Obj, const FForm& Form)
+	{
+		TArray<TSharedPtr<FJsonValue>> TablesJson;
+		for (const FTable& Table : Form.Tables)
+		{
+			TSharedPtr<FJsonObject> TableObj = MakeShared<FJsonObject>();
+			TArray<TSharedPtr<FJsonValue>> ColumnsJson;
+			for (const FString& Column : Table.Columns)
+			{
+				ColumnsJson.Add(MakeShared<FJsonValueString>(Column));
+			}
+			TableObj->SetArrayField(TEXT("columns"), ColumnsJson);
+			TArray<TSharedPtr<FJsonValue>> RowsJson;
+			for (const FRow& Row : Table.Rows)
+			{
+				TSharedPtr<FJsonObject> RowObj = MakeShared<FJsonObject>();
+				RowObj->SetStringField(TEXT("id"), Row.Id);
+				TArray<TSharedPtr<FJsonValue>> CellsJson;
+				for (const FString& Cell : Row.Cells)
+				{
+					CellsJson.Add(MakeShared<FJsonValueString>(Cell));
+				}
+				RowObj->SetArrayField(TEXT("cells"), CellsJson);
+				RowObj->SetField(TEXT("checked"), CheckedValue(Row.Checked));
+				RowObj->SetBoolField(TEXT("enabled"), Row.bEnabled);
+				RowsJson.Add(MakeShared<FJsonValueObject>(RowObj));
+			}
+			TableObj->SetArrayField(TEXT("rows"), RowsJson);
+			TablesJson.Add(MakeShared<FJsonValueObject>(TableObj));
+		}
+		Obj->SetArrayField(TEXT("tables"), TablesJson);
+
+		TArray<TSharedPtr<FJsonValue>> BoxesJson;
+		for (const FCheckbox& Box : Form.Checkboxes)
+		{
+			TSharedPtr<FJsonObject> BoxObj = MakeShared<FJsonObject>();
+			BoxObj->SetStringField(TEXT("id"), Box.Id);
+			BoxObj->SetStringField(TEXT("label"), Box.Label);
+			BoxObj->SetBoolField(TEXT("checked"), Box.bChecked);
+			BoxObj->SetBoolField(TEXT("enabled"), Box.bEnabled);
+			BoxesJson.Add(MakeShared<FJsonValueObject>(BoxObj));
+		}
+		Obj->SetArrayField(TEXT("checkboxes"), BoxesJson);
+	}
+
+	/**
+	 * The whole form as JSON. A combo's options are read by ticking its menu's
+	 * widgets, which the status snapshot, rewritten four times a second, does
+	 * not do: there bReadComboOptions is false and options are left out.
+	 */
+	static TSharedPtr<FJsonObject> ToJson(const FForm& Form, const FDialogHandlers::FModalFields& Fields, bool bReadComboOptions)
+	{
+		TSharedPtr<FJsonObject> Obj = MakeShared<FJsonObject>();
+		AddChoices(Obj, Form);
+
+		TArray<TSharedPtr<FJsonValue>> TextFieldsJson;
+		for (int32 i = 0; i < Fields.TextFields.Num(); ++i)
+		{
+			const FDialogHandlers::FModalTextField& Field = Fields.TextFields[i];
+			TSharedPtr<FJsonObject> FieldObj = MakeShared<FJsonObject>();
+			FieldObj->SetNumberField(TEXT("index"), i);
+			FieldObj->SetStringField(TEXT("label"), Field.Label);
+			FieldObj->SetStringField(TEXT("value"), Field.Value);
+			if (!Field.Hint.IsEmpty()) FieldObj->SetStringField(TEXT("hint"), Field.Hint);
+			FieldObj->SetBoolField(TEXT("readOnly"), Field.bReadOnly);
+			FieldObj->SetBoolField(TEXT("enabled"), Field.bEnabled);
+			TextFieldsJson.Add(MakeShared<FJsonValueObject>(FieldObj));
+		}
+		Obj->SetArrayField(TEXT("textFields"), TextFieldsJson);
+
+		TArray<TSharedPtr<FJsonValue>> CombosJson;
+		for (int32 i = 0; i < Fields.Combos.Num(); ++i)
+		{
+			const FDialogHandlers::FModalCombo& Combo = Fields.Combos[i];
+			TSharedPtr<FJsonObject> ComboObj = MakeShared<FJsonObject>();
+			ComboObj->SetNumberField(TEXT("index"), i);
+			ComboObj->SetStringField(TEXT("label"), Combo.Label);
+			ComboObj->SetStringField(TEXT("value"), Combo.Value);
+			ComboObj->SetBoolField(TEXT("enabled"), Combo.bEnabled);
+			if (bReadComboOptions && Combo.Anchor.IsValid())
+			{
+				TArray<MCPDialogFields::FOption> Options;
+				const bool bReadable = MCPDialogFields::ReadOptions(Combo.Anchor.ToSharedRef(), Options);
+				ComboObj->SetBoolField(TEXT("optionsReadable"), bReadable);
+				TArray<TSharedPtr<FJsonValue>> OptionsJson;
+				for (const MCPDialogFields::FOption& Option : Options)
+				{
+					OptionsJson.Add(MakeShared<FJsonValueString>(Option.Label));
+				}
+				ComboObj->SetArrayField(TEXT("options"), OptionsJson);
+			}
+			CombosJson.Add(MakeShared<FJsonValueObject>(ComboObj));
+		}
+		Obj->SetArrayField(TEXT("combos"), CombosJson);
+		return Obj;
+	}
+
+	static const FRow* FindRow(const FForm& Form, const FString& Id)
+	{
+		for (const FTable& Table : Form.Tables)
+		{
+			for (const FRow& Row : Table.Rows)
+			{
+				if (Row.Id == Id) return &Row;
+			}
+		}
+		return nullptr;
+	}
+
+	static const FCheckbox* FindCheckbox(const FForm& Form, const FString& Id)
+	{
+		for (const FCheckbox& Box : Form.Checkboxes)
+		{
+			if (Box.Id == Id) return &Box;
+		}
+		return nullptr;
+	}
+}
+
+TSharedPtr<FJsonObject> FDialogHandlers::DescribeActiveModalForm()
+{
+	FString Title;
+	FString Message;
+	TArray<FModalButton> Buttons;
+	TArray<FModalItem> Items;
+	FModalFields Fields;
+	const TSharedPtr<SWindow> Modal = CollectActiveModal(Title, Message, Buttons, &Items, nullptr, &Fields);
+	if (!Modal.IsValid())
+	{
+		return nullptr;
+	}
+	return MCPDialogForm::ToJson(MCPDialogForm::Read(Modal.ToSharedRef(), Items), Fields, /*bReadComboOptions*/ false);
+}
+
 TSharedPtr<SWindow> FDialogHandlers::CollectActiveModal(FString& OutTitle, FString& OutMessage, TArray<FModalButton>& OutButtons, TArray<FModalItem>* OutItems, EMCPPromptKind* OutKind, FModalFields* OutFields)
 {
 	OutTitle.Empty();
@@ -2350,9 +2628,28 @@ TSharedPtr<SWindow> FDialogHandlers::CollectActiveModal(FString& OutTitle, FStri
 	// How many pickers the walk is inside. A picker's own button opens its
 	// menu; it is not one of the dialog's answers.
 	int32 PickerDepth = 0;
+	// How many widgets the walk is inside that hold clickables which are not
+	// answers: a column header, a list row, an expander, a link, a menu
+	// opener (MCPDialogWidgets). Save Content's sortable headings are SButtons,
+	// and without this Asset, File and Type were reported as its buttons.
+	int32 NonActionDepth = 0;
+	// How many column headers the walk is inside. A header's select-all box is
+	// reported on its table, not as one of the dialog's own checkboxes.
+	int32 HeaderDepth = 0;
 
 	TFunction<void(const TSharedRef<SWidget>&)> TraverseWidgets = [&](const TSharedRef<SWidget>& Widget)
 	{
+		const FName WidgetType = Widget->GetType();
+		const bool bNonActionHost = MCPDialogWidgets::IsNonActionHost(WidgetType);
+		const bool bHeader = MCPDialogWidgets::IsHeaderType(WidgetType);
+		if (bNonActionHost) ++NonActionDepth;
+		if (bHeader) ++HeaderDepth;
+		ON_SCOPE_EXIT
+		{
+			if (bHeader) --HeaderDepth;
+			if (bNonActionHost) --NonActionDepth;
+		};
+
 		if (Widget->GetType() == TEXT("STextBlock"))
 		{
 			TSharedRef<STextBlock> TextBlock = StaticCastSharedRef<STextBlock>(Widget);
@@ -2379,6 +2676,7 @@ TSharedPtr<SWindow> FDialogHandlers::CollectActiveModal(FString& OutTitle, FStri
 			FModalItem Item;
 			Item.Box = StaticCastSharedRef<SCheckBox>(Widget);
 			Item.bChecked = Item.Box->IsChecked();
+			Item.bInHeader = HeaderDepth > 0;
 			// A box with no text of its own, labelled from before it in its
 			// row, is a field: a details panel's bool property lays its name
 			// to the left. The text after such a box is the next field's, not
@@ -2422,8 +2720,8 @@ TSharedPtr<SWindow> FDialogHandlers::CollectActiveModal(FString& OutTitle, FStri
 			}
 		}
 
-		const bool bIsButton = MCPDialogStructure::IsButtonType(Widget->GetType());
-		if (bIsButton && PickerDepth == 0)
+		const bool bIsButton = MCPDialogStructure::IsButtonType(WidgetType);
+		if (bIsButton && PickerDepth == 0 && NonActionDepth == 0)
 		{
 			FModalButton Entry;
 			Entry.Button = StaticCastSharedRef<SButton>(Widget);
@@ -2744,6 +3042,11 @@ TSharedPtr<FJsonValue> FDialogHandlers::ListDialogs(const TSharedPtr<FJsonObject
 		}
 		DialogObj->SetArrayField(TEXT("blocks"), BlocksJson);
 
+		// The dialog's input as one form: tables with row ids, checkboxes,
+		// text fields and combos. respond_to_dialog's `set` takes these ids.
+		DialogObj->SetObjectField(TEXT("form"),
+			MCPDialogForm::ToJson(MCPDialogForm::Read(Modal.ToSharedRef(), Items), Fields, /*bReadComboOptions*/ true));
+
 		DialogObj->SetArrayField(TEXT("buttons"), ButtonsJsonArray);
 		DialogObj->SetArrayField(TEXT("choices"), ChoicesJsonArray);
 		if (ChoicesJsonArray.Num() == 0)
@@ -2809,6 +3112,8 @@ TSharedPtr<FJsonValue> FDialogHandlers::RespondToDialog(const TSharedPtr<FJsonOb
 	TryGetArrayParam(Params, TEXT("combos"), RequestedCombos);
 	const TArray<TSharedPtr<FJsonValue>>* RequestedTextFields = nullptr;
 	TryGetArrayParam(Params, TEXT("textFields"), RequestedTextFields);
+	const TArray<TSharedPtr<FJsonValue>>* RequestedSets = nullptr;
+	TryGetArrayParam(Params, TEXT("set"), RequestedSets);
 
 	FString Title;
 	FString Message;
@@ -2859,6 +3164,128 @@ TSharedPtr<FJsonValue> FDialogHandlers::RespondToDialog(const TSharedPtr<FJsonOb
 		return MCPError(FString::Printf(
 			TEXT("Will not press '%s' on dialog '%s': it opens an IDE or source code editor. Press another of [%s], or dialogAction='close'."),
 			*Buttons[TargetIndex].Label, *Title, *JoinLabels(Buttons)));
+	}
+
+	// `set` names the form's controls the way list_dialogs reports them under
+	// `form`: a row or a checkbox by id, a text field or a combo by index. The
+	// whole list is resolved before anything changes, and a row id that no
+	// longer names a row refuses the call with the rows the dialog has now.
+	struct FBoxPlan
+	{
+		TSharedPtr<SCheckBox> Box;
+		bool bWanted = false;
+		bool bWas = false;
+		/** "row" or "checkbox". */
+		FString Kind;
+		FString Id;
+	};
+	TArray<FBoxPlan> BoxPlans;
+	TArray<TSharedPtr<FJsonValue>> MergedCombos;
+	TArray<TSharedPtr<FJsonValue>> MergedTextFields;
+	if (RequestedSets && RequestedSets->Num() > 0)
+	{
+		const MCPDialogForm::FForm Form = MCPDialogForm::Read(ActiveModal.ToSharedRef(), Items);
+		auto Refuse = [&](const FString& Why) -> TSharedPtr<FJsonValue>
+		{
+			TSharedPtr<FJsonObject> Refusal = MCPErrorObject(Why + TEXT(" Nothing was set and no button was pressed."));
+			Refusal->SetBoolField(TEXT("alreadyClosed"), false);
+			TSharedPtr<FJsonObject> Current = MakeShared<FJsonObject>();
+			MCPDialogForm::AddChoices(Current, Form);
+			Refusal->SetObjectField(TEXT("form"), Current);
+			return MakeShared<FJsonValueObject>(Refusal);
+		};
+		if (RequestedCombos) MergedCombos = *RequestedCombos;
+		if (RequestedTextFields) MergedTextFields = *RequestedTextFields;
+		for (int32 SetIndex = 0; SetIndex < RequestedSets->Num(); ++SetIndex)
+		{
+			const TSharedPtr<FJsonValue>& Entry = (*RequestedSets)[SetIndex];
+			const TSharedPtr<FJsonObject>* SetObj = nullptr;
+			if (!Entry.IsValid() || !Entry->TryGetObject(SetObj) || !SetObj)
+			{
+				return Refuse(FString::Printf(TEXT("set[%d] is not an object. Each entry is {row, checked}, {checkbox, checked}, {textField, text} or {combo, option}."), SetIndex));
+			}
+			FString RowId;
+			FString BoxId;
+			int32 FieldIndex = INDEX_NONE;
+			if ((*SetObj)->TryGetStringField(TEXT("row"), RowId) || (*SetObj)->TryGetStringField(TEXT("checkbox"), BoxId))
+			{
+				const bool bRow = (*SetObj)->HasField(TEXT("row"));
+				bool bWanted = false;
+				if (!(*SetObj)->TryGetBoolField(TEXT("checked"), bWanted))
+				{
+					return Refuse(FString::Printf(TEXT("set[%d] names a %s and no checked value."), SetIndex, bRow ? TEXT("row") : TEXT("checkbox")));
+				}
+				FBoxPlan Plan;
+				Plan.bWanted = bWanted;
+				Plan.Kind = bRow ? TEXT("row") : TEXT("checkbox");
+				Plan.Id = bRow ? RowId : BoxId;
+				bool bEnabled = true;
+				if (bRow)
+				{
+					const MCPDialogForm::FRow* Row = MCPDialogForm::FindRow(Form, RowId);
+					if (!Row)
+					{
+						return Refuse(FString::Printf(TEXT("set[%d] names row '%s', which this dialog no longer has. form lists the rows it has now."), SetIndex, *RowId));
+					}
+					if (!Row->Box.IsValid())
+					{
+						return Refuse(FString::Printf(TEXT("Row '%s' has no checkbox to set."), *RowId));
+					}
+					Plan.Box = Row->Box;
+					Plan.bWas = Row->Checked == 1;
+					bEnabled = Row->bEnabled;
+				}
+				else
+				{
+					const MCPDialogForm::FCheckbox* Box = MCPDialogForm::FindCheckbox(Form, BoxId);
+					if (!Box)
+					{
+						return Refuse(FString::Printf(TEXT("set[%d] names checkbox '%s', which this dialog does not have. form lists the checkboxes it has."), SetIndex, *BoxId));
+					}
+					Plan.Box = Box->Box;
+					Plan.bWas = Box->bChecked;
+					bEnabled = Box->bEnabled;
+				}
+				if (!bEnabled)
+				{
+					return Refuse(FString::Printf(TEXT("The %s '%s' is disabled, so a person could not change it either."), *Plan.Kind, *Plan.Id));
+				}
+				BoxPlans.Add(MoveTemp(Plan));
+			}
+			else if ((*SetObj)->TryGetNumberField(TEXT("textField"), FieldIndex))
+			{
+				TSharedPtr<FJsonObject> Converted = MakeShared<FJsonObject>();
+				Converted->SetNumberField(TEXT("index"), FieldIndex);
+				FString Text;
+				if ((*SetObj)->TryGetStringField(TEXT("text"), Text))
+				{
+					Converted->SetStringField(TEXT("text"), Text);
+				}
+				MergedTextFields.Add(MakeShared<FJsonValueObject>(Converted));
+			}
+			else if ((*SetObj)->TryGetNumberField(TEXT("combo"), FieldIndex))
+			{
+				TSharedPtr<FJsonObject> Converted = MakeShared<FJsonObject>();
+				Converted->SetNumberField(TEXT("index"), FieldIndex);
+				FString Option;
+				int32 OptionIndex = INDEX_NONE;
+				if ((*SetObj)->TryGetStringField(TEXT("option"), Option))
+				{
+					Converted->SetStringField(TEXT("option"), Option);
+				}
+				else if ((*SetObj)->TryGetNumberField(TEXT("optionIndex"), OptionIndex))
+				{
+					Converted->SetNumberField(TEXT("optionIndex"), OptionIndex);
+				}
+				MergedCombos.Add(MakeShared<FJsonValueObject>(Converted));
+			}
+			else
+			{
+				return Refuse(FString::Printf(TEXT("set[%d] names no control. Each entry is {row, checked}, {checkbox, checked}, {textField, text} or {combo, option}."), SetIndex));
+			}
+		}
+		RequestedCombos = &MergedCombos;
+		RequestedTextFields = &MergedTextFields;
 	}
 
 	// The pickers and text fields are resolved in full before any of them is
@@ -2967,7 +3394,7 @@ TSharedPtr<FJsonValue> FDialogHandlers::RespondToDialog(const TSharedPtr<FJsonOb
 			TextPlans.Add(MoveTemp(Plan));
 		}
 	}
-	const bool bSetsFields = ComboPlans.Num() > 0 || TextPlans.Num() > 0;
+	const bool bSetsFields = ComboPlans.Num() > 0 || TextPlans.Num() > 0 || BoxPlans.Num() > 0;
 
 	// A named button that is not there is refused before any field changes.
 	if (bSetsFields && (!ButtonLabel.IsEmpty() || ButtonIndex >= 0) && !Buttons.IsValidIndex(TargetIndex))
@@ -3081,6 +3508,46 @@ TSharedPtr<FJsonValue> FDialogHandlers::RespondToDialog(const TSharedPtr<FJsonOb
 			AppliedJson.Add(MakeShared<FJsonValueObject>(Applied));
 		}
 		Result->SetArrayField(TEXT("itemsApplied"), AppliedJson);
+	}
+
+	// The rows and checkboxes `set` named, through the same delegate a click
+	// fires, each read back from the box afterwards. A box that does not show
+	// what was asked (the dialog's handler refused or overrode it) stops the
+	// call before any button is pressed.
+	if (BoxPlans.Num() > 0)
+	{
+		TArray<TSharedPtr<FJsonValue>> AppliedJson;
+		const FBoxPlan* Mismatch = nullptr;
+		for (const FBoxPlan& Plan : BoxPlans)
+		{
+			if (Plan.Box->IsChecked() != Plan.bWanted)
+			{
+				Plan.Box->ToggleCheckedState();
+			}
+			MCPDialogFields::RefreshAttributes(Plan.Box.ToSharedRef());
+			const bool bNow = Plan.Box->IsChecked();
+			TSharedPtr<FJsonObject> Applied = MakeShared<FJsonObject>();
+			Applied->SetStringField(Plan.Kind, Plan.Id);
+			Applied->SetBoolField(TEXT("requested"), Plan.bWanted);
+			Applied->SetBoolField(TEXT("previous"), Plan.bWas);
+			Applied->SetBoolField(TEXT("checked"), bNow);
+			AppliedJson.Add(MakeShared<FJsonValueObject>(Applied));
+			if (bNow != Plan.bWanted && !Mismatch)
+			{
+				Mismatch = &Plan;
+			}
+		}
+		Result->SetArrayField(TEXT("setApplied"), AppliedJson);
+		if (Mismatch)
+		{
+			Result->SetBoolField(TEXT("success"), false);
+			Result->SetBoolField(TEXT("alreadyClosed"), false);
+			Result->SetStringField(TEXT("error"), FString::Printf(
+				TEXT("The %s '%s' did not take %s: the dialog shows it %s. No button was pressed."),
+				*Mismatch->Kind, *Mismatch->Id, Mismatch->bWanted ? TEXT("a tick") : TEXT("an untick"),
+				Mismatch->bWanted ? TEXT("unticked") : TEXT("ticked")));
+			return MCPResult(Result);
+		}
 	}
 
 	// A button a person could not press is not pressed either: the DataTable
