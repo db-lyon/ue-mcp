@@ -9404,7 +9404,7 @@
           "name": "filename",
           "type": "string",
           "required": true,
-          "description": "Image path to write; .png is appended without an image extension",
+          "description": "Image path to write: absolute, or relative to the project folder (Saved/Renders/shot.png). A bare file name with no folder lands in Saved/Screenshots. .png is appended without an image extension",
           "aliases": [
             "outputPath"
           ]

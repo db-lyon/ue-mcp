@@ -499,7 +499,7 @@ export const handlerSpecs: HandlerSpecs = {
         "name": "filename",
         "type": "string",
         "required": true,
-        "description": "Image path to write; .png is appended without an image extension",
+        "description": "Image path to write: absolute, or relative to the project folder (Saved/Renders/shot.png). A bare file name with no folder lands in Saved/Screenshots. .png is appended without an image extension",
         "aliases": [
           "outputPath"
         ]
@@ -4556,7 +4556,7 @@ export const schema: Record<string, z.ZodType> = {
   factor: z.number().optional().describe("Time-scale factor, greater than 0 (e.g. 500)"),
   farClip: z.number().optional().describe("Far clip plane override"),
   file: z.string().optional().describe(".utrace to analyse, absolute or relative to Saved/Profiling (default the newest .utrace there) (analyze_insights_trace). .utrace path to write, absolute or relative (default a timestamped file under <Project>/Saved/Profiling) (start_insights_trace)"),
-  filename: z.string().optional().describe("Alias for outputPath (capture_scene_png). Image path to write; .png is appended without an image extension (capture_screenshot)"),
+  filename: z.string().optional().describe("Alias for outputPath (capture_scene_png). Image path to write: absolute, or relative to the project folder (Saved/Renders/shot.png). A bare file name with no folder lands in Saved/Screenshots. .png is appended without an image extension (capture_screenshot)"),
   fileNameFormat: z.string().optional().describe("File name format, e.g. {sequence_name}.{frame_number}"),
   filePath: z.string().optional().describe("Path to the .py file: absolute, or relative to the project directory, such as Tools/import_assets.py"),
   filter: z.string().optional().describe("Case-insensitive substring the message must contain (get_output_log). Case-insensitive substring over channel name and description (list_trace_channels). Substring of the test names to run (run_automation_tests)"),
