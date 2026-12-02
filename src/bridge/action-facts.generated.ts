@@ -146,6 +146,9 @@ export const ACTION_FACTS: Readonly<Record<string, ActionFacts>> = {
   "close_window": {
     "modalSafe": true
   },
+  "compare_rigs": {
+    "timeoutSeconds": 300
+  },
   "compile_customizable_object": {
     "timeoutSeconds": 600
   },
