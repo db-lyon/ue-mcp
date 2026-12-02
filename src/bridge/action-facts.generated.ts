@@ -195,6 +195,9 @@ export const ACTION_FACTS: Readonly<Record<string, ActionFacts>> = {
   "export_landscape_heightmap": {
     "timeoutSeconds": 300
   },
+  "fit_rigged_mesh_to_skeleton": {
+    "timeoutSeconds": 600
+  },
   "fix_asset_hygiene": {
     "timeoutSeconds": 300
   },

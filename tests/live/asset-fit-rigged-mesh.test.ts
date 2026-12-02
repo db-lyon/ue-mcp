@@ -115,7 +115,7 @@ describe("fit_rigged_mesh_to_skeleton", () => {
   it("writes one mesh per piece from the file's mesh nodes and refuses to overwrite without replaceExisting", async () => {
     const pieces = await call("fit_rigged_mesh_to_skeleton", {
       sourceFile: splitFile, referenceMesh, targetSkeleton: referenceSkeleton, destination: OUT, namePrefix: "SKM_Piece_",
-      pieces: { Body: ["Body"], Arms: ["Arms"] }, height: 175,
+      pieceNodes: { Body: ["Body"], Arms: ["Arms"] }, targetHeight: 175,
     });
     expect(pieces.assets.map((a: Json) => a.piece).sort()).toEqual(["Arms", "Body"]);
     expect(Math.abs(pieces.finalHeightCm - 175)).toBeLessThan(175 * 0.01);
@@ -126,12 +126,12 @@ describe("fit_rigged_mesh_to_skeleton", () => {
 
     const again = await callBridge(bridge, "fit_rigged_mesh_to_skeleton", {
       sourceFile: splitFile, referenceMesh, targetSkeleton: referenceSkeleton, destination: OUT, namePrefix: "SKM_Piece_",
-      pieces: { Body: ["Body"], Arms: ["Arms"] },
+      pieceNodes: { Body: ["Body"], Arms: ["Arms"] },
     });
     expect(again.ok && body(again).success !== false).toBe(false);
     const missing = await callBridge(bridge, "fit_rigged_mesh_to_skeleton", {
       sourceFile: splitFile, referenceMesh, targetSkeleton: referenceSkeleton, destination: OUT, namePrefix: "SKM_Bad_",
-      pieces: { Body: ["NoSuchNode"] },
+      pieceNodes: { Body: ["NoSuchNode"] },
     });
     expect(missing.ok && body(missing).success !== false).toBe(false);
   });

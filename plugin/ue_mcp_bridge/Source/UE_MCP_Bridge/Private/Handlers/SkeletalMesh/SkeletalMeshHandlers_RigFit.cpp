@@ -517,25 +517,25 @@ namespace MCPRigFit
 		return Out;
 	}
 
-	/** Reads one piece's node names from Params.pieces. */
+	/** Reads one piece's node names from Params.pieceNodes. */
 	inline TSharedPtr<FJsonValue> ParsePieces(const TSharedPtr<FJsonObject>& Params, TArray<TPair<FString, TArray<FString>>>& Out)
 	{
 		const TSharedPtr<FJsonObject>* Object = nullptr;
-		if (!Params->TryGetObjectField(TEXT("pieces"), Object) || !Object || !Object->IsValid())
+		if (!Params->TryGetObjectField(TEXT("pieceNodes"), Object) || !Object || !Object->IsValid())
 		{
-			return MCPError(TEXT("pieces must be an object mapping each piece name to an array of node names"));
+			return MCPError(TEXT("pieceNodes must be an object mapping each piece name to an array of node names"));
 		}
 		for (const auto& Pair : (*Object)->Values)
 		{
 			const FString Piece(*Pair.Key);
 			if (Piece.IsEmpty() || ObjectTools::SanitizeObjectName(Piece) != Piece)
 			{
-				return MCPError(FString::Printf(TEXT("pieces key '%s' is not a valid asset name"), *Piece));
+				return MCPError(FString::Printf(TEXT("pieceNodes key '%s' is not a valid asset name"), *Piece));
 			}
 			const TArray<TSharedPtr<FJsonValue>>* Values = nullptr;
 			if (!Pair.Value.IsValid() || !Pair.Value->TryGetArray(Values) || !Values || Values->IsEmpty())
 			{
-				return MCPError(FString::Printf(TEXT("pieces.%s must be a non-empty array of node names"), *Piece));
+				return MCPError(FString::Printf(TEXT("pieceNodes.%s must be a non-empty array of node names"), *Piece));
 			}
 			TArray<FString> Nodes;
 			for (const TSharedPtr<FJsonValue>& Value : *Values)
@@ -543,13 +543,13 @@ namespace MCPRigFit
 				FString Node;
 				if (!Value.IsValid() || !Value->TryGetString(Node) || Node.IsEmpty())
 				{
-					return MCPError(FString::Printf(TEXT("pieces.%s must hold node names as strings"), *Piece));
+					return MCPError(FString::Printf(TEXT("pieceNodes.%s must hold node names as strings"), *Piece));
 				}
 				Nodes.Add(Node);
 			}
 			Out.Add(TPair<FString, TArray<FString>>(Piece, Nodes));
 		}
-		if (Out.IsEmpty()) return MCPError(TEXT("pieces must name at least one piece; omit it for one mesh"));
+		if (Out.IsEmpty()) return MCPError(TEXT("pieceNodes must name at least one piece; omit it for one mesh"));
 		return nullptr;
 	}
 
@@ -570,7 +570,7 @@ TSharedPtr<FJsonValue> FSkeletalMeshHandlers::FitRiggedMeshToSkeleton(const TSha
 {
 	// Every parameter is read before anything can fail (#1057).
 	MCPReadParamsAhead(Params, {
-		TEXT("sourceFile"), TEXT("referenceMesh"), TEXT("targetSkeleton"), TEXT("height"), TEXT("pieces"),
+		TEXT("sourceFile"), TEXT("referenceMesh"), TEXT("targetSkeleton"), TEXT("targetHeight"), TEXT("pieceNodes"),
 		TEXT("destination"), TEXT("namePrefix"), TEXT("replaceExisting"), TEXT("save") });
 	using namespace MCPRigFit;
 
@@ -586,14 +586,14 @@ TSharedPtr<FJsonValue> FSkeletalMeshHandlers::FitRiggedMeshToSkeleton(const TSha
 
 	FString HeightMode = TEXT("match");
 	double HeightCm = 0.0;
-	if (HasParam(Params, TEXT("height")))
+	if (HasParam(Params, TEXT("targetHeight")))
 	{
-		const TSharedPtr<FJsonValue> Value = Params->TryGetField(TEXT("height"));
+		const TSharedPtr<FJsonValue> Value = Params->TryGetField(TEXT("targetHeight"));
 		double Number = 0.0;
 		FString Text;
 		if (Value.IsValid() && Value->Type == EJson::Number && Value->TryGetNumber(Number))
 		{
-			if (!FMath::IsFinite(Number) || Number <= 0.0) return MCPError(TEXT("height in cm must be a finite number above 0"));
+			if (!FMath::IsFinite(Number) || Number <= 0.0) return MCPError(TEXT("targetHeight in cm must be a finite number above 0"));
 			HeightMode = TEXT("cm");
 			HeightCm = Number;
 		}
@@ -603,11 +603,11 @@ TSharedPtr<FJsonValue> FSkeletalMeshHandlers::FitRiggedMeshToSkeleton(const TSha
 		}
 		else
 		{
-			return MCPError(TEXT("height must be \"match\" (the reference mesh's), \"source\" (the file's own) or a number of cm"));
+			return MCPError(TEXT("targetHeight must be \"match\" (the reference mesh's), \"source\" (the file's own) or a number of cm"));
 		}
 	}
 	TArray<TPair<FString, TArray<FString>>> PieceNodes;
-	const bool bPieces = HasParam(Params, TEXT("pieces"));
+	const bool bPieces = HasParam(Params, TEXT("pieceNodes"));
 	if (bPieces)
 	{
 		if (auto Err = ParsePieces(Params, PieceNodes)) return Err;
@@ -709,7 +709,7 @@ TSharedPtr<FJsonValue> FSkeletalMeshHandlers::FitRiggedMeshToSkeleton(const TSha
 						Available.Add(Candidate->GetName());
 						for (const FSkeletalMaterial& Material : Candidate->GetMaterials()) Available.Add(Material.ImportedMaterialSlotName.ToString());
 					}
-					return MCPError(FString::Printf(TEXT("pieces.%s names '%s', which is neither a mesh node nor a material slot of the file; it has %s. Nothing was created."),
+					return MCPError(FString::Printf(TEXT("pieceNodes.%s names '%s', which is neither a mesh node nor a material slot of the file; it has %s. Nothing was created."),
 						*Entry.Key, *Node, *FString::Join(Available, TEXT(", "))));
 				}
 			}

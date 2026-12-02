@@ -463,6 +463,7 @@
     "find_landscape_proxy_at": "f565305a1bfa",
     "find_nav_path": "cfec7c1a76b0",
     "find_object": "305addaf1ea3",
+    "fit_rigged_mesh_to_skeleton": "b969a8c401f2",
     "fix_asset_hygiene": "d40b04da1281",
     "fixup_redirectors": "5f0e92e27993",
     "flush_blueprint_component_templates": "ef71c67cdc57",
