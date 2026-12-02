@@ -8704,6 +8704,21 @@
         },
         {
           "suite": "live",
+          "file": "tests/live/asset-mesh-export.test.ts",
+          "test": "exports the cube to .glb and FBX, with collision changing the FBX"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/asset-mesh-export.test.ts",
+          "test": "writes FBX with the requested options and refuses ones that do not apply"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/asset-mesh-export.test.ts",
+          "test": "writes a .glb whose skin and meshes match the reported counts"
+        },
+        {
+          "suite": "live",
           "file": "tests/live/asset-native-pipeline.test.ts",
           "test": "authors texture parameters, tint and UV scale, creates an instance, and exports parameter JSON"
         },
@@ -15235,6 +15250,11 @@
           "suite": "live",
           "file": "tests/live/asset-cloth-authoring.test.ts",
           "test": "a sphere region with falloff blends between the sphere and the existing value"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/asset-mesh-export.test.ts",
+          "test": "writes a .glb whose skin and meshes match the reported counts"
         },
         {
           "suite": "live",
