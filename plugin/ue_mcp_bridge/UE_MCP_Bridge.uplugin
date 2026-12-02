@@ -1,7 +1,7 @@
 {
 	"FileVersion": 3,
 	"Version": 1,
-	"VersionName": "1.4.16-beta.13",
+	"VersionName": "1.4.16-beta.14",
 	"FriendlyName": "UE MCP Bridge",
 	"Description": "C++ WebSocket bridge for UE-MCP, providing 1414+ editor actions over the MCP protocol",
 	"Category": "Developer Tools",
