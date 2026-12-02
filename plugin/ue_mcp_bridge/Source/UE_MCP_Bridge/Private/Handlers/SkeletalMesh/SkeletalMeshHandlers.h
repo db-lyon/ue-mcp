@@ -31,6 +31,8 @@ private:
 	// Garment-in-body measurement and offset, in SkeletalMeshHandlers_Penetration.cpp (#2176).
 	static TSharedPtr<FJsonValue> MeasureSectionPenetration(const TSharedPtr<FJsonObject>& Params);
 	static TSharedPtr<FJsonValue> OffsetSectionOutward(const TSharedPtr<FJsonObject>& Params);
+	// A project skeleton fitted onto a rigged mesh with matching bone names, in SkeletalMeshHandlers_RigFit.cpp (#2191).
+	static TSharedPtr<FJsonValue> FitRiggedMeshToSkeleton(const TSharedPtr<FJsonObject>& Params);
 	// Double-walled garment layers and a single-layer proxy section, in SkeletalMeshHandlers_Layers.cpp (#2180).
 	static TSharedPtr<FJsonValue> MeasureSectionLayers(const TSharedPtr<FJsonObject>& Params);
 	static TSharedPtr<FJsonValue> BuildGarmentProxySection(const TSharedPtr<FJsonObject>& Params);

@@ -170,17 +170,25 @@ namespace MCPRigImport
 		return nullptr;
 	}
 
-	/** A scratch folder under /Game that is deleted, with everything in it, when the scope ends. */
+	/** A scratch folder that is deleted, with everything in it, when the scope ends. */
 	struct FScratchFolder
 	{
 		FString Folder;
+		bool bSharedParent = true;
+		/** A folder under the shared /Game/__UEMCP_Scratch, which goes too once it is empty. */
 		explicit FScratchFolder(const TCHAR* Purpose)
 			: Folder(FString::Printf(TEXT("/Game/__UEMCP_Scratch/%s_%s"), Purpose, *FGuid::NewGuid().ToString(EGuidFormats::Digits).Left(12)))
+		{
+		}
+		/** A folder of the caller's choosing; its parent is left alone. */
+		FScratchFolder(const FString& InFolder, bool bInSharedParent)
+			: Folder(InFolder), bSharedParent(bInSharedParent)
 		{
 		}
 		~FScratchFolder()
 		{
 			DeleteFolder(Folder);
+			if (!bSharedParent) return;
 			// Remove the shared parent too once nothing else is in it.
 			const FString Parent = FPaths::GetPath(Folder);
 			if (AssetsUnder(Parent).IsEmpty())
