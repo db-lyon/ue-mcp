@@ -462,7 +462,7 @@ void FEditorHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 	}, MCPSpec::ContractExempt(TEXT("starts Play In Editor"))
 		.ServerInternal(TEXT("editor(play_in_editor_ignore_blueprint_errors), after the server authorizes the launch")));
 	Registry.RegisterHandler(TEXT("capture_screenshot"), &CaptureScreenshot, {
-		MCPParam::Required(TEXT("filename"), EType::String, TEXT("Image path to write; .png is appended without an image extension")).Alias(TEXT("outputPath")),
+		MCPParam::Required(TEXT("filename"), EType::String, TEXT("Image path to write: absolute, or relative to the project folder (Saved/Renders/shot.png). A bare file name with no folder lands in Saved/Screenshots. .png is appended without an image extension")).Alias(TEXT("outputPath")),
 		MCPParam::Optional(TEXT("target"), EType::String, TEXT("auto (default) | pie | editor | window")),
 		PieInstanceParam(),
 		MCPParam::Optional(TEXT("worldPath"), EType::String, TEXT("Exact PIE UWorld path or name to capture")),
@@ -2957,10 +2957,17 @@ TSharedPtr<FJsonValue> FEditorHandlers::CaptureScreenshot(const TSharedPtr<FJson
 	{
 		Filename += TEXT(".png");
 	}
-	// A relative name lands in Saved/Screenshots; the result is absolute from here on.
+	// #2192: a relative path with a folder in it resolves against the project
+	// folder, as every other output path does; a bare file name lands in
+	// Saved/Screenshots. The result is absolute from here on.
 	{
+		const FString Normalized = Filename.Replace(TEXT("\\"), TEXT("/"));
+		const bool bBareName = FPaths::IsRelative(Filename) && !Normalized.Contains(TEXT("/"));
+		const FString BaseDir = bBareName
+			? FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("Screenshots"))
+			: FPaths::ProjectDir();
 		FString Resolved;
-		if (auto Err = MCPRequireWritablePath(Filename, Resolved, FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("Screenshots")))) return Err;
+		if (auto Err = MCPRequireWritablePath(Filename, Resolved, BaseDir)) return Err;
 		Filename = Resolved;
 	}
 
@@ -3106,11 +3113,7 @@ TSharedPtr<FJsonValue> FEditorHandlers::CaptureScreenshot(const TSharedPtr<FJson
 			Pixel.A = 255;
 		}
 
-		FString FullPath = Filename;
-		if (FPaths::IsRelative(FullPath))
-		{
-			FullPath = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("Screenshots"), Filename);
-		}
+		const FString FullPath = Filename;
 
 		IImageWrapperModule& ImageWrapperModule =
 			FModuleManager::LoadModuleChecked<IImageWrapperModule>(FName("ImageWrapper"));
@@ -3277,16 +3280,8 @@ TSharedPtr<FJsonValue> FEditorHandlers::CaptureScreenshot(const TSharedPtr<FJson
 	// Force a viewport redraw to ensure we capture current state
 	ViewportClient->Invalidate();
 
-	// Make the viewport's output path explicit so FScreenshotRequest picks it up
-	FString FullPath = Filename;
-	if (!FPaths::IsRelative(Filename))
-	{
-		// Already absolute
-	}
-	else
-	{
-		FullPath = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("Screenshots"), Filename);
-	}
+	// Filename was resolved to an absolute path at the top.
+	const FString FullPath = Filename;
 
 	// Asked before the request is queued, because it is the difference between
 	// creating a file and destroying whatever was at that path.
