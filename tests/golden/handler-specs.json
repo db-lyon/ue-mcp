@@ -1,5 +1,5 @@
 {
-  "handlerCount": 1430,
+  "handlerCount": 1431,
   "handlers": {
     "acquire_lock": {
       "category": "lock",
@@ -19267,6 +19267,67 @@
               "nameContains"
             ]
           ]
+        }
+      ]
+    },
+    "fit_rigged_mesh_to_skeleton": {
+      "category": "asset",
+      "params": [
+        {
+          "name": "sourceFile",
+          "type": "string",
+          "required": true,
+          "description": "Rigged character to fit: a .glb, .gltf or .fbx file whose bone names match referenceMesh's"
+        },
+        {
+          "name": "referenceMesh",
+          "type": "string",
+          "required": true,
+          "description": "SkeletalMesh on targetSkeleton whose bone hierarchy, frames and height the fit takes"
+        },
+        {
+          "name": "targetSkeleton",
+          "type": "string",
+          "required": true,
+          "description": "Skeleton asset the new meshes use; it must hold every bone of referenceMesh"
+        },
+        {
+          "name": "targetHeight",
+          "type": "any",
+          "required": false,
+          "description": "Height of the fitted character: \"match\" for referenceMesh's height (default), \"source\" for the file's own, or a height in cm"
+        },
+        {
+          "name": "pieceNodes",
+          "type": "object",
+          "required": false,
+          "description": "Map from each output piece name to the file's mesh node names (or material slot names) it holds; omit for one mesh named after the file"
+        },
+        {
+          "name": "destination",
+          "type": "string",
+          "required": true,
+          "description": "Content folder the meshes and their materials are written to, such as /Game/Characters/Boy"
+        },
+        {
+          "name": "namePrefix",
+          "type": "string",
+          "required": false,
+          "description": "Prefix of each mesh's asset name, before the piece name (default SKM_)"
+        },
+        {
+          "name": "replaceExisting",
+          "type": "boolean",
+          "required": false,
+          "description": "Replace a mesh already at an output path when nothing references it (default false)",
+          "default": false
+        },
+        {
+          "name": "save",
+          "type": "boolean",
+          "required": false,
+          "description": "Save the new meshes and materials (default true)",
+          "default": true
         }
       ]
     },
@@ -54275,6 +54336,9 @@
     },
     "export_landscape_heightmap": {
       "timeoutSeconds": 300
+    },
+    "fit_rigged_mesh_to_skeleton": {
+      "timeoutSeconds": 600
     },
     "fix_asset_hygiene": {
       "timeoutSeconds": 300

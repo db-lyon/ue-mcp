@@ -2868,6 +2868,67 @@ export const handlerSpecs: HandlerSpecs = {
       }
     ]
   },
+  "fit_rigged_mesh_to_skeleton": {
+    "category": "asset",
+    "params": [
+      {
+        "name": "sourceFile",
+        "type": "string",
+        "required": true,
+        "description": "Rigged character to fit: a .glb, .gltf or .fbx file whose bone names match referenceMesh's"
+      },
+      {
+        "name": "referenceMesh",
+        "type": "string",
+        "required": true,
+        "description": "SkeletalMesh on targetSkeleton whose bone hierarchy, frames and height the fit takes"
+      },
+      {
+        "name": "targetSkeleton",
+        "type": "string",
+        "required": true,
+        "description": "Skeleton asset the new meshes use; it must hold every bone of referenceMesh"
+      },
+      {
+        "name": "targetHeight",
+        "type": "any",
+        "required": false,
+        "description": "Height of the fitted character: \"match\" for referenceMesh's height (default), \"source\" for the file's own, or a height in cm"
+      },
+      {
+        "name": "pieceNodes",
+        "type": "object",
+        "required": false,
+        "description": "Map from each output piece name to the file's mesh node names (or material slot names) it holds; omit for one mesh named after the file"
+      },
+      {
+        "name": "destination",
+        "type": "string",
+        "required": true,
+        "description": "Content folder the meshes and their materials are written to, such as /Game/Characters/Boy"
+      },
+      {
+        "name": "namePrefix",
+        "type": "string",
+        "required": false,
+        "description": "Prefix of each mesh's asset name, before the piece name (default SKM_)"
+      },
+      {
+        "name": "replaceExisting",
+        "type": "boolean",
+        "required": false,
+        "description": "Replace a mesh already at an output path when nothing references it (default false)",
+        "default": false
+      },
+      {
+        "name": "save",
+        "type": "boolean",
+        "required": false,
+        "description": "Save the new meshes and materials (default true)",
+        "default": true
+      }
+    ]
+  },
   "fix_asset_hygiene": {
     "category": "asset",
     "params": [
@@ -8158,6 +8219,7 @@ export const schema: Record<string, z.ZodType> = {
   decompositionSearchFactor: z.number().optional().describe("0 to 1, how hard the decomposition searches for a better split (default 0.5)"),
   deleteIsolatedTriangles: z.boolean().optional().describe("Delete floating disconnected triangles, whose holes no fill can close (default true)"),
   deleteRedirectors: z.boolean().optional().describe("Delete each redirector once nothing references it (default true); false keeps the stubs"),
+  destination: z.string().optional().describe("Content folder the meshes and their materials are written to, such as /Game/Characters/Boy"),
   destinationChannel: z.number().optional().describe("Channel it writes (default: the current setting, or the next free channel)"),
   destinationPath: z.string().optional().describe("Object path of the copy (duplicate_asset). Alias for packagePath (import_animation, import_file, import_font, import_skeletal_mesh, import_static_mesh, import_texture). New object path, together with sourcePath (move_asset, rename_asset). Content folder to move it to (move_folder)"),
   directories: z.array(z.string()).optional().describe("Content paths to sweep, mount-rooted such as /Game/Characters (default /Game)"),
@@ -8312,6 +8374,7 @@ export const schema: Record<string, z.ZodType> = {
   mode: z.string().optional().describe("Alias for curveType"),
   moveBone: z.boolean().optional().describe("Move the bone's reference pose with its vertices (default true); false moves only the vertices"),
   name: z.string().optional().describe("Asset name (create_asset_by_class, create_curvetable, create_customizable_object, create_data_asset, create_datatable, create_stringtable, create_user_defined_enum, create_user_defined_struct). Font asset name (create_font). Pipeline asset name, placed in packagePath (create_interchange_pipeline). Asset name, without '/' or '.' (create_render_target_2d). Subobject name (create_subobject). Enumerator to act on by short or display name; add_value uses it as the display name when displayName is omitted (edit_user_defined_enum). Asset name for a single filePath (default: the file name) (import_animation). Asset name (default: the file name) (import_file, import_skeletal_mesh, import_static_mesh, import_texture). FontFace asset name (default: the file name) (import_font)"),
+  namePrefix: z.string().optional().describe("Prefix of each mesh's asset name, before the piece name (default SKM_)"),
   nameRegex: z.string().optional().describe("Regular expression matched against the asset name (up to 512 characters)"),
   namespace: z.string().optional().describe("StringTable namespace (create_stringtable). Text namespace, without the package marker (default the current one) (set_text_localization)"),
   namingRuleMode: z.string().optional().describe("merge (default, the caller's rules over the built-in table) | replace"),
@@ -8348,6 +8411,7 @@ export const schema: Record<string, z.ZodType> = {
   pattern: z.string().optional().describe("slice (default) | grid | random"),
   physicsAsset: z.string().optional().describe("Alias for physicsAssetPath"),
   physicsAssetPath: z.string().optional().describe("PhysicsAsset whose spheres and capsules become the cloth's collision"),
+  pieceNodes: z.record(z.string(), z.unknown()).optional().describe("Map from each output piece name to the file's mesh node names (or material slot names) it holds; omit for one mesh named after the file"),
   pieces: z.number().int().optional().describe("Pieces along axis for slice, at least 2 (default 4)"),
   pivot: z.object({ x: z.number(), y: z.number(), z: z.number() }).optional().describe("Mesh-space point that stays fixed (default the mesh origin)"),
   planeCount: z.number().int().optional().describe("Random planes to cut with (default 3)"),
@@ -8372,6 +8436,7 @@ export const schema: Record<string, z.ZodType> = {
   reconcile: z.boolean().optional().describe("Force a synchronous rescan first, which evicts pending-kill ghosts"),
   recursive: z.boolean().optional().describe("Include subfolders (default true) (audit_asset_hygiene, diagnose_registry, fix_asset_hygiene, list_assets). Include subfolders of directory (default true) (bulk_read_asset_properties). With directory, include subfolders (default true) (generate_skeletal_mesh_lods)"),
   recursiveClasses: z.boolean().optional().describe("Include subclasses of classPaths (default true)"),
+  referenceMesh: z.string().optional().describe("SkeletalMesh on targetSkeleton whose bone hierarchy, frames and height the fit takes"),
   refreshFiles: z.boolean().optional().describe("Re-walk Source/ and Config/ now instead of using the listing cached for 2 seconds (default false)"),
   regenerateImported: z.boolean().optional().describe("Also regenerate LODs that were imported rather than generated (default false)"),
   regexIgnoreCase: z.boolean().optional().describe("Case-insensitive nameRegex (default true)"),
@@ -8389,7 +8454,7 @@ export const schema: Record<string, z.ZodType> = {
   removeRedundantKeys: z.boolean().optional().describe("Strip keys that do not change the value (default true)"),
   renames: z.array(z.object({ sourcePath: z.string().optional().describe("Asset to move, with destinationPath or with newPackagePath + newName"), destinationPath: z.string().optional().describe("Full destination package path including the asset name, e.g. /Game/Props/SM_Rock; a path naming an existing folder is refused"), assetPath: z.string().optional().describe("Asset to rename in place, with newName"), newPackagePath: z.string().optional().describe("Destination folder, with sourcePath and newName"), newName: z.string().optional().describe("New asset name, with assetPath or with sourcePath + newPackagePath") })).optional().describe("Rename descriptors, each exactly one of {sourcePath, destinationPath}, {assetPath, newName} or {sourcePath, newPackagePath, newName}; any other key is refused"),
   replace: z.boolean().optional().describe("Remove every existing simple shape, convex hulls included, before writing (default true); false appends"),
-  replaceExisting: z.boolean().optional().describe("Overwrite the output file (default true) (export_asset). Replace an asset already at the destination (default true) (import_file, import_skeletal_mesh). Remove entries the CSV does not carry (default false) (import_stringtable_csv)"),
+  replaceExisting: z.boolean().optional().describe("Overwrite the output file (default true) (export_asset). Replace a mesh already at an output path when nothing references it (default false) (fit_rigged_mesh_to_skeleton). Replace an asset already at the destination (default true) (import_file, import_skeletal_mesh). Remove entries the CSV does not carry (default false) (import_stringtable_csv)"),
   reprojectToInputMesh: z.boolean().optional().describe("Pull new vertices back onto the original surface each pass (default true)"),
   requireExactKeys: z.boolean().optional().describe("Also fail when the CSV carries keys expectedKeys does not list (default false)"),
   requireLightmapChannel: z.boolean().optional().describe("Treat a missing lightmap channel as a fault (default true for StaticMesh)"),
@@ -8403,7 +8468,7 @@ export const schema: Record<string, z.ZodType> = {
   rows: z.record(z.string(), z.unknown()).optional().describe("Rows to upsert: {rowName: {field: value}}"),
   rowStruct: z.string().optional().describe("Row struct, e.g. /Script/Module.MyRow or a UserDefinedStruct path (create_datatable). For a .csv: the DataTable row struct the DataTable Options dialog would ask for (default: the row struct of a DataTable already at the destination). An unattended .csv import with neither is refused (import_file)"),
   sampleLimit: z.number().int().optional().describe("Sample asset names per group (default 5, max 25)"),
-  save: z.boolean().optional().describe("Save the asset after the edit (default true) (add_graph_node, connect_graph_pins, disconnect_graph_pins, remove_graph_node). Save the package after the write (default true) (append_asset_array_elements, remove_asset_array_elements, set_asset_property). Save the written asset (default true) (apply_mesh_fracture, apply_mesh_hole_fill, apply_mesh_mirror, apply_mesh_remesh, apply_mesh_simplify, generate_mesh_collision, mesh_boolean). Save the mesh after the rebuild (default true) (build_garment_proxy_section, offset_section_outward, remove_skeletal_mesh_section, restore_skeletal_mesh_snapshot, restrict_skeletal_mesh_influences, scale_mesh_geometry, set_static_mesh_build_settings, transform_skinned_part). Save the changed packages (default true) (bulk_set_asset_properties, bulk_upsert_data_assets). Save the table after editing (default true) (clone_datatable_rows). Save the new asset (default true) (create_customizable_object). Save the owning package (default true) (create_subobject). Save the package after editing (default true) (edit_collection_entry). Save what changed (default true) (fix_asset_hygiene). Save the repointed referencers (default true); false leaves them dirty in memory and keeps every redirector they reference (fixup_redirectors). Save the mesh (default true) (generate_lightmap_uvs, set_mesh_simple_collision, set_uv_channel_count, transform_uvs, unwrap_uvs). Save each changed mesh (default true) (generate_skeletal_mesh_lods, set_mesh_materials_batch). Save each imported asset and report saved per asset (default true; false leaves them dirty) (import_file). Save all imported assets (default false) (import_skeletal_mesh). Save the table (default true) (import_stringtable_csv). Save changed assets (default true) (import_texture_batch). Save the reimported asset's package (default false: it is left dirty) (reimport_asset). Save after removing rows (default true) (remove_datatable_row, remove_datatable_rows). Save the package (default true); false leaves it dirty (set_curve_keys). Save the package after the write (default false) (set_datatable_cells). Save changed textures, and materials whose sampler type was fixed (default false; otherwise leave the packages dirty) (set_texture_settings)"),
+  save: z.boolean().optional().describe("Save the asset after the edit (default true) (add_graph_node, connect_graph_pins, disconnect_graph_pins, remove_graph_node). Save the package after the write (default true) (append_asset_array_elements, remove_asset_array_elements, set_asset_property). Save the written asset (default true) (apply_mesh_fracture, apply_mesh_hole_fill, apply_mesh_mirror, apply_mesh_remesh, apply_mesh_simplify, generate_mesh_collision, mesh_boolean). Save the mesh after the rebuild (default true) (build_garment_proxy_section, offset_section_outward, remove_skeletal_mesh_section, restore_skeletal_mesh_snapshot, restrict_skeletal_mesh_influences, scale_mesh_geometry, set_static_mesh_build_settings, transform_skinned_part). Save the changed packages (default true) (bulk_set_asset_properties, bulk_upsert_data_assets). Save the table after editing (default true) (clone_datatable_rows). Save the new asset (default true) (create_customizable_object). Save the owning package (default true) (create_subobject). Save the package after editing (default true) (edit_collection_entry). Save the new meshes and materials (default true) (fit_rigged_mesh_to_skeleton). Save what changed (default true) (fix_asset_hygiene). Save the repointed referencers (default true); false leaves them dirty in memory and keeps every redirector they reference (fixup_redirectors). Save the mesh (default true) (generate_lightmap_uvs, set_mesh_simple_collision, set_uv_channel_count, transform_uvs, unwrap_uvs). Save each changed mesh (default true) (generate_skeletal_mesh_lods, set_mesh_materials_batch). Save each imported asset and report saved per asset (default true; false leaves them dirty) (import_file). Save all imported assets (default false) (import_skeletal_mesh). Save the table (default true) (import_stringtable_csv). Save changed assets (default true) (import_texture_batch). Save the reimported asset's package (default false: it is left dirty) (reimport_asset). Save after removing rows (default true) (remove_datatable_row, remove_datatable_rows). Save the package (default true); false leaves it dirty (set_curve_keys). Save the package after the write (default false) (set_datatable_cells). Save changed textures, and materials whose sampler type was fixed (default false; otherwise leave the packages dirty) (set_texture_settings)"),
   saveContentPackages: z.boolean().optional().describe("Include content packages (default true)"),
   saveMapPackages: z.boolean().optional().describe("Include map packages (default true)"),
   scale: z.record(z.string(), z.unknown()).optional().describe("UV-space scale {u, v}; a zero component is refused"),
@@ -8435,6 +8500,7 @@ export const schema: Record<string, z.ZodType> = {
   socketName: z.string().optional().describe("Socket name (add_socket). Socket to remove (remove_socket). Socket to move (set_socket_transform)"),
   soft: z.boolean().optional().describe("Include soft dependencies (default true)"),
   sourceChannel: z.number().optional().describe("Channel the generator reads (default: the current setting)"),
+  sourceFile: z.string().optional().describe("Rigged character to fit: a .glb, .gltf or .fbx file whose bone names match referenceMesh's"),
   sourceNode: z.string().optional().describe("Node of the source pin: nodeGuid, node path, name or unique title"),
   sourcePath: z.string().optional().describe("Asset to duplicate (duplicate_asset). Asset to rename, together with destinationPath (move_asset, rename_asset). Content folder to move (move_folder)"),
   sourcePin: z.string().optional().describe("Source pin name, when no pinId is given"),
@@ -8453,11 +8519,13 @@ export const schema: Record<string, z.ZodType> = {
   targetEdgeLength: z.number().optional().describe("Edge length in centimetres to aim for (targetType TargetEdgeLength, default 1)"),
   targetEdgeLengthCm: z.number().optional().describe("Edge length the sheet is remeshed to, 0.1 to 100 cm (default the garment's longest side / 40, clamped to 0.5 to 8)"),
   targetGamma: z.number().optional().describe("Target gamma (default 0, the engine behavior)"),
+  targetHeight: z.unknown().optional().describe("Height of the fitted character: \"match\" for referenceMesh's height (default), \"source\" for the file's own, or a height in cm"),
   targetNode: z.string().optional().describe("Node of the target pin"),
   targetPath: z.string().optional().describe("StaticMesh being cut; the result inherits its transform, materials, collision and Nanite setting"),
   targetPin: z.string().optional().describe("Target pin name, when no pinId is given"),
   targetPinDirection: z.string().optional().describe("input | output, to disambiguate targetPin"),
   targetPinId: z.string().optional().describe("pinId of the target pin"),
+  targetSkeleton: z.string().optional().describe("Skeleton asset the new meshes use; it must hold every bone of referenceMesh"),
   targetTransform: z.object({ location: z.object({ x: z.number(), y: z.number(), z: z.number() }).optional().describe("Translation"), rotation: z.object({ pitch: z.number(), yaw: z.number(), roll: z.number() }).optional().describe("Rotation"), scale: z.object({ x: z.number(), y: z.number(), z: z.number() }).optional().describe("Scale (default 1)") }).optional().describe("Where the target sits for the boolean (default identity)"),
   targetTriangleCount: z.number().int().optional().describe("Approximate triangle count to aim for (targetType TriangleCount, default 1000)"),
   targetType: z.string().optional().describe("TriangleCount (default) | TargetEdgeLength"),

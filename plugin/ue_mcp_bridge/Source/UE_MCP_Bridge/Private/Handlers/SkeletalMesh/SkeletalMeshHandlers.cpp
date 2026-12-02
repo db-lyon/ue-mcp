@@ -831,6 +831,17 @@ void FSkeletalMeshHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 		MCPParam::Optional(TEXT("lodIndex"), EType::Integer, TEXT("Source LOD (default 0)")),
 		MCPParam::Optional(TEXT("save"), EType::Boolean, TEXT("Save the mesh after the rebuild (default true)")).Default(true),
 	});
+	Registry.RegisterHandlerWithTimeout(TEXT("fit_rigged_mesh_to_skeleton"), &FitRiggedMeshToSkeleton, 600.0f, {
+		MCPParam::Required(TEXT("sourceFile"), EType::String, TEXT("Rigged character to fit: a .glb, .gltf or .fbx file whose bone names match referenceMesh's")),
+		MCPParam::Required(TEXT("referenceMesh"), EType::String, TEXT("SkeletalMesh on targetSkeleton whose bone hierarchy, frames and height the fit takes")),
+		MCPParam::Required(TEXT("targetSkeleton"), EType::String, TEXT("Skeleton asset the new meshes use; it must hold every bone of referenceMesh")),
+		MCPParam::Optional(TEXT("targetHeight"), EType::Any, TEXT("Height of the fitted character: \"match\" for referenceMesh's height (default), \"source\" for the file's own, or a height in cm")),
+		MCPParam::Optional(TEXT("pieceNodes"), EType::Object, TEXT("Map from each output piece name to the file's mesh node names (or material slot names) it holds; omit for one mesh named after the file")),
+		MCPParam::Required(TEXT("destination"), EType::String, TEXT("Content folder the meshes and their materials are written to, such as /Game/Characters/Boy")),
+		MCPParam::Optional(TEXT("namePrefix"), EType::String, TEXT("Prefix of each mesh's asset name, before the piece name (default SKM_)")),
+		MCPParam::Optional(TEXT("replaceExisting"), EType::Boolean, TEXT("Replace a mesh already at an output path when nothing references it (default false)")).Default(false),
+		MCPParam::Optional(TEXT("save"), EType::Boolean, TEXT("Save the new meshes and materials (default true)")).Default(true),
+	});
 	Registry.RegisterHandlerWithTimeout(TEXT("transform_skinned_part"), &TransformSkinnedPart, 600.0f, {
 		SpecAssetPath,
 		MCPParam::Required(TEXT("boneName"), EType::String, TEXT("Bone to move; every vertex skinned to it or to a bone below it moves by its weight")),
