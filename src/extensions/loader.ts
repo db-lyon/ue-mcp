@@ -88,8 +88,6 @@ export interface PluginLoadResult {
   records: PluginRecord[];
   /** Task constructors to register with the flow registry. */
   taskRegistrations: Array<{ name: string; ctor: TaskConstructor }>;
-  /** Class-path → constructor pairs for explicit registry resolution. */
-  classPathRegistrations: Array<{ classPath: string; ctor: TaskConstructor }>;
   /** Plugin-contributed task definitions to merge into the FlowConfig. */
   taskDefs: Record<string, TaskDefinition>;
   /** Plugin-contributed flow definitions to merge into the FlowConfig. */
@@ -112,7 +110,6 @@ const EMPTY_RESULT: PluginLoadResult = {
   tools: [],
   records: [],
   taskRegistrations: [],
-  classPathRegistrations: [],
   taskDefs: {},
   flowDefs: {},
   guardsByPlugin: [],
@@ -147,7 +144,6 @@ export async function loadPlugins(
   const bridgeApiVersion = readDeployedBridgeApiVersion(projectDir);
   const records: PluginRecord[] = [];
   const taskRegistrations: Array<{ name: string; ctor: TaskConstructor }> = [];
-  const classPathRegistrations: Array<{ classPath: string; ctor: TaskConstructor }> = [];
   const taskDefs: Record<string, TaskDefinition> = {};
   const flowDefs: Record<string, FlowDefinition> = {};
   const guardsByPlugin: Array<{ plugin: string; guards: GuardDeclarations }> = [];
@@ -220,15 +216,16 @@ export async function loadPlugins(
     }
     appByPlugin.set(pkg.name, { manifest, appCategory, appActions, views, buttons });
 
-    // Register task constructors under (a) the plugin task name and (b) the
-    // plugin class_path. Both are looked up by FlowRunner/registry consumers.
+    // Register each task constructor under the plugin task name, and point the
+    // task's class_path at that name. A manifest class_path is a file path
+    // inside the plugin package: two plugins may both say `tasks/Generate`, so
+    // registering it globally let the second plugin's class replace the first.
     for (const [pluginTaskName, ctor] of taskCtors) {
       const taskEntry = manifest.tasks[pluginTaskName];
       if (!taskEntry) continue;
       taskRegistrations.push({ name: pluginTaskName, ctor });
-      classPathRegistrations.push({ classPath: taskEntry.class_path, ctor });
       taskDefs[pluginTaskName] = {
-        class_path: taskEntry.class_path,
+        class_path: pluginTaskName,
         description: taskEntry.description,
         group: pkg.name,
         options: {},
@@ -238,7 +235,7 @@ export async function loadPlugins(
     // Guards this plugin declares. They are not tasks and are not registered
     // as tasks: they are built into pipeline guards directly.
     if (Object.keys(manifest.guards).length > 0) {
-      guardsByPlugin.push({ plugin: pkg.name, guards: manifest.guards });
+      guardsByPlugin.push({ plugin: pkg.name, guards: guardsByTaskName(manifest.guards, manifest.tasks, taskCtors) });
     }
     taskNamesByPlugin.push({ plugin: pkg.name, taskNames: Object.keys(manifest.tasks) });
 
@@ -458,7 +455,6 @@ export async function loadPlugins(
     tools: [...modifiedTools, ...providedTools],
     records,
     taskRegistrations,
-    classPathRegistrations,
     taskDefs,
     flowDefs,
     guardsByPlugin,
@@ -692,6 +688,33 @@ function bindSecrets(ctor: TaskConstructor, secrets: PluginSecrets): void {
   const proto = (ctor as unknown as { prototype?: object }).prototype;
   if (!proto) return;
   Object.defineProperty(proto, "secrets", { get: () => secrets, configurable: true, enumerable: false });
+}
+
+/**
+ * A plugin's guards with each hook's class_path, the file path of one of the
+ * manifest's tasks, replaced by that task's name. The name is registered for
+ * this plugin alone; the file path may also be another plugin's. A class_path
+ * no loaded task has is left as written, and fails at guard build naming it.
+ */
+export function guardsByTaskName(
+  guards: GuardDeclarations,
+  tasks: Record<string, { class_path: string }>,
+  loaded: ReadonlyMap<string, unknown>,
+): GuardDeclarations {
+  const byClassPath = new Map<string, string>();
+  for (const [name, task] of Object.entries(tasks)) {
+    if (loaded.has(name) && !byClassPath.has(task.class_path)) byClassPath.set(task.class_path, name);
+  }
+  const out: GuardDeclarations = {};
+  for (const [name, guard] of Object.entries(guards)) {
+    const copy = { ...guard };
+    for (const phase of ["before", "after"] as const) {
+      const h = copy[phase];
+      if (h) copy[phase] = { ...h, class_path: byClassPath.get(h.class_path) ?? h.class_path };
+    }
+    out[name] = copy;
+  }
+  return out;
 }
 
 function baseRecord(entry: PluginEntry): PluginRecord {

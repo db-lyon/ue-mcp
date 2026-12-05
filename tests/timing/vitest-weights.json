@@ -360,6 +360,7 @@
     "tests/unit/pie-drive-wait.test.ts": 0,
     "tests/unit/pie-remote-ids.test.ts": 0,
     "tests/unit/playtest-mode.test.ts": 0.1,
+    "tests/unit/plugin-class-path-collision.test.ts": 0,
     "tests/unit/plugin-config-store.test.ts": 0.1,
     "tests/unit/plugin-degrade.test.ts": 0,
     "tests/unit/plugin-groups.test.ts": 0,

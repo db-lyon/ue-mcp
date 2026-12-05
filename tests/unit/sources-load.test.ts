@@ -83,7 +83,7 @@ async function session(): Promise<Pick<SessionLoad, "pluginLoad" | "configDir" |
   return {
     configDir: project,
     sources,
-    pluginLoad: { taskDefs: {}, flowDefs: {}, taskRegistrations: [], classPathRegistrations: [] } as unknown as SessionLoad["pluginLoad"],
+    pluginLoad: { taskDefs: {}, flowDefs: {}, taskRegistrations: [] } as unknown as SessionLoad["pluginLoad"],
   };
 }
 
@@ -212,7 +212,7 @@ describe("project sources", () => {
   });
 
   it("gives a registry the project folder as its host folder without any source", () => {
-    const load = { configDir: project, sources: undefined, pluginLoad: { taskRegistrations: [], classPathRegistrations: [] } } as unknown as SessionLoad;
+    const load = { configDir: project, sources: undefined, pluginLoad: { taskRegistrations: [] } } as unknown as SessionLoad;
     expect(buildLoadRegistry(TOOLS, load).hostDir).toBe(project);
   });
 

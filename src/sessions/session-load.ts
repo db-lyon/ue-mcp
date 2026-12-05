@@ -108,9 +108,6 @@ export function buildLoadRegistry(
   for (const { name, ctor } of load.pluginLoad.taskRegistrations) {
     registry.register(name, ctor);
   }
-  for (const { classPath, ctor } of load.pluginLoad.classPathRegistrations) {
-    registry.registerClassPath(classPath, ctor);
-  }
   if (load.sources) registry.useSources(load.sources, UE_MCP_SOURCE_PROFILE);
   return registry;
 }
