@@ -54,7 +54,7 @@ plugins:
     version: "^0.2.0"     # optional npm semver range
 ```
 
-Each entry resolves under the project's `node_modules/`. Without `version`, whatever is installed loads. Order decides collisions; see [Ordering and collisions](#ordering-and-collisions).
+Each entry resolves under the project's `node_modules/`. Without `version`, whatever is installed loads. With it, an installed version outside the range keeps the plugin from loading and says which range it asked for. A range is an exact version, `^`, `~`, `>=`, `>`, `<=`, `<`, `x` or `*`, comparators separated by spaces (all must hold) or by `||` (any one), with npm's rule that a prerelease matches only a range naming a prerelease of the same version. Order decides collisions; see [Ordering and collisions](#ordering-and-collisions).
 
 ## Inspecting
 

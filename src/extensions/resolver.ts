@@ -1,7 +1,7 @@
 // @session per-session: Resolves packages from one project's node_modules.
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { compareVersions } from "../core/semver.js";
+import { isValidRange, satisfiesRange } from "../core/semver.js";
 
 /**
  * Resolve an npm package by name (and optional version pin) inside the given
@@ -61,9 +61,15 @@ export function resolvePackage(
   if (!pj || !pj.version) {
     throw new Error(`Plugin package at ${pkgDir} has no readable package.json`);
   }
-  if (version && compareVersions(pj.version, version) !== 0) {
+  if (version && !isValidRange(version)) {
     throw new Error(
-      `Plugin ${name} version mismatch: ue-mcp.yml pins ${version}, installed ${pj.version}. ` +
+      `Plugin ${name}: ue-mcp.yml pins version "${version}", which is not a version range. ` +
+      "Use a version such as 0.2.1, or a range such as ^0.2.0, ~0.2.1 or >=0.2.0 <0.4.0.",
+    );
+  }
+  if (version && !satisfiesRange(pj.version, version)) {
+    throw new Error(
+      `Plugin ${name} version mismatch: ue-mcp.yml asks for range ${version}, installed ${pj.version}. ` +
       `Run \`ue-mcp plugin install ${name} --version ${version}\` or remove the pin.`,
     );
   }
