@@ -20,13 +20,7 @@ import { loadManifest, pluginVersionRefusal, type PluginManifest } from "./manif
 import { findInstalledPackage } from "./resolver.js";
 import { pluginSlug } from "./plugin-groups.js";
 import { readDeployedBridgeApiVersion } from "./bridge-api.js";
-import {
-  deployNativeModule,
-  pruneStaleNativeFiles,
-  readNativeModulesState,
-  undeployNativeModule,
-  writeNativeModulesState,
-} from "./native-deploy.js";
+import { readNativeModulesState, syncNativeModule, undeployNativeModule } from "./native-deploy.js";
 import { readPluginsList, writePluginsList, type PluginEntry } from "./plugins-list.js";
 import { conflictMessages, installSkillSet, listSkills, removeSkillSet, syncPluginSkills } from "./skills.js";
 import { PROJECT_SKILLS_DIR, pluginSkillsRoot } from "./skill-file.js";
@@ -350,19 +344,10 @@ async function installPackage(
   if (manifest.nativeModule) {
     const native = manifest.nativeModule;
     try {
-      const result = deployNativeModule(pkgDir, native.source, native.uePluginName, proj.projectDir);
-      const state = readNativeModulesState(proj.projectDir);
-      const pruned = pruneStaleNativeFiles(proj.projectDir, state[name]?.files ?? [], result.fileList);
-      if (pruned > 0) {
-        log.note(`removed ${pruned} file(s) the previous ${native.uePluginName} version deployed and this one no longer ships`);
+      const result = syncNativeModule(proj.projectDir, name, pkgDir, native, installedVersion(pkgDir) ?? "0.0.0", true)!;
+      if (result.pruned > 0) {
+        log.note(`removed ${result.pruned} file(s) the previous ${native.uePluginName} version deployed and this one no longer ships`);
       }
-      state[name] = {
-        uePluginName: native.uePluginName,
-        pluginVersion: installedVersion(pkgDir) ?? "0.0.0",
-        installedAt: new Date().toISOString(),
-        files: result.fileList,
-      };
-      writeNativeModulesState(proj.projectDir, state);
       log.note(`deployed native module ${native.uePluginName} (${result.filesCopied} files) to ${path.relative(proj.projectDir, result.destDir)}`);
       nativeDeployed = true;
     } catch (e) {
@@ -375,7 +360,7 @@ async function installPackage(
 
   const skillsRoot = pluginSkillsRoot(pkgDir);
   if (listSkills(skillsRoot).length > 0) {
-    const r = installSkillSet(proj.projectDir, name, skillsRoot);
+    const r = installSkillSet(proj.projectDir, name, skillsRoot, installedVersion(pkgDir));
     for (const line of conflictMessages(r)) log.note(`WARNING: ${line}`);
     const skills = [...r.installed, ...r.unchanged];
     if (skills.length > 0) log.note(`skills: ${skills.join(", ")} (in ${PROJECT_SKILLS_DIR}/)`);

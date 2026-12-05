@@ -2,8 +2,7 @@
 import * as fs from "node:fs";
 import type { GuardDeclarations } from "../flow/guard-schema.js";
 import * as path from "node:path";
-import { pathToFileURL } from "node:url";
-import type { TaskConstructor, TaskDefinition, FlowDefinition } from "@db-lyon/flowkit";
+import { TaskRegistry, type TaskConstructor, type TaskDefinition, type FlowDefinition, type SourceProfile } from "@db-lyon/flowkit";
 import type { ToolDef } from "../surface/tool-types.js";
 import type { PluginEntry } from "../flow/schema.js";
 import { warn, info } from "../core/log.js";
@@ -41,10 +40,13 @@ import {
   runtimeConfigFor,
   type PluginConfigMap,
 } from "./plugin-groups.js";
-import { mergePluginConfig, pluginOverrides, withPluginConfig } from "./plugin-settings.js";
+import { deepFreeze, mergePluginConfig, pluginOverrides } from "./plugin-settings.js";
 import { actionVisibility, type ManifestUiButton } from "./manifest.js";
 import { appToolName, loadPluginViews, type PluginActionRef, type PluginUiRecord, type PluginUiView } from "./plugin-ui.js";
 import { loadPluginSecrets, type PluginSecrets } from "./plugin-secrets.js";
+import { pluginFlows, pluginSourceName, pluginSourceProfile, syncPlugin, type PluginSourceInfo } from "./plugin-sources.js";
+import { registeredTaskNames } from "../flow/registry.js";
+import { loadProjectSources, readSourceLayers, SOURCES_LOCKFILE, type LoadProjectSourcesOptions, type ProjectSources } from "../flow/sources.js";
 
 /** Per-plugin record surfaced to the `plugins` introspection category. */
 export interface PluginRecord {
@@ -88,8 +90,6 @@ export interface PluginLoadResult {
   records: PluginRecord[];
   /** Task constructors to register with the flow registry. */
   taskRegistrations: Array<{ name: string; ctor: TaskConstructor }>;
-  /** Class-path → constructor pairs for explicit registry resolution. */
-  classPathRegistrations: Array<{ classPath: string; ctor: TaskConstructor }>;
   /** Plugin-contributed task definitions to merge into the FlowConfig. */
   taskDefs: Record<string, TaskDefinition>;
   /** Plugin-contributed flow definitions to merge into the FlowConfig. */
@@ -106,13 +106,32 @@ export interface PluginLoadResult {
   taskNamesByPlugin: Array<{ plugin: string; taskNames: string[] }>;
   /** Per-category markdown to append to AI-facing docs. */
   knowledgeByCategory: Record<string, string[]>;
+  /**
+   * The project's `sources:` and its active plugins, loaded through flowkit in
+   * one call. Undefined without a project, or when nothing could load.
+   */
+  sources?: ProjectSources;
+  /** The profile `sources` loaded with; a registry over them uses it too. */
+  sourceProfile: SourceProfile;
 }
 
-const EMPTY_RESULT: PluginLoadResult = {
+export interface PluginLoadOptions {
+  /** Prefixes the sources' log lines, to say which editor they are about. */
+  label?: string;
+  /**
+   * Load without touching the project or the network: the plugins load as
+   * sources alone, without the project's `sources:` (so nothing is fetched)
+   * and without writing the lockfile, failures stay quiet, and no plugin's
+   * skills or native module are synced. For a caller that only reads the
+   * surface while a server may be starting on the same project.
+   */
+  readOnly?: boolean;
+}
+
+const EMPTY_RESULT: Omit<PluginLoadResult, "sourceProfile"> = {
   tools: [],
   records: [],
   taskRegistrations: [],
-  classPathRegistrations: [],
   taskDefs: {},
   flowDefs: {},
   guardsByPlugin: [],
@@ -122,8 +141,10 @@ const EMPTY_RESULT: PluginLoadResult = {
 
 /**
  * Main plugin loading entry point. Walks the user's `plugins:` array, resolves
- * each package from node_modules, loads its manifest, validates, dynamically
- * imports its task classes, and computes injection plans.
+ * each package from node_modules, loads its manifest and validates it. The
+ * active plugins then load through flowkit as host sources, in the same call
+ * as the project's `sources:`, which resolves their task classes. Last, the
+ * injection and provision plans are computed.
  *
  * Failures are isolated per-plugin: a broken plugin is skipped with a loud
  * warning, never partially injected.
@@ -134,20 +155,23 @@ export async function loadPlugins(
   projectDir: string | undefined,
   serverVersion: string,
   pluginConfig?: PluginConfigMap,
+  opts: PluginLoadOptions = {},
 ): Promise<PluginLoadResult> {
-  if (!entries || entries.length === 0) {
-    return { ...EMPTY_RESULT, tools };
-  }
   if (!projectDir) {
-    warn("plugin", `'plugins:' set in ue-mcp.yml but no project directory is loaded - plugins will not load. Pass the .uproject path as a server argument.`);
-    return { ...EMPTY_RESULT, tools };
+    if (entries && entries.length > 0) {
+      warn("plugin", `'plugins:' set in ue-mcp.yml but no project directory is loaded - plugins will not load. Pass the .uproject path as a server argument.`);
+    }
+    return { ...EMPTY_RESULT, tools, sourceProfile: pluginSourceProfile(new Map()) };
+  }
+  if (!entries || entries.length === 0) {
+    const { sources, profile } = await loadPluginSources(tools, projectDir, [], pluginConfig, opts);
+    return { ...EMPTY_RESULT, tools, sources, sourceProfile: profile };
   }
 
   const builtInCategories = new Set(tools.map((t) => t.name));
   const bridgeApiVersion = readDeployedBridgeApiVersion(projectDir);
   const records: PluginRecord[] = [];
   const taskRegistrations: Array<{ name: string; ctor: TaskConstructor }> = [];
-  const classPathRegistrations: Array<{ classPath: string; ctor: TaskConstructor }> = [];
   const taskDefs: Record<string, TaskDefinition> = {};
   const flowDefs: Record<string, FlowDefinition> = {};
   const guardsByPlugin: Array<{ plugin: string; guards: GuardDeclarations }> = [];
@@ -167,6 +191,7 @@ export async function loadPlugins(
     buttons: ManifestUiButton[];
   }>();
 
+  const active: ActiveLoad[] = [];
   for (const entry of entries) {
     const record = await loadOne(
       entry,
@@ -176,14 +201,22 @@ export async function loadPlugins(
       bridgeApiVersion,
     );
     records.push(record.record);
-    if (record.record.status !== "active" || !record.payload) continue;
+    if (record.record.status === "active" && record.payload) active.push({ record: record.record, payload: record.payload });
+  }
 
-    const { manifest, pkg, taskCtors, nativeSpecs, views, buttons } = record.payload;
+  const { sources, profile, plugins } = await loadPluginSources(tools, projectDir, active, pluginConfig, opts);
+  // Plugin task name to the plugin that registered it first, and the names
+  // built-in tasks and actions hold, which no plugin task name replaces.
+  const flatOwners = new Map<string, string>();
+  const reservedNames = new Set(registeredTaskNames(tools));
 
-    // Each task class reads the plugin's settings as `this.config`: the
-    // manifest's defaults with the project's `pluginConfig.<slug>` over them.
-    const settings = mergePluginConfig(manifest.config, pluginOverrides(runtimeConfigFor(pluginConfig, pkg.name)));
-    for (const [taskName, ctor] of taskCtors) taskCtors.set(taskName, withPluginConfig(ctor, settings));
+  for (const record of active) {
+    const { manifest, pkg, nativeSpecs, views, buttons } = record.payload;
+    // A plugin whose task classes did not resolve was skipped by loadPluginSources.
+    const loaded = plugins.get(pkg.name);
+    if (!loaded) continue;
+    const { taskCtors, disabledFlows } = loaded;
+    const enabledFlows = loaded.info.enabledFlows;
 
     // Actions without `model` visibility go on a hidden tool of their own, so
     // no strategy advertises them; only a view of this plugin reaches them.
@@ -220,15 +253,25 @@ export async function loadPlugins(
     }
     appByPlugin.set(pkg.name, { manifest, appCategory, appActions, views, buttons });
 
-    // Register task constructors under (a) the plugin task name and (b) the
-    // plugin class_path. Both are looked up by FlowRunner/registry consumers.
+    // Register each task constructor under its identity (`<source>:<task>`),
+    // which is this plugin's alone, and under the plugin task name, which the
+    // first plugin to claim it keeps (flowkit's alias for it warns about the
+    // later one). The task's class_path is that name. A manifest class_path is
+    // a file path inside the plugin package: two plugins may both say
+    // `tasks/Generate`, so registering it globally let one class replace the other.
+    const ownName = (task: string): string => (flatOwners.get(task) === pkg.name ? task : `${loaded.source}:${task}`);
     for (const [pluginTaskName, ctor] of taskCtors) {
       const taskEntry = manifest.tasks[pluginTaskName];
       if (!taskEntry) continue;
+      taskRegistrations.push({ name: `${loaded.source}:${pluginTaskName}`, ctor });
+      if (flatOwners.has(pluginTaskName) || reservedNames.has(pluginTaskName)) {
+        record.record.degraded.push(`tasks.${pluginTaskName}: the name is taken by ${flatOwners.get(pluginTaskName) ?? "a built-in task"}; it runs as ${loaded.source}:${pluginTaskName}`);
+        continue;
+      }
+      flatOwners.set(pluginTaskName, pkg.name);
       taskRegistrations.push({ name: pluginTaskName, ctor });
-      classPathRegistrations.push({ classPath: taskEntry.class_path, ctor });
       taskDefs[pluginTaskName] = {
-        class_path: taskEntry.class_path,
+        class_path: pluginTaskName,
         description: taskEntry.description,
         group: pkg.name,
         options: {},
@@ -238,30 +281,36 @@ export async function loadPlugins(
     // Guards this plugin declares. They are not tasks and are not registered
     // as tasks: they are built into pipeline guards directly.
     if (Object.keys(manifest.guards).length > 0) {
-      guardsByPlugin.push({ plugin: pkg.name, guards: manifest.guards });
+      guardsByPlugin.push({ plugin: pkg.name, guards: guardsByTaskName(manifest.guards, manifest.tasks, taskCtors, ownName) });
     }
     taskNamesByPlugin.push({ plugin: pkg.name, taskNames: Object.keys(manifest.tasks) });
 
-    // Merge plugin-supplied flows, filtered by the user's group toggles. A flow
-    // whose group is disabled in `ue-mcp.pluginConfig.<slug>.groups` is dropped
-    // before it reaches the registry, so the surface shrinks to what the user
-    // opted into. Plan §"Correctness constraints" says multi-step plugin flows
-    // should default to rollback_on_failure=true.
-    const runtimeCfg = runtimeConfigFor(pluginConfig, pkg.name);
-    const { enabled: enabledFlows, disabled: disabledFlows } = partitionFlowsByGroup(
-      manifest.flows,
-      runtimeCfg,
-    );
-    for (const flowName of enabledFlows) {
-      const flowDef = manifest.flows[flowName];
-      const stepCount = Object.keys(flowDef.steps).length;
-      const normalised: FlowDefinition = {
-        description: flowDef.description,
-        steps: flowDef.steps as FlowDefinition["steps"],
-        rollback_on_failure:
-          flowDef.rollback_on_failure ?? (stepCount > 1 ? true : undefined),
-      };
-      flowDefs[flowName] = normalised;
+    // Plugin flows, filtered by the user's group toggles, keep their flat
+    // names. A flow whose group is disabled in `ue-mcp.pluginConfig.<slug>.groups`
+    // was dropped before the sources load, so the surface shrinks to what the
+    // user opted into. The first plugin to name a flow keeps it; a later
+    // plugin's flow of that name runs under its identity. A step or hook step
+    // naming one of this plugin's tasks or flows whose flat name another
+    // plugin owns is pointed at the identity.
+    const ownFlows = pluginFlows(loaded.info);
+    const flowName = new Map<string, string>();
+    for (const name of Object.keys(ownFlows)) {
+      if (!flowDefs[name]) {
+        flowName.set(name, name);
+        continue;
+      }
+      flowName.set(name, `${loaded.source}:${name}`);
+      record.record.degraded.push(`flows.${name}: an earlier plugin already provides a flow of that name; it runs as ${loaded.source}:${name}`);
+      warn("plugin", `${pkg.name}: flows.${name} runs as ${loaded.source}:${name} - an earlier plugin already provides ${name}`);
+    }
+    const taskAs = (task: string): string | undefined =>
+      Object.hasOwn(manifest.tasks, task) && ownName(task) !== task ? ownName(task) : undefined;
+    const flowAs = (flow: string): string | undefined => {
+      const as = flowName.get(flow);
+      return as !== undefined && as !== flow ? as : undefined;
+    };
+    for (const [name, def] of Object.entries(ownFlows)) {
+      flowDefs[flowName.get(name)!] = withOwnNames(def, taskAs, flowAs);
     }
     // Reflect the filtered set on the record so introspection matches what
     // actually loaded, and note how many were held back by config.
@@ -458,23 +507,254 @@ export async function loadPlugins(
     tools: [...modifiedTools, ...providedTools],
     records,
     taskRegistrations,
-    classPathRegistrations,
     taskDefs,
     flowDefs,
     guardsByPlugin,
     taskNamesByPlugin,
     knowledgeByCategory,
+    sources,
+    sourceProfile: profile,
   };
 }
 
 interface LoadOnePayload {
   manifest: PluginManifest;
   pkg: ResolvedPackage;
-  taskCtors: Map<string, TaskConstructor>;
+  /** The manifest file's absolute path. */
+  manifestPath: string;
   /** The native module's recorded handler specs, when its manifest names a file (#1282). */
   nativeSpecs?: HandlerSpecs;
   views: PluginUiView[];
   buttons: ManifestUiButton[];
+  secrets: PluginSecrets;
+}
+
+/** A plugin that passed validation, before its task classes are resolved. */
+interface ActiveLoad {
+  record: PluginRecord;
+  payload: LoadOnePayload;
+}
+
+/** A plugin whose source loaded and whose task classes resolved. */
+interface LoadedPlugin {
+  info: PluginSourceInfo;
+  /** The plugin's source name, the prefix of its identities. */
+  source: string;
+  /** Each manifest task's class, with the plugin's settings and secrets in its context. */
+  taskCtors: Map<string, TaskConstructor>;
+  /** Flows the project's group toggles turned off. */
+  disabledFlows: string[];
+}
+
+/**
+ * Load the project's `sources:` and the active plugins as host sources in one
+ * flowkit call, then resolve each plugin task's class in its own package. A
+ * plugin whose classes do not resolve is skipped, as before; the others load.
+ */
+async function loadPluginSources(
+  tools: ToolDef[],
+  projectDir: string,
+  active: ActiveLoad[],
+  pluginConfig: PluginConfigMap | undefined,
+  opts: PluginLoadOptions,
+): Promise<{ sources?: ProjectSources; profile: SourceProfile; plugins: Map<string, LoadedPlugin> }> {
+  const label = opts.label ?? "";
+  const infos = new Map<string, PluginSourceInfo>();
+  const disabled = new Map<string, string[]>();
+  let projectNames = new Set<string>();
+  if (!opts.readOnly) {
+    try {
+      const layers = readSourceLayers(projectDir);
+      projectNames = new Set([...Object.keys(layers.sources), ...Object.keys(layers.localSources)]);
+    } catch {
+      // An unreadable config file. The empty name matches no plugin and keeps
+      // the load below from being skipped, so it reports the error.
+      projectNames.add("");
+    }
+  }
+  for (const { payload, record } of active) {
+    const { manifest, pkg } = payload;
+    // Two packages can fold to one source name (`@a/b-c` and `a-b-c`): the
+    // second is skipped rather than replacing the first. A project source of
+    // the same name would replace a host source in flowkit, so the plugin
+    // loads under `<name>-plugin` instead, with a warning.
+    let name = pluginSourceName(pkg.name);
+    if (projectNames.has(name)) {
+      warn("plugin", `${label}${pkg.name}: sources: already has a source named "${name}", so this plugin loads as source "${name}-plugin"`);
+      name = `${name}-plugin`;
+    }
+    const taken = infos.get(name);
+    if (taken) {
+      skipLoaded(record, `its source name "${name}" is also ${taken.pkgName}'s, which loaded first`);
+      continue;
+    }
+    const runtimeCfg = runtimeConfigFor(pluginConfig, pkg.name);
+    const { enabled, disabled: off } = partitionFlowsByGroup(manifest.flows, runtimeCfg);
+    disabled.set(pkg.name, off);
+    infos.set(name, {
+      pkgName: pkg.name,
+      version: pkg.version,
+      pkgDir: pkg.pkgDir,
+      manifestFile: path.basename(payload.manifestPath),
+      manifest,
+      enabledFlows: enabled,
+      config: deepFreeze(mergePluginConfig(manifest.config, pluginOverrides(runtimeCfg))),
+      secrets: payload.secrets,
+    });
+  }
+  const profile = pluginSourceProfile(infos);
+  const plugins = new Map<string, LoadedPlugin>();
+  // Nothing to load: no file is read and no lockfile is touched. A lockfile
+  // left from removed sources still goes through the load, which prunes it,
+  // unless this load is read-only.
+  const staleLock = !opts.readOnly && fs.existsSync(path.join(projectDir, SOURCES_LOCKFILE));
+  if (infos.size === 0 && projectNames.size === 0 && !staleLock) return { profile, plugins };
+
+  const hostSources = Object.fromEntries([...infos].map(([name, i]) => [name, { path: i.pkgDir, manifest: i.manifestFile }]));
+  const sources = await loadSourcesIsolated(
+    projectDir,
+    { hostSources, profile, registeredTasks: registeredTaskNames(tools), hostSourcesOnly: opts.readOnly, lock: opts.readOnly ? "frozen" : "auto" },
+    label,
+    opts.readOnly ?? false,
+  );
+
+  const registry = sources && new TaskRegistry({ baseDir: projectDir, hostDir: projectDir }).useSources(sources, profile);
+  // module.register hooks run last-registered first, so registering ue-mcp's
+  // after flowkit's lets it answer `ue-mcp/*` before flowkit's hook sees the
+  // import. Each passes through what it does not handle, so the order matters
+  // only if both ever claimed the same specifier.
+  resolveServerImportsToSelf();
+  for (const [name, info] of infos) {
+    const rec = active.find((a) => a.payload.pkg.name === info.pkgName)!.record;
+    if (!registry || !sources?.sources[name]) {
+      skipLoaded(rec, "its source did not load, so its task classes could not be resolved");
+      continue;
+    }
+    const values = registry.scopeContext(name);
+    const taskCtors = new Map<string, TaskConstructor>();
+    let failed: string | undefined;
+    for (const [taskName, entry] of Object.entries(info.manifest.tasks)) {
+      const classPath = (sources.config.tasks?.[`${name}:${taskName}`] as TaskDefinition | undefined)?.class_path ?? `${name}:${entry.class_path}`;
+      try {
+        taskCtors.set(taskName, withSourceContext(await registry.resolve(classPath), values));
+      } catch (e) {
+        failed = `task '${taskName}' load failed: ${(e as Error).message}`;
+        break;
+      }
+    }
+    if (failed) {
+      skipLoaded(rec, failed);
+      continue;
+    }
+    plugins.set(info.pkgName, { info, source: name, taskCtors, disabledFlows: disabled.get(info.pkgName) ?? [] });
+    if (!opts.readOnly) syncPlugin(projectDir, info);
+  }
+  return { sources, profile, plugins };
+}
+
+const FLOW_HOOKS = ["on_start", "on_success", "on_failure", "finally"] as const;
+
+/**
+ * A plugin flow with every step, hook steps included, naming one of the
+ * plugin's own tasks or flows by the name it is registered under. The plugin
+ * manifest schema has no hook fields yet, so today only `steps` carry any;
+ * the hooks are covered so a manifest that gains them needs no change here.
+ */
+export function withOwnNames(
+  def: FlowDefinition,
+  taskAs: (task: string) => string | undefined,
+  flowAs: (flow: string) => string | undefined,
+): FlowDefinition {
+  let changed = false;
+  const rewrite = (step: unknown): unknown => {
+    if (!step || typeof step !== "object") return step;
+    const { task, flow } = step as { task?: unknown; flow?: unknown };
+    const newTask = typeof task === "string" ? taskAs(task) : undefined;
+    const newFlow = typeof flow === "string" ? flowAs(flow) : undefined;
+    if (newTask === undefined && newFlow === undefined) return step;
+    changed = true;
+    return { ...step, ...(newTask !== undefined && { task: newTask }), ...(newFlow !== undefined && { flow: newFlow }) };
+  };
+  const steps = Object.fromEntries(Object.entries(def.steps ?? {}).map(([key, step]) => [key, rewrite(step)]));
+  const hooks: Record<string, unknown> = {};
+  for (const hook of FLOW_HOOKS) {
+    const list = (def as Record<string, unknown>)[hook];
+    if (Array.isArray(list)) hooks[hook] = list.map(rewrite);
+  }
+  return changed ? ({ ...def, ...hooks, steps } as FlowDefinition) : def;
+}
+
+/** Skip a plugin that passed validation but could not load its task classes. */
+function skipLoaded(rec: PluginRecord, reason: string): void {
+  warn("plugin", `${rec.name}: ${reason}`);
+  rec.status = "skipped";
+  rec.statusReason = reason;
+  rec.tasks = [];
+  rec.flows = [];
+}
+
+/**
+ * Load sources for a session. When the project's `sources:` cannot load, the
+ * plugins load alone, so a broken source never takes the plugins down; when
+ * even that fails, nothing from a source runs and the session still starts.
+ * `ue-mcp sources list` shows the same error.
+ */
+async function loadSourcesIsolated(
+  projectDir: string,
+  opts: LoadProjectSourcesOptions,
+  label: string,
+  /** Say nothing: the caller only reads the surface. */
+  quiet: boolean,
+): Promise<ProjectSources | undefined> {
+  const say = (emit: typeof warn, topic: string, text: string): void => {
+    if (!quiet) emit(topic, `${label}${text}`);
+  };
+  const report = (loaded: ProjectSources): ProjectSources => {
+    for (const w of loaded.warnings) say(warn, "sources", w);
+    const own = Object.keys(loaded.sources).filter((n) => loaded.sources[n].origin.kind !== "host");
+    if (own.length > 0) say(info, "sources", `${own.length} source(s) loaded: ${own.join(", ")}`);
+    return loaded;
+  };
+  try {
+    return report(await loadProjectSources(projectDir, opts));
+  } catch (e) {
+    say(warn, "sources", `sources: did not load, so no flow or task from a source can run: ${(e as Error).message}`);
+  }
+  if (opts.hostSourcesOnly || Object.keys(opts.hostSources ?? {}).length === 0) return undefined;
+  try {
+    // Frozen, so this load never writes the lockfile: with the project's
+    // sources left out, an `auto` load would rewrite it with no entries.
+    return report(await loadProjectSources(projectDir, { ...opts, hostSourcesOnly: true, lock: "frozen" }));
+  } catch (e) {
+    say(warn, "plugin", `plugins: did not load as sources: ${(e as Error).message}`);
+    return undefined;
+  }
+}
+
+/**
+ * A task class whose instances get `values` on their context, as a flow step
+ * in the plugin's source does: a tool call, a view call and a guard reach the
+ * class by a name registered in code, which flowkit does not scope. The task
+ * reads the plugin's settings as `this.config` and its secrets as
+ * `this.secrets` from there, whether it extends UeMcpTask or flowkit's
+ * BaseTask. A guard keeps its own `this.config`, the options it was declared with.
+ */
+function withSourceContext(ctor: TaskConstructor, values: Record<string, unknown>): TaskConstructor {
+  const Base = ctor as unknown as new (ctx: object, ...rest: unknown[]) => object;
+  class InSource extends Base {
+    constructor(ctx: object, ...rest: unknown[]) {
+      super({ ...ctx, ...values }, ...rest);
+    }
+  }
+  const fromContext = (key: string) => ({
+    get(this: { ctx?: Record<string, unknown> }) { return this.ctx?.[key]; },
+    configurable: true,
+    enumerable: false,
+  });
+  if (!("config" in Base.prototype)) Object.defineProperty(InSource.prototype, "config", fromContext("config"));
+  Object.defineProperty(InSource.prototype, "secrets", fromContext("secrets"));
+  Object.defineProperty(InSource, "name", { value: ctor.name });
+  return InSource as unknown as TaskConstructor;
 }
 
 interface LoadOneResult {
@@ -629,26 +909,18 @@ async function loadOne(
     }
   }
 
-  // Dynamic task import. Class-path is resolved against multiple candidates
-  // inside the plugin package; first existing file wins.
-  const taskCtors = new Map<string, TaskConstructor>();
-  for (const [pluginTaskName, taskEntry] of Object.entries(manifest.tasks)) {
-    try {
-      const ctor = await importTaskClass(pkg.pkgDir, taskEntry.class_path);
-      taskCtors.set(pluginTaskName, ctor);
-      base.tasks.push(pluginTaskName);
-    } catch (e) {
-      return skip(base, `task '${pluginTaskName}' load failed: ${(e as Error).message}`);
-    }
-  }
+  // The task classes are resolved once every plugin is validated, when the
+  // plugins load as sources (loadPluginSources); one that fails skips the plugin.
+  base.tasks = Object.keys(manifest.tasks);
 
-  // Every inject and provides entry must point to a task we just registered.
+  // Every inject and provides entry must point to one of the manifest's tasks.
   // One that does not is dropped rather than fatal: an action with no task
   // behind it cannot dispatch, but the plugin's other actions still can, and
   // the reason travels on the record instead of taking the category down.
+  const hasTask = (name: string): boolean => Object.hasOwn(manifest.tasks, name);
   for (const [category, actions] of Object.entries(manifest.inject)) {
     for (const [bareName, spec] of Object.entries(actions)) {
-      if (taskCtors.has(spec.task)) continue;
+      if (hasTask(spec.task)) continue;
       delete actions[bareName];
       base.degraded.push(
         `inject.${category}.${bareName}: references unknown task '${spec.task}'`,
@@ -659,7 +931,7 @@ async function loadOne(
 
   for (const [category, providedSpec] of Object.entries(manifest.provides)) {
     for (const [actionName, actionSpec] of Object.entries(providedSpec.actions)) {
-      if (taskCtors.has(actionSpec.task)) continue;
+      if (hasTask(actionSpec.task)) continue;
       delete providedSpec.actions[actionName];
       base.degraded.push(
         `provides.${category}.actions.${actionName}: references unknown task '${actionSpec.task}'`,
@@ -669,9 +941,9 @@ async function loadOne(
   }
 
   // The plugin's secrets: delivered into the environment now, before any of
-  // its tasks runs, and handed to its task code as `this.secrets`.
+  // its tasks runs, and handed to its task code as `this.secrets` through the
+  // context its source gives every task (extensions/plugin-sources.ts).
   const secrets = loadPluginSecrets(pkg.name, manifest.secrets);
-  for (const ctor of new Set(taskCtors.values())) bindSecrets(ctor, secrets);
   if (manifest.secrets.length > 0) base.secrets = manifest.secrets.map((s) => s.name);
   if (manifest.displayName) base.displayName = manifest.displayName;
 
@@ -679,19 +951,36 @@ async function loadOne(
 
   base.flows = Object.keys(manifest.flows);
   base.status = "active";
-  return { record: base, payload: { manifest, pkg, taskCtors, nativeSpecs, views, buttons } };
+  return { record: base, payload: { manifest, pkg, manifestPath: parsed.manifestPath, nativeSpecs, views, buttons, secrets } };
 }
 
 /**
- * Give a plugin's task class `this.secrets`. Defined on the class's own
- * prototype rather than on a shared base, because a plugin may extend
- * flowkit's BaseTask from its own copy, and so each plugin's classes see only
- * that plugin's declared secrets.
+ * A plugin's guards with each hook's class_path, the file path of one of the
+ * manifest's tasks, replaced by that task's name. The name is registered for
+ * this plugin alone; the file path may also be another plugin's. A class_path
+ * no loaded task has is left as written, and fails at guard build naming it.
  */
-function bindSecrets(ctor: TaskConstructor, secrets: PluginSecrets): void {
-  const proto = (ctor as unknown as { prototype?: object }).prototype;
-  if (!proto) return;
-  Object.defineProperty(proto, "secrets", { get: () => secrets, configurable: true, enumerable: false });
+export function guardsByTaskName(
+  guards: GuardDeclarations,
+  tasks: Record<string, { class_path: string }>,
+  loaded: ReadonlyMap<string, unknown>,
+  /** The name the task is registered under for this plugin; its identity when another plugin owns the flat name. */
+  registeredAs: (task: string) => string = (task) => task,
+): GuardDeclarations {
+  const byClassPath = new Map<string, string>();
+  for (const [name, task] of Object.entries(tasks)) {
+    if (loaded.has(name) && !byClassPath.has(task.class_path)) byClassPath.set(task.class_path, registeredAs(name));
+  }
+  const out: GuardDeclarations = {};
+  for (const [name, guard] of Object.entries(guards)) {
+    const copy = { ...guard };
+    for (const phase of ["before", "after"] as const) {
+      const h = copy[phase];
+      if (h) copy[phase] = { ...h, class_path: byClassPath.get(h.class_path) ?? h.class_path };
+    }
+    out[name] = copy;
+  }
+  return out;
 }
 
 function baseRecord(entry: PluginEntry): PluginRecord {
@@ -833,77 +1122,4 @@ export function nativeHandlerSurface(
     plan: { category: cat, pluginName, description: native.categoryDescription, spec },
     taskRegistrations,
   };
-}
-
-/**
- * Dynamically import a task class from a plugin package. Searches multiple
- * candidate locations under the plugin's `dist/` and root, accepting whichever
- * resolves first.
- */
-async function importTaskClass(pkgDir: string, classPath: string): Promise<TaskConstructor> {
-  const segments = classPath.replace(/\./g, "/");
-  const candidates = [
-    path.join(pkgDir, "dist", `${segments}.js`),
-    path.join(pkgDir, "dist", "tasks", `${segments}.js`),
-    path.join(pkgDir, `${segments}.js`),
-    path.join(pkgDir, "dist", `${segments}/index.js`),
-  ];
-  let resolved: string | null = null;
-  for (const c of candidates) {
-    if (fs.existsSync(c)) {
-      resolved = c;
-      break;
-    }
-  }
-  if (!resolved) {
-    throw new Error(
-      `class_path '${classPath}' could not be resolved. Searched:\n` +
-      candidates.map((c) => `  - ${c}`).join("\n"),
-    );
-  }
-  resolveServerImportsToSelf();
-  const mod = await import(pathToFileURL(resolved).href);
-  const baseName = path.basename(segments);
-  const TaskClass = mod.default ?? mod[baseName];
-  if (!TaskClass) {
-    throw new Error(
-      `module '${resolved}' has no default export and no named export matching '${baseName}'`,
-    );
-  }
-  if (!looksLikeBaseTask(TaskClass)) {
-    throw new Error(
-      `class from '${resolved}' does not look like a BaseTask subclass ` +
-      `(missing run() / execute() on the prototype chain)`,
-    );
-  }
-  return TaskClass as TaskConstructor;
-}
-
-/**
- * Duck-type check that a class behaves like a BaseTask subclass. We can't use
- * `instanceof BaseTask` here because npm 7+ installs peerDependencies into
- * the consumer's node_modules, giving the plugin its own copy of
- * `@db-lyon/flowkit` with a distinct BaseTask identity. `instanceof` then
- * fails across module instances even though the classes are behaviourally
- * identical. The prototype-chain check is sufficient because the registry
- * only invokes `.run()` on instances.
- */
-export function looksLikeBaseTask(TaskClass: unknown): boolean {
-  if (typeof TaskClass !== "function") return false;
-  const proto = (TaskClass as { prototype?: unknown }).prototype;
-  if (!proto || typeof proto !== "object") return false;
-  // `run` is implemented on BaseTask itself; `execute` is abstract on
-  // BaseTask and overridden by every subclass. Both must be reachable on
-  // the prototype chain.
-  return hasFn(proto, "run") && hasFn(proto, "execute");
-}
-
-function hasFn(obj: object, name: string): boolean {
-  let cur: object | null = obj;
-  while (cur && cur !== Object.prototype) {
-    const desc = Object.getOwnPropertyDescriptor(cur, name);
-    if (desc && typeof desc.value === "function") return true;
-    cur = Object.getPrototypeOf(cur) as object | null;
-  }
-  return false;
 }

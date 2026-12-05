@@ -451,6 +451,8 @@ A task with `class_path: agent` (multi-turn, with tools) or `agent_prompt` (one 
 
 With neither, the step fails with `No model is configured for flow agent steps.`
 
+Model APIs accept only tool names matching `^[a-zA-Z0-9_-]{1,64}$`, so an agent tool named after an action, such as `level.place_actor`, is shown to the model as `level_place_actor_` plus an 8-character hash, and the model's call runs `level.place_actor`. A provider sees the safe form in `tools` and `toolCalls`.
+
 ```yaml
 tasks:
   summarize:
@@ -528,6 +530,23 @@ A file `class_path` resolves from the folder that holds `ue-mcp.yml`. Dots in th
 
 A `.ts` file needs a Node version that runs TypeScript directly; otherwise compile to `.js`. A loaded class is cached for the session, so restart the server after editing a task file.
 
+### Flows from other projects
+
+A project that declares [`sources:`](config-file.md#sources) runs another project's flows and tasks by their source name: `flow(action="run", flowName="studio:bake")`, or `flow: studio:bake` as a step. They appear in `flow(action="list")` under those names. Inside the source, a task name it does not define, such as `level.place_actor`, runs this project's action, and a `class_path` loads from the source's folder, never from this project's.
+
+To change a borrowed flow for this project, define it under the same name; it deep-merges over the source's:
+
+```yaml
+flows:
+  studio:bake:
+    steps:
+      2:
+        options:
+          destinationPath: /Game/Baked
+```
+
+Use `${path.x}` for an option that names a file. In a source's `ue-mcp.yml` it resolves to `x` under the source's folder. Everywhere else it resolves under the project folder: `ue-mcp.yml`, its overlays, `ue-mcp.local.yml` and `~/.ue-mcp/config.yml` too, not the folder of the global file. A bare relative string is passed to the task unchanged.
+
 ### UeMcpTask reference
 
 ```typescript
@@ -566,10 +585,11 @@ Flows and tasks merge from these layers, later ones winning:
 
 1. Built-in tasks and flows.
 2. Flows and tasks from loaded [plugins](plugins.md).
-3. `~/.ue-mcp/config.yml`.
-4. `ue-mcp.yml`.
-5. `ue-mcp.{env}.yml`, selected by `UE_MCP_ENV` or the `env:` key in the `ue-mcp:` block.
-6. `ue-mcp.local.yml`.
+3. Flows and tasks from [sources](#flows-from-other-projects), named `<source>:<name>`.
+4. `~/.ue-mcp/config.yml`.
+5. `ue-mcp.yml`.
+6. `ue-mcp.{env}.yml`, selected by `UE_MCP_ENV` or the `env:` key in the `ue-mcp:` block.
+7. `ue-mcp.local.yml`.
 
 Objects merge recursively; scalars are replaced. See [Config layering](config-file.md#config-layering).
 

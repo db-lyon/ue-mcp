@@ -372,6 +372,26 @@
       "summary": "ue-mcp flow list|plan|run --json prints the flow tool's JSON result only"
     },
     {
+      "id": "cli.sources.list",
+      "group": "cli",
+      "summary": "ue-mcp sources list prints each source the project borrows, where it comes from, its pin and locked commit, and the load's warnings"
+    },
+    {
+      "id": "cli.sources.update",
+      "group": "cli",
+      "summary": "ue-mcp sources update [name] resolves the project's git sources again and writes ue-mcp-sources.lock, refusing a name the project does not declare"
+    },
+    {
+      "id": "cli.sources.frozen",
+      "group": "cli",
+      "summary": "ue-mcp sources list --frozen fails on a missing or stale lockfile entry and never writes the lockfile"
+    },
+    {
+      "id": "cli.sources.flows",
+      "group": "cli",
+      "summary": "a source's flows appear in ue-mcp flow list under their identity (<source>:<name>)"
+    },
+    {
       "id": "cli.plugin.install",
       "group": "cli",
       "summary": "ue-mcp plugin install adds a plugin package, validates its manifest and records it in ue-mcp.yml"
@@ -880,6 +900,16 @@
       "id": "plugin.load.native",
       "group": "plugins",
       "summary": "a plugin's native module handlers become bridge-backed actions"
+    },
+    {
+      "id": "plugin.load.layers",
+      "group": "plugins",
+      "summary": "a plugin named only in ue-mcp.local.yml loads, and a version range there replaces ue-mcp.yml's"
+    },
+    {
+      "id": "plugin.load.sync",
+      "group": "plugins",
+      "summary": "server start reinstalls a plugin's skills and redeploys its native module when an earlier install recorded another version"
     },
     {
       "id": "plugin.load.version-gate",

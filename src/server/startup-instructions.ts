@@ -18,7 +18,9 @@ export async function startupInstructions(uproject: string): Promise<string> {
   const project = new ProjectContext();
   project.setProject(uproject);
   const strategy = resolveContextStrategy(project.config.context?.strategy);
-  const { surface } = await buildProjectLoad(project, packageVersion());
+  // Read-only: the daemon starting on this project does the fetching, the
+  // lockfile and the plugin sync; the shim runs on every client launch.
+  const { surface } = await buildProjectLoad(project, packageVersion(), { readOnly: true });
   const name = project.projectName ?? "default";
   return composeServerInstructions(strategy, [surface], [name], name);
 }

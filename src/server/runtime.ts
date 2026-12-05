@@ -46,7 +46,7 @@ import { checkPluginFreshness } from "../editor/bridge-freshness.js";
 import { unionSurface } from "../sessions/session-surface.js";
 import { registeredUnion } from "../surface/registered-surface.js";
 import { packageVersion } from "../core/package-root.js";
-import { SessionLoads, type SessionLoad } from "../sessions/session-load.js";
+import { flowContribution, SessionLoads, type SessionLoad } from "../sessions/session-load.js";
 import type { ContextStrategy } from "../config/context-strategy.js";
 import { checkpointsFor } from "../checkpoints/service.js";
 
@@ -269,10 +269,7 @@ export async function createRuntime(projectArgs: string[]): Promise<Runtime> {
   }
 
   // ── Flow tool: ue-mcp.yml is reloaded on every call ─────────────
-  const initialLoad = loadFlowConfig(primaryLoad.surface.tools, primaryLoad.configDir, {
-    tasks: primaryLoad.pluginLoad.taskDefs,
-    flows: primaryLoad.pluginLoad.flowDefs,
-  });
+  const initialLoad = loadFlowConfig(primaryLoad.surface.tools, primaryLoad.configDir, flowContribution(primaryLoad));
   info("flow", `ue-mcp.yml loaded - ${Object.keys(initialLoad.config.flows).length} flow(s), ${Object.keys(initialLoad.config.tasks).length} custom task(s)`);
 
   // Resolved from the addressed editor: a flow declared in one project's

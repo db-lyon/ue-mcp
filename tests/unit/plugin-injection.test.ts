@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { ToolDef } from "../../src/surface/tool-types.js";
 import { actionEnumValues, categoryTool, bp } from "../../src/surface/category-tool.js";
 import { mergeInjectionsIntoTool, type InjectionPlan } from "../../src/extensions/injection.js";
-import { looksLikeBaseTask, nativeHandlerSurface } from "../../src/extensions/loader.js";
+import { nativeHandlerSurface } from "../../src/extensions/loader.js";
 import { PluginManifestSchema } from "../../src/extensions/manifest.js";
 import { buildProvidedTool } from "../../src/extensions/provision.js";
 import { requiringParams } from "../../src/extensions/manifest-params.js";
@@ -220,53 +220,6 @@ describe("nativeHandlerSurface", () => {
     const { tool, added } = mergeInjectionsIntoTool(fakePcg(), [result.plan]);
     expect(added).toEqual(["recorder_record_arm"]);
     expect(tool.actions.recorder_record_arm?.description).toBe("Arm the recorder");
-  });
-});
-
-describe("looksLikeBaseTask", () => {
-  // Regression: npm 7+ installs peerDependencies into the consumer's
-  // node_modules, giving the plugin its own copy of @db-lyon/flowkit with a
-  // distinct BaseTask class identity. `instanceof BaseTask` then fails even
-  // when the plugin is behaviourally correct. We rely on duck-typing.
-  it("accepts a class with run() and execute() on its own prototype", () => {
-    class GoodTask {
-      get taskName() { return "fake"; }
-      async execute() { return { success: true }; }
-      async run() { return this.execute(); }
-    }
-    expect(looksLikeBaseTask(GoodTask)).toBe(true);
-  });
-
-  it("accepts a class that inherits run() / execute() from a parent", () => {
-    class FakeBase {
-      async run() { return { success: true }; }
-      async execute() { return { success: true }; }
-    }
-    class Sub extends FakeBase {
-      get taskName() { return "fake"; }
-    }
-    expect(looksLikeBaseTask(Sub)).toBe(true);
-  });
-
-  it("rejects a class missing execute()", () => {
-    class NoExecute {
-      async run() { return { success: true }; }
-    }
-    expect(looksLikeBaseTask(NoExecute)).toBe(false);
-  });
-
-  it("rejects a class missing run()", () => {
-    class NoRun {
-      async execute() { return { success: true }; }
-    }
-    expect(looksLikeBaseTask(NoRun)).toBe(false);
-  });
-
-  it("rejects non-functions", () => {
-    expect(looksLikeBaseTask({})).toBe(false);
-    expect(looksLikeBaseTask(null)).toBe(false);
-    expect(looksLikeBaseTask(undefined)).toBe(false);
-    expect(looksLikeBaseTask("class")).toBe(false);
   });
 });
 

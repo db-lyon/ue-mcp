@@ -1,6 +1,8 @@
 // @session independent: Reads and writes the plugins: list of the config file it is handed.
 import * as fs from "node:fs";
-import { readConfigDoc } from "../config/ue-mcp-config.js";
+import { globalConfigPath, projectLayerFiles, readConfigDoc, selectedOverlay } from "../config/ue-mcp-config.js";
+import { warn } from "../core/log.js";
+import { findInstalledPackage } from "./resolver.js";
 import { PluginEntrySchema, type PluginEntry } from "../flow/schema.js";
 
 export type { PluginEntry } from "../flow/schema.js";
@@ -18,6 +20,44 @@ export function readPluginsList(configPath: string): PluginEntry[] {
     if (parsed.success) out.push(parsed.data);
   }
   return out;
+}
+
+/**
+ * The plugins a session loads: the `plugins:` entries of every config layer,
+ * merged by name. ue-mcp.local.yml beats the env overlay, which beats
+ * ue-mcp.yml, which beats the user-global file, so a later layer adds a plugin
+ * or changes the version an earlier one asked for. The order is ue-mcp.yml's,
+ * then each plugin only a later layer names, in the order it first appears.
+ *
+ * A layer that does not parse is warned about and skipped; the others still
+ * count. A plugin only the user-global file names and this project has not
+ * installed is left out without a warning: the global file serves every
+ * project, and most will not have every plugin it lists.
+ */
+export function readLayeredPluginsList(projectDir: string): PluginEntry[] {
+  const read = (file: string): PluginEntry[] => {
+    try {
+      return readPluginsList(file);
+    } catch (e) {
+      warn("plugin", `skipping plugins: in ${file}, which does not parse: ${(e as Error).message}`);
+      return [];
+    }
+  };
+  let overlay: string | undefined;
+  try {
+    overlay = selectedOverlay(projectDir);
+  } catch {
+    overlay = undefined; // the unparseable file is warned about when read below
+  }
+  const project = projectLayerFiles(projectDir, overlay).map((l) => read(l.file));
+  const projectNames = new Set(project.flat().map((e) => e.name));
+  const global = read(globalConfigPath()).filter((e) => projectNames.has(e.name) || findInstalledPackage(e.name, projectDir) !== null);
+  const merged = new Map<string, PluginEntry>();
+  for (const list of [global, ...project]) {
+    for (const entry of list) merged.set(entry.name, { ...merged.get(entry.name), ...entry });
+  }
+  const order = new Set([...project, global].flat().map((e) => e.name));
+  return [...order].map((name) => merged.get(name)!);
 }
 
 /**
