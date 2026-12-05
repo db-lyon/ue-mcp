@@ -4,15 +4,20 @@
  * own category and both name `class_path: tasks/Generate`; Perforce injects
  * `p4_` actions into a built-in category and ships a flow over its tasks.
  */
+import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
+import { pathToFileURL } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { loadPlugins } from "../../src/extensions/loader.js";
 import { syncNativeModule, readNativeModulesState } from "../../src/extensions/native-deploy.js";
 import { pluginSourceName } from "../../src/extensions/plugin-sources.js";
 import { readLayeredPluginsList } from "../../src/extensions/plugins-list.js";
+import { installSkillSet, recordedSkillVersion } from "../../src/extensions/skills.js";
+import { loadProjectSources, SOURCES_LOCKFILE } from "../../src/flow/sources.js";
+import { startupInstructions } from "../../src/server/startup-instructions.js";
 import { buildLoadRegistry, flowContribution, type SessionLoad } from "../../src/sessions/session-load.js";
 import { createFlowTool } from "../../src/flow/flow-tool.js";
 import { loadFlowConfig } from "../../src/flow/loader.js";
@@ -182,6 +187,58 @@ describe("plugins as host sources", () => {
     const pl = await load(["ue-mcp-meshy", "ue-mcp-tripo"]);
     expect(pl.sources!.aliases["shared.task"]).toBe("ue-mcp-meshy:shared.task");
     expect(pl.sources!.warnings).toContainEqual(expect.stringMatching(/^ue-mcp-tripo: alias "shared\.task".*keeping the earlier name/));
+    // The flat name runs the first plugin's class, and each identity its own plugin's.
+    expect((await dispatch(pl, "shared.task")).plugin).toBe("meshy");
+    expect((await dispatch(pl, "ue-mcp-meshy:shared.task")).plugin).toBe("meshy");
+    expect((await dispatch(pl, "ue-mcp-tripo:shared.task")).plugin).toBe("tripo");
+    expect(pl.records[1].degraded).toContainEqual(expect.stringContaining("tasks.shared.task: the name is taken by ue-mcp-meshy"));
+  });
+
+  it("runs a later plugin's own flow step by identity when an earlier plugin owns the task name", async () => {
+    provider("meshy", "0.1.0", ["  shared.task:", "    class_path: tasks/Generate"]);
+    provider("tripo", "0.1.0", [
+      "  shared.task:",
+      "    class_path: tasks/Generate",
+      "flows:",
+      "  tripo_shared:",
+      "    description: Runs the shared task",
+      "    steps:",
+      "      1: { task: shared.task }",
+      "  meshy_dup:",
+      "    description: Named like Meshy's",
+      "    steps:",
+      "      1: { task: shared.task }",
+    ]);
+    // Meshy gets a flow named like one of Tripo's, to show the first plugin keeps a flow name.
+    fs.appendFileSync(path.join(project, "node_modules", "ue-mcp-meshy", "ue-mcp.plugin.yml"), "flows:\n  meshy_dup:\n    description: Meshy's\n    steps:\n      1: { task: shared.task }\n");
+    const pl = await load(["ue-mcp-meshy", "ue-mcp-tripo"]);
+    expect(pl.flowDefs.tripo_shared.steps["1"]).toMatchObject({ task: "ue-mcp-tripo:shared.task" });
+    expect(pl.flowDefs.meshy_dup.steps["1"]).toMatchObject({ task: "shared.task" });
+    expect(pl.records[1].degraded).toContainEqual(expect.stringContaining("flows.meshy_dup"));
+  });
+
+  it("never lets a plugin task name replace a built-in", async () => {
+    provider("tripo", "0.1.0", ["  source_control.status:", "    class_path: tasks/Generate"]);
+    const pl = await load(["ue-mcp-tripo"]);
+    expect(pl.taskRegistrations.map((r) => r.name)).not.toContain("source_control.status");
+    expect(pl.taskRegistrations.map((r) => r.name)).toContain("ue-mcp-tripo:source_control.status");
+  });
+
+  it("skips the second of two packages that fold to one source name, and renames a plugin a project source shadows", async () => {
+    pkg("@a/b-c", "0.1.0", ["actionPrefix: one", "tasks:", "  one.t:", "    class_path: tasks/Generate"], { "dist/tasks/Generate.js": taskFile("one") });
+    pkg("a-b-c", "0.1.0", ["actionPrefix: two", "tasks:", "  two.t:", "    class_path: tasks/Generate"], { "dist/tasks/Generate.js": taskFile("two") });
+    let pl = await loadPlugins(TOOLS(), [{ name: "@a/b-c" }, { name: "a-b-c" }], project, "1.4.16");
+    expect(pl.records.map((r) => r.status)).toEqual(["active", "skipped"]);
+    expect(pl.records[1].statusReason).toMatch(/source name "a-b-c" is also @a\/b-c's/);
+
+    provider("tripo");
+    write(path.join(root, "flows", "ue-mcp.yml"), "flows: {}\n");
+    write(path.join(project, "ue-mcp.yml"), "sources:\n  ue-mcp-tripo:\n    path: ../flows\n");
+    pl = await load(["ue-mcp-tripo"]);
+    expect(pl.records[0].status).toBe("active");
+    expect(pl.sources!.sources["ue-mcp-tripo"].origin.kind).toBe("path");
+    expect(pl.sources!.sources["ue-mcp-tripo-plugin"].origin.kind).toBe("host");
+    expect((await dispatch(pl, "ue-mcp-tripo-plugin:tripo.generate")).plugin).toBe("tripo");
   });
 
   it("runs a user flow that names a plugin task by its old flat name", async () => {
@@ -230,40 +287,76 @@ describe("plugins as host sources", () => {
     expect(data.key).toBe("k-123");
   });
 
-  it("installs a plugin's skills when it loads", async () => {
-    provider("tripo", "0.1.0", [], { "skills/guide/SKILL.md": "---\nname: guide\ndescription: how to use tripo\n---\n# guide\n" });
+  it("reinstalls a plugin's skills on load only when its version moved since the last install", async () => {
+    const skill = "---\nname: guide\ndescription: how to use tripo\n---\n# guide\n";
+    provider("tripo", "0.1.0", [], { "skills/guide/SKILL.md": skill });
+    const installed = path.join(project, ".claude", "skills", "tripo-guide", "SKILL.md");
+
+    // No install recorded (a plain npm install): the start leaves skills to `ue-mcp plugin install`.
     await load(["ue-mcp-tripo"]);
-    expect(fs.existsSync(path.join(project, ".claude", "skills", "tripo-guide", "SKILL.md"))).toBe(true);
+    expect(fs.existsSync(installed)).toBe(false);
+
+    // An earlier install of 0.0.9 is recorded: the start follows the package to 0.1.0.
+    installSkillSet(project, "ue-mcp-tripo", path.join(project, "node_modules", "ue-mcp-tripo", "skills"), "0.0.9");
+    fs.rmSync(path.join(project, ".claude"), { recursive: true });
+    await load(["ue-mcp-tripo"]);
+    expect(fs.existsSync(installed)).toBe(true);
+    expect(recordedSkillVersion(project, "ue-mcp-tripo")).toBe("0.1.0");
+
+    // A skill the user deleted stays deleted while the version holds.
+    fs.rmSync(path.dirname(installed), { recursive: true });
+    await load(["ue-mcp-tripo"]);
+    expect(fs.existsSync(installed)).toBe(false);
   });
 
-  it("deploys a native module once per plugin version", async () => {
+  it("redeploys a native module on load only over a recorded install of another version", async () => {
     const dir = provider("tripo", "0.1.0", [
       "nativeModule:",
       "  uePluginName: Tripo_Bridge",
       "  minBridgeApi: 0",
       "  source: native/Tripo_Bridge",
     ], { "native/Tripo_Bridge/Tripo_Bridge.uplugin": "{}" });
-    await load(["ue-mcp-tripo"]);
     const deployed = path.join(project, "Plugins", "Tripo_Bridge", "Tripo_Bridge.uplugin");
-    expect(fs.existsSync(deployed)).toBe(true);
+
+    // Never installed with `ue-mcp plugin install`: nothing is copied.
+    await load(["ue-mcp-tripo"]);
+    expect(fs.existsSync(deployed)).toBe(false);
+
+    const native = { source: "native/Tripo_Bridge", uePluginName: "Tripo_Bridge" };
+    syncNativeModule(project, "ue-mcp-tripo", dir, native, "0.0.9", true);
+    fs.writeFileSync(deployed, "old");
+    await load(["ue-mcp-tripo"]);
+    expect(fs.readFileSync(deployed, "utf-8")).toBe("{}");
     expect(readNativeModulesState(project)["ue-mcp-tripo"].pluginVersion).toBe("0.1.0");
 
     // The next load copies nothing: the state already records this version.
     fs.writeFileSync(deployed, "edited");
     await load(["ue-mcp-tripo"]);
     expect(fs.readFileSync(deployed, "utf-8")).toBe("edited");
-    const native = { source: "native/Tripo_Bridge", uePluginName: "Tripo_Bridge" };
-    expect(syncNativeModule(project, "ue-mcp-tripo", dir, native, "0.1.0")).toBeNull();
-    // A new version copies again.
-    expect(syncNativeModule(project, "ue-mcp-tripo", dir, native, "0.2.0")?.filesCopied).toBe(1);
-    expect(fs.readFileSync(deployed, "utf-8")).toBe("{}");
+  });
+
+  it("syncs nothing for a plugin that ends up skipped", async () => {
+    const dir = provider("tripo", "0.1.0", [
+      "nativeModule:",
+      "  uePluginName: Tripo_Bridge",
+      "  minBridgeApi: 0",
+      "  source: native/Tripo_Bridge",
+    ], { "native/Tripo_Bridge/Tripo_Bridge.uplugin": "{}" });
+    syncNativeModule(project, "ue-mcp-tripo", dir, { source: "native/Tripo_Bridge", uePluginName: "Tripo_Bridge" }, "0.0.9", true);
+    fs.writeFileSync(path.join(project, "Plugins", "Tripo_Bridge", "Tripo_Bridge.uplugin"), "old");
+    fs.rmSync(path.join(dir, "dist"), { recursive: true });
+    const pl = await load(["ue-mcp-tripo"]);
+    expect(pl.records[0].status).toBe("skipped");
+    expect(fs.readFileSync(path.join(project, "Plugins", "Tripo_Bridge", "Tripo_Bridge.uplugin"), "utf-8")).toBe("old");
   });
 
   it("takes a ^ pin from ue-mcp.local.yml over ue-mcp.yml's", async () => {
     provider("tripo", "0.2.4");
+    perforce();
     write(path.join(project, "ue-mcp.yml"), "plugins:\n  - name: ue-mcp-tripo\n    version: 0.1.0\n");
     write(path.join(project, "ue-mcp.local.yml"), "plugins:\n  - name: ue-mcp-tripo\n    version: ^0.2.0\n  - name: ue-mcp-meshy\n");
-    write(path.join(root, "global.yml"), "plugins:\n  - name: ue-mcp-perforce\n");
+    // The global file serves every project: a plugin this one has not installed is left out quietly.
+    write(path.join(root, "global.yml"), "plugins:\n  - name: ue-mcp-perforce\n  - name: ue-mcp-elsewhere\n");
     const entries = readLayeredPluginsList(project);
     expect(entries).toEqual([
       { name: "ue-mcp-tripo", version: "^0.2.0" },
@@ -290,5 +383,106 @@ describe("plugins as host sources", () => {
     const pl = await load(["ue-mcp-tripo"]);
     expect(pl.records[0].status).toBe("active");
     expect(Object.keys(pl.sources!.sources)).toEqual(["ue-mcp-tripo"]);
+  });
+
+  it("leaves the lockfile byte for byte when a git source fails and the plugins load alone", async () => {
+    provider("tripo");
+    write(path.join(project, "ue-mcp.yml"), [
+      "sources:",
+      "  pinned:",
+      "    github: acme/pinned-flows",
+      "    tag: v1.0.0",
+      "  broken:",
+      `    git: ${pathToFileURL(path.join(root, "no-such-repo")).href}`,
+      "    branch: main",
+      "",
+    ].join("\n"));
+    const lock = JSON.stringify({ version: 1, sources: { pinned: { commit: "a".repeat(40), fetch: "0000000000000000", origin: "acme/pinned-flows", pin: "tag v1.0.0" } } }, null, 2) + "\n";
+    write(path.join(project, SOURCES_LOCKFILE), lock);
+    const pl = await load(["ue-mcp-tripo"]);
+    expect(pl.records[0].status).toBe("active");
+    expect(fs.readFileSync(path.join(project, SOURCES_LOCKFILE), "utf-8")).toBe(lock);
+  }, 60_000);
+
+  it("ignores everything in the cache folder once a git source is fetched", async () => {
+    const repo = path.join(root, "repo");
+    write(path.join(repo, "ue-mcp.yml"), "flows:\n  bake:\n    steps:\n      1: { task: source_control.status }\n");
+    const git = (...args: string[]) => execFileSync("git", args, { cwd: repo, stdio: "ignore" });
+    git("init", "-q", "-b", "main");
+    git("add", ".");
+    git("-c", "user.email=t@example.com", "-c", "user.name=t", "commit", "-q", "-m", "init");
+    write(path.join(project, "ue-mcp.yml"), `sources:\n  repo:\n    git: ${pathToFileURL(repo).href}\n    branch: main\n`);
+    const loaded = await loadProjectSources(project);
+    expect(loaded.sources.repo.origin.kind).toBe("git");
+    expect(fs.readFileSync(path.join(project, ".ue-mcp", "sources", ".gitignore"), "utf-8")).toBe("*\n");
+  }, 60_000);
+
+  it("builds the stdio shim's instructions without fetching, writing the lockfile or syncing a plugin", async () => {
+    const dir = provider("tripo", "0.1.0", [
+      "nativeModule:",
+      "  uePluginName: Tripo_Bridge",
+      "  minBridgeApi: 0",
+      "  source: native/Tripo_Bridge",
+    ], {
+      "native/Tripo_Bridge/Tripo_Bridge.uplugin": "{}",
+      "skills/guide/SKILL.md": "---\nname: guide\ndescription: how to use tripo\n---\n# guide\n",
+    });
+    syncNativeModule(project, "ue-mcp-tripo", dir, { source: "native/Tripo_Bridge", uePluginName: "Tripo_Bridge" }, "0.0.9", true);
+    fs.writeFileSync(path.join(project, "Plugins", "Tripo_Bridge", "Tripo_Bridge.uplugin"), "old");
+    installSkillSet(project, "ue-mcp-tripo", path.join(dir, "skills"), "0.0.9");
+    fs.rmSync(path.join(project, ".claude"), { recursive: true });
+    write(path.join(project, "ue-mcp.yml"), [
+      "plugins:",
+      "  - name: ue-mcp-tripo",
+      "sources:",
+      "  shared:",
+      "    github: acme/shared-flows",
+      "    tag: v1.0.0",
+      "",
+    ].join("\n"));
+    const uproject = path.join(project, "Game.uproject");
+    write(uproject, JSON.stringify({ FileVersion: 3, Plugins: [] }));
+
+    const text = await startupInstructions(uproject);
+    expect(typeof text).toBe("string");
+    expect(fs.existsSync(path.join(project, SOURCES_LOCKFILE))).toBe(false);
+    expect(fs.existsSync(path.join(project, ".ue-mcp", "sources"))).toBe(false);
+    expect(fs.readFileSync(path.join(project, "Plugins", "Tripo_Bridge", "Tripo_Bridge.uplugin"), "utf-8")).toBe("old");
+    expect(fs.existsSync(path.join(project, ".claude", "skills", "tripo-guide"))).toBe(false);
+    expect(recordedSkillVersion(project, "ue-mcp-tripo")).toBe("0.0.9");
+  });
+
+  it("drops an override of a source that did not load, instead of failing every flow", () => {
+    write(path.join(project, "ue-mcp.yml"), [
+      "sources:",
+      "  studio:",
+      "    path: ../studio",
+      "flows:",
+      "  studio:bake:",
+      "    steps:",
+      "      1:",
+      "        options: { note: x }",
+      "  mine:",
+      "    steps:",
+      "      1: { task: source_control.status }",
+      "",
+    ].join("\n"));
+    const cfg = loadFlowConfig(TOOLS(), project).config;
+    expect(Object.keys(cfg.flows)).toContain("mine");
+    expect(Object.keys(cfg.flows)).not.toContain("studio:bake");
+  });
+
+  it("skips a config layer whose plugins: does not parse and keeps the others", () => {
+    provider("tripo");
+    write(path.join(project, "ue-mcp.yml"), "plugins:\n  - name: ue-mcp-tripo\n");
+    write(path.join(project, "ue-mcp.local.yml"), "plugins: [\n");
+    expect(readLayeredPluginsList(project)).toEqual([{ name: "ue-mcp-tripo" }]);
+  });
+
+  it("reads no file and writes no lockfile when there are no plugins and no sources", async () => {
+    const pl = await load([]);
+    expect(pl.sources).toBeUndefined();
+    expect(fs.existsSync(path.join(project, SOURCES_LOCKFILE))).toBe(false);
+    expect(fs.existsSync(path.join(project, ".ue-mcp"))).toBe(false);
   });
 });

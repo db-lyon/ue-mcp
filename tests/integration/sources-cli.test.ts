@@ -59,6 +59,12 @@ describe("ue-mcp sources", () => {
     expect(res.code).toBe(1);
     expect(plain(res.stderr)).toContain("shared");
     expect(fs.existsSync(path.join(dir, "ue-mcp-sources.lock"))).toBe(false);
+
+    // list never resolves a source the lockfile lacks; it points at update instead.
+    const list = await runCli(sb, ["sources", "list"], { cwd: dir });
+    expect(list.code).toBe(1);
+    expect(plain(list.stderr)).toContain("ue-mcp sources update");
+    expect(fs.existsSync(path.join(dir, "ue-mcp-sources.lock"))).toBe(false);
   });
 
   it("refuses to update a source the project does not declare", async () => {

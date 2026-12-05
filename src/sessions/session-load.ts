@@ -28,7 +28,7 @@ import { createLiveGuardSource } from "../flow/guard-config.js";
 import { loadFlowConfig, type PluginContribution } from "../flow/loader.js";
 import { sourceEntriesOf, UE_MCP_SOURCE_PROFILE, type ProjectSources } from "../flow/sources.js";
 import type { FlowConfig, PluginEntry } from "../flow/schema.js";
-import { loadPlugins, type PluginRecord } from "../extensions/loader.js";
+import { loadPlugins, type PluginLoadOptions, type PluginRecord } from "../extensions/loader.js";
 import { readLayeredPluginsList } from "../extensions/plugins-list.js";
 
 /**
@@ -122,7 +122,7 @@ export async function buildSessionLoad(
   packageVersion: string,
   multi: boolean,
 ): Promise<SessionLoad> {
-  const load = await buildProjectLoad(session.project, packageVersion, multi ? `editor '${session.name}': ` : "");
+  const load = await buildProjectLoad(session.project, packageVersion, { label: multi ? `editor '${session.name}': ` : "" });
   return { ...load, surface: { session, ...load.surface } };
 }
 
@@ -133,10 +133,16 @@ export async function buildSessionLoad(
 export async function buildProjectLoad(
   project: ProjectContext,
   packageVersion: string,
-  /** Prefixes this load's log lines, to say which editor they are about. */
-  label = "",
+  /**
+   * `label` prefixes this load's log lines, to say which editor they are
+   * about. `readOnly` builds the surface without fetching a source, writing
+   * the lockfile or syncing a plugin's skills and native module, for a reader
+   * such as the stdio shim while the daemon starts on the same project.
+   */
+  opts: PluginLoadOptions = {},
 ): Promise<Omit<SessionLoad, "surface"> & { surface: ProjectSurface }> {
   const configDir = project.projectDir ?? undefined;
+  const label = opts.label ?? "";
 
   // Plugins are resolved, validated and injected BEFORE the flow registry is
   // built so plugin tasks register cleanly. The project's `sources:` load in
@@ -147,7 +153,7 @@ export async function buildProjectLoad(
     configDir,
     packageVersion,
     project.config.pluginConfig,
-    label,
+    opts,
   );
   const tools = pluginLoad.tools;
 

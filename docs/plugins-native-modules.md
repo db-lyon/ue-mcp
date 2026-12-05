@@ -156,7 +156,7 @@ For a plugin with `nativeModule:`, `ue-mcp plugin install` also:
 3. Records the copied files in `<project>/.ue-mcp/native-modules.json`.
 4. Prints `REBUILD REQUIRED`. Build the project (`ue-mcp build`) before launching the editor.
 
-The server does steps 2 and 3 too when it starts and `native-modules.json` records another version of the plugin, or none, for example after `npm install` updated the package without `ue-mcp plugin update`. It warns that the editor target needs a rebuild. When the recorded version matches, it copies nothing.
+The server does steps 2 and 3 too when it starts and `native-modules.json` records another version of the plugin, for example after `npm install` updated the package without `ue-mcp plugin update`. It warns that the editor target needs a rebuild. When the recorded version matches, or there is no record because the plugin was never installed with `ue-mcp plugin install`, it copies nothing.
 
 `ue-mcp plugin uninstall` deletes `Plugins/<uePluginName>/` (source, Binaries and Intermediate) and the plugin's entry in the `.uproject`. It refuses while an editor has the project open.
 

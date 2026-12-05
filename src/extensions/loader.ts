@@ -44,9 +44,9 @@ import { deepFreeze, mergePluginConfig, pluginOverrides } from "./plugin-setting
 import { actionVisibility, type ManifestUiButton } from "./manifest.js";
 import { appToolName, loadPluginViews, type PluginActionRef, type PluginUiRecord, type PluginUiView } from "./plugin-ui.js";
 import { loadPluginSecrets, type PluginSecrets } from "./plugin-secrets.js";
-import { pluginFlows, pluginSourceName, pluginSourceProfile, type PluginSourceInfo } from "./plugin-sources.js";
-import { buildFlowRegistry } from "../flow/registry.js";
-import { loadProjectSources, type LoadProjectSourcesOptions, type ProjectSources } from "../flow/sources.js";
+import { pluginFlows, pluginSourceName, pluginSourceProfile, syncPlugin, type PluginSourceInfo } from "./plugin-sources.js";
+import { registeredTaskNames } from "../flow/registry.js";
+import { loadProjectSources, readSourceLayers, type LoadProjectSourcesOptions, type ProjectSources } from "../flow/sources.js";
 
 /** Per-plugin record surfaced to the `plugins` introspection category. */
 export interface PluginRecord {
@@ -115,6 +115,19 @@ export interface PluginLoadResult {
   sourceProfile: SourceProfile;
 }
 
+export interface PluginLoadOptions {
+  /** Prefixes the sources' log lines, to say which editor they are about. */
+  label?: string;
+  /**
+   * Load without touching the project or the network: the plugins load as
+   * sources alone, without the project's `sources:` (so nothing is fetched)
+   * and without writing the lockfile, failures stay quiet, and no plugin's
+   * skills or native module are synced. For a caller that only reads the
+   * surface while a server may be starting on the same project.
+   */
+  readOnly?: boolean;
+}
+
 const EMPTY_RESULT: Omit<PluginLoadResult, "sourceProfile"> = {
   tools: [],
   records: [],
@@ -142,17 +155,16 @@ export async function loadPlugins(
   projectDir: string | undefined,
   serverVersion: string,
   pluginConfig?: PluginConfigMap,
-  /** Prefixes the sources' log lines, to say which editor they are about. */
-  label = "",
+  opts: PluginLoadOptions = {},
 ): Promise<PluginLoadResult> {
   if (!projectDir) {
     if (entries && entries.length > 0) {
       warn("plugin", `'plugins:' set in ue-mcp.yml but no project directory is loaded - plugins will not load. Pass the .uproject path as a server argument.`);
     }
-    return { ...EMPTY_RESULT, tools, sourceProfile: pluginSourceProfile("", new Map()) };
+    return { ...EMPTY_RESULT, tools, sourceProfile: pluginSourceProfile(new Map()) };
   }
   if (!entries || entries.length === 0) {
-    const { sources, profile } = await loadPluginSources(tools, projectDir, [], pluginConfig, label);
+    const { sources, profile } = await loadPluginSources(tools, projectDir, [], pluginConfig, opts);
     return { ...EMPTY_RESULT, tools, sources, sourceProfile: profile };
   }
 
@@ -192,7 +204,11 @@ export async function loadPlugins(
     if (record.record.status === "active" && record.payload) active.push({ record: record.record, payload: record.payload });
   }
 
-  const { sources, profile, plugins } = await loadPluginSources(tools, projectDir, active, pluginConfig, label);
+  const { sources, profile, plugins } = await loadPluginSources(tools, projectDir, active, pluginConfig, opts);
+  // Plugin task name to the plugin that registered it first, and the names
+  // built-in tasks and actions hold, which no plugin task name replaces.
+  const flatOwners = new Map<string, string>();
+  const reservedNames = new Set(registeredTaskNames(tools));
 
   for (const record of active) {
     const { manifest, pkg, nativeSpecs, views, buttons } = record.payload;
@@ -237,13 +253,22 @@ export async function loadPlugins(
     }
     appByPlugin.set(pkg.name, { manifest, appCategory, appActions, views, buttons });
 
-    // Register each task constructor under the plugin task name, and point the
-    // task's class_path at that name. A manifest class_path is a file path
-    // inside the plugin package: two plugins may both say `tasks/Generate`, so
-    // registering it globally let the second plugin's class replace the first.
+    // Register each task constructor under its identity (`<source>:<task>`),
+    // which is this plugin's alone, and under the plugin task name, which the
+    // first plugin to claim it keeps (flowkit's alias for it warns about the
+    // later one). The task's class_path is that name. A manifest class_path is
+    // a file path inside the plugin package: two plugins may both say
+    // `tasks/Generate`, so registering it globally let one class replace the other.
+    const ownName = (task: string): string => (flatOwners.get(task) === pkg.name ? task : `${loaded.source}:${task}`);
     for (const [pluginTaskName, ctor] of taskCtors) {
       const taskEntry = manifest.tasks[pluginTaskName];
       if (!taskEntry) continue;
+      taskRegistrations.push({ name: `${loaded.source}:${pluginTaskName}`, ctor });
+      if (flatOwners.has(pluginTaskName) || reservedNames.has(pluginTaskName)) {
+        record.record.degraded.push(`tasks.${pluginTaskName}: the name is taken by ${flatOwners.get(pluginTaskName) ?? "a built-in task"}; it runs as ${loaded.source}:${pluginTaskName}`);
+        continue;
+      }
+      flatOwners.set(pluginTaskName, pkg.name);
       taskRegistrations.push({ name: pluginTaskName, ctor });
       taskDefs[pluginTaskName] = {
         class_path: pluginTaskName,
@@ -256,15 +281,24 @@ export async function loadPlugins(
     // Guards this plugin declares. They are not tasks and are not registered
     // as tasks: they are built into pipeline guards directly.
     if (Object.keys(manifest.guards).length > 0) {
-      guardsByPlugin.push({ plugin: pkg.name, guards: guardsByTaskName(manifest.guards, manifest.tasks, taskCtors) });
+      guardsByPlugin.push({ plugin: pkg.name, guards: guardsByTaskName(manifest.guards, manifest.tasks, taskCtors, ownName) });
     }
     taskNamesByPlugin.push({ plugin: pkg.name, taskNames: Object.keys(manifest.tasks) });
 
     // Plugin flows, filtered by the user's group toggles, keep their flat
     // names. A flow whose group is disabled in `ue-mcp.pluginConfig.<slug>.groups`
     // was dropped before the sources load, so the surface shrinks to what the
-    // user opted into.
-    Object.assign(flowDefs, pluginFlows(loaded.info));
+    // user opted into. The first plugin to name a flow keeps it, and a step
+    // naming one of this plugin's tasks whose flat name another plugin owns
+    // runs it by its identity.
+    for (const [flowName, def] of Object.entries(pluginFlows(loaded.info))) {
+      if (flowDefs[flowName]) {
+        record.record.degraded.push(`flows.${flowName}: an earlier plugin already provides a flow of that name`);
+        warn("plugin", `${pkg.name}: dropped flows.${flowName} - an earlier plugin already provides it`);
+        continue;
+      }
+      flowDefs[flowName] = withOwnTasks(def, manifest.tasks, ownName);
+    }
     // Reflect the filtered set on the record so introspection matches what
     // actually loaded, and note how many were held back by config.
     record.record.flows = enabledFlows;
@@ -491,6 +525,8 @@ interface ActiveLoad {
 /** A plugin whose source loaded and whose task classes resolved. */
 interface LoadedPlugin {
   info: PluginSourceInfo;
+  /** The plugin's source name, the prefix of its identities. */
+  source: string;
   /** Each manifest task's class, with the plugin's settings and secrets in its context. */
   taskCtors: Map<string, TaskConstructor>;
   /** Flows the project's group toggles turned off. */
@@ -507,16 +543,42 @@ async function loadPluginSources(
   projectDir: string,
   active: ActiveLoad[],
   pluginConfig: PluginConfigMap | undefined,
-  label: string,
+  opts: PluginLoadOptions,
 ): Promise<{ sources?: ProjectSources; profile: SourceProfile; plugins: Map<string, LoadedPlugin> }> {
+  const label = opts.label ?? "";
   const infos = new Map<string, PluginSourceInfo>();
   const disabled = new Map<string, string[]>();
-  for (const { payload } of active) {
+  let projectNames = new Set<string>();
+  if (!opts.readOnly) {
+    try {
+      const layers = readSourceLayers(projectDir);
+      projectNames = new Set([...Object.keys(layers.sources), ...Object.keys(layers.localSources)]);
+    } catch {
+      // An unreadable config file. The empty name matches no plugin and keeps
+      // the load below from being skipped, so it reports the error.
+      projectNames.add("");
+    }
+  }
+  for (const { payload, record } of active) {
     const { manifest, pkg } = payload;
+    // Two packages can fold to one source name (`@a/b-c` and `a-b-c`): the
+    // second is skipped rather than replacing the first. A project source of
+    // the same name would replace a host source in flowkit, so the plugin
+    // loads under `<name>-plugin` instead, with a warning.
+    let name = pluginSourceName(pkg.name);
+    if (projectNames.has(name)) {
+      warn("plugin", `${label}${pkg.name}: sources: already has a source named "${name}", so this plugin loads as source "${name}-plugin"`);
+      name = `${name}-plugin`;
+    }
+    const taken = infos.get(name);
+    if (taken) {
+      skipLoaded(record, `its source name "${name}" is also ${taken.pkgName}'s, which loaded first`);
+      continue;
+    }
     const runtimeCfg = runtimeConfigFor(pluginConfig, pkg.name);
     const { enabled, disabled: off } = partitionFlowsByGroup(manifest.flows, runtimeCfg);
     disabled.set(pkg.name, off);
-    infos.set(pluginSourceName(pkg.name), {
+    infos.set(name, {
       pkgName: pkg.name,
       version: pkg.version,
       pkgDir: pkg.pkgDir,
@@ -527,14 +589,24 @@ async function loadPluginSources(
       secrets: payload.secrets,
     });
   }
-  const profile = pluginSourceProfile(projectDir, infos);
-  const hostSources = Object.fromEntries([...infos].map(([name, i]) => [name, { path: i.pkgDir, manifest: i.manifestFile }]));
-  const registeredTasks = buildFlowRegistry(tools, projectDir).listRegistered();
-  const sources = await loadSourcesIsolated(projectDir, { hostSources, profile, registeredTasks }, label);
-
+  const profile = pluginSourceProfile(infos);
   const plugins = new Map<string, LoadedPlugin>();
+  // Nothing to load: no file is read and no lockfile is touched.
+  if (infos.size === 0 && projectNames.size === 0) return { profile, plugins };
+
+  const hostSources = Object.fromEntries([...infos].map(([name, i]) => [name, { path: i.pkgDir, manifest: i.manifestFile }]));
+  const sources = await loadSourcesIsolated(
+    projectDir,
+    { hostSources, profile, registeredTasks: registeredTaskNames(tools), hostSourcesOnly: opts.readOnly, lock: opts.readOnly ? "frozen" : "auto" },
+    label,
+    opts.readOnly ?? false,
+  );
+
   const registry = sources && new TaskRegistry({ baseDir: projectDir, hostDir: projectDir }).useSources(sources, profile);
-  // After flowkit's import hook, so `ue-mcp/*` imports in a plugin still resolve to this server first.
+  // module.register hooks run last-registered first, so registering ue-mcp's
+  // after flowkit's lets it answer `ue-mcp/*` before flowkit's hook sees the
+  // import. Each passes through what it does not handle, so the order matters
+  // only if both ever claimed the same specifier.
   resolveServerImportsToSelf();
   for (const [name, info] of infos) {
     const rec = active.find((a) => a.payload.pkg.name === info.pkgName)!.record;
@@ -558,9 +630,26 @@ async function loadPluginSources(
       skipLoaded(rec, failed);
       continue;
     }
-    plugins.set(info.pkgName, { info, taskCtors, disabledFlows: disabled.get(info.pkgName) ?? [] });
+    plugins.set(info.pkgName, { info, source: name, taskCtors, disabledFlows: disabled.get(info.pkgName) ?? [] });
+    if (!opts.readOnly) syncPlugin(projectDir, info);
   }
   return { sources, profile, plugins };
+}
+
+/** A plugin flow with each step naming one of the plugin's own tasks by the name it is registered under. */
+function withOwnTasks(def: FlowDefinition, tasks: Record<string, unknown>, registeredAs: (task: string) => string): FlowDefinition {
+  const steps: Record<string, unknown> = {};
+  let changed = false;
+  for (const [key, step] of Object.entries(def.steps ?? {})) {
+    const task = (step as { task?: unknown }).task;
+    if (typeof task === "string" && Object.hasOwn(tasks, task) && registeredAs(task) !== task) {
+      steps[key] = { ...(step as object), task: registeredAs(task) };
+      changed = true;
+    } else {
+      steps[key] = step;
+    }
+  }
+  return changed ? { ...def, steps: steps as FlowDefinition["steps"] } : def;
 }
 
 /** Skip a plugin that passed validation but could not load its task classes. */
@@ -582,23 +671,30 @@ async function loadSourcesIsolated(
   projectDir: string,
   opts: LoadProjectSourcesOptions,
   label: string,
+  /** Say nothing: the caller only reads the surface. */
+  quiet: boolean,
 ): Promise<ProjectSources | undefined> {
+  const say = (emit: typeof warn, topic: string, text: string): void => {
+    if (!quiet) emit(topic, `${label}${text}`);
+  };
   const report = (loaded: ProjectSources): ProjectSources => {
-    for (const w of loaded.warnings) warn("sources", `${label}${w}`);
+    for (const w of loaded.warnings) say(warn, "sources", w);
     const own = Object.keys(loaded.sources).filter((n) => loaded.sources[n].origin.kind !== "host");
-    if (own.length > 0) info("sources", `${label}${own.length} source(s) loaded: ${own.join(", ")}`);
+    if (own.length > 0) say(info, "sources", `${own.length} source(s) loaded: ${own.join(", ")}`);
     return loaded;
   };
   try {
     return report(await loadProjectSources(projectDir, opts));
   } catch (e) {
-    warn("sources", `${label}sources: did not load, so no flow or task from a source can run: ${(e as Error).message}`);
+    say(warn, "sources", `sources: did not load, so no flow or task from a source can run: ${(e as Error).message}`);
   }
-  if (Object.keys(opts.hostSources ?? {}).length === 0) return undefined;
+  if (opts.hostSourcesOnly || Object.keys(opts.hostSources ?? {}).length === 0) return undefined;
   try {
-    return report(await loadProjectSources(projectDir, { ...opts, hostSourcesOnly: true }));
+    // Frozen, so this load never writes the lockfile: with the project's
+    // sources left out, an `auto` load would rewrite it with no entries.
+    return report(await loadProjectSources(projectDir, { ...opts, hostSourcesOnly: true, lock: "frozen" }));
   } catch (e) {
-    warn("plugin", `${label}plugins: did not load as sources: ${(e as Error).message}`);
+    say(warn, "plugin", `plugins: did not load as sources: ${(e as Error).message}`);
     return undefined;
   }
 }
@@ -836,10 +932,12 @@ export function guardsByTaskName(
   guards: GuardDeclarations,
   tasks: Record<string, { class_path: string }>,
   loaded: ReadonlyMap<string, unknown>,
+  /** The name the task is registered under for this plugin; its identity when another plugin owns the flat name. */
+  registeredAs: (task: string) => string = (task) => task,
 ): GuardDeclarations {
   const byClassPath = new Map<string, string>();
   for (const [name, task] of Object.entries(tasks)) {
-    if (loaded.has(name) && !byClassPath.has(task.class_path)) byClassPath.set(task.class_path, name);
+    if (loaded.has(name) && !byClassPath.has(task.class_path)) byClassPath.set(task.class_path, registeredAs(name));
   }
   const out: GuardDeclarations = {};
   for (const [name, guard] of Object.entries(guards)) {

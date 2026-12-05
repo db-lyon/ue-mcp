@@ -360,7 +360,7 @@ async function installPackage(
 
   const skillsRoot = pluginSkillsRoot(pkgDir);
   if (listSkills(skillsRoot).length > 0) {
-    const r = installSkillSet(proj.projectDir, name, skillsRoot);
+    const r = installSkillSet(proj.projectDir, name, skillsRoot, installedVersion(pkgDir));
     for (const line of conflictMessages(r)) log.note(`WARNING: ${line}`);
     const skills = [...r.installed, ...r.unchanged];
     if (skills.length > 0) log.note(`skills: ${skills.join(", ")} (in ${PROJECT_SKILLS_DIR}/)`);

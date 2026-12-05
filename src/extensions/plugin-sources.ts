@@ -16,8 +16,8 @@ import type { FlowDefinition, LoadedSource, SourceProfile, TaskDefinition } from
 import { warn } from "../core/log.js";
 import { UE_MCP_SOURCE_PROFILE } from "../flow/sources.js";
 import { PluginManifestSchema, type PluginManifest } from "./manifest.js";
-import { syncNativeModule } from "./native-deploy.js";
-import { conflictMessages, installSkillSet, listSkills } from "./skills.js";
+import { readNativeModulesState, syncNativeModule } from "./native-deploy.js";
+import { conflictMessages, installSkillSet, recordedSkillVersion } from "./skills.js";
 import { pluginSkillsRoot } from "./skill-file.js";
 import type { PluginSecrets } from "./plugin-secrets.js";
 
@@ -98,18 +98,27 @@ function flatAliases(source: string, info: PluginSourceInfo): Record<string, str
   return aliases;
 }
 
-/** Keep a plugin source working on every load: its skills installed and its native module deployed. */
-function syncPlugin(projectDir: string, info: PluginSourceInfo): void {
-  const skillsRoot = pluginSkillsRoot(info.pkgDir);
-  if (listSkills(skillsRoot).length > 0) {
+/**
+ * Follow a package update made outside `ue-mcp plugin update` (an `npm install`
+ * that moved the version): reinstall the plugin's skills and redeploy its
+ * native module, each only when an earlier install recorded another version.
+ * A plugin installed without a record (plain `npm install`) is left to
+ * `ue-mcp plugin install`, and a skill the user deleted stays deleted until
+ * the version changes. Called for plugins that loaded, never for one skipped.
+ */
+export function syncPlugin(projectDir: string, info: PluginSourceInfo): void {
+  const recordedSkills = recordedSkillVersion(projectDir, info.pkgName);
+  if (recordedSkills !== undefined && recordedSkills !== info.version) {
     try {
-      for (const line of conflictMessages(installSkillSet(projectDir, info.pkgName, skillsRoot))) warn("plugin", `${info.pkgName}: ${line}`);
+      const skillsRoot = pluginSkillsRoot(info.pkgDir);
+      for (const line of conflictMessages(installSkillSet(projectDir, info.pkgName, skillsRoot, info.version))) warn("plugin", `${info.pkgName}: ${line}`);
     } catch (e) {
       warn("plugin", `${info.pkgName}: skills were not synced: ${(e as Error).message}`);
     }
   }
   const native = info.manifest.nativeModule;
-  if (native) {
+  const recordedNative = readNativeModulesState(projectDir)[info.pkgName];
+  if (native && recordedNative) {
     try {
       const deployed = syncNativeModule(projectDir, info.pkgName, info.pkgDir, native, info.version);
       if (deployed) {
@@ -124,8 +133,10 @@ function syncPlugin(projectDir: string, info: PluginSourceInfo): void {
 /**
  * The profile one project's sources load with: ue-mcp's own for its
  * `sources:`, and for each plugin source its manifest's tasks and flows,
- * class paths under `dist/`, its settings and secrets in every task's
- * context, and its skills and native module kept in step on every load.
+ * class paths under `dist/`, and its settings and secrets in every task's
+ * context. There is no `onSourceReady`: flowkit calls it before ue-mcp knows
+ * whether the plugin's classes resolve, so the loader runs `syncPlugin` itself
+ * for each plugin that ends up active.
  *
  * The manifest keys beyond `tasks` and `flows` (`inject`, `provides`,
  * `nativeModule`, `ui` and the rest) have handlers that add nothing: ue-mcp
@@ -134,7 +145,7 @@ function syncPlugin(projectDir: string, info: PluginSourceInfo): void {
  * its own, not a flowkit entry. The `actionPrefix` handler, which every
  * manifest has, carries the plugin's flat-name aliases.
  */
-export function pluginSourceProfile(projectDir: string, plugins: ReadonlyMap<string, PluginSourceInfo>): SourceProfile {
+export function pluginSourceProfile(plugins: ReadonlyMap<string, PluginSourceInfo>): SourceProfile {
   const pluginOf = (source: LoadedSource): PluginSourceInfo | undefined =>
     source.origin.kind === "host" ? plugins.get(source.name) : undefined;
   const pluginRoots = new Set([...plugins.values()].map((p) => path.resolve(p.pkgDir)));
@@ -163,10 +174,6 @@ export function pluginSourceProfile(projectDir: string, plugins: ReadonlyMap<str
     contextFor: (source) => {
       const info = pluginOf(source);
       return info ? { config: info.config, secrets: info.secrets } : undefined;
-    },
-    onSourceReady: (source) => {
-      const info = pluginOf(source);
-      if (info) syncPlugin(projectDir, info);
     },
   };
 }

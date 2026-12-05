@@ -3091,13 +3091,13 @@
     {
       "id": "plugin.load.sync",
       "group": "plugins",
-      "summary": "server start installs a plugin's skills and deploys its native module when the recorded version differs",
+      "summary": "server start reinstalls a plugin's skills and redeploys its native module when an earlier install recorded another version",
       "status": "covered",
       "tests": [
         {
           "suite": "integration",
           "file": "tests/integration/plugin-load.test.ts",
-          "test": "installs skills and deploys the native module when the server starts"
+          "test": "reinstalls skills and redeploys the native module when the server starts on a newer package"
         }
       ]
     },

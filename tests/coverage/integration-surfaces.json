@@ -909,7 +909,7 @@
     {
       "id": "plugin.load.sync",
       "group": "plugins",
-      "summary": "server start installs a plugin's skills and deploys its native module when the recorded version differs"
+      "summary": "server start reinstalls a plugin's skills and redeploys its native module when an earlier install recorded another version"
     },
     {
       "id": "plugin.load.version-gate",

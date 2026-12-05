@@ -3,7 +3,7 @@ import { TaskRegistry } from "@db-lyon/flowkit";
 import type { TaskContextInput } from "@db-lyon/flowkit";
 import type { ToolDef } from "../surface/tool-types.js";
 import type { FlowContext } from "./context.js";
-import { registerBuiltinTasks } from "./builtins.js";
+import { BUILTIN_TASKS, registerBuiltinTasks } from "./builtins.js";
 import { bridgeTaskClass, handlerTaskClass } from "./task-factory.js";
 import { actionPreparation } from "./run-action.js";
 import { MICRO_GATEWAY_TOOL, MICRO_GATEWAY_CALL, microGatewayTargets, resolveMicroCall } from "../surface/context/micro-context.js";
@@ -44,6 +44,20 @@ class MicroTaskRegistry extends TaskRegistry {
  * registry resolves; without it they resolve from the cwd (#1590). It is
  * also the host folder a `${path.x}` in that ue-mcp.yml resolves against.
  */
+/**
+ * The names `buildFlowRegistry(tools)` registers, without building it: the
+ * built-in tasks and each category action that has a handler or a bridge method.
+ */
+export function registeredTaskNames(tools: ToolDef[]): string[] {
+  const names = BUILTIN_TASKS.map((b) => b.name);
+  for (const tool of tools) {
+    for (const [actionName, spec] of Object.entries(tool.actions)) {
+      if (spec.handler || spec.bridge) names.push(`${tool.name}.${actionName}`);
+    }
+  }
+  return names;
+}
+
 export function buildFlowRegistry(tools: ToolDef[], baseDir?: string): TaskRegistry {
   // The registry keeps disabled categories so flows can name them directly;
   // the gateway resolves only the categories it was built from.

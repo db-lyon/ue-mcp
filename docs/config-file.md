@@ -124,21 +124,21 @@ A source's flows and tasks are read as they would be in its own project, then re
 
 A task or flow in this project's config named `studio:bake` deep-merges over the source's, the way a later layer merges over an earlier one. A `${path.x}` written there still means this project's folder. Naming something the source does not define is an error that lists the closest names.
 
-`${path.x}` in `ue-mcp.yml` resolves to `x` under the project folder, and inside a source to `x` under the source's folder. Neither can reach outside its folder. `${path.studio:x}` reaches a source's file from the project config, and `${path.host:x}` the project's file from a source.
+`${path.x}` in `ue-mcp.yml`, or any other layer including `~/.ue-mcp/config.yml`, resolves to `x` under the project folder, and inside a source to `x` under the source's folder. Neither can reach outside its folder. `${path.studio:x}` reaches a source's file from the project config, and `${path.host:x}` the project's file from a source.
 
 ### The lockfile and the cache
 
 `ue-mcp-sources.lock` sits next to `ue-mcp.yml` and records the commit each git source resolved to. Commit it. A load resolves only entries that are missing, or stale because the source's URL, pin or `manifest` changed, and writes them; it touches no network when every entry is current. A new release under `release: latest`, or a branch that moved, is picked up only by `ue-mcp sources update`.
 
-Fetched sources are kept in `.ue-mcp/sources/` under the project, which `init` adds to `.gitignore`. Authentication is whatever git is configured with, plus `GITHUB_TOKEN` (or `gh auth token`), which is sent only to github.com.
+Fetched sources are kept in `.ue-mcp/sources/` under the project. The folder holds a `.gitignore` that ignores everything in it, and `init` and `ue-mcp sources update` also add it to the project's `.gitignore`. Authentication is whatever git is configured with, plus `GITHUB_TOKEN` (or `gh auth token`), which is sent only to github.com.
 
-Sources load when the server starts. After editing `sources:` or running `ue-mcp sources update`, restart your MCP client. A source that cannot load is reported at startup and the server runs without sources.
+Sources load when the server starts. After editing `sources:` or running `ue-mcp sources update`, restart your MCP client. A source that cannot load is reported at startup and the server runs without sources; an entry such as `studio:bake` that overrides one of its flows is then ignored with a warning.
 
 | Command | What it does |
 |---|---|
-| `ue-mcp sources list` | Each source, where it comes from, its pin and locked commit, and any warnings. |
+| `ue-mcp sources list` | Each source, where it comes from, its pin and locked commit, and any warnings. It never writes the lockfile: a source missing from it, or stale, fails the command and points at `update`. |
 | `ue-mcp sources update [name]` | Resolves every git source again, or only `name`, and writes the lockfile. |
-| `ue-mcp sources list --frozen` | For CI: fails on a missing or stale lockfile entry and never writes the lockfile. |
+| `ue-mcp sources list --frozen` | For CI: the same check, with no hint in the error. |
 
 `ue-mcp doctor` reports a source that does not load against the committed lockfile.
 

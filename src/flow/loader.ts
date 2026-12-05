@@ -2,7 +2,7 @@
 import { deepMerge, type LoadedConfig } from "@db-lyon/flowkit";
 import { FlowConfigSchema, type FlowConfig } from "./schema.js";
 import { globalConfigPath, projectLayerFiles, readConfigDoc, readGlobalConfigDoc, selectedOverlay } from "../config/ue-mcp-config.js";
-import { hostLayer, type SourceEntries } from "./sources.js";
+import { declaredSourceNames, hostLayer, withoutUnloadedOverrides, type SourceEntries } from "./sources.js";
 import type { ToolDef } from "../surface/tool-types.js";
 import { builtinFlows, builtinTaskDefinitions } from "./builtins.js";
 
@@ -92,19 +92,23 @@ export function loadFlowConfig(
     defaults.tasks = { ...(defaults.tasks as Record<string, unknown>), ...sources.tasks };
     defaults.flows = { ...(defaults.flows as Record<string, unknown>), ...sources.flows };
   }
-  const hostDoc = (doc: Record<string, unknown>, file: string): Record<string, unknown> =>
-    sources ? hostLayer(doc, sources, file) : doc;
-
   const globalDoc = readGlobalConfigDoc(onGlobalConfigError);
+  // The same files, in the same order, with the same overlay rule as the
+  // `ue-mcp:` block (config/project.ts). Any layer may be absent.
+  const layers = projectLayerFiles(dir, selectedOverlay(dir)).map((layer) => ({ file: layer.file, doc: readConfigDoc(layer.file) }));
+
+  // Without loaded sources, an override of a declared source's entry is dropped
+  // with a warning rather than failing the schema for every flow.
+  const declared = sources ? undefined : declaredSourceNames([globalDoc, ...layers.map((l) => l.doc)]);
+  const hostDoc = (doc: Record<string, unknown>, file: string): Record<string, unknown> =>
+    sources ? hostLayer(doc, sources, file) : withoutUnloadedOverrides(doc, declared!, file);
+
   if (Object.keys(globalDoc).length > 0) {
     defaults = deepMerge(defaults, hostDoc(globalDoc, globalConfigPath())) as Record<string, unknown>;
   }
-
-  // The same files, in the same order, with the same overlay rule as the
-  // `ue-mcp:` block (config/project.ts). Any layer may be absent.
   let merged: Record<string, unknown> = defaults;
-  for (const layer of projectLayerFiles(dir, selectedOverlay(dir))) {
-    merged = deepMerge(merged, hostDoc(readConfigDoc(layer.file), layer.file)) as Record<string, unknown>;
+  for (const layer of layers) {
+    merged = deepMerge(merged, hostDoc(layer.doc, layer.file)) as Record<string, unknown>;
   }
   return { config: FlowConfigSchema.parse(merged), configDir: dir };
 }

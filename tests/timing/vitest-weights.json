@@ -374,7 +374,7 @@
     "tests/unit/plugin-scaffold-package.test.ts": 0.1,
     "tests/unit/plugin-secrets.test.ts": 0.1,
     "tests/unit/plugin-settings.test.ts": 0,
-    "tests/unit/plugin-sources.test.ts": 0.2,
+    "tests/unit/plugin-sources.test.ts": 1.6,
     "tests/unit/plugin-superseded.test.ts": 0,
     "tests/unit/plugin-ui.test.ts": 0,
     "tests/unit/plugin-update.test.ts": 0,

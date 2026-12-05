@@ -3,13 +3,14 @@
  * `ue-mcp sources list|update` - the project's `sources:` from a terminal.
  *
  *   list            each source, where it comes from, its pin, the commit it is
- *                   locked to, and every warning the load gave
+ *                   locked to, and every warning the load gave. Read-only: a
+ *                   source missing from the lockfile fails it, pointing at update
  *   update [name]   resolve every git source again (or only `name`) and write
  *                   ue-mcp-sources.lock
  *
- * `--frozen` is for CI: a missing or stale lockfile entry fails the command,
- * and the lockfile is never written. The server loads sources the same way
- * at startup, so a source changed here takes effect when ue-mcp restarts.
+ * `--frozen` is for CI: list fails on a missing or stale lockfile entry, as
+ * it always does, without the hint. The server loads sources the same way at
+ * startup, so a source changed here takes effect when ue-mcp restarts.
  */
 import * as fs from "node:fs";
 import * as path from "node:path";
@@ -107,8 +108,10 @@ export async function run(argv: string[]): Promise<number> {
     return fail((e as Error).message);
   }
 
-  let lock: LockMode = frozen ? "frozen" : "auto";
+  // list only reads: it never writes the lockfile, and a source missing from it is reported, not resolved.
+  let lock: LockMode = "frozen";
   if (sub === "update") {
+    lock = "auto";
     if (name === undefined) lock = "refresh";
     else {
       const layers = readSourceLayers(projectDir);
@@ -123,7 +126,10 @@ export async function run(argv: string[]): Promise<number> {
   try {
     loaded = await loadProjectSources(projectDir, { lock });
   } catch (e) {
-    return fail((e as Error).message);
+    const hint = sub === "list" && !frozen
+      ? ` Run \`ue-mcp sources update\` to resolve the sources and write ${SOURCES_LOCKFILE}.`
+      : "";
+    return fail(`${(e as Error).message}${hint}`);
   }
   if (sub === "update" && Object.values(loaded.sources).some((s) => s.origin.kind === "git")) {
     ensureGitignoreEntry(projectDir, SOURCES_GITIGNORE_ENTRY);

@@ -13,6 +13,7 @@
  * read again on every call, so the entries loaded here are layered into it by
  * `loadFlowConfig`, between the plugin layer and the user-global file.
  */
+import * as fs from "node:fs";
 import * as path from "node:path";
 import {
   loadSources,
@@ -38,6 +39,7 @@ import {
   type ConfigDoc,
 } from "../config/ue-mcp-config.js";
 import { nearestActions } from "../surface/action-schema.js";
+import { warn } from "../core/log.js";
 
 /** The lockfile beside ue-mcp.yml. Committed: it pins every git source to a commit. */
 export const SOURCES_LOCKFILE = "ue-mcp-sources.lock";
@@ -146,21 +148,40 @@ export interface LoadProjectSourcesOptions {
  * `sources:`, local source or host source this reads no file beyond the
  * config layers and touches no network.
  */
-export function loadProjectSources(projectDir: string, opts: LoadProjectSourcesOptions = {}): Promise<ProjectSources> {
+export async function loadProjectSources(projectDir: string, opts: LoadProjectSourcesOptions = {}): Promise<ProjectSources> {
   const layers = opts.hostSourcesOnly ? { sources: {}, localSources: {} } : readSourceLayers(projectDir);
-  return loadSources<SourcedConfig>(
-    { sources: layers.sources, tasks: {}, flows: {}, agents: {} },
-    {
-      configDir: projectDir,
-      filename: CONFIG_FILE,
-      profile: opts.profile ?? UE_MCP_SOURCE_PROFILE,
-      localSources: layers.localSources,
-      hostSources: opts.hostSources,
-      lock: opts.lock ?? "auto",
-      cacheDir: path.join(projectDir, SOURCES_CACHE_DIR),
-      registeredTasks: opts.registeredTasks,
-    },
-  );
+  const cacheDir = path.join(projectDir, SOURCES_CACHE_DIR);
+  try {
+    return await loadSources<SourcedConfig>(
+      { sources: layers.sources, tasks: {}, flows: {}, agents: {} },
+      {
+        configDir: projectDir,
+        filename: CONFIG_FILE,
+        profile: opts.profile ?? UE_MCP_SOURCE_PROFILE,
+        localSources: layers.localSources,
+        hostSources: opts.hostSources,
+        lock: opts.lock ?? "auto",
+        cacheDir,
+        registeredTasks: opts.registeredTasks,
+      },
+    );
+  } finally {
+    ignoreCache(cacheDir);
+  }
+}
+
+/**
+ * Keep fetched sources out of git wherever the load is run from, not only
+ * after `init` or `sources update` added the root `.gitignore` entry: once a
+ * fetch has made the cache folder, it ignores everything in itself.
+ */
+function ignoreCache(cacheDir: string): void {
+  const file = path.join(cacheDir, ".gitignore");
+  try {
+    if (fs.existsSync(cacheDir) && !fs.existsSync(file)) fs.writeFileSync(file, "*\n");
+  } catch {
+    // A read-only checkout: the root .gitignore entry still covers it.
+  }
 }
 
 /** What a project's sources add to its flow config. */
@@ -219,6 +240,43 @@ function owningSource(name: string, names: readonly string[]): string | undefine
  * to name something that source defines. Throws, naming `file`, on a bad
  * override.
  */
+const warnedDropped = new Set<string>();
+
+/**
+ * A host layer when the project's sources did not load: an entry that
+ * overrides a declared source's task or flow (`studio:bake`) has nothing to
+ * merge over, and on its own is usually not a whole definition, so it would
+ * fail the schema for every flow. It is dropped, with a warning once per entry.
+ */
+export function withoutUnloadedOverrides(doc: ConfigDoc, declared: ReadonlySet<string>, file: string): ConfigDoc {
+  if (declared.size === 0) return doc;
+  const out: ConfigDoc = { ...doc };
+  for (const section of ["tasks", "flows"] as const) {
+    const own = doc[section];
+    if (!own || typeof own !== "object" || Array.isArray(own)) continue;
+    const kept: Record<string, unknown> = {};
+    for (const [key, def] of Object.entries(own as Record<string, unknown>)) {
+      const i = key.indexOf(":");
+      if (i > 0 && declared.has(key.slice(0, i))) {
+        const id = `${file}\u0000${section}\u0000${key}`;
+        if (!warnedDropped.has(id)) {
+          warnedDropped.add(id);
+          warn("sources", `${file}: ${section}: ignoring "${key}", which overrides source "${key.slice(0, i)}", because that source did not load`);
+        }
+        continue;
+      }
+      kept[key] = def;
+    }
+    out[section] = kept;
+  }
+  return out;
+}
+
+/** Every source name the given config documents declare under `sources:`. */
+export function declaredSourceNames(docs: readonly ConfigDoc[]): Set<string> {
+  return new Set(docs.flatMap((doc) => Object.keys(sourcesOf(doc))));
+}
+
 export function hostLayer(doc: ConfigDoc, entries: SourceEntries, file: string): ConfigDoc {
   const out: ConfigDoc = { ...doc };
   for (const section of ["tasks", "flows"] as const) {

@@ -140,8 +140,9 @@ To enable it:
 ## Ordering and collisions
 
 - A plugin action never replaces a built-in. A collision is skipped with a warning and the built-in stays.
-- Between plugins, the entry listed first in `plugins:` wins, for injected actions, provided categories and task names. The order is `ue-mcp.yml`'s, then each plugin only another layer names. A task name a later plugin also uses is warned about at startup and stays the first plugin's.
-- Each plugin also loads as a [source](config-file.md#sources) named after its package, so its tasks have a second name that never collides: `ue-mcp-meshy:meshy.generate`, or `studio-ue-mcp-foo:foo.bake` for `@studio/ue-mcp-foo`. A flow step can use it to pick one plugin's task when two share a name.
+- Between plugins, the entry listed first in `plugins:` wins, for injected actions, provided categories, task names and flow names. The order is `ue-mcp.yml`'s, then each plugin only another layer names. A task name a later plugin also uses is warned about at startup and stays the first plugin's; a plugin task never takes a built-in task's name.
+- Each plugin also loads as a [source](config-file.md#sources) named after its package, so its tasks have a second name that never collides: `ue-mcp-meshy:meshy.generate`, or `studio-ue-mcp-foo:foo.bake` for `@studio/ue-mcp-foo`. That name always runs that plugin's class, so a flow step can use it to pick one plugin's task when two share a name. A plugin's own flows and guards use it on their own when the plain name belongs to another plugin.
+- Two packages whose names fold to the same source name (`@a/b-c` and `a-b-c`) cannot both load: the later one is skipped with a reason. When `sources:` already has a source of that name, the plugin loads as `<name>-plugin` instead, with a warning.
 - A plugin that fails a package-level rule is skipped entirely and the others keep loading. A failure confined to one action, handler, flow, task or knowledge entry drops only that unit; see [Validation rules](plugins-troubleshooting.md#validation-rules).
 
 ## Over the daemon

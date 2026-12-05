@@ -316,7 +316,7 @@ description: Use when importing a character with MyPlugin.
 2. `animation(action="list_skeletal_meshes")` to confirm the skeleton
 ```
 
-`ue-mcp plugin install` copies each skill into `.claude/skills/` and `uninstall` removes them. `update`, `ue-mcp init`, `ue-mcp deploy` and every server start refresh them and delete skills the new version no longer ships. Ownership is recorded in `.ue-mcp/skills.json`.
+`ue-mcp plugin install` copies each skill into `.claude/skills/` and `uninstall` removes them. `update`, `ue-mcp init` and `ue-mcp deploy` refresh them and delete skills the new version no longer ships. A server start does the same only when the installed package's version differs from the one whose skills were last installed, as after an `npm install` that moved it; a skill you deleted stays deleted until then. Ownership is recorded in `.ue-mcp/skills.json`.
 
 A skill installs under the package's prefix: the package name without `ue-mcp-`, with a scope folded in. `skills/import/` in `ue-mcp-meshy` installs as `meshy-import`, and in `@studio/ue-mcp-foo` as `studio-foo-import`. The installer sets `name:` to match. A name that already starts with the prefix is not prefixed again. A skill directory the user created under the same name is never overwritten.
 

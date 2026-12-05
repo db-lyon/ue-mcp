@@ -545,7 +545,7 @@ flows:
           destinationPath: /Game/Baked
 ```
 
-Use `${path.x}` for an option that names a file: it resolves to `x` under the folder of the config that wrote it, the project's or the source's. A bare relative string is passed to the task unchanged.
+Use `${path.x}` for an option that names a file. In a source's `ue-mcp.yml` it resolves to `x` under the source's folder. Everywhere else it resolves under the project folder: `ue-mcp.yml`, its overlays, `ue-mcp.local.yml` and `~/.ue-mcp/config.yml` too, not the folder of the global file. A bare relative string is passed to the task unchanged.
 
 ### UeMcpTask reference
 

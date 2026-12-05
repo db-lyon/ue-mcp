@@ -62,6 +62,46 @@ export function readSkillOwnership(projectDir: string): SkillOwnership {
   }
 }
 
+/* ── installed versions ────────────────────────────────────────────── */
+
+function versionsFile(projectDir: string): string {
+  return path.join(projectDir, ".ue-mcp", "skill-versions.json");
+}
+
+function readSkillVersions(projectDir: string): Record<string, string> {
+  try {
+    const raw = JSON.parse(fs.readFileSync(versionsFile(projectDir), "utf-8"));
+    return raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, string>) : {};
+  } catch {
+    return {};
+  }
+}
+
+/** The plugin version whose skills were last installed, when one was recorded. */
+export function recordedSkillVersion(projectDir: string, owner: string): string | undefined {
+  const v = readSkillVersions(projectDir)[owner];
+  return typeof v === "string" ? v : undefined;
+}
+
+function recordSkillVersion(projectDir: string, owner: string, version: string | undefined): void {
+  const versions = readSkillVersions(projectDir);
+  if (version === undefined) {
+    if (!(owner in versions)) return;
+    delete versions[owner];
+  } else {
+    if (versions[owner] === version) return;
+    versions[owner] = version;
+  }
+  const file = versionsFile(projectDir);
+  if (Object.keys(versions).length === 0) {
+    if (fs.existsSync(file)) fs.unlinkSync(file);
+    return;
+  }
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const sorted = Object.fromEntries(Object.keys(versions).sort().map((k) => [k, versions[k]]));
+  fs.writeFileSync(file, JSON.stringify(sorted, null, 2) + "\n");
+}
+
 function writeSkillOwnership(projectDir: string, state: SkillOwnership): void {
   const file = stateFile(projectDir);
   const owners = Object.keys(state).filter((k) => state[k].length > 0).sort();
@@ -126,7 +166,10 @@ export function installSkillSet(
   projectDir: string,
   owner: string,
   sourceRoot: string,
+  /** The plugin version installed, recorded so a server start can tell when the package changed. */
+  version?: string,
 ): SkillInstallResult {
+  if (version !== undefined) recordSkillVersion(projectDir, owner, version);
   const destRoot = projectSkillsRoot(projectDir);
   const state = readSkillOwnership(projectDir);
   const previous = new Set(state[owner] ?? []);
@@ -202,6 +245,7 @@ export function removeSkillSet(projectDir: string, owner: string, legacyNames: s
   }
   delete state[owner];
   writeSkillOwnership(projectDir, state);
+  recordSkillVersion(projectDir, owner, undefined);
   removeIfEmpty(destRoot);
   return removed.sort();
 }
@@ -244,13 +288,22 @@ export function syncPluginSkills(projectDir: string, configPath: string): Plugin
     const root = pluginSkillsRoot(pkgDir);
     const hadSkills = (readSkillOwnership(projectDir)[name] ?? []).length > 0;
     if (listSkills(root).length === 0 && !hadSkills) continue;
-    result.plugins[name] = installSkillSet(projectDir, name, root);
+    result.plugins[name] = installSkillSet(projectDir, name, root, packageVersion(pkgDir));
   }
   for (const owner of Object.keys(readSkillOwnership(projectDir))) {
     if (owner === CORE_OWNER || listed.has(owner)) continue;
     result.removed[owner] = removeSkillSet(projectDir, owner);
   }
   return result;
+}
+
+function packageVersion(pkgDir: string): string | undefined {
+  try {
+    const v = (JSON.parse(fs.readFileSync(path.join(pkgDir, "package.json"), "utf-8")) as { version?: unknown }).version;
+    return typeof v === "string" ? v : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 function listFiles(root: string): string[] {
