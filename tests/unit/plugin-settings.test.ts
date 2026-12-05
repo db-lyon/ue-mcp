@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BaseTask } from "@db-lyon/flowkit";
-import { deepFreeze, mergePluginConfig, pluginOverrides, withPluginConfig } from "../../src/extensions/plugin-settings.js";
+import { deepFreeze, mergePluginConfig, pluginOverrides } from "../../src/extensions/plugin-settings.js";
 
 describe("mergePluginConfig", () => {
   it("merges objects deeply with the project over the plugin defaults", () => {
@@ -34,16 +33,8 @@ describe("pluginOverrides", () => {
   });
 });
 
-describe("withPluginConfig", () => {
-  it("gives instances a frozen this.config", () => {
-    class T extends BaseTask {
-      get taskName(): string { return "t"; }
-      async execute() { return { success: true }; }
-    }
-    const Wrapped = withPluginConfig(T as never, { a: { b: 1 } }) as unknown as new (ctx: object) => { config: { a: { b: number } } };
-    const t = new Wrapped({});
-    expect(t.config).toEqual({ a: { b: 1 } });
-    expect(Object.isFrozen(t.config.a)).toBe(true);
+describe("deepFreeze", () => {
+  it("freezes nested objects", () => {
     expect(Object.isFrozen(deepFreeze({ x: { y: 1 } }).x)).toBe(true);
   });
 });

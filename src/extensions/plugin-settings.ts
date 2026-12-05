@@ -4,9 +4,9 @@
  * the project's overrides under `pluginConfig.<slug>` laid over them. The
  * project's layers (user, project, local) are already merged by the time they
  * reach the loader, so this is the last step. `groups` stays the flow-group
- * toggle map and is never part of a plugin's settings.
+ * toggle map and is never part of a plugin's settings. A task reads the result
+ * as `this.config`, through the context its plugin's source gives it.
  */
-import type { TaskConstructor } from "@db-lyon/flowkit";
 
 const RESERVED_KEYS = new Set(["groups"]);
 
@@ -54,21 +54,4 @@ export function deepFreeze<T>(value: T): T {
     for (const child of Object.values(value)) deepFreeze(child);
   }
   return value;
-}
-
-/**
- * A task class whose instances read the plugin's merged, frozen settings as
- * `this.config`. Every route reaches a plugin task through the registry
- * entries built from this class, so the settings are the same on a tool call,
- * a view call, a daemon call and a flow step.
- */
-export function withPluginConfig(ctor: TaskConstructor, config: Plain): TaskConstructor {
-  const frozen = deepFreeze(config);
-  const Base = ctor as unknown as new (...args: unknown[]) => object;
-  // A guard already has its own `this.config`, the options it was declared with.
-  if ("config" in Base.prototype) return ctor;
-  class WithPluginConfig extends Base {}
-  Object.defineProperty(WithPluginConfig.prototype, "config", { get: () => frozen, enumerable: false, configurable: true });
-  Object.defineProperty(WithPluginConfig, "name", { value: ctor.name });
-  return WithPluginConfig as unknown as TaskConstructor;
 }

@@ -136,6 +136,8 @@ export interface LoadProjectSourcesOptions {
   hostSources?: Record<string, HostSourceDefinition>;
   /** The profile to load with. Defaults to `UE_MCP_SOURCE_PROFILE`. */
   profile?: SourceProfile;
+  /** Load the host sources alone, leaving out the project's `sources:` and its local overrides. */
+  hostSourcesOnly?: boolean;
 }
 
 /**
@@ -145,7 +147,7 @@ export interface LoadProjectSourcesOptions {
  * config layers and touches no network.
  */
 export function loadProjectSources(projectDir: string, opts: LoadProjectSourcesOptions = {}): Promise<ProjectSources> {
-  const layers = readSourceLayers(projectDir);
+  const layers = opts.hostSourcesOnly ? { sources: {}, localSources: {} } : readSourceLayers(projectDir);
   return loadSources<SourcedConfig>(
     { sources: layers.sources, tasks: {}, flows: {}, agents: {} },
     {
@@ -171,12 +173,14 @@ export interface SourceEntries {
 
 /** The entries a load brought in, or undefined when it loaded no source. */
 export function sourceEntriesOf(loaded: ProjectSources | undefined): SourceEntries | undefined {
-  if (!loaded || Object.keys(loaded.sources).length === 0) return undefined;
-  return {
-    tasks: loaded.config.tasks ?? {},
-    flows: loaded.config.flows ?? {},
-    names: Object.keys(loaded.sources),
-  };
+  // Plugins are host sources. Their flows and tasks stay listed under the flat
+  // names they always had (extensions/loader.ts), so their identities are left
+  // out here rather than listed twice; the registry still resolves them.
+  const names = Object.keys(loaded?.sources ?? {}).filter((n) => loaded!.sources[n].origin.kind !== "host");
+  if (!loaded || names.length === 0) return undefined;
+  const own = (entries: Record<string, unknown> | undefined): Record<string, unknown> =>
+    Object.fromEntries(Object.entries(entries ?? {}).filter(([id]) => names.some((n) => id.startsWith(`${n}:`))));
+  return { tasks: own(loaded.config.tasks), flows: own(loaded.config.flows), names };
 }
 
 const PATH_REF = /\$\{path\.([^}]+)\}/g;

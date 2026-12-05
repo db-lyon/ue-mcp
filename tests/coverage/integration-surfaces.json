@@ -902,6 +902,16 @@
       "summary": "a plugin's native module handlers become bridge-backed actions"
     },
     {
+      "id": "plugin.load.layers",
+      "group": "plugins",
+      "summary": "a plugin named only in ue-mcp.local.yml loads, and a version range there replaces ue-mcp.yml's"
+    },
+    {
+      "id": "plugin.load.sync",
+      "group": "plugins",
+      "summary": "server start installs a plugin's skills and deploys its native module when the recorded version differs"
+    },
+    {
       "id": "plugin.load.version-gate",
       "group": "plugins",
       "summary": "a plugin whose minServerVersion is newer than the server is skipped with a reason"

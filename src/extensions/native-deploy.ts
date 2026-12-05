@@ -65,6 +65,40 @@ export interface DeployNativeResult {
   fileList: string[];
 }
 
+export interface NativeSyncResult extends DeployNativeResult {
+  /** Files the previous version deployed and this one no longer ships, removed. */
+  pruned: number;
+}
+
+/**
+ * Deploy a plugin's native module, prune what its previous version left, and
+ * record the files. Without `force`, a module the state already records at
+ * `version` is left alone and null comes back, so calling this on every load
+ * copies nothing until the plugin changes.
+ */
+export function syncNativeModule(
+  projectDir: string,
+  npmName: string,
+  pkgDir: string,
+  native: { source: string; uePluginName: string },
+  version: string,
+  force = false,
+): NativeSyncResult | null {
+  const state = readNativeModulesState(projectDir);
+  const previous = state[npmName];
+  if (!force && previous?.pluginVersion === version && previous.uePluginName === native.uePluginName) return null;
+  const result = deployNativeModule(pkgDir, native.source, native.uePluginName, projectDir);
+  const pruned = pruneStaleNativeFiles(projectDir, previous?.files ?? [], result.fileList);
+  state[npmName] = {
+    uePluginName: native.uePluginName,
+    pluginVersion: version,
+    installedAt: new Date().toISOString(),
+    files: result.fileList,
+  };
+  writeNativeModulesState(projectDir, state);
+  return { ...result, pruned };
+}
+
 /**
  * Recursive directory copy that tracks every written file path. Returns
  * paths relative to projectDir so the state file is portable across

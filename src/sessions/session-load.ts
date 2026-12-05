@@ -4,7 +4,6 @@
  * server holds: each session's own tool graph, plugin load, advertised list,
  * task registry and guard pipeline, built from that session's own project.
  */
-import * as path from "node:path";
 import type { EditorSession, SessionRegistry } from "./session.js";
 import type { ProjectContext } from "../config/project.js";
 import type { PluginInfo, ToolContext, ToolDef } from "../surface/tool-types.js";
@@ -27,10 +26,10 @@ import { buildFlowRegistry } from "../flow/registry.js";
 import { assertNoLegacyGuardTasks, buildGuards } from "../flow/guards.js";
 import { createLiveGuardSource } from "../flow/guard-config.js";
 import { loadFlowConfig, type PluginContribution } from "../flow/loader.js";
-import { loadProjectSources, sourceEntriesOf, UE_MCP_SOURCE_PROFILE, type ProjectSources } from "../flow/sources.js";
+import { sourceEntriesOf, UE_MCP_SOURCE_PROFILE, type ProjectSources } from "../flow/sources.js";
 import type { FlowConfig, PluginEntry } from "../flow/schema.js";
 import { loadPlugins, type PluginRecord } from "../extensions/loader.js";
-import { readPluginsList } from "../extensions/plugins-list.js";
+import { readLayeredPluginsList } from "../extensions/plugins-list.js";
 
 /**
  * Everything one editor session needs to serve a call: its own tool graph,
@@ -49,7 +48,7 @@ export interface SessionLoad {
   /** What this project's `disable:` turns off, as last applied. */
   categories: CategoryState;
   /**
-   * The project's `sources:`, loaded once when the registry is first built.
+   * The project's `sources:` and its plugins, loaded once with the plugins.
    * Editing `sources:` takes a restart, or `ue-mcp sources update`.
    */
   sources?: ProjectSources;
@@ -97,8 +96,8 @@ export function strategySurface(
 
 /**
  * One task registry over a load's registry tools, its plugins' task classes
- * (#817) and its sources. Class paths and `${path.x}` in the project's
- * ue-mcp.yml resolve from `configDir`.
+ * (#817) and its sources, the plugins among them. Class paths and `${path.x}`
+ * in the project's ue-mcp.yml resolve from `configDir`.
  */
 export function buildLoadRegistry(
   registryTools: ToolDef[],
@@ -108,42 +107,8 @@ export function buildLoadRegistry(
   for (const { name, ctor } of load.pluginLoad.taskRegistrations) {
     registry.register(name, ctor);
   }
-  if (load.sources) registry.useSources(load.sources, UE_MCP_SOURCE_PROFILE);
+  if (load.sources) registry.useSources(load.sources, load.pluginLoad.sourceProfile ?? UE_MCP_SOURCE_PROFILE);
   return registry;
-}
-
-/**
- * Load a project's sources for a session. A source that cannot load is
- * warned about and the session runs without sources, rather than without its
- * editor; `ue-mcp sources list` shows the same error.
- */
-async function loadSessionSources(
-  configDir: string | undefined,
-  registeredTasks: Iterable<string>,
-  label: string,
-): Promise<ProjectSources | undefined> {
-  if (!configDir) return undefined;
-  try {
-    const loaded = await loadProjectSources(configDir, { registeredTasks });
-    for (const w of loaded.warnings) warn("sources", `${label}${w}`);
-    const count = Object.keys(loaded.sources).length;
-    if (count > 0) info("sources", `${label}${count} source(s) loaded: ${Object.keys(loaded.sources).join(", ")}`);
-    return loaded;
-  } catch (e) {
-    warn("sources", `${label}sources: did not load, so no flow or task from a source can run: ${(e as Error).message}`);
-    return undefined;
-  }
-}
-
-/** The `plugins:` entries of a project's ue-mcp.yml. A bad file means none. */
-function readPluginEntries(configDir: string | undefined): PluginEntry[] {
-  if (!configDir) return [];
-  try {
-    return readPluginsList(path.join(configDir, "ue-mcp.yml"));
-  } catch (e) {
-    warn("plugin", `failed to parse plugins: from ue-mcp.yml - ${(e as Error).message}`);
-    return [];
-  }
 }
 
 /**
@@ -174,13 +139,15 @@ export async function buildProjectLoad(
   const configDir = project.projectDir ?? undefined;
 
   // Plugins are resolved, validated and injected BEFORE the flow registry is
-  // built so plugin tasks register cleanly.
+  // built so plugin tasks register cleanly. The project's `sources:` load in
+  // the same call, beside the plugins.
   const pluginLoad = await loadPlugins(
     baseGraphFor(ALL_TOOLS),
     readPluginEntries(configDir),
     configDir,
     packageVersion,
     project.config.pluginConfig,
+    label,
   );
   const tools = pluginLoad.tools;
 
@@ -211,7 +178,19 @@ export async function buildProjectLoad(
     registryTools: tools,
     pristine,
     categories,
+    sources: pluginLoad.sources,
   };
+}
+
+/** The `plugins:` entries of a project's config layers. A bad file means none. */
+function readPluginEntries(configDir: string | undefined): PluginEntry[] {
+  if (!configDir) return [];
+  try {
+    return readLayeredPluginsList(configDir);
+  } catch (e) {
+    warn("plugin", `failed to parse plugins: from the config files - ${(e as Error).message}`);
+    return [];
+  }
 }
 
 /** Apply a category state in place and say what it took out. */
@@ -455,24 +434,9 @@ export class SessionLoads {
     this.dispatchUnion = unionSurface(this.all().map((l) => ({ ...l.surface, tools: l.registryTools })));
   }
 
-  /** Loads whose sources were loaded, or failed to load, already. */
-  private readonly sourcesTried = new WeakSet<SessionLoad>();
-
-  /**
-   * One task registry per session, built from the graph that session has
-   * (#817). The first build also loads the project's sources, once: a rebuild
-   * after a category change reuses them.
-   */
+  /** One task registry per session, built from the graph that session has (#817). */
   private async buildRegistryFor(load: SessionLoad): Promise<void> {
     load.registry = buildLoadRegistry(load.registryTools, load);
-    if (this.sourcesTried.has(load)) return;
-    this.sourcesTried.add(load);
-    load.sources = await loadSessionSources(
-      load.configDir,
-      load.registry.listRegistered(),
-      this.sessions.size > 1 ? `editor '${load.surface.session.name}': ` : "",
-    );
-    if (load.sources) load.registry.useSources(load.sources, UE_MCP_SOURCE_PROFILE);
   }
 
   /**

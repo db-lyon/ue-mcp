@@ -1,6 +1,6 @@
 // @session independent: Reads and writes the plugins: list of the config file it is handed.
 import * as fs from "node:fs";
-import { readConfigDoc } from "../config/ue-mcp-config.js";
+import { globalConfigPath, projectLayerFiles, readConfigDoc, selectedOverlay } from "../config/ue-mcp-config.js";
 import { PluginEntrySchema, type PluginEntry } from "../flow/schema.js";
 
 export type { PluginEntry } from "../flow/schema.js";
@@ -18,6 +18,24 @@ export function readPluginsList(configPath: string): PluginEntry[] {
     if (parsed.success) out.push(parsed.data);
   }
   return out;
+}
+
+/**
+ * The plugins a session loads: the `plugins:` entries of every config layer,
+ * merged by name. ue-mcp.local.yml beats the env overlay, which beats
+ * ue-mcp.yml, which beats the user-global file, so a later layer adds a plugin
+ * or changes the version an earlier one asked for. The order is ue-mcp.yml's,
+ * then each plugin only a later layer names, in the order it first appears.
+ */
+export function readLayeredPluginsList(projectDir: string): PluginEntry[] {
+  const project = projectLayerFiles(projectDir, selectedOverlay(projectDir)).map((l) => readPluginsList(l.file));
+  const global = readPluginsList(globalConfigPath());
+  const merged = new Map<string, PluginEntry>();
+  for (const list of [global, ...project]) {
+    for (const entry of list) merged.set(entry.name, { ...merged.get(entry.name), ...entry });
+  }
+  const order = new Set([...project, global].flat().map((e) => e.name));
+  return [...order].map((name) => merged.get(name)!);
 }
 
 /**

@@ -34,12 +34,13 @@ function plugin(prefix: string): void {
     "    description: Generate a model",
     "",
   ].join("\n"));
-  // A duck-typed task: the loader accepts anything with run() and execute().
+  // The package has no flowkit of its own: flowkit's import hook gives a host
+  // source the server's copy, as a published plugin's peer dependency resolves.
   fs.writeFileSync(path.join(pkg, "dist", "tasks", "Generate.js"), [
-    "export default class Generate {",
-    "  constructor(ctx, options) { this.ctx = ctx; this.options = options; }",
+    'import { BaseTask } from "@db-lyon/flowkit";',
+    "export default class Generate extends BaseTask {",
+    `  get taskName() { return "${prefix}.generate"; }`,
     `  async execute() { return { success: true, data: { plugin: "${prefix}" } }; }`,
-    "  async run() { return this.execute(); }",
     "}",
     "",
   ].join("\n"));

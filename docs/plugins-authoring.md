@@ -196,6 +196,7 @@ export default class InspectActor extends UeMcpTask<{ actorLabel: string; includ
 }
 ```
 
+- Extend `UeMcpTask`. A class with `run()` and `execute()` that extends neither it nor flowkit's `BaseTask` is refused at load.
 - Compose actions with `this.call("<category>.<action>", params)`, using the action's real parameter names. `this.bridge.call(method, params)` reaches a bridge method no action wraps.
 - Throw on failure; the runtime turns a throw into a failed result.
 - A multi-step mutation can return a `rollback: { taskName, payload }` record so a flow with `rollback_on_failure` can undo it.
@@ -315,7 +316,7 @@ description: Use when importing a character with MyPlugin.
 2. `animation(action="list_skeletal_meshes")` to confirm the skeleton
 ```
 
-`ue-mcp plugin install` copies each skill into `.claude/skills/` and `uninstall` removes them. `update`, `ue-mcp init` and `ue-mcp deploy` refresh them and delete skills the new version no longer ships. Ownership is recorded in `.ue-mcp/skills.json`.
+`ue-mcp plugin install` copies each skill into `.claude/skills/` and `uninstall` removes them. `update`, `ue-mcp init`, `ue-mcp deploy` and every server start refresh them and delete skills the new version no longer ships. Ownership is recorded in `.ue-mcp/skills.json`.
 
 A skill installs under the package's prefix: the package name without `ue-mcp-`, with a scope folded in. `skills/import/` in `ue-mcp-meshy` installs as `meshy-import`, and in `@studio/ue-mcp-foo` as `studio-foo-import`. The installer sets `name:` to match. A name that already starts with the prefix is not prefixed again. A skill directory the user created under the same name is never overwritten.
 

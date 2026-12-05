@@ -54,8 +54,9 @@ export abstract class UeMcpTask<
   /**
    * The secrets this plugin's manifest declares under `secrets:`, stored per
    * user by ue-mcp and delivered into the environment (docs/plugins-authoring.md,
-   * "Secrets"). Set by the plugin loader on the plugin's own task classes;
-   * `declare` emits no field, so it does not shadow that.
+   * "Secrets"). Read from the task context the plugin's source gives every
+   * task it runs (extensions/loader.ts); `declare` emits no field, so it does
+   * not shadow that accessor.
    */
   protected declare readonly secrets: PluginSecrets;
 
