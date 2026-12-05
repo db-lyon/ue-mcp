@@ -11,7 +11,7 @@ import * as path from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { loadPlugins } from "../../src/extensions/loader.js";
+import { loadPlugins, withOwnNames } from "../../src/extensions/loader.js";
 import { syncNativeModule, readNativeModulesState } from "../../src/extensions/native-deploy.js";
 import { pluginSourceName } from "../../src/extensions/plugin-sources.js";
 import { readLayeredPluginsList } from "../../src/extensions/plugins-list.js";
@@ -215,6 +215,70 @@ describe("plugins as host sources", () => {
     expect(pl.flowDefs.tripo_shared.steps["1"]).toMatchObject({ task: "ue-mcp-tripo:shared.task" });
     expect(pl.flowDefs.meshy_dup.steps["1"]).toMatchObject({ task: "shared.task" });
     expect(pl.records[1].degraded).toContainEqual(expect.stringContaining("flows.meshy_dup"));
+  });
+
+  it("points hook steps and flow targets at a later plugin's identity names", async () => {
+    provider("meshy", "0.1.0", [
+      "  shared.task:",
+      "    class_path: tasks/Generate",
+      "flows:",
+      "  shared_flow:",
+      "    description: Meshy's",
+      "    steps:",
+      "      1: { task: shared.task }",
+    ]);
+    provider("tripo", "0.1.0", [
+      "  shared.task:",
+      "    class_path: tasks/Generate",
+      "flows:",
+      "  shared_flow:",
+      "    description: Tripo's, named like Meshy's",
+      "    steps:",
+      "      1: { task: shared.task }",
+      "  tripo_main:",
+      "    description: Runs its own flow",
+      "    steps:",
+      "      1: { flow: shared_flow }",
+      "      2: { task: shared.task }",
+    ]);
+    const pl = await load(["ue-mcp-meshy", "ue-mcp-tripo"]);
+    expect(pl.flowDefs.shared_flow.description).toBe("Meshy's");
+    expect(pl.flowDefs["ue-mcp-tripo:shared_flow"]).toMatchObject({ description: "Tripo's, named like Meshy's", steps: { 1: { task: "ue-mcp-tripo:shared.task" } } });
+    expect(pl.flowDefs.tripo_main.steps).toMatchObject({ 1: { flow: "ue-mcp-tripo:shared_flow" }, 2: { task: "ue-mcp-tripo:shared.task" } });
+    expect(pl.records[1].degraded).toContainEqual(expect.stringContaining("flows.shared_flow: an earlier plugin already provides a flow of that name; it runs as ue-mcp-tripo:shared_flow"));
+
+    // Hook steps get the same rewrite (the manifest schema carries none yet).
+    const rename = (m: Record<string, string>) => (n: string) => m[n];
+    const main = withOwnNames({
+      description: "hooks",
+      steps: { 1: { task: "keep" } },
+      on_start: [{ task: "shared.task" }],
+      on_success: [{ flow: "shared_flow" }],
+      on_failure: [{ task: "shared.task" }],
+      finally: [{ task: "keep" }],
+    } as never, rename({ "shared.task": "ue-mcp-tripo:shared.task" }), rename({ shared_flow: "ue-mcp-tripo:shared_flow" })) as unknown as Record<string, unknown>;
+    expect(main.steps).toEqual({ 1: { task: "keep" } });
+    expect(main.on_start).toEqual([{ task: "ue-mcp-tripo:shared.task" }]);
+    expect(main.on_success).toEqual([{ flow: "ue-mcp-tripo:shared_flow" }]);
+    expect(main.on_failure).toEqual([{ task: "ue-mcp-tripo:shared.task" }]);
+    expect(main.finally).toEqual([{ task: "keep" }]);
+  });
+
+  it("records a skill install's version only after the copy succeeds", () => {
+    const dir = provider("tripo", "0.1.0", [], { "skills/guide/SKILL.md": "---\nname: guide\ndescription: how to use tripo\n---\n# guide\n" });
+    write(path.join(project, ".claude", "skills"), "a file where the skills folder goes");
+    expect(() => installSkillSet(project, "ue-mcp-tripo", path.join(dir, "skills"), "0.1.0")).toThrow();
+    expect(recordedSkillVersion(project, "ue-mcp-tripo")).toBeUndefined();
+  });
+
+  it("prunes a lockfile left from removed sources, except on a read-only load", async () => {
+    const lock = JSON.stringify({ version: 1, sources: { gone: { commit: "a".repeat(40), fetch: "0000000000000000", origin: "acme/gone", pin: "tag v1.0.0" } } }, null, 2) + "\n";
+    write(path.join(project, SOURCES_LOCKFILE), lock);
+    await loadPlugins(TOOLS(), [], project, "1.4.16", undefined, { readOnly: true });
+    expect(fs.readFileSync(path.join(project, SOURCES_LOCKFILE), "utf-8")).toBe(lock);
+    await load([]);
+    const after = JSON.parse(fs.readFileSync(path.join(project, SOURCES_LOCKFILE), "utf-8")) as { sources: Record<string, unknown> };
+    expect(after.sources).toEqual({});
   });
 
   it("never lets a plugin task name replace a built-in", async () => {

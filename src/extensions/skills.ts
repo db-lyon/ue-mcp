@@ -169,7 +169,6 @@ export function installSkillSet(
   /** The plugin version installed, recorded so a server start can tell when the package changed. */
   version?: string,
 ): SkillInstallResult {
-  if (version !== undefined) recordSkillVersion(projectDir, owner, version);
   const destRoot = projectSkillsRoot(projectDir);
   const state = readSkillOwnership(projectDir);
   const previous = new Set(state[owner] ?? []);
@@ -219,6 +218,9 @@ export function installSkillSet(
   state[owner] = owned;
   writeSkillOwnership(projectDir, state);
   removeIfEmpty(destRoot);
+  // Recorded last: a copy that threw leaves the old version, so the next
+  // start tries again.
+  if (version !== undefined) recordSkillVersion(projectDir, owner, version);
   return result;
 }
 

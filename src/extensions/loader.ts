@@ -46,7 +46,7 @@ import { appToolName, loadPluginViews, type PluginActionRef, type PluginUiRecord
 import { loadPluginSecrets, type PluginSecrets } from "./plugin-secrets.js";
 import { pluginFlows, pluginSourceName, pluginSourceProfile, syncPlugin, type PluginSourceInfo } from "./plugin-sources.js";
 import { registeredTaskNames } from "../flow/registry.js";
-import { loadProjectSources, readSourceLayers, type LoadProjectSourcesOptions, type ProjectSources } from "../flow/sources.js";
+import { loadProjectSources, readSourceLayers, SOURCES_LOCKFILE, type LoadProjectSourcesOptions, type ProjectSources } from "../flow/sources.js";
 
 /** Per-plugin record surfaced to the `plugins` introspection category. */
 export interface PluginRecord {
@@ -288,16 +288,29 @@ export async function loadPlugins(
     // Plugin flows, filtered by the user's group toggles, keep their flat
     // names. A flow whose group is disabled in `ue-mcp.pluginConfig.<slug>.groups`
     // was dropped before the sources load, so the surface shrinks to what the
-    // user opted into. The first plugin to name a flow keeps it, and a step
-    // naming one of this plugin's tasks whose flat name another plugin owns
-    // runs it by its identity.
-    for (const [flowName, def] of Object.entries(pluginFlows(loaded.info))) {
-      if (flowDefs[flowName]) {
-        record.record.degraded.push(`flows.${flowName}: an earlier plugin already provides a flow of that name`);
-        warn("plugin", `${pkg.name}: dropped flows.${flowName} - an earlier plugin already provides it`);
+    // user opted into. The first plugin to name a flow keeps it; a later
+    // plugin's flow of that name runs under its identity. A step or hook step
+    // naming one of this plugin's tasks or flows whose flat name another
+    // plugin owns is pointed at the identity.
+    const ownFlows = pluginFlows(loaded.info);
+    const flowName = new Map<string, string>();
+    for (const name of Object.keys(ownFlows)) {
+      if (!flowDefs[name]) {
+        flowName.set(name, name);
         continue;
       }
-      flowDefs[flowName] = withOwnTasks(def, manifest.tasks, ownName);
+      flowName.set(name, `${loaded.source}:${name}`);
+      record.record.degraded.push(`flows.${name}: an earlier plugin already provides a flow of that name; it runs as ${loaded.source}:${name}`);
+      warn("plugin", `${pkg.name}: flows.${name} runs as ${loaded.source}:${name} - an earlier plugin already provides ${name}`);
+    }
+    const taskAs = (task: string): string | undefined =>
+      Object.hasOwn(manifest.tasks, task) && ownName(task) !== task ? ownName(task) : undefined;
+    const flowAs = (flow: string): string | undefined => {
+      const as = flowName.get(flow);
+      return as !== undefined && as !== flow ? as : undefined;
+    };
+    for (const [name, def] of Object.entries(ownFlows)) {
+      flowDefs[flowName.get(name)!] = withOwnNames(def, taskAs, flowAs);
     }
     // Reflect the filtered set on the record so introspection matches what
     // actually loaded, and note how many were held back by config.
@@ -591,8 +604,11 @@ async function loadPluginSources(
   }
   const profile = pluginSourceProfile(infos);
   const plugins = new Map<string, LoadedPlugin>();
-  // Nothing to load: no file is read and no lockfile is touched.
-  if (infos.size === 0 && projectNames.size === 0) return { profile, plugins };
+  // Nothing to load: no file is read and no lockfile is touched. A lockfile
+  // left from removed sources still goes through the load, which prunes it,
+  // unless this load is read-only.
+  const staleLock = !opts.readOnly && fs.existsSync(path.join(projectDir, SOURCES_LOCKFILE));
+  if (infos.size === 0 && projectNames.size === 0 && !staleLock) return { profile, plugins };
 
   const hostSources = Object.fromEntries([...infos].map(([name, i]) => [name, { path: i.pkgDir, manifest: i.manifestFile }]));
   const sources = await loadSourcesIsolated(
@@ -636,20 +652,36 @@ async function loadPluginSources(
   return { sources, profile, plugins };
 }
 
-/** A plugin flow with each step naming one of the plugin's own tasks by the name it is registered under. */
-function withOwnTasks(def: FlowDefinition, tasks: Record<string, unknown>, registeredAs: (task: string) => string): FlowDefinition {
-  const steps: Record<string, unknown> = {};
+const FLOW_HOOKS = ["on_start", "on_success", "on_failure", "finally"] as const;
+
+/**
+ * A plugin flow with every step, hook steps included, naming one of the
+ * plugin's own tasks or flows by the name it is registered under. The plugin
+ * manifest schema has no hook fields yet, so today only `steps` carry any;
+ * the hooks are covered so a manifest that gains them needs no change here.
+ */
+export function withOwnNames(
+  def: FlowDefinition,
+  taskAs: (task: string) => string | undefined,
+  flowAs: (flow: string) => string | undefined,
+): FlowDefinition {
   let changed = false;
-  for (const [key, step] of Object.entries(def.steps ?? {})) {
-    const task = (step as { task?: unknown }).task;
-    if (typeof task === "string" && Object.hasOwn(tasks, task) && registeredAs(task) !== task) {
-      steps[key] = { ...(step as object), task: registeredAs(task) };
-      changed = true;
-    } else {
-      steps[key] = step;
-    }
+  const rewrite = (step: unknown): unknown => {
+    if (!step || typeof step !== "object") return step;
+    const { task, flow } = step as { task?: unknown; flow?: unknown };
+    const newTask = typeof task === "string" ? taskAs(task) : undefined;
+    const newFlow = typeof flow === "string" ? flowAs(flow) : undefined;
+    if (newTask === undefined && newFlow === undefined) return step;
+    changed = true;
+    return { ...step, ...(newTask !== undefined && { task: newTask }), ...(newFlow !== undefined && { flow: newFlow }) };
+  };
+  const steps = Object.fromEntries(Object.entries(def.steps ?? {}).map(([key, step]) => [key, rewrite(step)]));
+  const hooks: Record<string, unknown> = {};
+  for (const hook of FLOW_HOOKS) {
+    const list = (def as Record<string, unknown>)[hook];
+    if (Array.isArray(list)) hooks[hook] = list.map(rewrite);
   }
-  return changed ? { ...def, steps: steps as FlowDefinition["steps"] } : def;
+  return changed ? ({ ...def, ...hooks, steps } as FlowDefinition) : def;
 }
 
 /** Skip a plugin that passed validation but could not load its task classes. */
