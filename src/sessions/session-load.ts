@@ -26,7 +26,8 @@ import { buildMicroGateway } from "../surface/context/micro-context.js";
 import { buildFlowRegistry } from "../flow/registry.js";
 import { assertNoLegacyGuardTasks, buildGuards } from "../flow/guards.js";
 import { createLiveGuardSource } from "../flow/guard-config.js";
-import { loadFlowConfig } from "../flow/loader.js";
+import { loadFlowConfig, type PluginContribution } from "../flow/loader.js";
+import { loadProjectSources, sourceEntriesOf, UE_MCP_SOURCE_PROFILE, type ProjectSources } from "../flow/sources.js";
 import type { FlowConfig, PluginEntry } from "../flow/schema.js";
 import { loadPlugins, type PluginRecord } from "../extensions/loader.js";
 import { readPluginsList } from "../extensions/plugins-list.js";
@@ -47,6 +48,20 @@ export interface SessionLoad {
   pristine: PristineGraph;
   /** What this project's `disable:` turns off, as last applied. */
   categories: CategoryState;
+  /**
+   * The project's `sources:`, loaded once when the registry is first built.
+   * Editing `sources:` takes a restart, or `ue-mcp sources update`.
+   */
+  sources?: ProjectSources;
+}
+
+/** Plugin and source entries a load layers into its flow config on every read. */
+export function flowContribution(load: Pick<SessionLoad, "pluginLoad" | "sources">): PluginContribution {
+  return {
+    tasks: load.pluginLoad.taskDefs,
+    flows: load.pluginLoad.flowDefs,
+    sources: sourceEntriesOf(load.sources),
+  };
 }
 
 /** Whether a category has anything left to advertise. */
@@ -81,22 +96,46 @@ export function strategySurface(
 }
 
 /**
- * One task registry over a load's registry tools and its plugins' task classes
- * (#817). Class paths in the project's ue-mcp.yml resolve from `configDir`.
+ * One task registry over a load's registry tools, its plugins' task classes
+ * (#817) and its sources. Class paths and `${path.x}` in the project's
+ * ue-mcp.yml resolve from `configDir`.
  */
 export function buildLoadRegistry(
   registryTools: ToolDef[],
-  pluginLoad: SessionLoad["pluginLoad"],
-  configDir: string | undefined,
+  load: Pick<SessionLoad, "pluginLoad" | "configDir" | "sources">,
 ): ReturnType<typeof buildFlowRegistry> {
-  const registry = buildFlowRegistry(registryTools, configDir);
-  for (const { name, ctor } of pluginLoad.taskRegistrations) {
+  const registry = buildFlowRegistry(registryTools, load.configDir);
+  for (const { name, ctor } of load.pluginLoad.taskRegistrations) {
     registry.register(name, ctor);
   }
-  for (const { classPath, ctor } of pluginLoad.classPathRegistrations) {
+  for (const { classPath, ctor } of load.pluginLoad.classPathRegistrations) {
     registry.registerClassPath(classPath, ctor);
   }
+  if (load.sources) registry.useSources(load.sources, UE_MCP_SOURCE_PROFILE);
   return registry;
+}
+
+/**
+ * Load a project's sources for a session. A source that cannot load is
+ * warned about and the session runs without sources, rather than without its
+ * editor; `ue-mcp sources list` shows the same error.
+ */
+async function loadSessionSources(
+  configDir: string | undefined,
+  registeredTasks: Iterable<string>,
+  label: string,
+): Promise<ProjectSources | undefined> {
+  if (!configDir) return undefined;
+  try {
+    const loaded = await loadProjectSources(configDir, { registeredTasks });
+    for (const w of loaded.warnings) warn("sources", `${label}${w}`);
+    const count = Object.keys(loaded.sources).length;
+    if (count > 0) info("sources", `${label}${count} source(s) loaded: ${Object.keys(loaded.sources).join(", ")}`);
+    return loaded;
+  } catch (e) {
+    warn("sources", `${label}sources: did not load, so no flow or task from a source can run: ${(e as Error).message}`);
+    return undefined;
+  }
 }
 
 /** The `plugins:` entries of a project's ue-mcp.yml. A bad file means none. */
@@ -304,10 +343,7 @@ export class SessionLoads {
     const load = this.perSession.get(forSession);
     if (!load) return [];
     try {
-      const cfg = loadFlowConfig(load.surface.tools, load.configDir, {
-        tasks: load.pluginLoad.taskDefs,
-        flows: load.pluginLoad.flowDefs,
-      }).config;
+      const cfg = loadFlowConfig(load.surface.tools, load.configDir, flowContribution(load)).config;
       return Object.entries(cfg.flows).map(([name, def]) => ({
         name,
         description: (def as { description?: string }).description,
@@ -401,10 +437,7 @@ export class SessionLoads {
   /** The addressed session's flow config, reloaded so edits apply without a restart. */
   reloadConfigFor(target?: ToolContext): FlowConfig {
     const load = this.loadFor(target);
-    return loadFlowConfig(load.surface.tools, load.configDir, {
-      tasks: load.pluginLoad.taskDefs,
-      flows: load.pluginLoad.flowDefs,
-    }).config;
+    return loadFlowConfig(load.surface.tools, load.configDir, flowContribution(load)).config;
   }
 
   /** Each session's registry dispatches only what its own project provides. */
@@ -425,9 +458,24 @@ export class SessionLoads {
     this.dispatchUnion = unionSurface(this.all().map((l) => ({ ...l.surface, tools: l.registryTools })));
   }
 
-  /** One task registry per session, built from the graph that session has (#817). */
+  /** Loads whose sources were loaded, or failed to load, already. */
+  private readonly sourcesTried = new WeakSet<SessionLoad>();
+
+  /**
+   * One task registry per session, built from the graph that session has
+   * (#817). The first build also loads the project's sources, once: a rebuild
+   * after a category change reuses them.
+   */
   private async buildRegistryFor(load: SessionLoad): Promise<void> {
-    load.registry = buildLoadRegistry(load.registryTools, load.pluginLoad, load.configDir);
+    load.registry = buildLoadRegistry(load.registryTools, load);
+    if (this.sourcesTried.has(load)) return;
+    this.sourcesTried.add(load);
+    load.sources = await loadSessionSources(
+      load.configDir,
+      load.registry.listRegistered(),
+      this.sessions.size > 1 ? `editor '${load.surface.session.name}': ` : "",
+    );
+    if (load.sources) load.registry.useSources(load.sources, UE_MCP_SOURCE_PROFILE);
   }
 
   /**
@@ -443,10 +491,7 @@ export class SessionLoads {
       rawBridge: session.bridge,
     };
 
-    const yamlSource = createLiveGuardSource(load.surface.tools, load.configDir, {
-      tasks: load.pluginLoad.taskDefs,
-      flows: load.pluginLoad.flowDefs,
-    }, (message) => {
+    const yamlSource = createLiveGuardSource(load.surface.tools, load.configDir, flowContribution(load), (message) => {
       warn("guard", `${session.name}: ${message}`);
     });
     const sources = [

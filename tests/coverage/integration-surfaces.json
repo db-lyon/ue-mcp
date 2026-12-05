@@ -372,6 +372,26 @@
       "summary": "ue-mcp flow list|plan|run --json prints the flow tool's JSON result only"
     },
     {
+      "id": "cli.sources.list",
+      "group": "cli",
+      "summary": "ue-mcp sources list prints each source the project borrows, where it comes from, its pin and locked commit, and the load's warnings"
+    },
+    {
+      "id": "cli.sources.update",
+      "group": "cli",
+      "summary": "ue-mcp sources update [name] resolves the project's git sources again and writes ue-mcp-sources.lock, refusing a name the project does not declare"
+    },
+    {
+      "id": "cli.sources.frozen",
+      "group": "cli",
+      "summary": "ue-mcp sources list --frozen fails on a missing or stale lockfile entry and never writes the lockfile"
+    },
+    {
+      "id": "cli.sources.flows",
+      "group": "cli",
+      "summary": "a source's flows appear in ue-mcp flow list under their identity (<source>:<name>)"
+    },
+    {
       "id": "cli.plugin.install",
       "group": "cli",
       "summary": "ue-mcp plugin install adds a plugin package, validates its manifest and records it in ue-mcp.yml"

@@ -1,7 +1,8 @@
 // @session per-session: Loads each project's own ue-mcp.yml.
 import { deepMerge, type LoadedConfig } from "@db-lyon/flowkit";
 import { FlowConfigSchema, type FlowConfig } from "./schema.js";
-import { projectLayerFiles, readConfigDoc, readGlobalConfigDoc, selectedOverlay } from "../config/ue-mcp-config.js";
+import { globalConfigPath, projectLayerFiles, readConfigDoc, readGlobalConfigDoc, selectedOverlay } from "../config/ue-mcp-config.js";
+import { hostLayer, type SourceEntries } from "./sources.js";
 import type { ToolDef } from "../surface/tool-types.js";
 import { builtinFlows, builtinTaskDefinitions } from "./builtins.js";
 
@@ -46,6 +47,12 @@ export function buildDefaults(tools: ToolDef[]): Record<string, unknown> {
 export interface PluginContribution {
   tasks?: Record<string, unknown>;
   flows?: Record<string, unknown>;
+  /**
+   * What the project's `sources:` loaded this session, keyed by identity
+   * (`studio:bake`). Layered over the plugins and under the user-global file,
+   * so a host entry named `studio:bake` deep-merges over the source's.
+   */
+  sources?: SourceEntries;
 }
 
 /**
@@ -55,6 +62,7 @@ export interface PluginContribution {
  * Layer order (lowest precedence first):
  *   built-in defaults
  *   plugin contributions
+ *   entries from `sources:`, under their identities
  *   ~/.ue-mcp/config.yml (warn and ignore on read/parse errors)
  *   ue-mcp.yml
  *   ue-mcp.{env}.yml (UE_MCP_ENV, else the `env:` key)
@@ -79,16 +87,24 @@ export function loadFlowConfig(
     defaults.flows = { ...baseFlows, ...(pluginContribution.flows ?? {}) };
   }
 
+  const sources = pluginContribution?.sources;
+  if (sources) {
+    defaults.tasks = { ...(defaults.tasks as Record<string, unknown>), ...sources.tasks };
+    defaults.flows = { ...(defaults.flows as Record<string, unknown>), ...sources.flows };
+  }
+  const hostDoc = (doc: Record<string, unknown>, file: string): Record<string, unknown> =>
+    sources ? hostLayer(doc, sources, file) : doc;
+
   const globalDoc = readGlobalConfigDoc(onGlobalConfigError);
   if (Object.keys(globalDoc).length > 0) {
-    defaults = deepMerge(defaults, globalDoc) as Record<string, unknown>;
+    defaults = deepMerge(defaults, hostDoc(globalDoc, globalConfigPath())) as Record<string, unknown>;
   }
 
   // The same files, in the same order, with the same overlay rule as the
   // `ue-mcp:` block (config/project.ts). Any layer may be absent.
   let merged: Record<string, unknown> = defaults;
   for (const layer of projectLayerFiles(dir, selectedOverlay(dir))) {
-    merged = deepMerge(merged, readConfigDoc(layer.file)) as Record<string, unknown>;
+    merged = deepMerge(merged, hostDoc(readConfigDoc(layer.file), layer.file)) as Record<string, unknown>;
   }
   return { config: FlowConfigSchema.parse(merged), configDir: dir };
 }

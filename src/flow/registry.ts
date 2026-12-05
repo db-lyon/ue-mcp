@@ -16,7 +16,7 @@ import { paramMapperOf } from "../surface/epic-input.js";
 class MicroTaskRegistry extends TaskRegistry {
   /** `targets` is what the gateway itself reaches: the enabled categories. */
   constructor(private readonly targets: ToolDef[], baseDir?: string) {
-    super({ baseDir });
+    super({ baseDir, hostDir: baseDir });
   }
 
   override async create(name: string, ctx: TaskContextInput, options: Record<string, unknown>) {
@@ -41,7 +41,8 @@ class MicroTaskRegistry extends TaskRegistry {
  * Also registers `ue-mcp.bridge` as a class_path for YAML-defined bridge tasks.
  *
  * `baseDir` is the folder holding the ue-mcp.yml whose class paths this
- * registry resolves; without it they resolve from the cwd (#1590).
+ * registry resolves; without it they resolve from the cwd (#1590). It is
+ * also the host folder a `${path.x}` in that ue-mcp.yml resolves against.
  */
 export function buildFlowRegistry(tools: ToolDef[], baseDir?: string): TaskRegistry {
   // The registry keeps disabled categories so flows can name them directly;
@@ -49,7 +50,7 @@ export function buildFlowRegistry(tools: ToolDef[], baseDir?: string): TaskRegis
   const gateway = tools.find((tool) => tool.name === MICRO_GATEWAY_TOOL);
   const registry = gateway
     ? new MicroTaskRegistry(microGatewayTargets(gateway) ?? tools, baseDir)
-    : new TaskRegistry({ baseDir });
+    : new TaskRegistry({ baseDir, hostDir: baseDir });
 
   registerBuiltinTasks(registry);
 

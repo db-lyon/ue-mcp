@@ -251,6 +251,19 @@ plugins:
 
 `npx ue-mcp plugin install <name>` adds the entry and installs the package into the project's `node_modules/`. Plugins load when the server starts, so restart your MCP client after a change. `plugins(action="list")` and `plugins(action="describe", name="<package>")` show what loaded. [Using plugins](plugins-using.md) covers validation, ordering, host UE plugin dependencies and flow groups; [Plugins](plugins.md) is the author contract.
 
+## Sources
+
+The `sources:` key in `ue-mcp.yml` borrows the tasks and flows of another project's `ue-mcp.yml`, from a git repository or a folder, addressed as `<source>:<name>`:
+
+```yaml
+sources:
+  studio:
+    github: acme/studio-flows
+    tag: v1.4.0
+```
+
+Git sources are pinned in `ue-mcp-sources.lock`, which you commit, and fetched into `.ue-mcp/sources/`, which `init` git-ignores. A `path` source in `ue-mcp.local.yml` replaces a shared one on your machine. Sources load when the server starts. Adding one means trusting its authors. [Sources](config-file.md#sources) covers pins, overrides, `${path...}` and the lockfile.
+
 ## Context strategy (full, lean, micro)
 
 Everything the server sends at session start (the `initialize` instructions plus the whole `tools/list` payload of names, descriptions and parameter schemas) is the "context tax". Three strategies trade that seed cost against discovery round trips.
@@ -535,6 +548,7 @@ Run `npx ue-mcp <command> --help` for a command's flags.
 | `npx ue-mcp resolve <issue>` | Fetch a feedback issue, branch, hand it to Claude Code to implement, open a PR. See [Development](development.md#resolving-an-issue-with-claude-code). |
 | `npx ue-mcp flow <list\|plan\|run> [name] [--param key=value] [--skip <step>] [--rollback-on-failure] [--json]` | List, plan or run the project's [flows](flows.md#from-a-terminal) in their own process. |
 | `npx ue-mcp plugin <install\|uninstall\|update\|list\|config\|create\|publish\|check-skills\|record-specs>` | Install, configure, create and publish plugins. See [Using plugins](plugins-using.md) and [Plugins](plugins.md). |
+| `npx ue-mcp sources <list\|update> [name] [--frozen] [--json]` | List the project's [sources](config-file.md#sources), or resolve its git sources again and write `ue-mcp-sources.lock`. `--frozen` fails on a missing or stale lockfile entry, for CI. |
 | `npx ue-mcp version` | Print the installed version. |
 
 Every command that acts on a project accepts `--editor <name-or-path>`. See [Several Editors From One Server](#several-editors-from-one-server).

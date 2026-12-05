@@ -31,6 +31,7 @@ plugins: []        # npm packages that inject new actions
 | `tasks:` | Custom flow-engine task definitions | [Flows](flows.md) |
 | `flows:` | Custom multi-step flows | [Flows](flows.md) |
 | `plugins:` | npm packages injecting actions into built-in categories (`name`, optional `version` range) | [Using plugins](plugins-using.md) |
+| `sources:` | Other projects whose tasks and flows this one borrows, from git or a folder | [Sources](#sources) below |
 | `guards:` | Project guards: deny or observe policies around actions | [Guards](guards.md) |
 | `git_snapshot:` | Snapshot `Content/` and `Config/` before a flow and reset on failure | [Flows](flows.md#git-snapshot) |
 
@@ -85,6 +86,74 @@ Machine **state** the tool writes for itself (installed-hook paths, feedback, di
 | `pluginConfig` | `object` | unset | Per-plugin settings keyed by plugin slug. `groups` turns a plugin's flow groups on or off. Written by `ue-mcp plugin config`. See [Configuring a plugin](plugins-using.md#flow-groups). |
 
 A `.ue-mcp.json` from very old versions is migrated into `ue-mcp.yml` and `~/.ue-mcp/state.json` on first load and then removed.
+
+## Sources
+
+`sources:` borrows the tasks and flows of another project's `ue-mcp.yml`, from a git repository or a folder. Each entry names a source, and its flows and tasks are addressed as `<source>:<name>`:
+
+```yaml
+sources:
+  studio:
+    github: acme/studio-flows
+    tag: v1.4.0
+  shared:
+    path: ../shared-flows
+
+flows:
+  nightly:
+    steps:
+      1: { flow: studio:bake }
+      2: { task: shared:validate_assets }
+```
+
+| Key | Meaning |
+|---|---|
+| `path` | A folder, relative to the project folder. |
+| `github` | `owner/repo` or a full URL. |
+| `git` | Any URL `git fetch` accepts. |
+| `ref`, `branch`, `tag`, `commit`, `release` | Pins a git source; at most one. `commit` is a full 40-character SHA. `release` (GitHub only) is `latest`, `latest_beta` or `previous`. Without a pin, the default branch. |
+| `manifest` | The source's config file, relative to its folder. Default `ue-mcp.yml`. |
+
+Exactly one of `path`, `github` and `git` is required. Source names match `[A-Za-z0-9_-]+`, and `host` is reserved.
+
+**Adding a source means trusting its authors.** A source's tasks can run any command, so there is no switch that makes one safe to load. The control is pinning: commit the lockfile so every change to a source arrives as a diff to review, and run CI with `ue-mcp sources list --frozen`.
+
+### What a source brings
+
+A source's flows and tasks are read as they would be in its own project, then renamed: its flow `bake` is `studio:bake`, and a step in it naming `level.place_actor`, which the source does not define, runs the action of the project borrowing it. Flows keep `on_editor_loss`. The source's `ue-mcp:` and `project:` blocks are skipped. Its `plugins:` are skipped with a warning; install the plugins its flows need in this project. Its `guards:` and `git_snapshot:` are skipped with a warning too.
+
+A task or flow in this project's config named `studio:bake` deep-merges over the source's, the way a later layer merges over an earlier one. A `${path.x}` written there still means this project's folder. Naming something the source does not define is an error that lists the closest names.
+
+`${path.x}` in `ue-mcp.yml` resolves to `x` under the project folder, and inside a source to `x` under the source's folder. Neither can reach outside its folder. `${path.studio:x}` reaches a source's file from the project config, and `${path.host:x}` the project's file from a source.
+
+### The lockfile and the cache
+
+`ue-mcp-sources.lock` sits next to `ue-mcp.yml` and records the commit each git source resolved to. Commit it. A load resolves only entries that are missing, or stale because the source's URL, pin or `manifest` changed, and writes them; it touches no network when every entry is current. A new release under `release: latest`, or a branch that moved, is picked up only by `ue-mcp sources update`.
+
+Fetched sources are kept in `.ue-mcp/sources/` under the project, which `init` adds to `.gitignore`. Authentication is whatever git is configured with, plus `GITHUB_TOKEN` (or `gh auth token`), which is sent only to github.com.
+
+Sources load when the server starts. After editing `sources:` or running `ue-mcp sources update`, restart your MCP client. A source that cannot load is reported at startup and the server runs without sources.
+
+| Command | What it does |
+|---|---|
+| `ue-mcp sources list` | Each source, where it comes from, its pin and locked commit, and any warnings. |
+| `ue-mcp sources update [name]` | Resolves every git source again, or only `name`, and writes the lockfile. |
+| `ue-mcp sources list --frozen` | For CI: fails on a missing or stale lockfile entry and never writes the lockfile. |
+
+`ue-mcp doctor` reports a source that does not load against the committed lockfile.
+
+### Local overrides
+
+`sources:` in `ue-mcp.yml` and the env overlay are shared. In `ue-mcp.local.yml` and `~/.ue-mcp/config.yml` only `path` sources are allowed, and one with the name of a shared source replaces it on this machine, so you can run your own checkout of `studio`:
+
+```yaml
+# ue-mcp.local.yml
+sources:
+  studio:
+    path: ../studio-flows
+```
+
+Every load warns that the local folder is in use instead of the locked commit, and the lockfile is left alone. A relative `path` in `~/.ue-mcp/config.yml` is relative to that file's folder. A later layer replaces a source of the same name whole rather than merging into it.
 
 ## See also
 

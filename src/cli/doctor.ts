@@ -37,6 +37,7 @@ import { projectEpicIntegrations } from "../integrations/epic/project-status.js"
 import { describeUnrealMcpServer, type UnrealMcpServerStatus } from "../integrations/epic/unreal-mcp-server.js";
 import type { UnrealAssistantStatus } from "../integrations/epic/unreal-assistant.js";
 import { UNREAL_CANVAS_BRIDGE_PLUGIN, type UnrealCanvasStatus } from "../integrations/epic/unreal-canvas.js";
+import { loadProjectSources, readSourceLayers } from "../flow/sources.js";
 
 export interface DoctorReport {
   selfVersion: string;            // the ue-mcp currently executing this command
@@ -73,6 +74,30 @@ export interface DoctorReport {
   unrealAssistant?: UnrealAssistantStatus | null;
   /** Unreal Canvas for the target project: whether its Bridge is enabled and which ue-mcp ports clash with its own. */
   unrealCanvas?: UnrealCanvasStatus | null;
+  /** The project's `sources:` as a frozen load sees them; absent when it declares none. */
+  sources?: SourceHealth;
+}
+
+export interface SourceHealth {
+  /** Why the sources did not load, as the server would warn at startup. */
+  error?: string;
+  warnings: string[];
+}
+
+/**
+ * Load a project's sources against the committed lockfile without writing it.
+ * Undefined when the project has no `sources:`, so a project without them
+ * pays nothing.
+ */
+export async function collectSourceHealth(projectDir: string): Promise<SourceHealth | undefined> {
+  const layers = readSourceLayers(projectDir);
+  if (Object.keys(layers.sources).length + Object.keys(layers.localSources).length === 0) return undefined;
+  try {
+    const loaded = await loadProjectSources(projectDir, { lock: "frozen" });
+    return { warnings: loaded.warnings };
+  } catch (e) {
+    return { error: (e as Error).message, warnings: [] };
+  }
 }
 
 type EpicStatusFields = Pick<DoctorReport, "unrealMcpServer" | "unrealAssistant" | "unrealCanvas">;
@@ -644,6 +669,10 @@ export function formatDoctor(d: DoctorReport): string {
   if (ua?.available && ua.attached && ua.shadowedBy) {
     problems.push(`The Unreal Assistant reads ${ua.shadowedBy} first and ignores ${ua.configPath}, where ue-mcp is attached. Add the ue-mcp entry there, or remove that file.`);
   }
+  if (d.sources?.error) {
+    problems.push(`sources: did not load, so no flow from a source can run: ${d.sources.error} Run \`ue-mcp sources update\` after fixing it.`);
+  }
+  for (const w of d.sources?.warnings ?? []) notes.push(`sources: ${w}`);
   for (const cfg of d.bareNpxConfigs) {
     const rel = path.relative(process.cwd(), cfg).replace(/\\/g, "/") || cfg;
     problems.push(`${rel} launches with bare \`npx ue-mcp\`. Use \`${UE_MCP_LAUNCH}\` so the server self-heals to latest on each launch.`);
@@ -695,6 +724,7 @@ export async function run(argv: string[]): Promise<number | void> {
   const target = selectProjectOrExit(argv, { positional: true });
   const projectArg = target.projectPath;
   const report = collectDoctor(projectArg);
+  if (report.targetProjectDir) report.sources = await collectSourceHealth(report.targetProjectDir);
   console.log(formatDoctor(report));
   if (!target.rest.includes("--fix")) return;
   const dir = report.targetProjectDir ?? process.cwd();

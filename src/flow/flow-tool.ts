@@ -443,6 +443,8 @@ function makeRunner(
     registry,
     context: flowCtx,
     hooks,
+    // The project folder, for `${path.x}` in ue-mcp.yml (flowkit 0.19 resolves it).
+    hostDir: registry.hostDir,
   });
 }
 

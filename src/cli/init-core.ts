@@ -10,6 +10,7 @@ import * as path from "node:path";
 import { EPIC_CATEGORIES } from "../tools/epic/index.js";
 import { ALL_TOOLS } from "../tools.js";
 import { projectConfigPath, readConfigDoc, writeConfigDoc } from "../config/ue-mcp-config.js";
+import { SOURCES_GITIGNORE_ENTRY } from "../flow/sources.js";
 import { ProjectContext } from "../config/project.js";
 import type { ContextStrategy } from "../config/context-strategy.js";
 import { deploy } from "../editor/deployer.js";
@@ -707,8 +708,10 @@ export async function apply(p: InitPlan): Promise<InitResult> {
     const configPath = path.join(projectDir, "ue-mcp.yml");
     const scaffolded = !fs.existsSync(configPath);
     if (scaffolded) fs.writeFileSync(configPath, CONFIG_SCAFFOLD);
-    if (ensureGitignoreEntry(projectDir, "ue-mcp.local.yml")) {
-      steps.push({ id: "gitignore", status: "changed", target: path.join(projectDir, ".gitignore"), detail: "ignored ue-mcp.local.yml" });
+    // The per-machine layer, and the folder fetched `sources:` are kept in.
+    const ignored = ["ue-mcp.local.yml", SOURCES_GITIGNORE_ENTRY].filter((entry) => ensureGitignoreEntry(projectDir, entry));
+    if (ignored.length > 0) {
+      steps.push({ id: "gitignore", status: "changed", target: path.join(projectDir, ".gitignore"), detail: `ignored ${ignored.join(", ")}` });
     }
 
     // 4. MCP client configs, and the same client's config in a source build's root.

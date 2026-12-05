@@ -74,3 +74,10 @@ export const FlowConfigSchema = EngineConfigSchema.extend({
 });
 
 export type FlowConfig = z.infer<typeof FlowConfigSchema>;
+
+/**
+ * A source's ue-mcp.yml, as another project borrows it through `sources:`.
+ * The flow config without `plugins:` and the `ue-mcp:` block, which configure
+ * the source's own server; flows keep `on_editor_loss`.
+ */
+export const SourceConfigSchema = FlowConfigSchema.omit({ plugins: true, "ue-mcp": true });
