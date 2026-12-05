@@ -63,7 +63,7 @@ const regionRow = (list: Json, id: string): Json | undefined => (list.regions as
 beforeAll(async () => {
   bridge = await getBridge();
   originalMap = await currentMap();
-  await call("demo_go_home");
+  await call("demo_go_home", { discardUnsaved: true });
   await callBridge(bridge, "load_level", { levelPath: HOME, discardUnsaved: true });
   await callBridge(bridge, "delete_asset", { assetPath: WP, force: true });
   const created = await call("create_new_level", { levelPath: WP, worldPartition: true, discardUnsaved: true });

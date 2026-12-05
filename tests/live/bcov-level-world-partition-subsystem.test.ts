@@ -69,7 +69,7 @@ beforeAll(async () => {
   const [major, minor] = String(caps.engineVersion).split(".").map(Number);
   is59 = major > 5 || (major === 5 && minor >= 9);
   originalMap = await currentMap();
-  await call("demo_go_home");
+  await call("demo_go_home", { discardUnsaved: true });
   await callBridge(bridge, "delete_asset", { assetPath: MAP, force: true });
   const created = await call("create_new_level", { levelPath: MAP, worldPartition: true, discardUnsaved: true });
   expect(created.worldPartition).toBe(true);
