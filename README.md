@@ -84,6 +84,7 @@ Run `npx ue-mcp doctor`, check out the [Troubleshooting Guide](https://ue-mcp.co
 - [Documentation](https://ue-mcp.com/docs) and [Tool Reference](https://ue-mcp.com/docs/tool-reference)
 - [Studio source](https://github.com/db-lyon/ue-mcp-studio)
 - [Discord](https://discord.gg/YdgPrQkUEX)
+- [Partners](https://ue-mcp.com/partners)
 - Custom tooling, air-gapped installs or managed relay: hello@ue-mcp.com
 
 ## Contributing
