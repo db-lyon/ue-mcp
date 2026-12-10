@@ -49,76 +49,8 @@ void FStateTreeHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 	// Reports parameters its handlers never read (#1057).
 	FMCPHandlerRegistry::FCategoryScope CategoryScope(Registry, TEXT("statetree"));
 #if !UE_MCP_HAS_5_5_API
-	// The StateTree editor API these handlers use arrives in 5.5. They still register, so a
-	// call names the engine instead of failing with "Unknown method".
-	static const TCHAR* const MethodsNeeding55[] = {
-		TEXT("read_state_tree"),
-		TEXT("list_state_tree_states"),
-		TEXT("add_state_tree_state"),
-		TEXT("remove_state_tree_state"),
-		TEXT("set_state_tree_state_property"),
-		TEXT("clear_state_tree_state_nodes"),
-		TEXT("add_state_tree_task"),
-		TEXT("add_state_tree_enter_condition"),
-		TEXT("remove_state_tree_enter_condition"),
-		TEXT("remove_state_tree_task"),
-		TEXT("set_state_tree_task_instance_property"),
-		TEXT("set_state_tree_task_property"),
-		TEXT("add_state_tree_transition"),
-		TEXT("add_state_tree_transition_condition"),
-		TEXT("remove_state_tree_transition"),
-		TEXT("add_state_tree_binding"),
-		TEXT("remove_state_tree_binding"),
-		TEXT("list_state_tree_bindings"),
-		TEXT("list_state_tree_bindable_sources"),
-		TEXT("add_state_tree_evaluator"),
-		TEXT("remove_state_tree_evaluator"),
-		TEXT("set_state_tree_evaluator_instance_property"),
-		TEXT("set_state_tree_evaluator_property"),
-		TEXT("add_state_tree_global_task"),
-		TEXT("remove_state_tree_global_task"),
-		TEXT("set_state_tree_global_task_instance_property"),
-		TEXT("set_state_tree_global_task_property"),
-		TEXT("list_state_tree_colors"),
-		TEXT("add_state_tree_color"),
-		TEXT("list_state_tree_state_parameters"),
-		TEXT("add_state_tree_state_parameter"),
-		TEXT("remove_state_tree_state_parameter"),
-		TEXT("set_state_tree_state_parameter"),
-		TEXT("set_state_tree_root_parameters"),
-		TEXT("set_state_tree_schema"),
-		TEXT("compile_state_tree"),
-		TEXT("validate_state_tree"),
-		TEXT("list_state_tree_node_types"),
-		TEXT("read_state_tree_state"),
-		TEXT("add_state_tree_consideration"),
-		TEXT("remove_state_tree_consideration"),
-		TEXT("remove_state_tree_transition_condition"),
-		TEXT("set_state_tree_state_link"),
-		TEXT("move_state_tree_state"),
-		TEXT("set_state_tree_node_class"),
-		TEXT("read_state_tree_runtime"),
-		TEXT("send_state_tree_event"),
-		TEXT("request_state_tree_transition"),
-		TEXT("move_state_tree_node"),
-		TEXT("read_state_tree_node"),
-		TEXT("set_state_tree_node_flags"),
-		TEXT("set_state_tree_node_data"),
-		TEXT("list_state_tree_bindable_properties"),
-		TEXT("check_state_tree_binding"),
-		TEXT("promote_state_tree_property_to_parameter"),
-	};
-	for (const TCHAR* Method : MethodsNeeding55)
-	{
-		Registry.RegisterHandler(Method, [Method](const TSharedPtr<FJsonObject>&)
-		{
-			return MCPUnsupportedEngineError(Method, TEXT("5.5"),
-				FString::Printf(TEXT("This editor is %s."), *UE_MCP_ENGINE_VERSION_STRING));
-		});
-	}
-	UE_LOG(LogTemp, Warning, TEXT("[UE_MCP_Bridge] StateTree handlers need UE 5.5+; registered as errors on this engine version."));
-	return;
-#else
+	UE_LOG(LogTemp, Warning, TEXT("[UE_MCP_Bridge] StateTree handlers need UE 5.5+; on this engine they return unsupported_engine_version."));
+#endif
 	// #1057: every handler declares its parameters here and nowhere else. The TS
 	// surface is generated from a recording of these (npm run specs:record, then
 	// npm run specs:generate). Each handler reads all of them before loading.
@@ -473,8 +405,74 @@ void FStateTreeHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 		MCPParam::Optional(TEXT("stateId"), EType::String, TEXT("State to hold the parameter: the target's state or an ancestor. Omit both for a tree parameter")),
 		MCPParam::Optional(TEXT("statePath"), EType::String, TEXT("Dot-path of that state, as an alternative to stateId")),
 	});
-#endif // UE_MCP_HAS_5_5_API
 }
+
+#if !UE_MCP_HAS_5_5_API
+// The StateTree editor API these handlers use arrives in 5.5. On older engines each
+// handler keeps its registration and parameter spec, so the server sees the same
+// surface on every engine, and a call names the engine instead of failing.
+static TSharedPtr<FJsonValue> MCPStateTreeNeeds55(const TSharedPtr<FJsonObject>& Params)
+{
+	MCPReadAllParamsAhead(Params);
+	return MCPUnsupportedEngineError(TEXT("StateTree authoring"), TEXT("5.5"),
+		FString::Printf(TEXT("This editor is %s."), *UE_MCP_ENGINE_VERSION_STRING));
+}
+TSharedPtr<FJsonValue> FStateTreeHandlers::ReadStateTree(const TSharedPtr<FJsonObject>& Params) { return MCPStateTreeNeeds55(Params); }
+TSharedPtr<FJsonValue> FStateTreeHandlers::ListStates(const TSharedPtr<FJsonObject>& Params) { return MCPStateTreeNeeds55(Params); }
+TSharedPtr<FJsonValue> FStateTreeHandlers::AddState(const TSharedPtr<FJsonObject>& Params) { return MCPStateTreeNeeds55(Params); }
+TSharedPtr<FJsonValue> FStateTreeHandlers::RemoveState(const TSharedPtr<FJsonObject>& Params) { return MCPStateTreeNeeds55(Params); }
+TSharedPtr<FJsonValue> FStateTreeHandlers::SetStateProperty(const TSharedPtr<FJsonObject>& Params) { return MCPStateTreeNeeds55(Params); }
+TSharedPtr<FJsonValue> FStateTreeHandlers::ClearStateNodes(const TSharedPtr<FJsonObject>& Params) { return MCPStateTreeNeeds55(Params); }
+TSharedPtr<FJsonValue> FStateTreeHandlers::AddTask(const TSharedPtr<FJsonObject>& Params) { return MCPStateTreeNeeds55(Params); }
+TSharedPtr<FJsonValue> FStateTreeHandlers::AddEnterCondition(const TSharedPtr<FJsonObject>& Params) { return MCPStateTreeNeeds55(Params); }
+TSharedPtr<FJsonValue> FStateTreeHandlers::RemoveEnterCondition(const TSharedPtr<FJsonObject>& Params) { return MCPStateTreeNeeds55(Params); }
+TSharedPtr<FJsonValue> FStateTreeHandlers::RemoveTask(const TSharedPtr<FJsonObject>& Params) { return MCPStateTreeNeeds55(Params); }
+TSharedPtr<FJsonValue> FStateTreeHandlers::SetTaskInstanceProperty(const TSharedPtr<FJsonObject>& Params) { return MCPStateTreeNeeds55(Params); }
+TSharedPtr<FJsonValue> FStateTreeHandlers::SetTaskProperty(const TSharedPtr<FJsonObject>& Params) { return MCPStateTreeNeeds55(Params); }
+TSharedPtr<FJsonValue> FStateTreeHandlers::AddTransition(const TSharedPtr<FJsonObject>& Params) { return MCPStateTreeNeeds55(Params); }
+TSharedPtr<FJsonValue> FStateTreeHandlers::AddTransitionCondition(const TSharedPtr<FJsonObject>& Params) { return MCPStateTreeNeeds55(Params); }
+TSharedPtr<FJsonValue> FStateTreeHandlers::RemoveTransition(const TSharedPtr<FJsonObject>& Params) { return MCPStateTreeNeeds55(Params); }
+TSharedPtr<FJsonValue> FStateTreeHandlers::AddBinding(const TSharedPtr<FJsonObject>& Params) { return MCPStateTreeNeeds55(Params); }
+TSharedPtr<FJsonValue> FStateTreeHandlers::RemoveBinding(const TSharedPtr<FJsonObject>& Params) { return MCPStateTreeNeeds55(Params); }
+TSharedPtr<FJsonValue> FStateTreeHandlers::ListBindings(const TSharedPtr<FJsonObject>& Params) { return MCPStateTreeNeeds55(Params); }
+TSharedPtr<FJsonValue> FStateTreeHandlers::ListBindableSources(const TSharedPtr<FJsonObject>& Params) { return MCPStateTreeNeeds55(Params); }
+TSharedPtr<FJsonValue> FStateTreeHandlers::AddEvaluator(const TSharedPtr<FJsonObject>& Params) { return MCPStateTreeNeeds55(Params); }
+TSharedPtr<FJsonValue> FStateTreeHandlers::RemoveEvaluator(const TSharedPtr<FJsonObject>& Params) { return MCPStateTreeNeeds55(Params); }
+TSharedPtr<FJsonValue> FStateTreeHandlers::SetEvaluatorInstanceProperty(const TSharedPtr<FJsonObject>& Params) { return MCPStateTreeNeeds55(Params); }
+TSharedPtr<FJsonValue> FStateTreeHandlers::SetEvaluatorProperty(const TSharedPtr<FJsonObject>& Params) { return MCPStateTreeNeeds55(Params); }
+TSharedPtr<FJsonValue> FStateTreeHandlers::AddGlobalTask(const TSharedPtr<FJsonObject>& Params) { return MCPStateTreeNeeds55(Params); }
+TSharedPtr<FJsonValue> FStateTreeHandlers::RemoveGlobalTask(const TSharedPtr<FJsonObject>& Params) { return MCPStateTreeNeeds55(Params); }
+TSharedPtr<FJsonValue> FStateTreeHandlers::SetGlobalTaskInstanceProperty(const TSharedPtr<FJsonObject>& Params) { return MCPStateTreeNeeds55(Params); }
+TSharedPtr<FJsonValue> FStateTreeHandlers::SetGlobalTaskProperty(const TSharedPtr<FJsonObject>& Params) { return MCPStateTreeNeeds55(Params); }
+TSharedPtr<FJsonValue> FStateTreeHandlers::ListColors(const TSharedPtr<FJsonObject>& Params) { return MCPStateTreeNeeds55(Params); }
+TSharedPtr<FJsonValue> FStateTreeHandlers::AddColor(const TSharedPtr<FJsonObject>& Params) { return MCPStateTreeNeeds55(Params); }
+TSharedPtr<FJsonValue> FStateTreeHandlers::ListStateParameters(const TSharedPtr<FJsonObject>& Params) { return MCPStateTreeNeeds55(Params); }
+TSharedPtr<FJsonValue> FStateTreeHandlers::AddStateParameter(const TSharedPtr<FJsonObject>& Params) { return MCPStateTreeNeeds55(Params); }
+TSharedPtr<FJsonValue> FStateTreeHandlers::RemoveStateParameter(const TSharedPtr<FJsonObject>& Params) { return MCPStateTreeNeeds55(Params); }
+TSharedPtr<FJsonValue> FStateTreeHandlers::SetStateParameter(const TSharedPtr<FJsonObject>& Params) { return MCPStateTreeNeeds55(Params); }
+TSharedPtr<FJsonValue> FStateTreeHandlers::SetRootParameters(const TSharedPtr<FJsonObject>& Params) { return MCPStateTreeNeeds55(Params); }
+TSharedPtr<FJsonValue> FStateTreeHandlers::SetSchema(const TSharedPtr<FJsonObject>& Params) { return MCPStateTreeNeeds55(Params); }
+TSharedPtr<FJsonValue> FStateTreeHandlers::CompileStateTree(const TSharedPtr<FJsonObject>& Params) { return MCPStateTreeNeeds55(Params); }
+TSharedPtr<FJsonValue> FStateTreeHandlers::ValidateStateTree(const TSharedPtr<FJsonObject>& Params) { return MCPStateTreeNeeds55(Params); }
+TSharedPtr<FJsonValue> FStateTreeHandlers::ListStateTreeNodeTypes(const TSharedPtr<FJsonObject>& Params) { return MCPStateTreeNeeds55(Params); }
+TSharedPtr<FJsonValue> FStateTreeHandlers::ReadState(const TSharedPtr<FJsonObject>& Params) { return MCPStateTreeNeeds55(Params); }
+TSharedPtr<FJsonValue> FStateTreeHandlers::AddConsideration(const TSharedPtr<FJsonObject>& Params) { return MCPStateTreeNeeds55(Params); }
+TSharedPtr<FJsonValue> FStateTreeHandlers::RemoveConsideration(const TSharedPtr<FJsonObject>& Params) { return MCPStateTreeNeeds55(Params); }
+TSharedPtr<FJsonValue> FStateTreeHandlers::RemoveTransitionCondition(const TSharedPtr<FJsonObject>& Params) { return MCPStateTreeNeeds55(Params); }
+TSharedPtr<FJsonValue> FStateTreeHandlers::SetStateLink(const TSharedPtr<FJsonObject>& Params) { return MCPStateTreeNeeds55(Params); }
+TSharedPtr<FJsonValue> FStateTreeHandlers::MoveState(const TSharedPtr<FJsonObject>& Params) { return MCPStateTreeNeeds55(Params); }
+TSharedPtr<FJsonValue> FStateTreeHandlers::SetNodeClass(const TSharedPtr<FJsonObject>& Params) { return MCPStateTreeNeeds55(Params); }
+TSharedPtr<FJsonValue> FStateTreeHandlers::ReadRuntime(const TSharedPtr<FJsonObject>& Params) { return MCPStateTreeNeeds55(Params); }
+TSharedPtr<FJsonValue> FStateTreeHandlers::SendEvent(const TSharedPtr<FJsonObject>& Params) { return MCPStateTreeNeeds55(Params); }
+TSharedPtr<FJsonValue> FStateTreeHandlers::RequestTransition(const TSharedPtr<FJsonObject>& Params) { return MCPStateTreeNeeds55(Params); }
+TSharedPtr<FJsonValue> FStateTreeHandlers::MoveNode(const TSharedPtr<FJsonObject>& Params) { return MCPStateTreeNeeds55(Params); }
+TSharedPtr<FJsonValue> FStateTreeHandlers::ReadNode(const TSharedPtr<FJsonObject>& Params) { return MCPStateTreeNeeds55(Params); }
+TSharedPtr<FJsonValue> FStateTreeHandlers::SetNodeFlags(const TSharedPtr<FJsonObject>& Params) { return MCPStateTreeNeeds55(Params); }
+TSharedPtr<FJsonValue> FStateTreeHandlers::SetNodeData(const TSharedPtr<FJsonObject>& Params) { return MCPStateTreeNeeds55(Params); }
+TSharedPtr<FJsonValue> FStateTreeHandlers::ListBindableProperties(const TSharedPtr<FJsonObject>& Params) { return MCPStateTreeNeeds55(Params); }
+TSharedPtr<FJsonValue> FStateTreeHandlers::CheckBinding(const TSharedPtr<FJsonObject>& Params) { return MCPStateTreeNeeds55(Params); }
+TSharedPtr<FJsonValue> FStateTreeHandlers::PromoteToParameter(const TSharedPtr<FJsonObject>& Params) { return MCPStateTreeNeeds55(Params); }
+#endif // !UE_MCP_HAS_5_5_API
 
 #if UE_MCP_HAS_5_5_API
 
