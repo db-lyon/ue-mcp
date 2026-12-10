@@ -5,8 +5,8 @@
 
 // StateTree authoring depends on UStateTreeEditingSubsystem (compile +
 // validate entry points) and editor property binding support, both
-// introduced in UE 5.5. On 5.4 we register no handlers and emit a one-line
-// log so the rest of the plugin still loads.
+// introduced in UE 5.5. On 5.4 every handler registers as an error that names
+// the engine, and the rest of the plugin still loads.
 #if UE_MCP_HAS_5_5_API
 
 #include "StateTree.h"
@@ -49,7 +49,74 @@ void FStateTreeHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 	// Reports parameters its handlers never read (#1057).
 	FMCPHandlerRegistry::FCategoryScope CategoryScope(Registry, TEXT("statetree"));
 #if !UE_MCP_HAS_5_5_API
-	UE_LOG(LogTemp, Warning, TEXT("[UE_MCP_Bridge] StateTree handlers require UE 5.5+; skipped on this engine version."));
+	// The StateTree editor API these handlers use arrives in 5.5. They still register, so a
+	// call names the engine instead of failing with "Unknown method".
+	static const TCHAR* const MethodsNeeding55[] = {
+		TEXT("read_state_tree"),
+		TEXT("list_state_tree_states"),
+		TEXT("add_state_tree_state"),
+		TEXT("remove_state_tree_state"),
+		TEXT("set_state_tree_state_property"),
+		TEXT("clear_state_tree_state_nodes"),
+		TEXT("add_state_tree_task"),
+		TEXT("add_state_tree_enter_condition"),
+		TEXT("remove_state_tree_enter_condition"),
+		TEXT("remove_state_tree_task"),
+		TEXT("set_state_tree_task_instance_property"),
+		TEXT("set_state_tree_task_property"),
+		TEXT("add_state_tree_transition"),
+		TEXT("add_state_tree_transition_condition"),
+		TEXT("remove_state_tree_transition"),
+		TEXT("add_state_tree_binding"),
+		TEXT("remove_state_tree_binding"),
+		TEXT("list_state_tree_bindings"),
+		TEXT("list_state_tree_bindable_sources"),
+		TEXT("add_state_tree_evaluator"),
+		TEXT("remove_state_tree_evaluator"),
+		TEXT("set_state_tree_evaluator_instance_property"),
+		TEXT("set_state_tree_evaluator_property"),
+		TEXT("add_state_tree_global_task"),
+		TEXT("remove_state_tree_global_task"),
+		TEXT("set_state_tree_global_task_instance_property"),
+		TEXT("set_state_tree_global_task_property"),
+		TEXT("list_state_tree_colors"),
+		TEXT("add_state_tree_color"),
+		TEXT("list_state_tree_state_parameters"),
+		TEXT("add_state_tree_state_parameter"),
+		TEXT("remove_state_tree_state_parameter"),
+		TEXT("set_state_tree_state_parameter"),
+		TEXT("set_state_tree_root_parameters"),
+		TEXT("set_state_tree_schema"),
+		TEXT("compile_state_tree"),
+		TEXT("validate_state_tree"),
+		TEXT("list_state_tree_node_types"),
+		TEXT("read_state_tree_state"),
+		TEXT("add_state_tree_consideration"),
+		TEXT("remove_state_tree_consideration"),
+		TEXT("remove_state_tree_transition_condition"),
+		TEXT("set_state_tree_state_link"),
+		TEXT("move_state_tree_state"),
+		TEXT("set_state_tree_node_class"),
+		TEXT("read_state_tree_runtime"),
+		TEXT("send_state_tree_event"),
+		TEXT("request_state_tree_transition"),
+		TEXT("move_state_tree_node"),
+		TEXT("read_state_tree_node"),
+		TEXT("set_state_tree_node_flags"),
+		TEXT("set_state_tree_node_data"),
+		TEXT("list_state_tree_bindable_properties"),
+		TEXT("check_state_tree_binding"),
+		TEXT("promote_state_tree_property_to_parameter"),
+	};
+	for (const TCHAR* Method : MethodsNeeding55)
+	{
+		Registry.RegisterHandler(Method, [Method](const TSharedPtr<FJsonObject>&)
+		{
+			return MCPUnsupportedEngineError(Method, TEXT("5.5"),
+				FString::Printf(TEXT("This editor is %s."), *UE_MCP_ENGINE_VERSION_STRING));
+		});
+	}
+	UE_LOG(LogTemp, Warning, TEXT("[UE_MCP_Bridge] StateTree handlers need UE 5.5+; registered as errors on this engine version."));
 	return;
 #else
 	// #1057: every handler declares its parameters here and nowhere else. The TS

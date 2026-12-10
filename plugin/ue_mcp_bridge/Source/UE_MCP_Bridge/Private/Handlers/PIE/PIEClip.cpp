@@ -115,16 +115,16 @@ namespace MCPPIE
 			{
 				for (int32 i = 0; i < Notes->Num(); ++i)
 				{
-					const TSharedPtr<FJsonObject>* NO = nullptr;
+					const TSharedPtr<FJsonObject>* NoteObj = nullptr;
 					FClipNote N;
-					if (!(*Notes)[i]->TryGetObject(NO) || !NO || !(*NO)->TryGetNumberField(TEXT("start"), N.Start) || !(*NO)->TryGetNumberField(TEXT("length"), N.Length))
+					if (!(*Notes)[i]->TryGetObject(NoteObj) || !NoteObj || !(*NoteObj)->TryGetNumberField(TEXT("start"), N.Start) || !(*NoteObj)->TryGetNumberField(TEXT("length"), N.Length))
 					{
 						OutError = FString::Printf(TEXT("%s.notes[%d] needs start and length (frames)"), *Where, i);
 						return false;
 					}
-					(*NO)->TryGetStringField(TEXT("id"), N.Id);
+					(*NoteObj)->TryGetStringField(TEXT("id"), N.Id);
 					int32 Dims = 0;
-					const TSharedPtr<FJsonValue> V = (*NO)->TryGetField(TEXT("value"));
+					const TSharedPtr<FJsonValue> V = (*NoteObj)->TryGetField(TEXT("value"));
 					if (Out.Type != EClipValueType::Bool && V.IsValid() && !VectorFromJson(V, N.Value, Dims))
 					{
 						OutError = FString::Printf(TEXT("%s.notes[%d].value is a number or a list of up to three"), *Where, i);
@@ -144,12 +144,12 @@ namespace MCPPIE
 			TArray<TSharedPtr<FJsonValue>> Notes;
 			for (const FClipNote& N : T.Notes)
 			{
-				TSharedRef<FJsonObject> NO = MakeShared<FJsonObject>();
-				NO->SetStringField(TEXT("id"), N.Id);
-				NO->SetNumberField(TEXT("start"), N.Start);
-				NO->SetNumberField(TEXT("length"), N.Length);
-				if (T.Type != EClipValueType::Bool) NO->SetField(TEXT("value"), VectorToJson(N.Value, T.Type));
-				Notes.Add(MakeShared<FJsonValueObject>(NO));
+				TSharedRef<FJsonObject> NoteObj = MakeShared<FJsonObject>();
+				NoteObj->SetStringField(TEXT("id"), N.Id);
+				NoteObj->SetNumberField(TEXT("start"), N.Start);
+				NoteObj->SetNumberField(TEXT("length"), N.Length);
+				if (T.Type != EClipValueType::Bool) NoteObj->SetField(TEXT("value"), VectorToJson(N.Value, T.Type));
+				Notes.Add(MakeShared<FJsonValueObject>(NoteObj));
 			}
 			O->SetArrayField(TEXT("notes"), Notes);
 			TArray<TSharedPtr<FJsonValue>> Keys;
