@@ -39,4 +39,11 @@ describe("the bridge and Epic's experimental plugins", () => {
       expect(uplugin.Plugins.find((p) => p.Name === name)).toEqual({ Name: name, Enabled: false, Optional: true });
     }
   });
+
+  // The modules loaded on demand (LoadingPhase None) link plugins that ship disabled, the same way.
+  it("lists the on-demand modules' plugins as disabled optional references too", () => {
+    for (const name of ["ModelViewViewModel", "PixelStreaming2"]) {
+      expect(uplugin.Plugins.find((p) => p.Name === name)).toEqual({ Name: name, Enabled: false, Optional: true });
+    }
+  });
 });

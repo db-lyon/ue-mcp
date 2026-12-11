@@ -8,6 +8,7 @@
 #include "HandlerLevelSwitch.h"
 #include "HandlerSkinnedAsset.h"
 #include "HandlerStaticMeshAsset.h"
+#include "HandlerGeometryCollectionAsset.h"
 #include "LevelSpawnFinalize.h"
 #include "Handlers/VolumeHelpers_Internal.h"
 #include "EditorScriptingUtilities/Public/EditorLevelLibrary.h"
@@ -3405,6 +3406,37 @@ TSharedPtr<FJsonValue> FLevelHandlers::SetComponentProperty(const TSharedPtr<FJs
 		return MCPResult(MeshResult);
 	}
 
+	// A Geometry Collection component's RestCollection goes through
+	// SetRestCollection; the raw write crashes the renderer (#2234).
+	if (MCPGeometryCollectionAsset::IsRestCollectionProperty(Prop))
+	{
+		UObject* CollectionComp = static_cast<UObject*>(CurrentContainer);
+		FString PreviousCollection;
+		FString CollectionErr;
+		if (!MCPGeometryCollectionAsset::AssignFromJson(CollectionComp, Prop, *ValueField, PreviousCollection, CollectionErr))
+		{
+			return MCPError(FString::Printf(TEXT("Failed to set '%s': %s"), *PropertyName, *CollectionErr));
+		}
+		CollectionComp->MarkPackageDirty();
+
+		auto CollectionResult = MCPSuccess();
+		MCPSetUpdated(CollectionResult);
+		CollectionResult->SetStringField(TEXT("actorLabel"), ActorLabel);
+		CollectionResult->SetStringField(TEXT("actorPath"), TargetActor->GetPathName());
+		CollectionResult->SetStringField(TEXT("componentClass"), CollectionComp->GetClass()->GetName());
+		CollectionResult->SetStringField(TEXT("propertyName"), PropertyName);
+		MCPGeometryCollectionAsset::Report(CollectionResult, CollectionComp, Prop, PreviousCollection);
+
+		TSharedPtr<FJsonObject> CollectionPayload = MakeShared<FJsonObject>();
+		CollectionPayload->SetStringField(TEXT("actorPath"), TargetActor->GetPathName());
+		CollectionPayload->SetStringField(TEXT("actorLabel"), ActorLabel);
+		if (!ComponentName.IsEmpty()) CollectionPayload->SetStringField(TEXT("componentName"), ComponentName);
+		CollectionPayload->SetStringField(TEXT("propertyName"), PropertyName);
+		CollectionPayload->SetStringField(TEXT("value"), PreviousCollection.IsEmpty() ? FString(TEXT("None")) : PreviousCollection);
+		MCPSetRollback(CollectionResult, TEXT("set_component_property"), CollectionPayload);
+		return MCPResult(CollectionResult);
+	}
+
 	void* ValuePtr = Prop->ContainerPtrToValuePtr<void>(CurrentContainer, LeafArrayIndex);
 
 	// Capture previous value as a string for self-inverse rollback.
@@ -4407,6 +4439,36 @@ TSharedPtr<FJsonValue> FLevelHandlers::SetActorProperty(const TSharedPtr<FJsonOb
 		MeshPayload->SetStringField(TEXT("value"), PreviousMesh.IsEmpty() ? FString(TEXT("None")) : PreviousMesh);
 		MCPSetRollback(MeshResult, TEXT("set_actor_property"), MeshPayload);
 		return MCPResult(MeshResult);
+	}
+
+	// A Geometry Collection component's RestCollection goes through
+	// SetRestCollection; the raw write crashes the renderer (#2234).
+	if (MCPGeometryCollectionAsset::IsRestCollectionProperty(Prop))
+	{
+		UObject* CollectionComp = static_cast<UObject*>(CurrentContainer);
+		TargetActor->Modify();
+		FString PreviousCollection;
+		FString CollectionErr;
+		if (!MCPGeometryCollectionAsset::AssignFromJson(CollectionComp, Prop, *ValueField, PreviousCollection, CollectionErr))
+		{
+			return MCPError(FString::Printf(TEXT("Failed to set '%s': %s"), *PropertyName, *CollectionErr));
+		}
+		TargetActor->MarkPackageDirty();
+
+		auto CollectionResult = MCPSuccess();
+		MCPSetUpdated(CollectionResult);
+		CollectionResult->SetStringField(TEXT("actorLabel"), ActorLabel);
+		CollectionResult->SetStringField(TEXT("actorPath"), TargetActor->GetPathName());
+		CollectionResult->SetStringField(TEXT("propertyName"), PropertyName);
+		MCPGeometryCollectionAsset::Report(CollectionResult, CollectionComp, Prop, PreviousCollection);
+
+		TSharedPtr<FJsonObject> CollectionPayload = MakeShared<FJsonObject>();
+		CollectionPayload->SetStringField(TEXT("actorPath"), TargetActor->GetPathName());
+		CollectionPayload->SetStringField(TEXT("actorLabel"), ActorLabel);
+		CollectionPayload->SetStringField(TEXT("propertyName"), PropertyName);
+		CollectionPayload->SetStringField(TEXT("value"), PreviousCollection.IsEmpty() ? FString(TEXT("None")) : PreviousCollection);
+		MCPSetRollback(CollectionResult, TEXT("set_actor_property"), CollectionPayload);
+		return MCPResult(CollectionResult);
 	}
 
 	// Strip the EditDefaultsOnly gate locally for the duration of the write,

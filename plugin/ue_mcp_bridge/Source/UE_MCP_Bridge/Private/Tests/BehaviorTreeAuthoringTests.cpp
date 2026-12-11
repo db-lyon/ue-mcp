@@ -523,4 +523,63 @@ bool FMCPBTAuthoringSubNodeTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+// A blackboard decorator does not test the operation field a caller writes: it
+// tests OperationType, which the engine copies from BasicOperation,
+// ArithmeticOperation or TextOperation only in PostEditChangeProperty. A write
+// by reflection alone left OperationType at 0 (Equal / Is Set), so a NotEqual
+// gate ran as Equal (#1898). The handlers announce each write, then the key
+// type, so the copy happens in either order.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FMCPBTAuthoringDecoratorOperationTest,
+	"UE.MCP.Gameplay.BehaviorTree.DecoratorOperationFollowsWrite",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FMCPBTAuthoringDecoratorOperationTest::RunTest(const FString& Parameters)
+{
+	UClass* DecoratorClass = MCPBTAuthTestClass(TEXT("/Script/AIModule.BTDecorator_Blackboard"));
+	UClass* IntKeyClass = MCPBTAuthTestClass(TEXT("/Script/AIModule.BlackboardKeyType_Int"));
+	if (!DecoratorClass || !IntKeyClass)
+	{
+		AddInfo(TEXT("BTDecorator_Blackboard or BlackboardKeyType_Int is not present in this build; skipping."));
+		return true;
+	}
+	FByteProperty* OperationProp = CastField<FByteProperty>(DecoratorClass->FindPropertyByName(TEXT("OperationType")));
+	FStructProperty* KeyProp = CastField<FStructProperty>(DecoratorClass->FindPropertyByName(TEXT("BlackboardKey")));
+	if (!TestNotNull(TEXT("BTDecorator_Blackboard has OperationType"), OperationProp)
+		|| !TestNotNull(TEXT("BTDecorator_Blackboard has BlackboardKey"), KeyProp))
+	{
+		return false;
+	}
+	const uint8 NotEqual = static_cast<uint8>(EArithmeticKeyOperation::NotEqual);
+	auto OperationOf = [&](UBTNode* Node) { return OperationProp->GetPropertyValue_InContainer(Node); };
+	auto SetKeyType = [&](UBTNode* Node)
+	{
+		KeyProp->ContainerPtrToValuePtr<FBlackboardKeySelector>(Node)->SelectedKeyType = IntKeyClass;
+	};
+
+	// Key type known before the write: announcing the write copies it.
+	{
+		UBTNode* Node = NewObject<UBTNode>(GetTransientPackage(), DecoratorClass);
+		SetKeyType(Node);
+		FString Error;
+		TestTrue(TEXT("ArithmeticOperation takes NotEqual"),
+			FGameplayHandlers::WriteBTNodeProperty(Node, TEXT("ArithmeticOperation"), MakeShared<FJsonValueString>(TEXT("NotEqual")), Error));
+		TestEqual(TEXT("a write by reflection alone leaves OperationType at Equal"), OperationOf(Node), static_cast<uint8>(0));
+		FGameplayHandlers::NotifyBTNodePropertiesChanged(Node, { TEXT("ArithmeticOperation") });
+		TestEqual(TEXT("announcing the write sets OperationType to NotEqual"), OperationOf(Node), NotEqual);
+	}
+
+	// Key resolved after the write, as add_bt_node does: the key type pass copies it.
+	{
+		UBTNode* Node = NewObject<UBTNode>(GetTransientPackage(), DecoratorClass);
+		FString Error;
+		FGameplayHandlers::WriteBTNodeProperty(Node, TEXT("ArithmeticOperation"), MakeShared<FJsonValueString>(TEXT("NotEqual")), Error);
+		FGameplayHandlers::NotifyBTNodePropertiesChanged(Node, { TEXT("ArithmeticOperation") });
+		SetKeyType(Node);
+		FGameplayHandlers::NotifyBTNodePropertiesChanged(Node, {});
+		TestEqual(TEXT("a key resolved after the write still sets OperationType to NotEqual"), OperationOf(Node), NotEqual);
+	}
+	return true;
+}
+
 #endif // WITH_DEV_AUTOMATION_TESTS

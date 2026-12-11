@@ -4333,6 +4333,23 @@ export const handlerSpecs: HandlerSpecs = {
         "type": "number",
         "required": false,
         "description": "Uniform import scale; 100 fixes metre-authored FBX"
+      },
+      {
+        "name": "vertexColorImportOption",
+        "type": "string",
+        "required": false,
+        "description": "FBX/OBJ vertex colours: replace keeps the file's (default), ignore keeps an existing mesh's or white, override paints vertexOverrideColor",
+        "enum": [
+          "replace",
+          "ignore",
+          "override"
+        ]
+      },
+      {
+        "name": "vertexOverrideColor",
+        "type": "object",
+        "required": false,
+        "description": "Colour for vertexColorImportOption=override, as {r,g,b,a} 0-1 (default white)"
       }
     ]
   },
@@ -8549,9 +8566,11 @@ export const schema: Record<string, z.ZodType> = {
   value: z.unknown().optional().describe("Key value (a number) (add_curvetable_key). Value to write: scalar, object, array or asset path (set_asset_property). Value to write (set_datatable_cell). Source string to write, when sourceString is omitted (set_stringtable_entry)"),
   valueFormat: z.string().optional().describe("text (default, Unreal export text) | json (structured values)"),
   values: z.array(z.string()).optional().describe("Initial enumerator display names"),
+  vertexColorImportOption: z.enum(["replace","ignore","override"]).optional().describe("FBX/OBJ vertex colours: replace keeps the file's (default), ignore keeps an existing mesh's or white, override paints vertexOverrideColor"),
   vertexCount: z.number().int().optional().describe("Vertex count to reduce to, at least 4 (simplifyMode vertexCount or editorVertexCount)"),
   vertexIds: z.array(z.number().int()).optional().describe("Source vertex IDs to select, any number; not with sectionIndex"),
   vertexIndices: z.array(z.number().int()).optional().describe("Source MeshDescription vertex IDs to read (1-256)"),
+  vertexOverrideColor: z.record(z.string(), z.unknown()).optional().describe("Colour for vertexColorImportOption=override, as {r,g,b,a} 0-1 (default white)"),
   vertexWeights: z.array(z.object({ index: z.number().int().describe("Simulation vertex index"), value: z.number().describe("Value for that vertex") })).optional().describe("Values for chosen vertices"),
   weights: z.array(z.number()).optional().describe("One value per simulation vertex, in vertex order"),
   weldAlongPlane: z.boolean().optional().describe("Weld the two halves along the plane (default true)"),

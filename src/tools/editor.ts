@@ -280,10 +280,11 @@ export const editorTool: ToolDef = categoryTool(
       escapeHatch: true,
       params: {
         required: ["code", "taskSummary"],
-        optional: ["ruledOut", "resultVariable", "captureLog", "maxLogChars"],
+        optional: ["ruledOut", "resultVariable", "captureLog", "maxLogChars", "scope"],
         notes: {
           taskSummary: "required",
           resultVariable: "name of a top-level variable to return as `result`, separate from print()/log; #732",
+          scope: "isolated (default) drops the variables the script binds after the call, keeping its imports and definitions; shared keeps every name for later calls; #1913",
         },
       },
       description: "GATED LAST RESORT. execute_python is unreachable until a semantic tool search over your taskSummary has been run AND every candidate it returns is EXPLICITLY ruled out with a stated reason. Flow: (1) call with taskSummary (+code) - it returns the candidate actions AND the exact ruledOut array to send back; (2) re-call with the same taskSummary/code PLUS that ruledOut=[{action, reason}], each reason at least 12 characters saying why that candidate does not fit. The action field accepts the bare name, tool(action) or tool.action, and rulings are remembered for the session so rewording the taskSummary never asks you to justify the same action twice. A candidate the running plugin does not register cannot do the task, so it needs no ruling: it is listed under notInRunningPlugin with the upgrade command instead. Python runs only once every candidate is ruled out. Candidates are the search hits that bear on the summary: when it names a subsystem (PCG, Niagara, MetaSound), another subsystem's actions that only share a word are not candidates, nor is a hit scoring under half the best one. Never drive an open asset editor's preview (DebugSkelMeshComponent, AnimPreviewInstance) from a script: the tab replaces it on refresh and the editor can crash; close the editor first or work on the asset. (#704, #938, #960, #1167, #2172)",
@@ -354,6 +355,7 @@ export const editorTool: ToolDef = categoryTool(
           resultVariable: params.resultVariable,
           captureLog: params.captureLog,
           maxLogChars: params.maxLogChars,
+          scope: params.scope,
         });
 
         // Track this workaround in memory, and side-channel to a tmp log so
@@ -694,6 +696,7 @@ export const editorTool: ToolDef = categoryTool(
     captureLog: z.boolean().optional().describe("execute_python/run_python_file: false drops everything the script logged except its error entries, which are always kept. logChars and logEntryCount still report what was there (#995)"),
     maxLogChars: z.number().optional().describe("execute_python/run_python_file: keep only the last N characters of logged output, dropping whole entries from the front. Reported as logTruncated (#995)"),
     resultVariable: z.string().optional().describe("execute_python/run_python_file: name of a top-level Python variable to return as `result`, separate from print()/log output (#732)"),
+    scope: z.enum(["isolated", "shared"]).optional().describe("execute_python: isolated (the default) drops the variables the script binds once the call returns, so an object it loaded can be deleted and collected; the modules, functions and classes it imports or defines stay, for a callback it registered. shared keeps every name in the interpreter's __main__ for a later call (#1913)"),
     taskSummary: z.string().optional().describe("execute_python: plain-words intent, searched against the tool registry to gate the call (#704)"),
     ruledOut: z.array(z.object({ action: z.string(), reason: z.string() })).optional().describe("execute_python: reason each searched candidate action does not fit; every candidate must be ruled out before Python runs. 'action' accepts the bare action name, tool(action) or tool.action; 'reason' must be at least 12 characters. Send back the array the previous refusal printed under 'sendThisBack' (#704, #938, #960)"),
     timeout: z.number().optional().describe("start_editor: seconds to wait for the bridge (default 120) (#758)"),

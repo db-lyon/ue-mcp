@@ -608,6 +608,8 @@ void FAssetHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 		MCPParam::Optional(TEXT("importTextures"), EType::Boolean, TEXT("Import textures (default true)")),
 		MCPParam::Optional(TEXT("generateLightmapUVs"), EType::Boolean, TEXT("Generate lightmap UVs (default true)")),
 		MCPParam::Optional(TEXT("importUniformScale"), EType::Number, TEXT("Uniform import scale; 100 fixes metre-authored FBX")),
+		MCPParam::Optional(TEXT("vertexColorImportOption"), EType::String, TEXT("FBX/OBJ vertex colours: replace keeps the file's (default), ignore keeps an existing mesh's or white, override paints vertexOverrideColor")).Enum({ TEXT("replace"), TEXT("ignore"), TEXT("override") }),
+		MCPParam::Optional(TEXT("vertexOverrideColor"), EType::Object, TEXT("Colour for vertexColorImportOption=override, as {r,g,b,a} 0-1 (default white)")),
 	});
 	Registry.RegisterHandler(TEXT("import_skeletal_mesh"), &ImportSkeletalMesh, {
 		MCPParam::Required(TEXT("filePath"), EType::String, TEXT("Source file on disk")).Alias(TEXT("filename")),
