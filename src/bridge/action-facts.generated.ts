@@ -63,6 +63,9 @@ export const ACTION_FACTS: Readonly<Record<string, ActionFacts>> = {
   "audit_blueprint_dead_code": {
     "timeoutSeconds": 600
   },
+  "audit_instance_ground_contact": {
+    "timeoutSeconds": 300
+  },
   "audit_level_performance": {
     "timeoutSeconds": 300
   },
@@ -175,6 +178,15 @@ export const ACTION_FACTS: Readonly<Record<string, ActionFacts>> = {
   },
   "delete_world_partition_hlods": {
     "timeoutSeconds": 3600
+  },
+  "derive_static_meshes": {
+    "timeoutSeconds": 600
+  },
+  "dump_bone_poses": {
+    "timeoutSeconds": 600
+  },
+  "dump_sequence_keys": {
+    "timeoutSeconds": 600
   },
   "end_editor_transaction": {
     "refusedInBatch": "a batch is already one transaction, and this would split or abort it; leave the batch to record the transaction"
@@ -367,6 +379,9 @@ export const ACTION_FACTS: Readonly<Record<string, ActionFacts>> = {
   "render_mesh_studio": {
     "timeoutSeconds": 600
   },
+  "render_pose": {
+    "timeoutSeconds": 300
+  },
   "render_sequence_frames": {
     "timeoutSeconds": 600
   },
@@ -470,6 +485,9 @@ export const ACTION_FACTS: Readonly<Record<string, ActionFacts>> = {
     "timeoutSeconds": 90
   },
   "summarize_static_mesh_usage": {
+    "timeoutSeconds": 300
+  },
+  "time_function_calls": {
     "timeoutSeconds": 300
   },
   "transform_skinned_part": {
