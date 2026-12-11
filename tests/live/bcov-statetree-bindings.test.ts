@@ -81,7 +81,21 @@ describe("statetree bindings", () => {
 
     const removed = await call("remove_state_tree_binding", { assetPath: ST, targetStructId: targetId, targetPath: "Duration" });
     expect(removed.removedBindings as Json[]).toHaveLength(1);
+    // #1906: what was removed comes from the binding list itself, so a real
+    // removal never answers alreadyRemoved and always carries its inverse.
+    expect(removed.alreadyRemoved).not.toBe(true);
+    const removedRow = (removed.removedBindings as Json[])[0];
+    expect(guid(removedRow.sourceStructId)).toBe(guid(sourceId));
+    expect(removedRow.sourcePath).toBe(evalFloatProp);
+    expect(removedRow.targetPath).toBe("Duration");
+    const rollback = removed.rollback as Json;
+    expect(rollback?.method).toBe("add_state_tree_binding");
+    expect((rollback.payload as Json).sourcePath).toBe(evalFloatProp);
     const after = (await call("list_state_tree_bindings", { assetPath: ST, structId: targetId })).bindings as Json[];
     expect(after).toHaveLength(0);
+
+    const again = await call("remove_state_tree_binding", { assetPath: ST, targetStructId: targetId, targetPath: "Duration" });
+    expect(again.alreadyRemoved).toBe(true);
+    expect(again.removedBindings as Json[]).toHaveLength(0);
   }, 120_000);
 });

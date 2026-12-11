@@ -49,6 +49,37 @@ const ASSET = "/Game/_Project/UI/Computer/Core/WBP_ComputerTaskbar";
 /** The object path a reference is sent as: a bare package path is expanded (#1289). */
 const OBJECT = `${ASSET}.WBP_ComputerTaskbar`;
 
+const DESCRIBE_WIDGET_NAME = "WidgetStaticAnalysisToolset.WidgetStaticAnalysisToolset.DescribeWidget";
+const REF = { type: "object", properties: { refPath: {} } };
+const DESCRIBE_WIDGET: EpicInputSchema = {
+  properties: { widgetBlueprint: REF, startWidget: REF, maxDepth: { type: "integer" } },
+  required: ["widgetBlueprint"],
+};
+
+describe("optional asset references (#1993)", () => {
+  it("leaves an optional reference empty once the required one is given", () => {
+    // normalizeWidgetParams mirrors widgetBlueprint into assetPath and path.
+    expect(resolveEpicToolInput(DESCRIBE_WIDGET_NAME, DESCRIBE_WIDGET, {
+      widgetBlueprint: { refPath: OBJECT }, assetPath: OBJECT, path: OBJECT, maxDepth: 1,
+    })).toEqual({ input: { widgetBlueprint: { refPath: OBJECT }, maxDepth: 1 } });
+  });
+
+  it("fills the required reference from assetPath when an optional one is also unresolved", () => {
+    expect(resolveEpicToolInput(DESCRIBE_WIDGET_NAME, DESCRIBE_WIDGET, { assetPath: ASSET }))
+      .toEqual({ input: { widgetBlueprint: { refPath: OBJECT } } });
+  });
+
+  it("expands a widget's name to its path inside the Widget Blueprint", () => {
+    expect(resolveEpicToolInput(DESCRIBE_WIDGET_NAME, DESCRIBE_WIDGET, { assetPath: ASSET, startWidget: "Border_3" }))
+      .toEqual({ input: { widgetBlueprint: { refPath: OBJECT }, startWidget: { refPath: `${OBJECT}:WidgetTree.Border_3` } } });
+  });
+
+  it("keeps filling a lone optional reference when the tool requires none", () => {
+    const schema: EpicInputSchema = { properties: { target: REF } };
+    expect(resolveEpicToolInput("T.T.T", schema, { assetPath: ASSET })).toEqual({ input: { target: { refPath: OBJECT } } });
+  });
+});
+
 describe("wrapped engine tool input envelope", () => {
   it("fills the tool's single asset reference from the canonical assetPath", () => {
     expect(resolveEpicToolInput(GET_WIDGETS_NAME, GET_WIDGETS, { assetPath: ASSET })).toEqual({
