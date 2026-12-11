@@ -90,5 +90,16 @@ describe("replace_widget_class", () => {
 
     const again = await call("replace_widget_class", { assetPath: WBP, widgetName: "Btn", newClass: "Border" });
     expect(again.unchanged).toBe(true);
+
+    // The inverse swaps back to Button; ClickMethod only the Button had is not carried back.
+    const rollback = swapped.rollback as { method: string; payload: Json };
+    expect(rollback.method).toBe("replace_widget_class");
+    expect(swapped.rollbackLossy).toBe(true);
+    await call(rollback.method, rollback.payload);
+    const back = find(await tree(), "Btn")!;
+    expect(back.class).toBe("Button");
+    expect((back.children ?? []).map((c) => c.name)).toEqual(["BtnText"]);
+    const backProps = (await call("get_widget_properties", { assetPath: WBP, widgetName: "Btn" })).widget.properties as Record<string, string>;
+    expect(JSON.stringify(backProps.ToolTipText)).toContain("Press me");
   }, 120_000);
 });

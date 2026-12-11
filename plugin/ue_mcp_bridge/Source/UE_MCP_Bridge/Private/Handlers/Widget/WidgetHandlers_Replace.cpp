@@ -254,6 +254,20 @@ TSharedPtr<FJsonValue> FWidgetHandlers::ReplaceWidgetClass(const TSharedPtr<FJso
 		Result->SetBoolField(TEXT("saved"), false);
 	}
 	MCPSetUpdated(Result);
-	MCPSetNoRollback(Result, TEXT("A swap back cannot restore the old widget's style values the new class replaced; use editor undo, which this edit is recorded in."));
+	// The inverse swaps back to the old class carrying every shared property.
+	// Values only the old class had, and style values the new class's defaults
+	// replaced, are not carried back; editor undo restores those exactly.
+	auto Payload = MakeShared<FJsonObject>();
+	Payload->SetStringField(TEXT("assetPath"), WidgetBP->GetPathName());
+	Payload->SetStringField(TEXT("widgetName"), WidgetName);
+	Payload->SetStringField(TEXT("newClass"), Result->GetStringField(TEXT("oldClass")));
+	Payload->SetStringField(TEXT("copyProperties"), TEXT("all"));
+	Payload->SetBoolField(TEXT("save"), bSave);
+	MCPSetRollback(Result, TEXT("replace_widget_class"), Payload);
+	if (Lost.Num() > 0 || KeptNewDefault.Num() > 0)
+	{
+		Result->SetBoolField(TEXT("rollbackLossy"), true);
+		Result->SetStringField(TEXT("rollbackNote"), TEXT("The swap back does not restore lostProperties or the old style values in keptNewDefaults; editor undo, which this edit is recorded in, does."));
+	}
 	return MCPResult(Result);
 }
