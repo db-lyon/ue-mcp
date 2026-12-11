@@ -497,6 +497,21 @@ void FLevelHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 		MCPParam::Optional(TEXT("limit"), EType::Integer, TEXT("Rows returned (default 200, max 2000)")),
 		SpecWorld, SpecPieInstance,
 	});
+	// #2226: LevelHandlers_Describe.cpp. The batch writes' selector, read-only.
+	Registry.RegisterHandler(TEXT("describe_actors"), &DescribeActors, {
+		SpecActorLabels, SpecLabelPrefix, SpecLabelContains, SpecSelectorTag,
+		MCPParam::Optional(TEXT("classFilter"), EType::String, TEXT("Actor class, resolved as a class or matched as a substring")),
+		SpecFolderPath, SpecFolderPathPrefix, SpecMatchSubclasses,
+		MCPParam::Optional(TEXT("includeBounds"), EType::Boolean, TEXT("Include each actor's world bounds (default true)")),
+		MCPParam::Optional(TEXT("includeMaterials"), EType::Boolean, TEXT("Include the material in every slot of every mesh component (default true)")),
+		MCPParam::Optional(TEXT("includeLights"), EType::Boolean, TEXT("Include the parameters of every light component (default true)")),
+		MCPParam::Optional(TEXT("startIndex"), EType::Integer, TEXT("First row; rows are sorted by label so the index is stable across calls")),
+		MCPParam::Optional(TEXT("limit"), EType::Integer, TEXT("Rows returned (default 200, max 2000)")),
+		SpecWorld, SpecPieInstance,
+	}, MCPSpec::AtLeastOne({
+		{ TEXT("actorLabels") }, { TEXT("labelPrefix") }, { TEXT("labelContains") }, { TEXT("tag") },
+		{ TEXT("classFilter") }, { TEXT("folderPath") }, { TEXT("folderPathPrefix") },
+	}));
 	// #453: per-actor motion snapshot for telemetry probes. Reads location,
 	// rotation, velocity, angular velocity, scale, and ground state in one
 	// call. Caller is expected to invoke at the desired sample interval.

@@ -1,5 +1,5 @@
 {
-  "handlerCount": 1432,
+  "handlerCount": 1433,
   "handlers": {
     "acquire_lock": {
       "category": "lock",
@@ -16987,6 +16987,131 @@
           "description": "Step index to execute, 1 to 19. Omit for the step list",
           "aliases": [
             "stepIndex"
+          ]
+        }
+      ]
+    },
+    "describe_actors": {
+      "category": "level",
+      "params": [
+        {
+          "name": "actorLabels",
+          "type": "array",
+          "required": false,
+          "description": "Exact actor editor labels",
+          "items": "string"
+        },
+        {
+          "name": "labelPrefix",
+          "type": "string",
+          "required": false,
+          "description": "Case-sensitive prefix over the actor's editor label"
+        },
+        {
+          "name": "labelContains",
+          "type": "string",
+          "required": false,
+          "description": "Case-insensitive substring over the actor's editor label"
+        },
+        {
+          "name": "tag",
+          "type": "string",
+          "required": false,
+          "description": "Actor must carry this tag"
+        },
+        {
+          "name": "classFilter",
+          "type": "string",
+          "required": false,
+          "description": "Actor class, resolved as a class or matched as a substring"
+        },
+        {
+          "name": "folderPath",
+          "type": "string",
+          "required": false,
+          "description": "World Outliner folder, matched exactly"
+        },
+        {
+          "name": "folderPathPrefix",
+          "type": "string",
+          "required": false,
+          "description": "World Outliner folder, matched with every folder nested under it"
+        },
+        {
+          "name": "matchSubclasses",
+          "type": "boolean",
+          "required": false,
+          "description": "Match subclasses of the class filter (default true)"
+        },
+        {
+          "name": "includeBounds",
+          "type": "boolean",
+          "required": false,
+          "description": "Include each actor's world bounds (default true)"
+        },
+        {
+          "name": "includeMaterials",
+          "type": "boolean",
+          "required": false,
+          "description": "Include the material in every slot of every mesh component (default true)"
+        },
+        {
+          "name": "includeLights",
+          "type": "boolean",
+          "required": false,
+          "description": "Include the parameters of every light component (default true)"
+        },
+        {
+          "name": "startIndex",
+          "type": "integer",
+          "required": false,
+          "description": "First row; rows are sorted by label so the index is stable across calls"
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "description": "Rows returned (default 200, max 2000)"
+        },
+        {
+          "name": "world",
+          "type": "string",
+          "required": false,
+          "description": "World scope: editor (default) | pie"
+        },
+        {
+          "name": "pieInstance",
+          "type": "integer",
+          "required": false,
+          "description": "Which PIE world when world is pie: 0 = server or primary, 1..N = clients",
+          "minimum": 0
+        }
+      ],
+      "choices": [
+        {
+          "mode": "atLeastOne",
+          "branches": [
+            [
+              "actorLabels"
+            ],
+            [
+              "labelPrefix"
+            ],
+            [
+              "labelContains"
+            ],
+            [
+              "tag"
+            ],
+            [
+              "classFilter"
+            ],
+            [
+              "folderPath"
+            ],
+            [
+              "folderPathPrefix"
+            ]
           ]
         }
       ]
