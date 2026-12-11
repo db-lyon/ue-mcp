@@ -5,6 +5,14 @@ import { actions as epicActions, schema as epicSchema } from "./epic/level.gener
 import { specBp, schema as specSchema } from "./specs/level.generated.js";
 import { specBp as editorSpecBp, schema as editorSpecSchema } from "./specs/editor.generated.js";
 import { borrowSchema } from "../surface/handler-spec.js";
+import { z } from "zod";
+import { rotationMathAction, ROTATION_OPS } from "./level/rotation-math.js";
+
+const rotatorSchema = z.union([
+  z.object({ pitch: z.number().optional(), yaw: z.number().optional(), roll: z.number().optional() }),
+  z.array(z.number()).length(3),
+]);
+const vectorSchema = z.union([z.object({ x: z.number(), y: z.number(), z: z.number() }), z.array(z.number()).length(3)]);
 
 export const levelTool: ToolDef = categoryTool(
   "level",
@@ -164,6 +172,7 @@ export const levelTool: ToolDef = categoryTool(
     summarize_static_mesh_usage: specBp("read", "Read-only inventory of which static meshes are actually placed in the loaded world, aggregated in one game-thread scan instead of walking every actor and component. This is the action for placement counts, and query_components is not a substitute for it: grouping there only increments, so one HISM holding 5,000 instances counts as 1, while this SUMS real ISM/HISM instances and counts distinct actors per mesh, and it sorts every aggregate before truncating so the top N is the true top N with an exact totalUniqueMeshes. Distinguishes actors, components and placements. Results are bounded; full-scan totals are preserved alongside the truncated rows. Loads nothing and saves nothing (#903).", "summarize_static_mesh_usage"),
     audit_performance: specBp("read", "Read-only scene performance audit of the loaded level, or of the box regionMin..regionMax, in one game-thread scan. Ranked, bounded lists with totals: trianglesByMesh (LOD0 triangles x placements, share of the level, Nanite flag), regions (gridSize X/Y cells by triangles and by shadowed-light overlap), instancingCandidates (one static mesh placed as at least instancingMinCount separate components, with the separate draws that costs), dynamicShadowCasters (count, movable count, costliest by triangles), lights (shadowed point/spot/rect lights by how many others their attenuation spheres touch, and stationary lights that may exceed the four stationary shadow channels), texelDensityOutliers and lightmapResolutionOutliers (outlierFactor above or below the median), naniteCandidates (static meshes at or over heavyTriangleThreshold rendering without Nanite, with blockers such as a translucent slot), and translucentOverdraw (translucent primitives that are large or stacked). Static estimates from asset and component data, not measurements; confirm with editor(analyze_trace). Never writes. dumpToFile writes every row to JSON.", "audit_level_performance"),
     snap_actor_to_floor: specBp("mutate", "Snap an actor's bounds-bottom to the first downward line-trace hit. Equivalent of the End-key shortcut, works on arbitrary geometry (not just Landscape). The actor lookup and the downward trace both run in the world named by world, so a PIE snap measures against PIE geometry (#933) (#419, #933). World Partition HLOD actors are skipped, since the editor makes them traceable but the game does not, and listed in skippedHlodActors; with only HLOD below, the call refuses until the cell is loaded. In the editor world the snap is one undo transaction and dirties the actor's package, reported as packageDirty.", "snap_actor_to_floor"),
+    rotation_math: rotationMathAction,
     ...epicActions,
   },
   {
@@ -173,5 +182,13 @@ export const levelTool: ToolDef = categoryTool(
     // the keys only they read come from the editor spec.
     ...specSchema,
     ...borrowSchema(editorSpecSchema, ["templateLevel", "worldPartition", "quality"]),
+    // rotation_math (#2230)
+    op: z.enum(ROTATION_OPS).optional().describe("rotation_math: the operation"),
+    rotator: rotatorSchema.optional().describe("rotation_math: {pitch, yaw, roll} degrees, or [pitch, yaw, roll]"),
+    rotators: z.array(rotatorSchema).optional().describe("rotation_math compose: rotators applied in order"),
+    vector: vectorSchema.optional().describe("rotation_math: a direction {x, y, z} or [x, y, z]"),
+    from: vectorSchema.optional().describe("rotation_math look_at: the viewer's location"),
+    to: vectorSchema.optional().describe("rotation_math look_at: the target location"),
+    child: rotatorSchema.optional().describe("rotation_math relative_rotation: the child's world rotation"),
   }, { label: { text: "levels", description: "spawn/move/select actors, sublevels, world settings", keywords: ["actor", "move_actor", "place_actor", "outliner"] } },
 );
