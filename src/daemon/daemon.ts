@@ -67,6 +67,7 @@ import { watchDir, type DirWatch, type WatchFn } from "./dir-watch.js";
 import { drainInflight, watchSupersede } from "./supersede-watch.js";
 import { describeToolCall, resultError, type CallLabel } from "./activity.js";
 import { openUrl } from "../core/open-url.js";
+import { dropHolderWorkarounds } from "../tools/editor/workaround-tracker.js";
 import { handleFlowRoute } from "../flow/http-server.js";
 import { userDir } from "../core/user-dir.js";
 import { readRegistryAuth } from "../extensions/registry-auth.js";
@@ -494,6 +495,8 @@ export async function startDaemon(opts: DaemonOptions): Promise<Daemon> {
       if (released > 0) events.publish("leases.released", { session: sessionId, count: released });
       // And its hold and votes, so nobody waits on a session that is gone.
       rt.sessions.disruptions.closed(sessionId);
+      // Its execute_python log can never be reported now, so it goes too.
+      dropHolderWorkarounds(sessionId);
       dispose();
       void server.close().catch(() => {});
       events.publish("client.disconnected", { client: client(), clients, session: sessionId });

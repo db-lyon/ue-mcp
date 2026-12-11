@@ -19,6 +19,7 @@ import {
   type DeferredFeedback,
 } from "../feedback/feedback-deferred.js";
 import { deleteFallbackReport } from "../feedback/feedback-fallback.js";
+import { stripWorkaroundLog, workaroundLogCount } from "../feedback/workaround-log.js";
 import { selectProjectOrExit } from "./editor-flag.js";
 import { modeHelpLines, modeValueLines, runModeSubcommand } from "./mode-cli.js";
 import { submitFeedback } from "../feedback/github-app.js";
@@ -55,6 +56,7 @@ function printHelp(): void {
   console.log(`  ${BOLD}list${RESET}            List every pending submission (id, project, title)`);
   console.log(`  ${BOLD}show${RESET} <id>         Print the full body and metadata for one entry`);
   console.log(`  ${BOLD}approve${RESET} <id>      POST the entry to GitHub, then delete it locally`);
+  console.log(`                    ${DIM}--without-log posts it without the Session Workaround Log${RESET}`);
   console.log(`  ${BOLD}discard${RESET} <id>      Delete the entry without posting`);
   console.log(`  ${BOLD}review${RESET}            Walk the queue one entry at a time, approve/discard/skip per item ${DIM}(experimental)${RESET}`);
   console.log("");
@@ -124,6 +126,10 @@ function renderEntry(entry: DeferredFeedback, header?: string): void {
   console.log(`  ${BOLD}tracker ${RESET}${repoSlug(entryRepo(entry))}`);
   if (entry.routing) console.log(`  ${BOLD}routing ${RESET}${DIM}${entry.routing}${RESET}`);
   console.log(`  ${BOLD}labels  ${RESET}${entry.labels.join(", ") || "(none)"}`);
+  const logged = workaroundLogCount(entry.body);
+  console.log(
+    `  ${BOLD}log     ${RESET}${logged === 0 ? "no logged execute_python calls" : `${logged} logged execute_python call(s) ${DIM}(approve with --without-log to leave them out)${RESET}`}`,
+  );
   console.log(`  ${BOLD}title   ${RESET}${entry.title}`);
   console.log("");
   console.log(`  ${BOLD}── BODY ─────────────────────────────────────${RESET}`);
@@ -155,7 +161,8 @@ function entryRepo(entry: DeferredFeedback): GitHubRepo {
   return parseRepoSlug(entry.repo) ?? CORE_REPO;
 }
 
-async function approveEntry(entry: DeferredFeedback): Promise<ApproveOutcome> {
+async function approveEntry(saved: DeferredFeedback, withoutLog = false): Promise<ApproveOutcome> {
+  const entry = withoutLog ? { ...saved, body: stripWorkaroundLog(saved.body) } : saved;
   const repo = entryRepo(entry);
   let result: Awaited<ReturnType<typeof submitFeedback>>;
   try {
@@ -193,15 +200,17 @@ async function approveEntry(entry: DeferredFeedback): Promise<ApproveOutcome> {
   return { kind: "posted", number: result.number, url: result.url, repo: result.repo };
 }
 
-async function cmdApprove(id: string): Promise<void> {
+async function cmdApprove(id: string, withoutLog: boolean): Promise<void> {
   const entry = loadDeferred(id);
   if (!entry) {
     fail(`No pending feedback with id "${id}".`);
     process.exit(1);
   }
   console.log("");
+  const logged = workaroundLogCount(entry.body);
+  if (withoutLog && logged > 0) info(`Leaving out the Session Workaround Log (${logged} call(s)).`);
   info(`Posting ${id} to ${repoSlug(entryRepo(entry))} as ${entry.author === "bot" ? "ue-mcp-feedback bot" : "your GitHub user"}...`);
-  const outcome = await approveEntry(entry);
+  const outcome = await approveEntry(entry, withoutLog);
   if (outcome.kind === "error") {
     fail(`GitHub POST failed: ${outcome.message}`);
     info(`Entry left on disk; retry with: npx ue-mcp feedback approve ${id}`);
@@ -365,8 +374,10 @@ async function main(argv: string[]): Promise<void> {
   // rather than a different location.
   const target = selectProjectOrExit(argv);
   editorFilter = target.label;
-  const sub = target.rest[0];
-  const id = target.rest[1];
+  const withoutLog = target.rest.includes("--without-log");
+  const args = target.rest.filter((a) => a !== "--without-log");
+  const sub = args[0];
+  const id = args[1];
 
   switch (sub) {
     case "mode": {
@@ -382,8 +393,8 @@ async function main(argv: string[]): Promise<void> {
       cmdShow(id);
       return;
     case "approve":
-      if (!id) { fail("Usage: npx ue-mcp feedback approve <id>"); process.exit(1); }
-      await cmdApprove(id);
+      if (!id) { fail("Usage: npx ue-mcp feedback approve <id> [--without-log]"); process.exit(1); }
+      await cmdApprove(id, withoutLog);
       return;
     case "discard":
       if (!id) { fail("Usage: npx ue-mcp feedback discard <id>"); process.exit(1); }

@@ -206,6 +206,8 @@ function assemblePayload(
   scope?: WorkaroundScopeSource,
   /** The categories a report can be labelled with: the addressed editor's graph. */
   categories: readonly ToolDef[] = [],
+  /** False leaves the session log out; pythonWorkaround alone carries the call. */
+  includeLog = true,
 ): AssembledPayload {
   const sections: string[] = ["## Summary", summary];
 
@@ -223,7 +225,8 @@ function assemblePayload(
     );
   }
 
-  const sessionWorkarounds = getWorkarounds(scope);
+  // Only the reporting MCP session's own calls on the reporting editor (#1997).
+  const sessionWorkarounds = includeLog ? getWorkarounds(scope) : [];
   if (sessionWorkarounds.length > 0) {
     sections.push("", "## Session Workaround Log", `${sessionWorkarounds.length} execute_python call(s) this session:`, "");
     for (const w of sessionWorkarounds) {
@@ -969,6 +972,7 @@ async function submit(ctx: ToolContext, params: Record<string, unknown>) {
   const idealTool = params.idealTool as string | undefined;
   // Enum, default "user" per the schema. Missing == "user".
   const author: AuthorIntent = params.author === "bot" ? "bot" : "user";
+  const includeLog = params.includeWorkarounds !== "none";
 
   const rejection = validateSubmission(title, summary, pythonWorkaround, idealTool, getWorkarounds(ctx).length);
   if (rejection) {
@@ -1019,10 +1023,13 @@ async function submit(ctx: ToolContext, params: Record<string, unknown>) {
     routing,
     ctx,
     builtInGraph(ctx) ?? [],
+    includeLog,
   );
 
-  const saveFallback = (reason: string): FallbackReport =>
-    writeFallbackReport({
+  // The saved report now holds the session's calls, so the next report starts
+  // from an empty log rather than carrying the same calls again (#1997).
+  const saveFallback = (reason: string): FallbackReport => {
+    const report = writeFallbackReport({
       title: payload.title,
       body: payload.body,
       labels: labelsForRepo(payload.labels, targetRepo),
@@ -1032,6 +1039,9 @@ async function submit(ctx: ToolContext, params: Record<string, unknown>) {
       author,
       reason,
     });
+    clearWorkarounds(ctx);
+    return report;
+  };
 
   // Asked as a capability, not as "is there a function": the server builds
   // the gate before any client connects, so ctx.elicit is always defined.
@@ -1107,7 +1117,7 @@ export const feedbackTool: ToolDef = categoryTool(
       effect: "mutate",
       offline: "Posts to a GitHub tracker. It needs the network and a user approval prompt, not an editor.",
       addressesServer: true,
-      params: { required: ["title", "summary"], optional: ["pythonWorkaround", "idealTool", "author", "repo", "confirmToken"] },
+      params: { required: ["title", "summary"], optional: ["pythonWorkaround", "idealTool", "includeWorkarounds", "author", "repo", "confirmToken"] },
       description:
         "Submit feedback about a tool gap (missing action, wrong behavior, crash, or a case you had to work around). Provide a specific title and a summary; pythonWorkaround and idealTool are optional enrichment, not prerequisites. Checks the plugin registry first and files against the owning plugin's repo when one matches, then blocks on an MCP elicitation prompt that asks the USER (not the agent) to approve or decline the exact payload - and to override the tracker - before anything is posted to GitHub. If the client cannot show that form (it never advertised elicitation, it throws, or it auto-answers in milliseconds without rendering anything), nothing is lost: the report is written to disk and the result carries a prefilled GitHub issue URL for the user to click.",
       handler: submit,
@@ -1190,6 +1200,12 @@ export const feedbackTool: ToolDef = categoryTool(
       .string()
       .optional()
       .describe("What tool/action should have handled this natively (e.g. 'blueprint(action=set_variable_default)')."),
+    includeWorkarounds: z
+      .enum(["session", "none"])
+      .optional()
+      .describe(
+        'Whether the report carries the Session Workaround Log. "session" (default): the execute_python calls this session made on this editor since its last report. "none": leave the log out, so pythonWorkaround alone carries the call behind the gap.',
+      ),
     author: z
       .enum(["user", "bot"])
       .optional()
