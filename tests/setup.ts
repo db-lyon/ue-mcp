@@ -115,6 +115,18 @@ export interface TestResult {
   result?: unknown;
 }
 
+/**
+ * Whether the bridge refused the call because the editor is not ready yet.
+ * Only the refusal's own fields count: a result may carry the words in its
+ * payload, as UE 5.9.0's toolset catalog does in a tool description.
+ */
+export function editorNotReady(result: unknown): boolean {
+  if (!result || typeof result !== "object") return false;
+  const { reason, error } = result as { reason?: unknown; error?: unknown };
+  if (reason === "not_ready") return true;
+  return typeof error === "string" && (error.includes("not ready") || error.includes("still initializing"));
+}
+
 export async function callBridge(
   bridge: EditorBridge,
   method: string,
@@ -124,8 +136,7 @@ export async function callBridge(
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
       const result = await bridge.call(method, params);
-      const str = JSON.stringify(result);
-      if (str.includes("not ready") || str.includes("still initializing")) {
+      if (editorNotReady(result)) {
         await new Promise((r) => setTimeout(r, 2000));
         continue;
       }
