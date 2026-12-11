@@ -224,6 +224,18 @@ Who starts playtest runs (`pie(action="script_run")` and `pie(action="script_rep
 
 Set it with `npx ue-mcp playtest mode <manual|automatic>`. Add `--editor <name>` to scope it to one project; `clear` clears it. A project's setting wins over the user one. A daemon extension reads and sets it through `api.modes` (feature `modes.playtest`); its own `api.callAction` calls are not refused, so it applies its own rule.
 
+### Skills folder
+
+`init`, `deploy` and `plugin install` put ue-mcp's skills and every plugin's into `.claude/skills/`, the folder Claude Code reads. To keep one copy for every agent in the Agent Skills folder instead, set the folder in `ue-mcp.yml` (or per machine in `ue-mcp.local.yml`):
+
+```yaml
+ue-mcp:
+  skills:
+    dir: .agents/skills
+```
+
+The path is relative to the project and must stay inside it. Claude Code still reads only `.claude/skills`, so link that folder to the one you chose. Ownership in `.ue-mcp/skills.json` follows the configured folder. A skill that differs from the packaged copy only in its line endings, as a checkout that converts them leaves it, counts as current and is not rewritten.
+
 ### User-machine state (`~/.ue-mcp/`)
 
 Files ue-mcp writes for itself. None belong in your project or in version control.

@@ -22,7 +22,7 @@
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { KIND_FLAGS, pidAlive } from "../src/editor/editor-copy.ts";
+import { EDITOR_PEAK_MB, KIND_FLAGS, pidAlive } from "../src/editor/editor-copy.ts";
 
 // Project copies, the memory gate and the startup watch are shared with the Playtest Hub's headless runner.
 export {
@@ -48,6 +48,31 @@ export function readKind(source) {
   return m ? m[1] : null;
 }
 
+const EXTRA_LINE = /^\s*\/\/\s*@live-extra-editor\s+(\S+)\s*$/m;
+
+/**
+ * The kind of a second editor a file has ue-mcp launch beside its own, or
+ * null. hub-playback runs a test on a hidden editor the hub starts, and that
+ * editor needs memory the runner would otherwise hand to another shard:
+ *
+ *     // @live-extra-editor headless
+ */
+export function readExtraEditor(source) {
+  const head = source.split(/\r?\n/).slice(0, 40).join("\n");
+  const m = EXTRA_LINE.exec(head);
+  return m ? m[1] : null;
+}
+
+/** Memory to hold back while `files` run, for the extra editors they launch. */
+export function extraEditorMB(files, extraByFile) {
+  let sum = 0;
+  for (const f of files) {
+    const kind = extraByFile.get(f);
+    if (kind) sum += EDITOR_PEAK_MB[kind] ?? EDITOR_PEAK_MB.headless;
+  }
+  return sum;
+}
+
 /** Every live test file with its kind. Throws on a missing or unknown kind. */
 export function liveFiles(repoRoot) {
   const dir = path.join(repoRoot, "tests", "live");
@@ -55,9 +80,12 @@ export function liveFiles(repoRoot) {
   const bad = [];
   const out = files.map((name) => {
     const rel = `tests/live/${name}`;
-    const kind = readKind(fs.readFileSync(path.join(dir, name), "utf8"));
+    const source = fs.readFileSync(path.join(dir, name), "utf8");
+    const kind = readKind(source);
     if (!EDITOR_KINDS.includes(kind ?? "")) bad.push(`${rel}: ${kind ?? "no // @live-editor line"}`);
-    return { file: rel, kind };
+    const extra = readExtraEditor(source);
+    if (extra !== null && !(extra in EDITOR_PEAK_MB)) bad.push(`${rel}: @live-extra-editor ${extra} is not an editor kind with a known peak`);
+    return { file: rel, kind, extra };
   });
   if (bad.length) throw new Error(`Live test files without a valid kind (${EDITOR_KINDS.join(", ")}):\n  ${bad.join("\n  ")}`);
   return out;

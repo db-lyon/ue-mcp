@@ -30,7 +30,7 @@ import {
   skillNamespace,
   syncPluginSkills,
 } from "../../src/extensions/skills.js";
-import { projectSkillsRoot, setFrontmatterName } from "../../src/extensions/skill-file.js";
+import { projectSkillsDir, projectSkillsRoot, setFrontmatterName } from "../../src/extensions/skill-file.js";
 
 let tmp: string;
 let projectDir: string;
@@ -154,6 +154,40 @@ describe("installing one owner's skills", () => {
     expect(removeSkillSet(projectDir, "ue-mcp-pkg")).toEqual(["pkg-a"]);
     expect(installed()).toEqual(["mine"]);
     expect(readSkillOwnership(projectDir)).toEqual({});
+  });
+});
+
+describe("the skills folder (#2056)", () => {
+  it("installs into skills.dir from ue-mcp.yml, and ue-mcp.local.yml wins", () => {
+    const src = path.join(tmp, "src");
+    writeSkill(src, "a");
+    fs.writeFileSync(path.join(projectDir, "ue-mcp.yml"), "ue-mcp:\n  skills:\n    dir: .agents/skills/\n");
+    const r = installSkillSet(projectDir, "ue-mcp-pkg", src);
+    expect(r.skillsDir).toBe(path.join(projectDir, ".agents", "skills"));
+    expect(fs.existsSync(path.join(projectDir, ".agents", "skills", "pkg-a", "SKILL.md"))).toBe(true);
+    expect(fs.existsSync(path.join(projectDir, ".claude"))).toBe(false);
+
+    fs.writeFileSync(path.join(projectDir, "ue-mcp.local.yml"), "ue-mcp:\n  skills:\n    dir: tools\\skills\n");
+    expect(projectSkillsDir(projectDir)).toBe("tools/skills");
+  });
+
+  it("ignores a skills.dir outside the project and keeps .claude/skills", () => {
+    fs.writeFileSync(path.join(projectDir, "ue-mcp.yml"), "ue-mcp:\n  skills:\n    dir: ../shared/skills\n");
+    expect(projectSkillsDir(projectDir)).toBe(".claude/skills");
+    fs.writeFileSync(path.join(projectDir, "ue-mcp.yml"), `ue-mcp:\n  skills:\n    dir: ${JSON.stringify(path.join(tmp, "abs"))}\n`);
+    expect(projectSkillsDir(projectDir)).toBe(".claude/skills");
+  });
+
+  it("does not rewrite a skill whose only difference is CRLF line endings", () => {
+    const src = path.join(tmp, "src");
+    writeSkill(src, "a");
+    installSkillSet(projectDir, "ue-mcp-pkg", src);
+    const file = path.join(projectSkillsRoot(projectDir), "pkg-a", "SKILL.md");
+    const crlf = fs.readFileSync(file, "utf-8").replace(/\n/g, "\r\n");
+    fs.writeFileSync(file, crlf);
+    const again = installSkillSet(projectDir, "ue-mcp-pkg", src);
+    expect(again.unchanged).toEqual(["pkg-a"]);
+    expect(fs.readFileSync(file, "utf-8")).toBe(crlf);
   });
 });
 
