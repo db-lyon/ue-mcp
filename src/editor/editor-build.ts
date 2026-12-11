@@ -55,11 +55,17 @@ export interface BuildResult {
   /** The log UnrealBuildTool wrote for this build (`-Log=`), under the project's Saved/Logs. */
   logPath?: string;
   /**
-   * Set on a failure that ended before UnrealBuildTool ran a single compile or
-   * link action, so the binaries on disk are the ones the editor last ran on.
-   * A rebuild relaunches the editor on them rather than leaving it down.
+   * Set when UnrealBuildTool failed on its log, held by another build, before it
+   * ran a single compile or link action, even after the retry. The binaries on
+   * disk are the ones the editor last ran on, so a rebuild relaunches the editor
+   * on them rather than leaving it down.
    */
-  compiledNothing?: boolean;
+  logHeld?: boolean;
+}
+
+/** Whether a failed build's result says it stopped on a held log with nothing compiled. */
+export function buildFailedOnHeldLog(data: unknown): boolean {
+  return !!data && typeof data === "object" && (data as { logHeld?: unknown }).logHeld === true;
 }
 
 /**
@@ -448,7 +454,7 @@ function runBuild(
           ? describeLockedOutputs(code, locked)
           : describeBuildFailure(code, transcript);
       markPendingBuildFailed(resolvedPath, message);
-      const compiledNothing = !ranAnyAction(transcript);
+      const logHeld = !ranAnyAction(transcript) && logFileContended(transcript);
       resolve(
         {
           success: false,
@@ -457,9 +463,9 @@ function runBuild(
           ...(locked.length > 0 ? { lockedOutputs: locked } : {}),
           ...(failure.resultLine ? { resultLine: failure.resultLine } : {}),
           ...(failure.errors.length > 0 ? { errors: failure.errors } : {}),
-          ...(compiledNothing ? { compiledNothing: true } : {}),
+          ...(logHeld ? { logHeld: true } : {}),
         },
-        compiledNothing && logFileContended(transcript),
+        logHeld,
       );
     });
 

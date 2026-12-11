@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { buildInvocation, buildLogPath, buildProject, logFileContended, ranAnyAction } from "../../src/editor/editor-build.js";
+import { buildFailedOnHeldLog, buildInvocation, buildLogPath, buildProject, logFileContended, ranAnyAction } from "../../src/editor/editor-build.js";
 import { UnsafeArgumentError, assertCmdToken, windowsBatchInvocation } from "../../src/core/safe-spawn.js";
 
 /**
@@ -108,6 +108,12 @@ describe("UnrealBuildTool's log for one build (#1903)", () => {
     expect(ranAnyAction(held)).toBe(false);
     expect(logFileContended("error C2065: undeclared identifier")).toBe(false);
     expect(ranAnyAction("[1/12] Compile [x64] Module.Game.cpp\nerror C2065")).toBe(true);
+  });
+
+  it("lets a rebuild bring the editor back only after a held log, not after any failure", () => {
+    expect(buildFailedOnHeldLog({ success: false, logHeld: true })).toBe(true);
+    expect(buildFailedOnHeldLog({ success: false, exitCode: 3 })).toBe(false);
+    expect(buildFailedOnHeldLog(null)).toBe(false);
   });
 });
 
