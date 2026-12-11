@@ -658,14 +658,14 @@ static TArray<FString> SkeletonBoneNames(const USkeleton* Skeleton)
 
 // ── Curve metadata flags ─────────────────────────────────────────────────────
 //
-// 5.5 added the named accessors (GetCurveMetaDataMaterial and friends). On 5.4
-// the same two bits live in FCurveMetaData::Type, reached through the mutable
+// 5.7 added the named accessors (GetCurveMetaDataMaterial and friends). Before
+// it the same two bits live in FCurveMetaData::Type, reached through the mutable
 // GetCurveMetaData, so the flags read and write the same asset data either way.
 
 static bool MCPGetCurveFlagMaterial(const USkeleton* Skeleton, FName CurveName)
 {
 	if (!Skeleton) return false;
-#if UE_MCP_HAS_5_5_API
+#if UE_MCP_HAS_SKELETON_CURVE_FLAG_ACCESSORS
 	return Skeleton->GetCurveMetaDataMaterial(CurveName);
 #else
 	const FCurveMetaData* MetaData = Skeleton->GetCurveMetaData(CurveName);
@@ -676,7 +676,7 @@ static bool MCPGetCurveFlagMaterial(const USkeleton* Skeleton, FName CurveName)
 static bool MCPGetCurveFlagMorphTarget(const USkeleton* Skeleton, FName CurveName)
 {
 	if (!Skeleton) return false;
-#if UE_MCP_HAS_5_5_API
+#if UE_MCP_HAS_SKELETON_CURVE_FLAG_ACCESSORS
 	return Skeleton->GetCurveMetaDataMorphTarget(CurveName);
 #else
 	const FCurveMetaData* MetaData = Skeleton->GetCurveMetaData(CurveName);
@@ -687,7 +687,7 @@ static bool MCPGetCurveFlagMorphTarget(const USkeleton* Skeleton, FName CurveNam
 static void MCPSetCurveFlagMaterial(USkeleton* Skeleton, FName CurveName, bool bValue)
 {
 	if (!Skeleton) return;
-#if UE_MCP_HAS_5_5_API
+#if UE_MCP_HAS_SKELETON_CURVE_FLAG_ACCESSORS
 	Skeleton->SetCurveMetaDataMaterial(CurveName, bValue);
 #else
 	if (FCurveMetaData* MetaData = Skeleton->GetCurveMetaData(CurveName))
@@ -701,7 +701,7 @@ static void MCPSetCurveFlagMaterial(USkeleton* Skeleton, FName CurveName, bool b
 static void MCPSetCurveFlagMorphTarget(USkeleton* Skeleton, FName CurveName, bool bValue)
 {
 	if (!Skeleton) return;
-#if UE_MCP_HAS_5_5_API
+#if UE_MCP_HAS_SKELETON_CURVE_FLAG_ACCESSORS
 	Skeleton->SetCurveMetaDataMorphTarget(CurveName, bValue);
 #else
 	if (FCurveMetaData* MetaData = Skeleton->GetCurveMetaData(CurveName))

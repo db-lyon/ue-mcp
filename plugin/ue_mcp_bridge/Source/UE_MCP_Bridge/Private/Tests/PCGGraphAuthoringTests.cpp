@@ -13,7 +13,7 @@
 #include "PCGPin.h"
 #include "PCGSettings.h"
 #include "Metadata/PCGAttributePropertySelector.h"
-#include "StructUtils/PropertyBag.h"
+#include "MCPEngineCompat.h"
 
 namespace PCGGraphAuthoringTests
 {

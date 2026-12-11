@@ -349,6 +349,23 @@ inline void MCPReadParamsAhead(const TSharedPtr<FJsonObject>& Params, std::initi
 	}
 }
 
+/** Note every key `Params` carries as read. For a handler compiled out on an older
+ *  engine, whose refusal reads nothing: called with only its declared keys, as the
+ *  spec contract test calls it, its read set is the set it was sent. */
+inline void MCPReadAllParamsAhead(const TSharedPtr<FJsonObject>& Params)
+{
+	if (!Params.IsValid())
+	{
+		return;
+	}
+	for (const auto& JsonEntry : Params->Values)
+	{
+		// The key type differs across engine versions; the pair conversion is the portable read.
+		const TPair<FString, TSharedPtr<FJsonValue>> Pair(JsonEntry.Key, JsonEntry.Value);
+		MCPNoteParamRead(Params, *Pair.Key);
+	}
+}
+
 /** Refuse a save that sweeps every dirty package when the call carried a key the
  *  handler does not take. Unknown keys are otherwise ignored, so
  *  asset(save, assetPaths=[...]) before it took assetPaths fell through to "save

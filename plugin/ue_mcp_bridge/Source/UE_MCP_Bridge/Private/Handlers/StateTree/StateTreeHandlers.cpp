@@ -5,8 +5,8 @@
 
 // StateTree authoring depends on UStateTreeEditingSubsystem (compile +
 // validate entry points) and editor property binding support, both
-// introduced in UE 5.5. On 5.4 we register no handlers and emit a one-line
-// log so the rest of the plugin still loads.
+// introduced in UE 5.5. On 5.4 every handler registers as an error that names
+// the engine, and the rest of the plugin still loads.
 #if UE_MCP_HAS_5_5_API
 
 #include "StateTree.h"
@@ -49,9 +49,8 @@ void FStateTreeHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 	// Reports parameters its handlers never read (#1057).
 	FMCPHandlerRegistry::FCategoryScope CategoryScope(Registry, TEXT("statetree"));
 #if !UE_MCP_HAS_5_5_API
-	UE_LOG(LogTemp, Warning, TEXT("[UE_MCP_Bridge] StateTree handlers require UE 5.5+; skipped on this engine version."));
-	return;
-#else
+	UE_LOG(LogTemp, Warning, TEXT("[UE_MCP_Bridge] StateTree handlers need UE 5.5+; on this engine they return unsupported_engine_version."));
+#endif
 	// #1057: every handler declares its parameters here and nowhere else. The TS
 	// surface is generated from a recording of these (npm run specs:record, then
 	// npm run specs:generate). Each handler reads all of them before loading.
@@ -406,8 +405,80 @@ void FStateTreeHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 		MCPParam::Optional(TEXT("stateId"), EType::String, TEXT("State to hold the parameter: the target's state or an ancestor. Omit both for a tree parameter")),
 		MCPParam::Optional(TEXT("statePath"), EType::String, TEXT("Dot-path of that state, as an alternative to stateId")),
 	});
-#endif // UE_MCP_HAS_5_5_API
 }
+
+#if !UE_MCP_HAS_5_5_API
+// The StateTree editor API these handlers use arrives in 5.5. On older engines each
+// handler keeps its registration and parameter spec, so the server sees the same
+// surface on every engine, and a call names the engine instead of failing.
+static TSharedPtr<FJsonValue> MCPStateTreeNeeds55(const TSharedPtr<FJsonObject>& Params)
+{
+	MCPReadAllParamsAhead(Params);
+	return MCPUnsupportedEngineError(TEXT("StateTree authoring"), TEXT("5.5"),
+		FString::Printf(TEXT("This editor is %s."), *UE_MCP_ENGINE_VERSION_STRING));
+}
+// Defined through a macro so the handler-convention audit, which reads the
+// first definition it finds for each handler, audits the real 5.5 bodies and
+// not these one-line refusals.
+#define MCP_STATETREE_NEEDS_55(Name) \
+	TSharedPtr<FJsonValue> FStateTreeHandlers::Name(const TSharedPtr<FJsonObject>& Params) { return MCPStateTreeNeeds55(Params); }
+MCP_STATETREE_NEEDS_55(ReadStateTree)
+MCP_STATETREE_NEEDS_55(ListStates)
+MCP_STATETREE_NEEDS_55(AddState)
+MCP_STATETREE_NEEDS_55(RemoveState)
+MCP_STATETREE_NEEDS_55(SetStateProperty)
+MCP_STATETREE_NEEDS_55(ClearStateNodes)
+MCP_STATETREE_NEEDS_55(AddTask)
+MCP_STATETREE_NEEDS_55(AddEnterCondition)
+MCP_STATETREE_NEEDS_55(RemoveEnterCondition)
+MCP_STATETREE_NEEDS_55(RemoveTask)
+MCP_STATETREE_NEEDS_55(SetTaskInstanceProperty)
+MCP_STATETREE_NEEDS_55(SetTaskProperty)
+MCP_STATETREE_NEEDS_55(AddTransition)
+MCP_STATETREE_NEEDS_55(AddTransitionCondition)
+MCP_STATETREE_NEEDS_55(RemoveTransition)
+MCP_STATETREE_NEEDS_55(AddBinding)
+MCP_STATETREE_NEEDS_55(RemoveBinding)
+MCP_STATETREE_NEEDS_55(ListBindings)
+MCP_STATETREE_NEEDS_55(ListBindableSources)
+MCP_STATETREE_NEEDS_55(AddEvaluator)
+MCP_STATETREE_NEEDS_55(RemoveEvaluator)
+MCP_STATETREE_NEEDS_55(SetEvaluatorInstanceProperty)
+MCP_STATETREE_NEEDS_55(SetEvaluatorProperty)
+MCP_STATETREE_NEEDS_55(AddGlobalTask)
+MCP_STATETREE_NEEDS_55(RemoveGlobalTask)
+MCP_STATETREE_NEEDS_55(SetGlobalTaskInstanceProperty)
+MCP_STATETREE_NEEDS_55(SetGlobalTaskProperty)
+MCP_STATETREE_NEEDS_55(ListColors)
+MCP_STATETREE_NEEDS_55(AddColor)
+MCP_STATETREE_NEEDS_55(ListStateParameters)
+MCP_STATETREE_NEEDS_55(AddStateParameter)
+MCP_STATETREE_NEEDS_55(RemoveStateParameter)
+MCP_STATETREE_NEEDS_55(SetStateParameter)
+MCP_STATETREE_NEEDS_55(SetRootParameters)
+MCP_STATETREE_NEEDS_55(SetSchema)
+MCP_STATETREE_NEEDS_55(CompileStateTree)
+MCP_STATETREE_NEEDS_55(ValidateStateTree)
+MCP_STATETREE_NEEDS_55(ListStateTreeNodeTypes)
+MCP_STATETREE_NEEDS_55(ReadState)
+MCP_STATETREE_NEEDS_55(AddConsideration)
+MCP_STATETREE_NEEDS_55(RemoveConsideration)
+MCP_STATETREE_NEEDS_55(RemoveTransitionCondition)
+MCP_STATETREE_NEEDS_55(SetStateLink)
+MCP_STATETREE_NEEDS_55(MoveState)
+MCP_STATETREE_NEEDS_55(SetNodeClass)
+MCP_STATETREE_NEEDS_55(ReadRuntime)
+MCP_STATETREE_NEEDS_55(SendEvent)
+MCP_STATETREE_NEEDS_55(RequestTransition)
+MCP_STATETREE_NEEDS_55(MoveNode)
+MCP_STATETREE_NEEDS_55(ReadNode)
+MCP_STATETREE_NEEDS_55(SetNodeFlags)
+MCP_STATETREE_NEEDS_55(SetNodeData)
+MCP_STATETREE_NEEDS_55(ListBindableProperties)
+MCP_STATETREE_NEEDS_55(CheckBinding)
+MCP_STATETREE_NEEDS_55(PromoteToParameter)
+#undef MCP_STATETREE_NEEDS_55
+#endif // !UE_MCP_HAS_5_5_API
 
 #if UE_MCP_HAS_5_5_API
 

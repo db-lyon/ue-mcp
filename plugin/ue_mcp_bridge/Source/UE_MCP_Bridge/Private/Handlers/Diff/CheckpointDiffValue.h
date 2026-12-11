@@ -34,6 +34,7 @@ namespace MCPCkDiffValuePrivate
 	inline TArray<FString> Elements(const FPropertySoftPath& Path)
 	{
 		TArray<FString> Out;
+#if UE_MCP_HAS_PROPERTY_SOFT_PATH_ROOT
 		for (int32 Depth = 1; Depth < 256; ++Depth)
 		{
 			const FPropertySoftPath Prefix = Path.GetRootProperty(Depth);
@@ -43,8 +44,25 @@ namespace MCPCkDiffValuePrivate
 			// GetRootProperty clamps to the path's length, so the next prefix equals this one at the end.
 			if (Path.GetRootProperty(Depth + 1) == Prefix) break;
 		}
+#else
+		// UE 5.4 has neither GetRootProperty nor ToDisplayName(int): the chain is private, and
+		// ToDisplayName() joins its elements' display strings with dots.
+		Path.ToDisplayName().ParseIntoArray(Out, TEXT("."), /*bCullEmpty*/ true);
+#endif
 		return Out;
 	}
+}
+
+/** The soft path's first element, on its own: the root property a difference sits under. */
+inline FPropertySoftPath MCPCkDiffRootSoftPath(const FPropertySoftPath& Path)
+{
+#if UE_MCP_HAS_PROPERTY_SOFT_PATH_ROOT
+	return Path.GetRootProperty(1);
+#else
+	const TArray<FString> Elements = MCPCkDiffValuePrivate::Elements(Path);
+	if (Elements.Num() == 0) return FPropertySoftPath();
+	return FPropertySoftPath(TArray<FName>{ FName(*Elements[0]) });
+#endif
 }
 
 /**
