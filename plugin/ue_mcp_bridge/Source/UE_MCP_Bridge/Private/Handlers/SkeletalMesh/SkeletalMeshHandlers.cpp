@@ -764,6 +764,11 @@ void FSkeletalMeshHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 	});
 	Registry.RegisterHandlerWithTimeout(TEXT("read_skeletal_mesh_weight_report"), &ReadWeightReport, 300.0f, {
 		SpecAssetPath, SpecSectionIndex, SpecVertexIds, SpecBoneGroups, SpecSkinLodIndex, SpecProfileName,
+		MCPParam::Optional(TEXT("box"), EType::Object, TEXT("Keep only selected vertices whose bind-pose position is inside {min: {x,y,z}, max: {x,y,z}}, in the mesh's component space (cm)")).WithFields({
+			MCPParam::RequiredField(TEXT("min"), EType::Vec3, TEXT("Box minimum (cm)")),
+			MCPParam::RequiredField(TEXT("max"), EType::Vec3, TEXT("Box maximum (cm)")),
+		}),
+		MCPParam::Optional(TEXT("jointBands"), EType::Object, TEXT("{joint, from?: -12, to?: 12, step?: 2, radius?}: the share on the joint's bone and below it in bands of cm along the limb from the joint, with the top other bones per band")),
 	});
 	Registry.RegisterHandlerWithTimeout(TEXT("restrict_skeletal_mesh_influences"), &RestrictInfluences, 600.0f, {
 		SpecAssetPath, SpecSectionIndex, SpecVertexIds,
@@ -1840,14 +1845,109 @@ namespace MCPSkinWeightShare
 TSharedPtr<FJsonValue> FSkeletalMeshHandlers::ReadWeightReport(const TSharedPtr<FJsonObject>& Params)
 {
 	// Every parameter is read before anything can fail (#1057).
-	MCPReadParamsAhead(Params, { TEXT("assetPath"), TEXT("sectionIndex"), TEXT("vertexIds"), TEXT("boneGroups"), TEXT("lodIndex"), TEXT("profileName") });
+	MCPReadParamsAhead(Params, { TEXT("assetPath"), TEXT("sectionIndex"), TEXT("vertexIds"), TEXT("boneGroups"), TEXT("lodIndex"), TEXT("profileName"), TEXT("box"), TEXT("jointBands") });
 	using namespace MCPSkinWeightShare;
+	bool bByBox = false;
+	FBox Box(ForceInit);
+	if (TSharedPtr<FJsonValue> Error = MCPVertexRead::ParseBox(Params, bByBox, Box)) return Error;
 	FMCPSkinWeightTarget Target;
 	if (TSharedPtr<FJsonValue> Error = MCPResolveSkinWeightTarget(Params, Target)) return Error;
 	FSelection Selection;
 	if (TSharedPtr<FJsonValue> Error = ResolveSelection(Params, Target, Selection)) return Error;
 	TArray<FGroup> Groups;
 	if (TSharedPtr<FJsonValue> Error = ParseGroups(Params, Target.Mesh->GetRefSkeleton(), Groups)) return Error;
+	const TVertexAttributesConstRef<FVector3f> BoxPositions = Target.Description->GetVertexPositions();
+	if (bByBox)
+	{
+		// A spatial region (#2210): keep the selected vertices whose bind-pose
+		// position falls inside the box, in the mesh's component space.
+		Selection.Vertices.RemoveAll([&](const FVertexID V) { return !Box.IsInsideOrOn(FVector(BoxPositions[V])); });
+	}
+	TSharedPtr<FJsonObject> BandsJson;
+	if (HasParam(Params, TEXT("jointBands")))
+	{
+		// How sharply weight hands over across a joint (#2210): the share on the
+		// joint's bone (and below it) in bands of signed distance along the
+		// limb, measured from the joint toward its child.
+		const TSharedPtr<FJsonObject>* BandObj = nullptr;
+		if (!TryGetObjectParam(Params, TEXT("jointBands"), BandObj) || !BandObj) return MCPError(TEXT("jointBands must be {joint, from?, to?, step?, radius?}"));
+		FString JointName;
+		(*BandObj)->TryGetStringField(TEXT("joint"), JointName);
+		const FReferenceSkeleton& Ref = Target.Mesh->GetRefSkeleton();
+		const int32 Joint = Ref.FindRawBoneIndex(FName(*JointName));
+		if (Joint == INDEX_NONE) return MCPError(FString::Printf(TEXT("jointBands.joint '%s' is not a bone of this mesh"), *JointName));
+		double From = -12.0, To = 12.0, Step = 2.0, Radius = 0.0;
+		(*BandObj)->TryGetNumberField(TEXT("from"), From);
+		(*BandObj)->TryGetNumberField(TEXT("to"), To);
+		(*BandObj)->TryGetNumberField(TEXT("step"), Step);
+		(*BandObj)->TryGetNumberField(TEXT("radius"), Radius);
+		if (Step <= 0.0 || To <= From || (To - From) / Step > 200) return MCPError(TEXT("jointBands needs from < to and at most 200 bands of step > 0"));
+		const TArray<FTransform> Bind = MCPSkinSection::BindPose(Ref);
+		const TArray<FMeshBoneInfo>& Info = Ref.GetRawRefBoneInfo();
+		int32 Child = INDEX_NONE;
+		for (int32 b = 0; b < Info.Num(); ++b) { if (Info[b].ParentIndex == Joint) { Child = b; break; } }
+		const FVector JointPos = Bind[Joint].GetLocation();
+		FVector Axis = Child != INDEX_NONE ? Bind[Child].GetLocation() - JointPos : (Info[Joint].ParentIndex != INDEX_NONE ? JointPos - Bind[Info[Joint].ParentIndex].GetLocation() : FVector::UpVector);
+		Axis = Axis.GetSafeNormal();
+		TArray<bool> Below;
+		Below.Init(false, Info.Num());
+		Below[Joint] = true;
+		for (int32 b = Joint + 1; b < Info.Num(); ++b) { if (Info[b].ParentIndex != INDEX_NONE && Below[Info[b].ParentIndex]) Below[b] = true; }
+		const FSkeletalMeshConstAttributes Attributes(*Target.Description);
+		const FSkinWeightsVertexAttributesConstRef Weights = Attributes.GetVertexSkinWeights(Target.ProfileName);
+		const int32 BandCount = FMath::CeilToInt((To - From) / Step);
+		TArray<double> JointSum, Total;
+		TArray<int32> Counts;
+		TArray<TMap<int32, double>> Others;
+		JointSum.Init(0.0, BandCount); Total.Init(0.0, BandCount); Counts.Init(0, BandCount); Others.SetNum(BandCount);
+		for (const FVertexID V : Selection.Vertices)
+		{
+			const FVector Offset = FVector(BoxPositions[V]) - JointPos;
+			const double Along = FVector::DotProduct(Offset, Axis);
+			if (Along < From || Along >= To) continue;
+			if (Radius > 0.0 && (Offset - Axis * Along).Size() > Radius) continue;
+			const int32 Band = FMath::Clamp(FMath::FloorToInt((Along - From) / Step), 0, BandCount - 1);
+			++Counts[Band];
+			const FVertexBoneWeightsConst Influences = Weights.Get(V);
+			for (int32 i = 0; i < Influences.Num(); ++i)
+			{
+				const int32 Bone = static_cast<int32>(Influences[i].GetBoneIndex());
+				const double W = Influences[i].GetWeight();
+				if (!Info.IsValidIndex(Bone) || W <= 0.0) continue;
+				Total[Band] += W;
+				if (Below[Bone]) JointSum[Band] += W;
+				if (Bone != Joint && Bone != Info[Joint].ParentIndex) Others[Band].FindOrAdd(Bone) += W;
+			}
+		}
+		TArray<TSharedPtr<FJsonValue>> Rows;
+		for (int32 Band = 0; Band < BandCount; ++Band)
+		{
+			TSharedPtr<FJsonObject> R = MakeShared<FJsonObject>();
+			R->SetNumberField(TEXT("from"), From + Band * Step);
+			R->SetNumberField(TEXT("to"), FMath::Min(To, From + (Band + 1) * Step));
+			R->SetNumberField(TEXT("vertices"), Counts[Band]);
+			R->SetNumberField(TEXT("jointShare"), Total[Band] > 0.0 ? JointSum[Band] / Total[Band] : 0.0);
+			TArray<TPair<int32, double>> Sorted;
+			for (const TPair<int32, double>& P : Others[Band]) Sorted.Add(P);
+			Sorted.Sort([](const TPair<int32, double>& A, const TPair<int32, double>& B) { return A.Value > B.Value; });
+			TArray<TSharedPtr<FJsonValue>> OtherRows;
+			for (int32 i = 0; i < FMath::Min(3, Sorted.Num()); ++i)
+			{
+				TSharedPtr<FJsonObject> O = MakeShared<FJsonObject>();
+				O->SetStringField(TEXT("bone"), Info[Sorted[i].Key].Name.ToString());
+				O->SetNumberField(TEXT("share"), Total[Band] > 0.0 ? Sorted[i].Value / Total[Band] : 0.0);
+				OtherRows.Add(MakeShared<FJsonValueObject>(O));
+			}
+			R->SetArrayField(TEXT("otherBones"), OtherRows);
+			Rows.Add(MakeShared<FJsonValueObject>(R));
+		}
+		BandsJson = MakeShared<FJsonObject>();
+		BandsJson->SetStringField(TEXT("joint"), JointName);
+		BandsJson->SetStringField(TEXT("towardBone"), Child != INDEX_NONE ? Info[Child].Name.ToString() : TEXT(""));
+		BandsJson->SetObjectField(TEXT("jointPosition"), MCPVec3ToJsonObject(JointPos));
+		BandsJson->SetStringField(TEXT("meaning"), TEXT("from/to are cm along the limb from the joint (negative toward the parent); jointShare is the weight on the joint's bone and every bone below it; otherBones excludes the joint and its parent"));
+		BandsJson->SetArrayField(TEXT("bands"), Rows);
+	}
 
 	auto Result = MCPSuccess();
 	Result->SetStringField(TEXT("assetPath"), Target.Mesh->GetPathName());
@@ -1856,6 +1956,8 @@ TSharedPtr<FJsonValue> FSkeletalMeshHandlers::ReadWeightReport(const TSharedPtr<
 	Result->SetObjectField(TEXT("selection"), SelectionJson(Selection));
 	const TSharedPtr<FJsonObject> Report = MCPSkinWeightShare::Report(Target, Selection.Vertices, Groups);
 	for (const auto& Field : Report->Values) Result->SetField(FString(*Field.Key), Field.Value);
+	if (BandsJson.IsValid()) Result->SetObjectField(TEXT("jointBands"), BandsJson);
+	if (bByBox) Result->SetNumberField(TEXT("verticesInBox"), Selection.Vertices.Num());
 	if (Selection.bSection && Target.ProfileName.IsNone())
 	{
 		Result->SetObjectField(TEXT("render"), RenderReport(Target.Mesh, Target.LodIndex, Selection.Section.SectionIndex, Groups));

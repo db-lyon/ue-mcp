@@ -79,6 +79,28 @@ describe("read_skeletal_mesh_weight_report", () => {
     });
     expect(refused.ok && body(refused).success !== false).toBe(false);
   }, 120_000);
+
+  it("narrows the report to a spatial box and bands the weight across a joint (#2210)", async () => {
+    const whole = await call("read_skeletal_mesh_weight_report", { assetPath: weights.meshPath, sectionIndex: weights.bodySection });
+    const huge = { min: { x: -1e6, y: -1e6, z: -1e6 }, max: { x: 1e6, y: 1e6, z: 1e6 } };
+    const all = await call("read_skeletal_mesh_weight_report", { assetPath: weights.meshPath, sectionIndex: weights.bodySection, box: huge });
+    expect(all.verticesInBox).toBe((whole.selection as Json).vertexCount ?? all.verticesInBox);
+    expect(all.bones).toEqual(whole.bones);
+    const far = { min: { x: 5e5, y: 5e5, z: 5e5 }, max: { x: 6e5, y: 6e5, z: 6e5 } };
+    const none = await call("read_skeletal_mesh_weight_report", { assetPath: weights.meshPath, sectionIndex: weights.bodySection, box: far });
+    expect(none.verticesInBox).toBe(0);
+
+    const banded = await call("read_skeletal_mesh_weight_report", { assetPath: weights.meshPath, jointBands: { joint: ARM_BONES[0], from: -10, to: 10, step: 5 } });
+    const bands = (banded.jointBands as { bands: Array<{ from: number; vertices: number; jointShare: number }> }).bands;
+    expect(bands.map((b) => b.from)).toEqual([-10, -5, 0, 5]);
+    for (const b of bands) {
+      expect(b.jointShare).toBeGreaterThanOrEqual(0);
+      expect(b.jointShare).toBeLessThanOrEqual(1 + 1e-6);
+    }
+    expect(bands.reduce((n, b) => n + b.vertices, 0)).toBeGreaterThan(0);
+    const badJoint = await callBridge(bridge, "read_skeletal_mesh_weight_report", { assetPath: weights.meshPath, jointBands: { joint: "NoSuchBone_2210" } });
+    expect(badJoint.ok && body(badJoint).success !== false).toBe(false);
+  }, 120_000);
 });
 
 describe("restrict_skeletal_mesh_influences", () => {

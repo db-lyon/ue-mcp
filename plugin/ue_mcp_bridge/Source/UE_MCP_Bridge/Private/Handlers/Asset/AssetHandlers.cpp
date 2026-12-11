@@ -1161,6 +1161,28 @@ void FAssetHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 	});
 
 	// v1.0.0-rc.3 - #177, #192, #193
+	Registry.RegisterHandlerWithTimeout(TEXT("derive_static_meshes"), &DeriveStaticMeshes, 600.0f, {
+		MCPParam::Required(TEXT("items"), EType::Array, TEXT("[{sourcePath, destinationPath}], 1 to 500; the destination must not exist")).Items(EType::Object),
+		MCPParam::Optional(TEXT("keepMaterialSlots"), EType::Array, TEXT("Keep only the triangles of these material slots in LOD 0 (default keep all)")).Items(EType::Integer),
+		MCPParam::Optional(TEXT("recomputeNormals"), EType::Boolean, TEXT("LOD 0 build setting; omitted keeps the source's")),
+		MCPParam::Optional(TEXT("recomputeTangents"), EType::Boolean, TEXT("LOD 0 build setting; omitted keeps the source's")),
+		MCPParam::Optional(TEXT("removeDegenerates"), EType::Boolean, TEXT("LOD 0 build setting; omitted keeps the source's")),
+		MCPParam::Optional(TEXT("allowCPUAccess"), EType::Boolean, TEXT("bAllowCPUAccess on the new mesh; omitted keeps the source's")),
+		MCPParam::Optional(TEXT("save"), EType::Boolean, TEXT("Save each new mesh (default true)")),
+	});
+	Registry.RegisterHandler(TEXT("analyze_mesh_topology"), &AnalyzeMeshTopology, {
+		MCPParam::Required(TEXT("assetPath"), EType::String, TEXT("StaticMesh")),
+		MCPParam::Optional(TEXT("lodIndex"), EType::Integer, TEXT("Source LOD (default 0)")).Min(0),
+		MCPParam::Optional(TEXT("keepMaterialSlots"), EType::Array, TEXT("Only triangles of these material slots")).Items(EType::Integer),
+		MCPParam::Optional(TEXT("excludeMaterialSlots"), EType::Array, TEXT("Leave out triangles of these material slots")).Items(EType::Integer),
+		MCPParam::Optional(TEXT("weldTolerance"), EType::Number, TEXT("Weld vertices closer than this (cm) before counting edges (default exact position)")),
+	});
+	Registry.RegisterHandler(TEXT("read_mesh_normals_report"), &ReadMeshNormalsReport, {
+		MCPParam::Required(TEXT("assetPath"), EType::String, TEXT("StaticMesh or SkeletalMesh")),
+		MCPParam::Optional(TEXT("lodIndex"), EType::Integer, TEXT("Source LOD (default 0)")).Min(0),
+		MCPParam::Optional(TEXT("splitAngleDeg"), EType::Number, TEXT("A vertex counts as split when two of its instances' normals differ by more than this (default 1)")),
+		MCPParam::Optional(TEXT("maxDiscontinuities"), EType::Integer, TEXT("Most split vertices listed, sharpest first (default 50)")).Min(0),
+	});
 	Registry.RegisterHandler(TEXT("get_mesh_bounds"), &GetMeshBounds, {
 		MCPParam::Required(TEXT("assetPath"), EType::String, TEXT("StaticMesh or SkeletalMesh asset path")),
 	});

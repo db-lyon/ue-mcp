@@ -208,3 +208,64 @@ describe("geometry edits", () => {
     expect(await triangles(filledPath)).toBeGreaterThan(await triangles(piece));
   }, 900_000);
 });
+
+describe("analyze_mesh_topology (#1945)", () => {
+  it("reports the cube closed with its volume and area, and open once its only slot is excluded", async () => {
+    const cube = await call("analyze_mesh_topology", { assetPath: CUBE });
+    expect(cube.closed).toBe(true);
+    expect(cube.boundaryEdges).toBe(0);
+    expect(cube.holes).toBe(0);
+    // The engine cube is subdivided, so hold it to Euler's formula for a closed genus-0 surface rather than to 12 and 8.
+    expect(Number(cube.triangles)).toBeGreaterThanOrEqual(12);
+    expect(Number(cube.vertices) - Number(cube.edges) + Number(cube.triangles)).toBe(2);
+    expect(Number(cube.volume)).toBeCloseTo(1_000_000, -2);
+    expect(Number(cube.area)).toBeCloseTo(60_000, -1);
+    const none = await call("analyze_mesh_topology", { assetPath: CUBE, excludeMaterialSlots: [0] });
+    expect(none.triangles).toBe(0);
+    expect(none.closed).toBe(false);
+    const sphere = await call("analyze_mesh_topology", { assetPath: SPHERE, weldTolerance: 0.01 });
+    expect(sphere.closed).toBe(true);
+  }, 120_000);
+
+  it("derive_static_meshes duplicates with build settings and CPU access, reports closedness, and rolls back", async () => {
+    const dest = `${DIR}/SM_BCovDerived`;
+    const out = await call("derive_static_meshes", {
+      items: [{ sourcePath: SPHERE, destinationPath: dest }, { sourcePath: `${DIR}/NoSuchMesh`, destinationPath: `${DIR}/SM_Nope` }],
+      keepMaterialSlots: [0], recomputeNormals: false, recomputeTangents: false, removeDegenerates: false, allowCPUAccess: true, save: false,
+    });
+    expect(out.created).toBe(1);
+    expect(out.failed).toBe(1);
+    const row = (out.results as Json[])[0];
+    expect(row.allowCPUAccess).toBe(true);
+    expect(row.recomputeNormals).toBe(false);
+    expect(row.trianglesRemoved).toBe(0);
+    expect(row.renderDataBuilt).toBe(true);
+    expect(Number(row.triangles)).toBeGreaterThan(0.9 * (await triangles(SPHERE)));
+    const rollback = out.rollback as Json;
+    expect(rollback.method).toBe("delete_asset_batch");
+    await call(String(rollback.method), rollback.payload as Json);
+    expect(succeeded(await dispatch("get_mesh_bounds", { assetPath: dest }))).toBe(false);
+  }, 300_000);
+});
+
+describe("read_mesh_normals_report (#2211)", () => {
+  it("counts the source mesh, lists normal splits sharpest first, and reads the build settings", async () => {
+    const report = await call("read_mesh_normals_report", { assetPath: CUBE, splitAngleDeg: 10 });
+    expect(report.meshType).toBe("StaticMesh");
+    expect(Number(report.triangles)).toBe(await triangles(CUBE));
+    expect(Number(report.vertexInstances)).toBeGreaterThanOrEqual(Number(report.vertices));
+    expect(typeof (report.buildSettings as Json).recomputeNormals).toBe("boolean");
+    const rows = report.discontinuities as Array<{ maxAngleDeg: number }>;
+    expect(rows.length).toBe(Math.min(50, Number(report.normalSplitVertices)));
+    for (const r of rows) expect(r.maxAngleDeg).toBeGreaterThan(10);
+    for (let i = 1; i < rows.length; i++) expect(rows[i - 1].maxAngleDeg).toBeGreaterThanOrEqual(rows[i].maxAngleDeg);
+    if (Number(report.vertexInstances) > Number(report.vertices)) expect(Number(report.normalSplitVertices)).toBeGreaterThan(0);
+
+    const none = await call("read_mesh_normals_report", { assetPath: CUBE, splitAngleDeg: 180 });
+    expect(none.normalSplitVertices).toBe(0);
+    const sphere = await call("read_mesh_normals_report", { assetPath: SPHERE, splitAngleDeg: 10 });
+    expect(Number(sphere.normalSplitShare)).toBeLessThan(Math.max(0.01, Number(report.normalSplitShare)));
+    const wrong = await dispatch("read_mesh_normals_report", { assetPath: CUBE, lodIndex: 9 });
+    expect(succeeded(wrong)).toBe(false);
+  }, 120_000);
+});
