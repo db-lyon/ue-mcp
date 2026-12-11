@@ -793,6 +793,48 @@ void FAnimationHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 	Registry.RegisterHandler(TEXT("read_control_rig_hierarchy"), &ReadControlRigHierarchy, {
 		AssetPath(TEXT("Control Rig Blueprint asset path")),
 	});
+	Registry.RegisterHandler(TEXT("set_control_rig_hierarchy_from_asset"), &SetControlRigHierarchyFromAsset, {
+		AssetPath(TEXT("Control Rig Blueprint asset path")),
+		MCPParam::Required(TEXT("sourceAsset"), EType::String, TEXT("Skeleton or SkeletalMesh whose bones are imported")),
+		MCPParam::Optional(TEXT("replaceExisting"), EType::Boolean, TEXT("Replace bones that already exist with the source's (default true)")),
+		MCPParam::Optional(TEXT("removeObsolete"), EType::Boolean, TEXT("Remove bones the source skeleton does not have (default true)")),
+		MCPParam::Optional(TEXT("clearBones"), EType::Boolean, TEXT("Remove every bone first, then import (default false)")),
+	});
+	Registry.RegisterHandler(TEXT("set_control_rig_pin_default"), &SetControlRigPinDefault, {
+		AssetPath(TEXT("Control Rig Blueprint asset path")),
+		MCPParam::Optional(TEXT("graphName"), EType::String, TEXT("RigVM graph holding the pin (default the main rig graph)")),
+		MCPParam::Required(TEXT("pinPath"), EType::String, TEXT("Node.Pin or Node.Pin.SubPin, as read_control_rig_graph reports pinPath")),
+		MCPParam::Required(TEXT("value"), EType::Any, TEXT("New default as export text, e.g. '(Type=Bone,Name=\"spine_01\")', or a number or boolean")),
+	});
+	Registry.RegisterHandler(TEXT("add_control_rig_node"), &AddControlRigNode, {
+		AssetPath(TEXT("Control Rig Blueprint asset path")),
+		MCPParam::Optional(TEXT("graphName"), EType::String, TEXT("RigVM graph to add to (default the main rig graph)")),
+		MCPParam::Required(TEXT("unitStruct"), EType::String, TEXT("RigVM unit struct, by path (/Script/ControlRig.RigUnit_SetBoneTransform) or name")),
+		MCPParam::Optional(TEXT("nodeName"), EType::String, TEXT("Name for the new node (default the rig picks one)")),
+		BlendSamplePosition(TEXT("Graph position {x, y}")),
+	});
+	Registry.RegisterHandler(TEXT("measure_pose"), &MeasurePose, {
+		MCPParam::Required(TEXT("assetPath"), EType::String, TEXT("AnimSequence to measure")),
+		MCPParam::Required(TEXT("measures"), EType::Array, TEXT("[{type: distance, bones: [a, b]} | {type: yaw, bones: [a, b], against?: [c, d]} | {type: lateral, bone, right: [a, b], origin?: [bones]}, name?]")).Items(EType::Object),
+		MCPParam::Optional(TEXT("times"), EType::Array, TEXT("Times in seconds to sample")).Items(EType::Number),
+		MCPParam::Optional(TEXT("sampleCount"), EType::Integer, TEXT("Evenly spaced samples over the clip when times is omitted (default 30)")).Min(1),
+		MCPParam::Optional(TEXT("skeletalMeshPath"), EType::String, TEXT("Mesh to retarget the pose onto")),
+	});
+	Registry.RegisterHandlerWithTimeout(TEXT("dump_bone_poses"), &DumpBonePoses, 600.0f, {
+		MCPParam::Required(TEXT("assetPaths"), EType::Array, TEXT("AnimSequences to dump (1 to 2000)")).Items(EType::String),
+		MCPParam::Optional(TEXT("bones"), EType::Array, TEXT("Bones to write (default every bone of each clip's skeleton)")),
+		MCPParam::Optional(TEXT("frames"), EType::Array, TEXT("Frame indices to sample (default every sampled key)")).Items(EType::Number),
+		MCPParam::Optional(TEXT("space"), EType::String, TEXT("local (parent-relative, default) | component")),
+		MCPParam::Optional(TEXT("skeletalMeshPath"), EType::String, TEXT("Mesh to retarget the poses onto (default the skeleton's reference pose)")),
+		MCPParam::Required(TEXT("outputPath"), EType::String, TEXT("File to write, absolute or project-relative; for float32 a .json manifest is written beside it")),
+		MCPParam::Optional(TEXT("format"), EType::String, TEXT("json (default) | float32")).Enum({ TEXT("json"), TEXT("float32") }),
+	});
+	Registry.RegisterHandler(TEXT("link_control_rig_pins"), &LinkControlRigPins, {
+		AssetPath(TEXT("Control Rig Blueprint asset path")),
+		MCPParam::Optional(TEXT("graphName"), EType::String, TEXT("RigVM graph holding both pins (default the main rig graph)")),
+		MCPParam::Required(TEXT("fromPin"), EType::String, TEXT("Output pin path, e.g. GetTransform.Transform")),
+		MCPParam::Required(TEXT("toPin"), EType::String, TEXT("Input pin path, e.g. SetTransform.Value")),
+	});
 	Registry.RegisterHandler(TEXT("create_control_rig"), &CreateControlRig, {
 		MCPParam::Optional(TEXT("skeletalMeshPath"), EType::String, TEXT("SkeletalMesh to import the bone hierarchy from; pass exactly one of this and skeletonPath")),
 		MCPParam::Optional(TEXT("skeletonPath"), EType::String, TEXT("Skeleton to import the bone hierarchy from; pass exactly one of this and skeletalMeshPath")),
@@ -835,6 +877,28 @@ void FAnimationHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 		MCPParam::Optional(TEXT("frames"), EType::Array, TEXT("Integer frames to sample (default the first and last frame of the range)")).Items(EType::Number),
 		MCPParam::Optional(TEXT("space"), EType::String, TEXT("local (default) | component | global, where global is an alias for component")),
 	});
+	Registry.RegisterHandlerWithTimeout(TEXT("render_pose"), &RenderPose, 300.0f, {
+		MCPParam::Required(TEXT("meshes"), EType::Array, TEXT("1-32 skeletal meshes rendered together")).Items(EType::Object).WithFields({
+			MCPParam::RequiredField(TEXT("meshPath"), EType::String, TEXT("SkeletalMesh asset path")),
+			MCPParam::OptionalField(TEXT("color"), EType::Object, TEXT("Flat colour {r, g, b}, 0-1 or 0-255 (default a distinct palette colour per mesh)")),
+			MCPParam::OptionalField(TEXT("location"), EType::Vec3, TEXT("Offset of this mesh in cm (default zero)")),
+			MCPParam::OptionalField(TEXT("rotation"), EType::Rotator, TEXT("Rotation of this mesh (default zero)")),
+		}),
+		MCPParam::Required(TEXT("outputDir"), EType::String, TEXT("Absolute or project-relative directory for the PNGs")),
+		MCPParam::Optional(TEXT("animationPath"), EType::String, TEXT("AnimSequence or montage to pose every mesh from (default the reference pose)")),
+		MCPParam::Optional(TEXT("times"), EType::Array, TEXT("Animation times in seconds, one image set each (default 0)")).Items(EType::Number),
+		MCPParam::Optional(TEXT("boneRotations"), EType::Object, TEXT("{boneName: {pitch, yaw, roll}}: local rotations added on top of the pose, on every mesh with that bone")),
+		MCPParam::Optional(TEXT("views"), EType::Array, TEXT("Named views (front, back, left, right, top, bottom, threeQuarter, threeQuarterRight, threeQuarterBack) or {name, direction} from the subject towards the camera (default front)")),
+		MCPParam::Optional(TEXT("projection"), EType::String, TEXT("orthographic (default) | perspective")),
+		MCPParam::Optional(TEXT("frameBone"), EType::String, TEXT("Frame a cube around this bone instead of the whole set")),
+		MCPParam::Optional(TEXT("frameSizeCm"), EType::Number, TEXT("Edge of the cube framed around frameBone (default 50)")),
+		MCPParam::Optional(TEXT("frameZMin"), EType::Number, TEXT("Frame only the set's bounds above this world height in cm")),
+		MCPParam::Optional(TEXT("frameZMax"), EType::Number, TEXT("Frame only the set's bounds below this world height in cm")),
+		MCPParam::Optional(TEXT("shading"), EType::String, TEXT("lit | flatColor | unlit | wireframe (default flatColor when any mesh has a colour, else lit)")),
+		MCPParam::Optional(TEXT("resolution"), EType::Integer, TEXT("Image edge in pixels, 64-4096 (default 768)")),
+		MCPParam::Optional(TEXT("filePrefix"), EType::String, TEXT("File name prefix (default pose); files are <prefix>_t<time>_<view>.png")),
+		MCPParam::Optional(TEXT("background"), EType::Object, TEXT("Background colour {r, g, b} (default mid grey)")),
+	}, MCPSpec::ContractExempt(TEXT("creates a preview world and writes PNG files")));
 	Registry.RegisterHandler(TEXT("capture_control_rig_pose"), &CaptureControlRigPose, {
 		EditSequencePath(),
 		EditBindingTag(),
