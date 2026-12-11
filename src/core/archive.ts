@@ -13,9 +13,27 @@ export function sha256Of(file: string): string {
   return crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex");
 }
 
+/**
+ * `fetch`, with a network failure that names the URL and what the socket
+ * said. Node reports every one of them as the bare "fetch failed" and keeps
+ * the reason (ECONNREFUSED, ECONNRESET, a timeout) on `cause`, so an install
+ * that printed only the message left nobody able to tell which request
+ * failed or why.
+ */
+export async function fetchNamed(url: string, init?: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, init);
+  } catch (e) {
+    if (!(e instanceof Error) || e.name === "AbortError" || e.name === "TimeoutError") throw e;
+    const cause = e.cause as { code?: unknown; message?: unknown } | undefined;
+    const why = [cause?.code, cause?.message].filter((v): v is string => typeof v === "string" && v.length > 0);
+    throw new Error(`${e.message}: ${url}${why.length > 0 ? ` (${[...new Set(why)].join(": ")})` : ""}`, { cause: e });
+  }
+}
+
 /** Download `url` to `dest` and refuse it unless it hashes to `sha256`. */
 export async function downloadVerified(url: string, dest: string, sha256: string): Promise<void> {
-  const res = await fetch(url);
+  const res = await fetchNamed(url);
   if (!res.ok) throw new Error(`download failed (${res.status} ${res.statusText}): ${url}`);
   fs.writeFileSync(dest, Buffer.from(await res.arrayBuffer()));
   const actual = sha256Of(dest);

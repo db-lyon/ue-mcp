@@ -11,7 +11,7 @@
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { downloadVerified, extractZip } from "../core/archive.js";
+import { downloadVerified, extractZip, fetchNamed } from "../core/archive.js";
 import { isNewer } from "../core/version-check.js";
 import { ProjectContext } from "../config/project.js";
 import { projectEngineVersion } from "./engine-root.js";
@@ -62,7 +62,7 @@ function descriptorIn(dir: string): Descriptor | null {
 }
 
 async function readChannel(url: string): Promise<PluginChannel> {
-  const res = await fetch(url);
+  const res = await fetchNamed(url);
   if (!res.ok) throw new Error(`editor plugin channel download failed (${res.status} ${res.statusText}): ${url}`);
   const c = (await res.json()) as Partial<PluginChannel>;
   if (typeof c.version !== "string" || !c.files || typeof c.files !== "object") {
