@@ -10,7 +10,7 @@
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { callBridge, disconnectBridge, getBridge } from "../setup.js";
 import type { EditorBridge } from "../../src/bridge/bridge.js";
 import { editorFits } from "../../src/editor/editor-copy.js";
@@ -45,6 +45,23 @@ async function waitPieStopped(): Promise<boolean> {
   return !(await pieRunning());
 }
 
+const ENDED = ["passed", "failed", "error", "stopped"];
+
+/**
+ * Put the editor back for the next case (#2200): stop any run still going and
+ * any audition, then wait for PIE to end. A run that stalled used to hold the
+ * editor, and every later case on it failed behind it.
+ */
+async function releaseEditor(): Promise<void> {
+  if (!server) return;
+  const listed = await server.call("hub", { action: "list_runs", args: { limit: 50 } });
+  const runs = (listed.isError ? [] : (resultJson<Json>(listed).runs ?? [])) as Json[];
+  for (const r of runs) if (!ENDED.includes(r.state)) await server.call("hub", { action: "stop_run", args: { run_id: r.runId } });
+  await server.call("hub", { action: "stop_play", args: {} });
+  if (await pieRunning()) await callBridge(bridge, "pie_control", { pieAction: "stop" });
+  await waitPieStopped();
+}
+
 /** Queues one test or a suite and waits for every run of the batch to end. */
 async function runToEnd(target: Json, want = 1, timeoutMs = 180_000, onRun?: (r: Json) => Promise<void>): Promise<Json[]> {
   const queued = await hub("run", target);
@@ -53,8 +70,12 @@ async function runToEnd(target: Json, want = 1, timeoutMs = 180_000, onRun?: (r:
   for (;;) {
     const runs = ((await hub("list_runs", { limit: 50 })).runs as Json[]).filter((r) => r.batch === queued.batch);
     for (const r of runs) if (onRun) await onRun(r);
-    if (runs.length === want && runs.every((r) => ["passed", "failed", "error", "stopped"].includes(r.state))) return runs;
-    if (Date.now() > deadline) throw new Error(`the runs did not end: ${JSON.stringify({ runs, queue: await hub("read_queue") })}`);
+    if (runs.length === want && runs.every((r) => ENDED.includes(r.state))) return runs;
+    if (Date.now() > deadline) {
+      const detail = JSON.stringify({ runs, queue: await hub("read_queue"), pie: await pieRunning() });
+      await releaseEditor();
+      throw new Error(`the runs did not end: ${detail}`);
+    }
     await sleep(500);
   }
 }
@@ -96,6 +117,11 @@ afterAll(async () => {
 }, 180_000);
 
 describe("hub playback through the shipped server", () => {
+  // Whatever a case leaves playing, the next one starts on a free editor (#2200).
+  afterEach(async () => {
+    await releaseEditor();
+  }, 60_000);
+
   it("writes the clips and arrangements the runs play", async () => {
     await hub("write_clip", { id: "walk", body: { title: "Walk", rate: 60, length: 120, input: [{ action: ia.move, type: "axis2d", keys: [{ id: "k1", t: 0, v: [0, 1], interp: "constant" }, { id: "k2", t: 90, v: [0, 0], interp: "constant" }] }] } });
     await hub("write_clip", { id: "throttle", body: { title: "Throttle", rate: 60, length: 40, input: [{ action: ia.throttle, type: "axis1d", notes: [{ id: "n1", start: 0, length: 30, value: 1 }] }] } });
@@ -206,12 +232,15 @@ describe("hub playback through the shipped server", () => {
     expect(file.lanes).toBeUndefined();
   }, 240_000);
 
-  it("runs a test on a hidden editor on its own copy of the project, into the same history", async () => {
+  it("runs a test on a hidden editor on its own copy of the project, into the same history", async (ctx) => {
     const mb = (n: number) => Math.round(n / 1048576);
-    expect(editorFits("headless", mb(os.freemem()), mb(os.totalmem())), `a hidden editor does not fit: ${mb(os.freemem())} MB free of ${mb(os.totalmem())} MB`).toBe(true);
+    // A second editor needs memory the other shards may be using; wait for it, and say so if it never frees (#2200).
+    const fits = () => editorFits("headless", mb(os.freemem()), mb(os.totalmem()));
+    for (let waited = 0; !fits() && waited < 300_000; waited += 5_000) await sleep(5_000);
+    if (!fits()) ctx.skip(`skipped for memory: a hidden editor does not fit, ${mb(os.freemem())} MB free of ${mb(os.totalmem())} MB after waiting 300 s`);
     const [run] = await runToEnd({ test: "door:walk", runner: "headless" }, 1, 900_000);
     expect(run!.runner).toBe("headless");
     expect(run!.state, JSON.stringify(run)).toBe("passed");
     expect((await hub("read_test", { test: "door:walk" })).runs.map((r: Json) => r.runner)).toEqual(expect.arrayContaining(["headless", "editor"]));
-  }, 960_000);
+  }, 1_260_000);
 });
