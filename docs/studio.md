@@ -135,12 +135,14 @@ Reads, searches and fetches run without asking. **Settings > Approvals & review 
 
 | Kind | Choices |
 |---|---|
-| Shell commands | **Ask**, **In project** or **Anywhere** |
-| File changes | **Ask**, **In project** or **Anywhere** |
+| Shell commands | **Ask**, **Allow in project** or **Allow anywhere** |
+| File changes | **Ask**, **Allow in project** or **Allow anywhere** |
 | Restart or rebuild the editor | **Ask** or **Allow** |
 | ue-mcp actions that delete or overwrite | **Ask** or **Allow** |
 
-**In project** runs shell commands that only name paths inside the project folder, and writes and edits files inside it, without asking; anything else asks. **Anywhere** never asks. A new install asks for all four kinds. The choices are kept per project and apply to every agent. All other ue-mcp actions run without asking.
+**Allow in project** writes and edits files inside the project folder without asking. For shell commands it reads the command line: a command runs without asking when it changes nothing outside the project folder. It asks when the command writes to or names a path outside the folder, or runs a script, Python, Node or another shell, since their code can open files anywhere. Commands that only read, such as `grep` or `ls`, may read outside the project. The approval card says why it asked. The rule does not sandbox the programs a command starts; confining them takes a separate Windows user with access only to the project.
+
+**Allow anywhere** never asks. A new install asks for all four kinds. The choices are kept per project and apply to every agent. All other ue-mcp actions run without asking.
 
 <img src="images/studio-settings-approvals.webp" alt="Studio Settings on Approvals and review: the Ask first rows for shell commands, file changes, restarting the editor and ue-mcp actions that delete or overwrite; Feedback reports; Editor dialogs; and the Review each turn switch" style="max-width:100%">
 
