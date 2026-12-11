@@ -57,6 +57,8 @@ private:
 	// #1132: ReconstructNode on one node, and breaking one or all links on a pin.
 	static TSharedPtr<FJsonValue> RefreshNode(const TSharedPtr<FJsonObject>& Params);
 	static TSharedPtr<FJsonValue> DisconnectPins(const TSharedPtr<FJsonObject>& Params);
+	// #1919: a Timeline's settings, tracks and keys. BlueprintHandlers_TimelineRead.cpp.
+	static TSharedPtr<FJsonValue> ReadTimeline(const TSharedPtr<FJsonObject>& Params);
 	static TSharedPtr<FJsonValue> SetNodeProperty(const TSharedPtr<FJsonObject>& Params);
 	static TSharedPtr<FJsonValue> ListGraphs(const TSharedPtr<FJsonObject>& Params);
 	static TSharedPtr<FJsonValue> ResolveGraph(const TSharedPtr<FJsonObject>& Params);

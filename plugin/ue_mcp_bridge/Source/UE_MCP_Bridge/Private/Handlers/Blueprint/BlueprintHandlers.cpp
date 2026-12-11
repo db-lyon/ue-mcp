@@ -355,6 +355,12 @@ void FBlueprintHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 		SpecAssetPath,
 		MCPParam::Required(TEXT("timelineName"), EType::String, TEXT("Timeline name, as add_timeline_track and the Timeline node show it")),
 	});
+	// #1919: the read side of add_timeline_track.
+	Registry.RegisterHandler(TEXT("read_timeline"), &ReadTimeline, {
+		SpecAssetPath,
+		MCPParam::Optional(TEXT("timelineName"), EType::String, TEXT("Timeline to read; omit for every timeline in the Blueprint")),
+		MCPParam::Optional(TEXT("includeKeys"), EType::Boolean, TEXT("Return each track's keys (default true); false returns key counts only")).Default(true),
+	});
 	Registry.RegisterHandler(TEXT("set_capsule_size"), &SetCapsuleSize, {
 		SpecAssetPath,
 		SpecComponentName,
