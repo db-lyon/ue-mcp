@@ -83,6 +83,20 @@ const show = (v: unknown): string => {
   return text.length > 80 ? `${text.slice(0, 77)}...` : text;
 };
 
+/**
+ * A display name to suggest when a new listing has none: the package name
+ * without its scope and ue-mcp prefix, in title case (ue-mcp-tripo -> Tripo).
+ * Only ever offered in an error; publish never uses it unasked (#2158).
+ */
+export function suggestDisplayName(packageName: string): string {
+  const bare = packageName.replace(/^@[^/]+\//, "").replace(/^ue-?mcp[-_]?/i, "") || packageName;
+  return bare
+    .split(/[-_\s]+/)
+    .filter(Boolean)
+    .map((w) => w[0].toUpperCase() + w.slice(1))
+    .join(" ");
+}
+
 /** One line per field a publish would change, the slug first. */
 export function listingDiff(before: Record<string, unknown> | undefined, after: Record<string, unknown>): string[] {
   const keys = [...new Set([...Object.keys(before ?? {}), ...Object.keys(after)])]

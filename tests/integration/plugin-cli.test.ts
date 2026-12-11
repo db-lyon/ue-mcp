@@ -493,4 +493,26 @@ describe("publish", () => {
     expect(body.readme).toContain("# clifix 1.1.0");
     expect(body.status).toBeUndefined();
   });
+
+  it("publish refuses a new listing without --name instead of using the package name (#2158)", async () => {
+    covers("cli.plugin.publish.dry-run");
+    const bare = await plugin(["publish", sb.path("pkgs", "clash-1.0.0"), "--dry-run"], sb.root);
+    expect(bare.code).toBe(1);
+    expect(bare.stderr).toContain("--name");
+    expect(bare.stderr).toContain('--name "Clash"');
+
+    const named = await plugin(["publish", sb.path("pkgs", "clash-1.0.0"), "--dry-run", "--name", "Clash Fixture"], sb.root);
+    expect(named.code, named.stderr + named.stdout).toBe(0);
+    const out = plain(named.stdout);
+    expect(out).toContain('name: (unset) -> "Clash Fixture"');
+    expect(out).not.toContain(`name: (unset) -> "${CLASH}"`);
+  });
+
+  it("publish keeps an existing listing's name unless --name is given", async () => {
+    covers("cli.plugin.publish.dry-run");
+    const kept = plain((await plugin(["publish", sb.path("pkgs", "clifix-1.1.0"), "--dry-run"], sb.root)).stdout);
+    expect(kept).not.toContain("  name:");
+    const renamed = plain((await plugin(["publish", sb.path("pkgs", "clifix-1.1.0"), "--dry-run", "--name", "Clifix"], sb.root)).stdout);
+    expect(renamed).toContain('name: "CLI Fixture" -> "Clifix"');
+  });
 });
