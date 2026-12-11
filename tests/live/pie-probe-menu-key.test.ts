@@ -55,7 +55,7 @@ afterAll(async () => {
   if (bridge) {
     if (await pieRunning()) await callBridge(bridge, "pie_control", { pieAction: "stop" });
     await teardownProbeArena(bridge, DIR);
-    await disconnectBridge(bridge);
+    disconnectBridge();
   }
 }, 120_000);
 
