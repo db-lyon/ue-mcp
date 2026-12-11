@@ -89,7 +89,7 @@ A restore:
 1. takes a checkpoint (`before`), so restoring to it undoes the restore;
 2. closes asset editors on the restored packages and detaches their loaders;
 3. writes the files, deleting those that did not exist at the checkpoint;
-4. reloads restored packages, unloads deleted ones and drops them from the asset registry, reloads the `GConfig` branch of a restored `Config/Default*.ini`, and reopens the closed editors;
+4. reloads restored packages, unloads deleted ones and drops them from the asset registry, reloads the `GConfig` branch of a restored `Config/Default*.ini`, and reopens the closed editors. A reloaded material moves its instances onto the restored material (`materialInstancesUpdated` counts them), recompiles the materials that use a reloaded function, and redraws the viewports, and each level viewport keeps its game view through a map reload;
 5. takes another checkpoint (`after`).
 
 Restored source is bytes only; rebuilding is the client's call. A restore is refused during PIE. A path changed outside the agent since the checkpoint is refused as `edited-outside`, and a path nothing recorded by then as `not-recorded`.
