@@ -42,7 +42,7 @@ TSharedPtr<FJsonValue> FPIEHandlers::PieActiveSounds(const TSharedPtr<FJsonObjec
 	const int32 PieInstance = OptionalInt(Params, TEXT("pieInstance"), INDEX_NONE);
 	const bool bDevice = OptionalBool(Params, TEXT("includeDevice"), true);
 	UWorld* World = GetPIEWorldByInstance(PieInstance);
-	if (!World) return MCPError(TEXT("PIE is not running. Start it with editor(pie_control, pieAction='start') first."));
+	if (!World) return MCPError(TEXT("PIE is not running. Start it with editor(play_in_editor, pieAction='start') first."));
 
 	FAudioDevice* Device = World->GetAudioDeviceRaw();
 	TArray<TSharedPtr<FJsonValue>> Components;
