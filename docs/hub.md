@@ -84,6 +84,8 @@ Queueing a test or a suite adds one item per test. Each plays on a runner:
 
 A client may bring its own headless runner through `api.hub.configure({ headless })`. `UE_MCP_HUB_HEADLESS=0` turns ue-mcp's own off.
 
+A run that does not end is stopped and recorded as an error, so it cannot hold the editor and the runs queued behind it. Its deadline is three times its length in real time, counting each hold check's timeout, plus a minute, plus two minutes to start on the open editor or fifteen to launch a hidden one. While a run waits for a verdict the clock stops: a person may take as long as they like.
+
 A run records its test, the runner, the source control revision it ran on, each check's status, frame and message, and any verdict with who gave it. Headless and editor runs go into the same history.
 
 ### From the command line

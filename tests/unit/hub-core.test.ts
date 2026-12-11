@@ -29,7 +29,7 @@ import {
   type RunRecord,
 } from "../../src/contract/hub.js";
 import { spawn, type ChildProcess } from "node:child_process";
-import { Hub } from "../../src/hub/hub.js";
+import { Hub, runBudgetMs } from "../../src/hub/hub.js";
 import { HeadlessRunner, type HeadlessRunnerOptions } from "../../src/daemon/hub-headless.js";
 import { runHubAction } from "../../src/hub/hub-tools.js";
 import type { HubRunner } from "../../src/hub/ports.js";
@@ -283,6 +283,71 @@ describe("the Hub service", () => {
       headless.status_ = { runId: headless.played[0]!.runId, state: "finished", checks: [{ id: "moved", status: "passed" }] };
       await h.tick();
       expect(h.runs().runs.find((r) => r.runner === "headless")).toMatchObject({ state: "passed", test: "door:walk" });
+    } finally {
+      h.dispose();
+    }
+  });
+
+  it("stops a run that outlives its deadline, so the next run gets the editor (#2200)", async () => {
+    let clock = Date.parse("2026-12-01T00:00:00Z");
+    const stopped: string[] = [];
+    const stuck = new FakeRunner();
+    stuck.stop = async (...args: unknown[]) => { stopped.push(String(args[0])); };
+    const h = new Hub({
+      host: { projectDir: path.join(dir, "project"), dataDir: path.join(dir, "data3"), callAction: async () => ({ isError: true, content: [] }), editors: () => [{ connected: true }], events: { publish: () => undefined, subscribe: () => () => undefined }, log: { warn: () => undefined } },
+      editor: { pie: () => false, dialogs: () => 0, busy: () => ({ now: 0, calls: [] }), inputAgeMs: () => null },
+      editorRunner: stuck,
+      workspace: async () => ({ vcs: null, revision: null, dirty: null }),
+      now: () => new Date(clock),
+      timers: false,
+    });
+    try {
+      h.createClip(walk);
+      h.createArrangement(arr());
+      h.enqueue({ test: "door:walk", runner: "editor" }, "person");
+      h.enqueue({ test: "door:walk", runner: "editor" }, "person");
+      await h.tick();
+      const first = stuck.played[0]!.runId;
+      const budget = runBudgetMs(150, 60, "editor");
+      clock += budget.startMs + budget.playMs - 1000;
+      await h.tick();
+      expect(h.run(first).state).toBe("running");
+      clock += 2000;
+      await h.tick();
+      expect(stopped).toEqual([first]);
+      expect(h.run(first)).toMatchObject({ state: "error", error: expect.stringMatching(/did not end within \d+s.*so the hub stopped it/) });
+      // The editor is free again, and the run queued behind the stuck one starts.
+      await h.tick();
+      expect(stuck.played).toHaveLength(2);
+    } finally {
+      h.dispose();
+    }
+  });
+
+  it("moves a run's deadline on while it waits for a verdict", async () => {
+    let clock = Date.parse("2026-12-01T00:00:00Z");
+    const h = new Hub({
+      host: { projectDir: path.join(dir, "project"), dataDir: path.join(dir, "data4"), callAction: async () => ({ isError: true, content: [] }), editors: () => [{ connected: true }], events: { publish: () => undefined, subscribe: () => () => undefined }, log: { warn: () => undefined } },
+      editor: { pie: () => false, dialogs: () => 0, busy: () => ({ now: 0, calls: [] }), inputAgeMs: () => null },
+      editorRunner: runner,
+      workspace: async () => ({ vcs: null, revision: null, dirty: null }),
+      now: () => new Date(clock),
+      timers: false,
+    });
+    try {
+      h.createClip(walk);
+      h.createArrangement(arr());
+      h.enqueue({ test: "door" }, "person");
+      await h.tick();
+      const runId = runner.played[0]!.runId;
+      runner.status_ = { runId, state: "awaiting_verdict", checks: [{ id: "open", status: "awaiting_verdict" }] };
+      clock += 3_600_000;
+      await h.tick();
+      expect(h.run(runId).state).toBe("awaiting_verdict");
+      runner.status_ = { runId, state: "running", checks: [] };
+      clock += 1000;
+      await h.tick();
+      expect(h.run(runId).state).toBe("running");
     } finally {
       h.dispose();
     }
