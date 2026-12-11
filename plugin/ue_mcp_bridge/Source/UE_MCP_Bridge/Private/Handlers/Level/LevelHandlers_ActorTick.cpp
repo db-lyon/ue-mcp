@@ -32,7 +32,7 @@ TSharedPtr<FJsonValue> FLevelHandlers::SetActorTick(const TSharedPtr<FJsonObject
 {
 	MCPReadParamsAhead(Params, { TEXT("actorLabel"), TEXT("actorPath"), TEXT("startWithTickEnabled"), TEXT("tickInterval"), TEXT("includeComponents") });
 	bool bEnabled = false;
-	const bool bHasEnabled = Params->TryGetBoolField(TEXT("startWithTickEnabled"), bEnabled);
+	const bool bHasEnabled = TryGetBoolParam(Params, TEXT("startWithTickEnabled"), bEnabled);
 	double Interval = 0;
 	const bool bHasInterval = TryGetNumberParam(Params, TEXT("tickInterval"), Interval);
 	if (bHasInterval && (!FMath::IsFinite(Interval) || Interval < 0)) return MCPError(TEXT("tickInterval must be a number of seconds, 0 or more (0 ticks every frame)"));
