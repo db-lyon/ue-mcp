@@ -148,6 +148,12 @@ tests/**/Content/MCPTest/**/*.uasset
 tests/**/Content/MCPTest/**/*.umap
 tests/**/Content/*Test*.uasset
 tests/**/Content/*Test*.umap
+# Level pairs the retired UE.MCP.PIE.Script.MapOpensBeforeRun test saved on
+# every run and never deleted (#2094). Only the committed C247A32A pair is a
+# fixture; the rest are leftovers in existing checkouts.
+tests/ue_mcp/Content/UEMCPTests/ScriptMap/*.umap
+!tests/ue_mcp/Content/UEMCPTests/ScriptMap/L_Other_C247A32A.umap
+!tests/ue_mcp/Content/UEMCPTests/ScriptMap/L_ScriptMap_C247A32A.umap
 
 # Smoke + demo runtime artifacts (recreated on every run; never source-of-truth)
 tests/**/Content/MCP_Home.umap

@@ -498,6 +498,19 @@ export const handlerSpecs: HandlerSpecs = {
         "type": "rotator",
         "required": false,
         "description": "Relative rotation set after the attach, in the parent component or socket frame"
+      },
+      {
+        "name": "world",
+        "type": "string",
+        "required": false,
+        "description": "World scope: editor (default) | pie"
+      },
+      {
+        "name": "pieInstance",
+        "type": "integer",
+        "required": false,
+        "description": "Which PIE world when world is pie: 0 = server or primary, 1..N = clients",
+        "minimum": 0
       }
     ]
   },
@@ -5364,7 +5377,7 @@ export const handlerSpecs: HandlerSpecs = {
         "name": "rotation",
         "type": "rotator",
         "required": false,
-        "description": "DirectionalLight sun angle"
+        "description": "Light actor rotation (a DirectionalLight's sun angle), stored as given"
       },
       {
         "name": "mobility",
@@ -6305,6 +6318,72 @@ export const handlerSpecs: HandlerSpecs = {
       }
     ]
   },
+  "spawn_decal": {
+    "category": "level",
+    "params": [
+      {
+        "name": "material",
+        "type": "string",
+        "required": true,
+        "description": "Decal material or material instance asset path"
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "required": false,
+        "description": "Actor label; an existing actor with this label is reported rather than duplicated"
+      },
+      {
+        "name": "onConflict",
+        "type": "string",
+        "required": false,
+        "description": "When the label or name is taken: skip (default) | error"
+      },
+      {
+        "name": "location",
+        "type": "vec3",
+        "required": false,
+        "description": "World location"
+      },
+      {
+        "name": "rotation",
+        "type": "rotator",
+        "required": false,
+        "description": "World rotation; the decal projects along its X axis (default pitch -90, straight down)"
+      },
+      {
+        "name": "decalSize",
+        "type": "vec3",
+        "required": false,
+        "description": "Half extents of the projection box: X is depth (default 128, 256, 256)"
+      },
+      {
+        "name": "sortOrder",
+        "type": "integer",
+        "required": false,
+        "description": "Draw order among overlapping decals; higher draws on top"
+      },
+      {
+        "name": "lifeSpan",
+        "type": "number",
+        "required": false,
+        "description": "Seconds before the decal fades out and is destroyed; world pie only (default 0, stays)"
+      },
+      {
+        "name": "world",
+        "type": "string",
+        "required": false,
+        "description": "World scope: editor (default) | pie"
+      },
+      {
+        "name": "pieInstance",
+        "type": "integer",
+        "required": false,
+        "description": "Which PIE world when world is pie: 0 = server or primary, 1..N = clients",
+        "minimum": 0
+      }
+    ]
+  },
   "spawn_grid": {
     "category": "level",
     "params": [
@@ -6895,6 +6974,7 @@ export const schema: Record<string, z.ZodType> = {
   countY: z.number().int().optional().describe("Actors along Y (default 4)"),
   countZ: z.number().int().optional().describe("Actors along Z (default 1)"),
   cursor: z.string().optional().describe("Resume a paged read: pass back the nextCursor from the previous page, unmodified"),
+  decalSize: z.object({ x: z.number(), y: z.number(), z: z.number() }).optional().describe("Half extents of the projection box: X is depth (default 128, 256, 256)"),
   defaultGameMode: z.string().optional().describe("GameMode class path or short name; None clears it"),
   deferBsp: z.boolean().optional().describe("Defer the BSP rebuild for batching; a later call without it processes the pending BSP (default false)"),
   destinationPath: z.string().optional().describe("Content path the generated static meshes are written to (default /Game/Meshes/Converted)"),
@@ -6976,17 +7056,18 @@ export const schema: Record<string, z.ZodType> = {
   interval: z.number().optional().describe("Distance between placements in centimetres (default 200); ignored when count is given"),
   jitter: z.number().optional().describe("Per-axis location jitter"),
   killZ: z.number().optional().describe("KillZ height"),
-  label: z.string().optional().describe("Actor label; an existing actor with this label is reported rather than duplicated (default a free Blockout_<Shape>) (create_blockout). Actor label (default SplineActor); an existing actor with this label is reported rather than duplicated (create_spline_actor). Region label (default Loaded Region, the editor's own) (load_region). Actor label; an existing actor with this label is reported rather than duplicated (place_actor, spawn_light, spawn_skeletal_mesh_actor, spawn_volume). Actor label (spawn_transient_actor)"),
+  label: z.string().optional().describe("Actor label; an existing actor with this label is reported rather than duplicated (default a free Blockout_<Shape>) (create_blockout). Actor label (default SplineActor); an existing actor with this label is reported rather than duplicated (create_spline_actor). Region label (default Loaded Region, the editor's own) (load_region). Actor label; an existing actor with this label is reported rather than duplicated (place_actor, spawn_decal, spawn_light, spawn_skeletal_mesh_actor, spawn_volume). Actor label (spawn_transient_actor)"),
   labelContains: z.string().optional().describe("Case-insensitive substring over the actor's editor label"),
   labelPrefix: z.string().optional().describe("Case-sensitive prefix over the actor's editor label (batch_set_actor_properties, bulk_set_component_property, delete_actors, get_actors_by_class, recreate_physics_state, remove_components_by_class, set_actor_folder_path, set_actor_hlod_layer, set_component_materials). Label prefix for the spawned actors (spawn_actors_batch). Label prefix for the spawned actors (default Grid) (spawn_grid)"),
   levelName: z.string().optional().describe("Streaming sub-level name or package path (remove_streaming_sublevel, set_streaming_sublevel_properties). Loaded sub-level to make current (set_current_edit_level)"),
   levelPath: z.string().optional().describe("Map package to add as a streaming sub-level (add_streaming_sublevel). Map package to open (load_level). Query another map: opened temporarily, refused while anything is dirty, and the open map restored (query_components). Alias for levelName (remove_streaming_sublevel, set_current_edit_level, set_streaming_sublevel_properties). Long package path to save the open map under, e.g. /Game/Maps/MyLevel. Must not exist yet (save_level_as)"),
   levels: z.array(z.object({ levelPath: z.string().describe("Long package name of the .umap, such as /Game/Maps/Arena"), actorLabels: z.array(z.string()).describe("Exact editor labels to delete in that map, at most 256, no duplicates"), expectedClassPath: z.string().optional().describe("Actor class every matched actor must be, such as /Script/Engine.StaticMeshActor") })).optional().describe("Per-map targets, at most 16"),
+  lifeSpan: z.number().optional().describe("Seconds before the decal fades out and is destroyed; world pie only (default 0, stays)"),
   lightType: z.string().optional().describe("point | spot | directional | rect | sky"),
   limit: z.number().int().optional().describe("Rows returned (default 200, max 2000) (actors_in_box, query_components). Selected vertices to return inline, 1 to 20000 (default 2000); ignored with dumpToFile (get_skinned_vertices). Rows on this page (get_world_outliner, list_actor_descs, list_actor_tags, list_levels, list_loaded_regions, list_transient_actors, list_volumes). Candidates returned per blockout (default 5) (match_asset_to_blockout)"),
   loadedOnly: z.boolean().optional().describe("Only actors currently streamed in"),
   loadingRange: z.number().optional().describe("Streaming loading range in world centimetres"),
-  location: z.object({ x: z.number(), y: z.number(), z: z.number() }).optional().describe("Sub-level offset (add_streaming_sublevel, set_streaming_sublevel_properties). World position of the bottom centre (default origin) (create_blockout). Actor location (default the first point) (create_spline_actor). World location (move_actor, place_actor, spawn_light, spawn_skeletal_mesh_actor, spawn_transient_actor, spawn_volume, update_instance_transform)"),
+  location: z.object({ x: z.number(), y: z.number(), z: z.number() }).optional().describe("Sub-level offset (add_streaming_sublevel, set_streaming_sublevel_properties). World position of the bottom centre (default origin) (create_blockout). Actor location (default the first point) (create_spline_actor). World location (move_actor, place_actor, spawn_decal, spawn_light, spawn_skeletal_mesh_actor, spawn_transient_actor, spawn_volume, update_instance_transform)"),
   lodIndex: z.number().int().optional().describe("Render LOD to skin (default: the LOD the component draws)"),
   loop: z.boolean().optional().describe("Loop the preview animation (default true)"),
   loopPosition: z.number().optional().describe("Input key a closed loop closes at, with loopPositionOverride"),
@@ -6994,7 +7075,7 @@ export const schema: Record<string, z.ZodType> = {
   markEdited: z.boolean().optional().describe("Value for bSplineHasBeenEdited (default true), which keeps these points when the owner's construction script reruns; false clears it"),
   matchComponentSubclasses: z.boolean().optional().describe("Also match subclasses of componentClass (default true)"),
   matchSubclasses: z.boolean().optional().describe("Match subclasses of the class filter (default true)"),
-  material: z.string().optional().describe("Alias for materialPath (add_post_process_blendable). Material override (default the grid material the mesh carries) (create_blockout). Material applied at slot 0 (place_actor). One material path applied to every slot (set_component_materials)"),
+  material: z.string().optional().describe("Alias for materialPath (add_post_process_blendable). Material override (default the grid material the mesh carries) (create_blockout). Material applied at slot 0 (place_actor). One material path applied to every slot (set_component_materials). Decal material or material instance asset path (spawn_decal)"),
   materialPath: z.string().optional().describe("Material to add as a blendable (add_post_process_blendable). Material asset path (set_actor_material)"),
   materials: z.array(z.unknown()).optional().describe("Per-slot material paths; index is the slot, and a null or empty entry clears that slot's override (set_component_materials). Per-slot component material override paths; index is the slot, and a null or empty entry leaves that slot alone (spawn_skeletal_mesh_actor)"),
   max: z.object({ x: z.number(), y: z.number(), z: z.number() }).optional().describe("Box maximum corner, world space; at least min on every axis (actors_in_box). Grid upper bound (spawn_grid)"),
@@ -7025,7 +7106,7 @@ export const schema: Record<string, z.ZodType> = {
   nearPoint: z.object({ x: z.number(), y: z.number(), z: z.number() }).optional().describe("Keep vertices within radius of this point, in space; needs radius"),
   newName: z.string().optional().describe("New object name; omitted, a unique name is generated from the actor's class (rename_actor_object). New runtime partition name (rename_runtime_partition)"),
   offset: z.object({ x: z.number(), y: z.number(), z: z.number() }).optional().describe("World-space offset added to each actor's location (batch_translate). Constant offset in the spline's frame: x along it, y to its right, z up (scatter_along_spline)"),
-  onConflict: z.string().optional().describe("When the label or name is taken: skip (default) | error (add_component_to_actor, place_actor, spawn_light, spawn_skeletal_mesh_actor, spawn_volume). When label is taken: skip (default) | error (create_blockout). When the label is taken: skip (default) | update (rewrite its spline points) | error (create_spline_actor)"),
+  onConflict: z.string().optional().describe("When the label or name is taken: skip (default) | error (add_component_to_actor, place_actor, spawn_decal, spawn_light, spawn_skeletal_mesh_actor, spawn_volume). When label is taken: skip (default) | error (create_blockout). When the label is taken: skip (default) | update (rewrite its spline points) | error (create_spline_actor)"),
   onlyColliding: z.boolean().optional().describe("Only colliding components contribute to the bounds (default false) (actors_in_box). Only colliding components contribute to the bounds (get_actor_bounds)"),
   onlyOverridden: z.boolean().optional().describe("Only settings whose bOverride flag is on"),
   onMiss: z.string().optional().describe("error (default, aborts the batch) | skip"),
@@ -7068,7 +7149,7 @@ export const schema: Record<string, z.ZodType> = {
   renames: z.array(z.object({ actorPath: z.string().optional().describe("Full actor object path; wins over actorLabel"), actorLabel: z.string().optional().describe("Actor editor label"), newName: z.string().optional().describe("New object name; omitted, one is generated from the class") })).optional().describe("Batch form, at most 512; replaces actorLabel/actorPath/newName"),
   restoreOriginalLevel: z.boolean().optional().describe("Reopen the map that was open before the call (default true)"),
   roll: z.number().optional().describe("Roll in degrees (default 0) (aim_actor_at). Roll of every piece around the spline, in degrees (build_spline_meshes)"),
-  rotation: z.object({ pitch: z.number(), yaw: z.number(), roll: z.number() }).optional().describe("World rotation; a ramp and stairs climb toward the actor's +X (create_blockout). World rotation (move_actor, place_actor, spawn_light, spawn_skeletal_mesh_actor, spawn_transient_actor, update_instance_transform). DirectionalLight sun angle (set_light_properties)"),
+  rotation: z.object({ pitch: z.number(), yaw: z.number(), roll: z.number() }).optional().describe("World rotation; a ramp and stairs climb toward the actor's +X (create_blockout). World rotation (move_actor, place_actor, spawn_light, spawn_skeletal_mesh_actor, spawn_transient_actor, update_instance_transform). Light actor rotation (a DirectionalLight's sun angle), stored as given (set_light_properties). World rotation; the decal projects along its X axis (default pitch -90, straight down) (spawn_decal)"),
   runtimeHashClass: z.string().optional().describe("Runtime hash class: WorldPartitionRuntimeHashSet, WorldPartitionRuntimeSpatialHash, or a /Script path"),
   sampleLimit: z.number().int().optional().describe("Sample labels per group (default 5, max 25)"),
   save: z.boolean().optional().describe("Save only the current level after a successful clear and compile (default false) (clear_level_script). Save the level after a committed removal (default false) (remove_components_by_class). Save the packages of the matched actors and no others (default true) (resave_mesh_users)"),
@@ -7089,6 +7170,7 @@ export const schema: Record<string, z.ZodType> = {
   slotIndex: z.number().int().optional().describe("Material slot (default 0)"),
   socketName: z.string().optional().describe("Socket or bone on the resolved parent component"),
   socketNames: z.array(z.string()).optional().describe("Bone or socket names; each component that has sockets reports their component-space transforms"),
+  sortOrder: z.number().int().optional().describe("Draw order among overlapping decals; higher draws on top"),
   sourceRadius: z.number().optional().describe("Point or spot light source radius"),
   space: z.enum(["component","world"]).optional().describe("Space of positions, box and nearPoint (default component)"),
   spacing: z.number().optional().describe("Length of each piece in centimetres (default the mesh length along forwardAxis times its scale)"),
@@ -7140,7 +7222,7 @@ export const schema: Record<string, z.ZodType> = {
   weldSimulatedBodies: z.boolean().optional().describe("Weld simulated bodies during attachment (default false)"),
   where: z.array(z.object({ field: z.string().describe("Dot path into the row, such as shadow.effectiveCastShadow or props.CullDistance"), op: z.string().optional().describe("eq (default) | ne | lt | lte | gt | gte | contains | notContains | startsWith | endsWith | in | notIn | exists | notExists | isNull | isNotNull | isTrue | isFalse"), value: z.unknown().optional().describe("Value the operator compares against") })).optional().describe("Predicates evaluated in the editor, at most 24"),
   whereMode: z.string().optional().describe("all (default) | any"),
-  world: z.string().optional().describe("World scope: editor (default) | pie (actors_in_box, aim_actor_at, audit_level_performance, bulk_line_trace, count_actors_by_class, destroy_transient_actor, get_actor_bounds, get_actor_details, get_actors_by_class, get_actors_by_component_class, get_component_details, get_relative_transform, get_runtime_virtual_texture_summary, get_skinned_vertices, get_spline_info, get_world_outliner, line_trace, list_transient_actors, move_actor, nav_project_point, nudge_component, place_actor, query_components, recreate_physics_state, rerun_construction_scripts, restore_component_relative_transform, set_actor_property, set_component_property, set_component_skeletal_mesh, set_fog_properties, shape_trace, snap_actor_to_floor, spawn_transient_actor, summarize_static_mesh_usage, test_component_overlap). editor (default) | pie | a world object path such as a Blueprint editor preview world (/Engine/Transient.World_N); with world omitted, an actorPath in another world reads that world (get_component_tree). World scope: auto (default, PIE when running) | editor | pie (read_actor_motion)"),
+  world: z.string().optional().describe("World scope: editor (default) | pie (actors_in_box, aim_actor_at, attach_component, audit_level_performance, bulk_line_trace, count_actors_by_class, destroy_transient_actor, get_actor_bounds, get_actor_details, get_actors_by_class, get_actors_by_component_class, get_component_details, get_relative_transform, get_runtime_virtual_texture_summary, get_skinned_vertices, get_spline_info, get_world_outliner, line_trace, list_transient_actors, move_actor, nav_project_point, nudge_component, place_actor, query_components, recreate_physics_state, rerun_construction_scripts, restore_component_relative_transform, set_actor_property, set_component_property, set_component_skeletal_mesh, set_fog_properties, shape_trace, snap_actor_to_floor, spawn_decal, spawn_transient_actor, summarize_static_mesh_usage, test_component_overlap). editor (default) | pie | a world object path such as a Blueprint editor preview world (/Engine/Transient.World_N); with world omitted, an actorPath in another world reads that world (get_component_tree). World scope: auto (default, PIE when running) | editor | pie (read_actor_motion)"),
   worldSpace: z.boolean().optional().describe("Treat transforms as world space (default true)"),
   yawJitter: z.number().optional().describe("Random yaw range in degrees, either way"),
   yawOffset: z.number().optional().describe("Extra yaw in degrees on top of the blockout's rotation (default the best match's, else 0)"),

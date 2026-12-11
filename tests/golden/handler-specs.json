@@ -1,5 +1,5 @@
 {
-  "handlerCount": 1431,
+  "handlerCount": 1432,
   "handlers": {
     "acquire_lock": {
       "category": "lock",
@@ -6024,6 +6024,19 @@
           "type": "rotator",
           "required": false,
           "description": "Relative rotation set after the attach, in the parent component or socket frame"
+        },
+        {
+          "name": "world",
+          "type": "string",
+          "required": false,
+          "description": "World scope: editor (default) | pie"
+        },
+        {
+          "name": "pieInstance",
+          "type": "integer",
+          "required": false,
+          "description": "Which PIE world when world is pie: 0 = server or primary, 1..N = clients",
+          "minimum": 0
         }
       ]
     },
@@ -27668,10 +27681,16 @@
       "category": "widget",
       "params": [
         {
+          "name": "packagePath",
+          "type": "string",
+          "required": false,
+          "description": "Only Widget Blueprints in this content folder, e.g. /Game/UI"
+        },
+        {
           "name": "recursive",
           "type": "boolean",
           "required": false,
-          "description": "Include sub-paths (default true)"
+          "description": "With packagePath, include its sub-folders (default true)"
         },
         {
           "name": "cursor",
@@ -45485,7 +45504,7 @@
           "name": "rotation",
           "type": "rotator",
           "required": false,
-          "description": "DirectionalLight sun angle"
+          "description": "Light actor rotation (a DirectionalLight's sun angle), stored as given"
         },
         {
           "name": "mobility",
@@ -52336,6 +52355,72 @@
           "aliases": [
             "volume"
           ]
+        }
+      ]
+    },
+    "spawn_decal": {
+      "category": "level",
+      "params": [
+        {
+          "name": "material",
+          "type": "string",
+          "required": true,
+          "description": "Decal material or material instance asset path"
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": false,
+          "description": "Actor label; an existing actor with this label is reported rather than duplicated"
+        },
+        {
+          "name": "onConflict",
+          "type": "string",
+          "required": false,
+          "description": "When the label or name is taken: skip (default) | error"
+        },
+        {
+          "name": "location",
+          "type": "vec3",
+          "required": false,
+          "description": "World location"
+        },
+        {
+          "name": "rotation",
+          "type": "rotator",
+          "required": false,
+          "description": "World rotation; the decal projects along its X axis (default pitch -90, straight down)"
+        },
+        {
+          "name": "decalSize",
+          "type": "vec3",
+          "required": false,
+          "description": "Half extents of the projection box: X is depth (default 128, 256, 256)"
+        },
+        {
+          "name": "sortOrder",
+          "type": "integer",
+          "required": false,
+          "description": "Draw order among overlapping decals; higher draws on top"
+        },
+        {
+          "name": "lifeSpan",
+          "type": "number",
+          "required": false,
+          "description": "Seconds before the decal fades out and is destroyed; world pie only (default 0, stays)"
+        },
+        {
+          "name": "world",
+          "type": "string",
+          "required": false,
+          "description": "World scope: editor (default) | pie"
+        },
+        {
+          "name": "pieInstance",
+          "type": "integer",
+          "required": false,
+          "description": "Which PIE world when world is pie: 0 = server or primary, 1..N = clients",
+          "minimum": 0
         }
       ]
     },
