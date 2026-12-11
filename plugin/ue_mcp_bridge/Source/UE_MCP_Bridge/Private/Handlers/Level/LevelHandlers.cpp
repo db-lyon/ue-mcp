@@ -269,6 +269,42 @@ void FLevelHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 		MCPParam::Optional(TEXT("innerConeAngle"), EType::Number, TEXT("Spot light inner cone angle")),
 		MCPParam::Optional(TEXT("outerConeAngle"), EType::Number, TEXT("Spot light outer cone angle")),
 	});
+	Registry.RegisterHandler(TEXT("convert_lights"), &ConvertLights, {
+		MCPParam::Optional(TEXT("actorLabels"), EType::Array, TEXT("Source lights by exact label")).Items(EType::String),
+		MCPParam::Optional(TEXT("labelPrefix"), EType::String, TEXT("Source lights whose label starts with this")),
+		MCPParam::Optional(TEXT("folderPath"), EType::String, TEXT("Source lights in this World Outliner folder")),
+		MCPParam::Optional(TEXT("toType"), EType::String, TEXT("spot (default) | point | rect")),
+		MCPParam::Optional(TEXT("rotation"), EType::Rotator, TEXT("Rotation of each new light (default pitch -90, pointing down; a point target keeps the source's)")),
+		MCPParam::Optional(TEXT("innerConeAngle"), EType::Number, TEXT("Spot inner cone angle in degrees")),
+		MCPParam::Optional(TEXT("outerConeAngle"), EType::Number, TEXT("Spot outer cone angle in degrees")),
+		MCPParam::Optional(TEXT("castShadows"), EType::Boolean, TEXT("Override cast shadows (default: copied from the source)")),
+		MCPParam::Optional(TEXT("mobility"), EType::String, TEXT("Override mobility: Movable | Stationary | Static (default: copied)")),
+		MCPParam::Optional(TEXT("hideSource"), EType::Boolean, TEXT("Hide each source light instead of leaving it lit (default true); sources are never deleted")),
+		MCPParam::Optional(TEXT("labelSuffix"), EType::String, TEXT("New label = source label + this (default _Spot, _Point or _Rect)")),
+		MCPParam::Optional(TEXT("dryRun"), EType::Boolean, TEXT("List what would be converted without changing anything (default false)")),
+	}, MCPSpec::AtLeastOne({ { TEXT("actorLabels") }, { TEXT("labelPrefix") }, { TEXT("folderPath") } }));
+	Registry.RegisterHandler(TEXT("batch_set_transforms"), &BatchSetTransforms, {
+		MCPParam::Required(TEXT("items"), EType::Array, TEXT("[{actorLabel | actorPath, expectRotation?, expectLocation?, rotation?, location?, offset?, pivot: origin | boundsCenter}]")).Items(EType::Object),
+		MCPParam::Optional(TEXT("toleranceDeg"), EType::Number, TEXT("How far the live rotation may be from expectRotation, in degrees (default 1)")),
+		MCPParam::Optional(TEXT("toleranceCm"), EType::Number, TEXT("How far the live location may be from expectLocation, in cm (default 1)")),
+		MCPParam::Optional(TEXT("dryRun"), EType::Boolean, TEXT("Check the guards and report the new transforms without moving anything (default false)")),
+	});
+	Registry.RegisterHandlerWithTimeout(TEXT("audit_instance_ground_contact"), &AuditInstanceGroundContact, 300.0f, {
+		MCPParam::Optional(TEXT("meshContains"), EType::String, TEXT("Only instanced meshes whose path contains this")),
+		MCPParam::Optional(TEXT("samplesPerMesh"), EType::Integer, TEXT("Instances sampled per mesh, spread evenly (default 200)")).Min(1),
+		MCPParam::Optional(TEXT("landscapeOnly"), EType::Boolean, TEXT("Ground is a landscape only (default true); false takes the first hit that is not an instanced mesh")),
+		MCPParam::Optional(TEXT("traceHeight"), EType::Number, TEXT("Trace from this far above to this far below each pivot, in cm (default 100000)")),
+		MCPParam::Optional(TEXT("worstCount"), EType::Integer, TEXT("Deepest instances listed per mesh (default 3)")).Min(0),
+		SpecWorld,
+	});
+	Registry.RegisterHandler(TEXT("duplicate_actors"), &DuplicateActors, {
+		MCPParam::Optional(TEXT("actorLabels"), EType::Array, TEXT("Labels of the actors to copy")).Items(EType::String),
+		MCPParam::Optional(TEXT("actorPaths"), EType::Array, TEXT("Object paths of the actors to copy")).Items(EType::String),
+		MCPParam::Optional(TEXT("offset"), EType::Vec3, TEXT("World offset of the first copy from its source; copy i sits at i x offset (default 0, 0, 0)")),
+		MCPParam::Optional(TEXT("count"), EType::Integer, TEXT("Copies of each actor (default 1, at most 1000 copies in all)")).Min(1),
+		MCPParam::Optional(TEXT("labelSuffix"), EType::String, TEXT("Appended to the source label, then the copy's number when count > 1 (default _Copy)")),
+		MCPParam::Optional(TEXT("folderPath"), EType::String, TEXT("Outliner folder for the copies (default the source's folder)")),
+	}, MCPSpec::AtLeastOne({ { TEXT("actorLabels") }, { TEXT("actorPaths") } }));
 	Registry.RegisterHandler(TEXT("spawn_volume"), &SpawnVolume, {
 		MCPParam::Required(TEXT("volumeType"), EType::String, TEXT("Volume class, by short name or alias such as trigger, blocking, postprocess, navmesh")),
 		SpecOnConflict, SpecLabel, SpecLocation,

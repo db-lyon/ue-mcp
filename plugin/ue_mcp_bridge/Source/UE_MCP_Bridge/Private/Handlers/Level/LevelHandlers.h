@@ -63,6 +63,11 @@ private:
 	static TSharedPtr<FJsonValue> SelectComponent(const TSharedPtr<FJsonObject>& Params);
 	static TSharedPtr<FJsonValue> SpawnLight(const TSharedPtr<FJsonObject>& Params);
 	static TSharedPtr<FJsonValue> SetLightProperties(const TSharedPtr<FJsonObject>& Params);
+	// #1811 convert lights to another type with their settings carried over; #1812 guarded batch transforms
+	static TSharedPtr<FJsonValue> ConvertLights(const TSharedPtr<FJsonObject>& Params);
+	static TSharedPtr<FJsonValue> BatchSetTransforms(const TSharedPtr<FJsonObject>& Params);
+	static TSharedPtr<FJsonValue> DuplicateActors(const TSharedPtr<FJsonObject>& Params);
+	static TSharedPtr<FJsonValue> AuditInstanceGroundContact(const TSharedPtr<FJsonObject>& Params);
 	static TSharedPtr<FJsonValue> SpawnVolume(const TSharedPtr<FJsonObject>& Params);
 	static TSharedPtr<FJsonValue> AddComponentToActor(const TSharedPtr<FJsonObject>& Params);
 	// #426: symmetric inverse of add_component_to_actor.
