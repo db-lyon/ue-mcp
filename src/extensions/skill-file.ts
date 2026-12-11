@@ -1,4 +1,4 @@
-// @session independent: The SKILL.md format and where skill folders sit; pure text and path rules.
+// @session independent: The SKILL.md format and where skill folders sit; text and path rules, plus the skills.dir key of the project directory it is handed.
 /**
  * What a skill is on disk, said once: a folder holding a SKILL.md whose YAML
  * frontmatter carries `name` and `description`, shipped under a package's
@@ -8,6 +8,8 @@
  */
 import * as path from "node:path";
 import yaml from "js-yaml";
+import { localConfigPath, projectConfigPath, readUeMcpBlock } from "../config/ue-mcp-config.js";
+import { warn } from "../core/log.js";
 
 /** A package's skills folder, relative to its root: ue-mcp's own and every plugin's. */
 export const PACKAGE_SKILLS_DIR = "skills";
@@ -20,9 +22,32 @@ export function pluginSkillsRoot(pkgDir: string): string {
   return path.join(pkgDir, PACKAGE_SKILLS_DIR);
 }
 
+/**
+ * The folder a project installs its skills into, relative to the project and
+ * with forward slashes: `skills.dir` in the `ue-mcp:` block of
+ * ue-mcp.local.yml or ue-mcp.yml (the local file wins), else
+ * PROJECT_SKILLS_DIR (#2056). `.agents/skills` is the usual alternative, the
+ * Agent Skills folder other agents read. A value that is absolute or leaves
+ * the project is warned about and ignored.
+ */
+export function projectSkillsDir(projectDir: string): string {
+  for (const file of [localConfigPath(projectDir), projectConfigPath(projectDir)]) {
+    const skills = readUeMcpBlock(file).skills;
+    const dir = skills && typeof skills === "object" ? (skills as { dir?: unknown }).dir : undefined;
+    if (typeof dir !== "string" || dir.trim() === "") continue;
+    const rel = path.posix.normalize(dir.trim().replace(/\\/g, "/")).replace(/\/+$/, "");
+    if (path.isAbsolute(dir.trim()) || path.posix.isAbsolute(rel) || rel === "." || rel === ".." || rel.startsWith("../")) {
+      warn("skills", `skills.dir '${dir}' in ${file} must be a folder inside the project, such as .agents/skills; installing into ${PROJECT_SKILLS_DIR} instead.`);
+      return PROJECT_SKILLS_DIR;
+    }
+    return rel;
+  }
+  return PROJECT_SKILLS_DIR;
+}
+
 /** Where installed skills live for a project. */
 export function projectSkillsRoot(projectDir: string): string {
-  return path.join(projectDir, ...PROJECT_SKILLS_DIR.split("/"));
+  return path.join(projectDir, ...projectSkillsDir(projectDir).split("/"));
 }
 
 const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/;

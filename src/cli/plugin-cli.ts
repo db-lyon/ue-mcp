@@ -228,7 +228,8 @@ function cmdCheckSkills(args: string[]): void {
     // No package.json: name the prefix after the directory.
   }
   note(`${result.checked.length} skill(s) ok. Installed as:`);
-  for (const skill of result.checked) console.log(`  ${skill} -> .claude/skills/${installedSkillName(pkgName, skill)}`);
+  for (const skill of result.checked) console.log(`  ${skill} -> <skills folder>/${installedSkillName(pkgName, skill)}`);
+  note("The skills folder is .claude/skills, or the project's skills.dir in ue-mcp.yml.");
 }
 
 function cmdCreate(args: string[]): void {

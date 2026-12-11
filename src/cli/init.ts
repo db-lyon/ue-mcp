@@ -11,6 +11,7 @@ import { getInstalledHooks } from "../config/hook-state.js";
 import { FEEDBACK_MODE, type FeedbackMode } from "../config/modes.js";
 import { flagBool, flagValue, orList } from "./args.js";
 import { coreSkillsInstalled } from "../extensions/skills.js";
+import { projectSkillsDir } from "../extensions/skill-file.js";
 import { detectMcpClients, isProjectScopedClient, ueMcpServerArgs } from "../integrations/mcp-clients/mcp-client-config.js";
 import { describeUnrealMcpEntry, findUnrealMcpEntries, type UnrealMcpEntry } from "../integrations/epic/unreal-mcp-entries.js";
 import { selectProjectOrExit } from "./editor-flag.js";
@@ -358,7 +359,7 @@ async function init(argv: string[]): Promise<number | void> {
     behaviorItems.push({
       label: "Install bundled Claude Code skills (workflow guides)",
       checked: coreSkillsInstalled(project.projectDir!),
-      suffix: "Recommended for Claude Code. Copies skill markdown into .claude/skills/.",
+      suffix: `Recommended for Claude Code. Copies skill markdown into ${projectSkillsDir(project.projectDir!)}/ (skills.dir in ue-mcp.yml moves it).`,
     });
   }
   const behaviorStates = await checkboxSelect("Agent behavior", behaviorItems, "Pass --yes with --[no-]feedback, --[no-]hook and --[no-]skills.");
