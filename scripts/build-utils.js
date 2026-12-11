@@ -335,13 +335,15 @@ function createTestBuildPlan(env = process.env, platform = process.platform) {
     buildArgs.push('-NoEngineChanges');
   }
 
-  // The same cap build_project honours, for a machine already short of memory.
-  const parallel = Number(env.UE_MCP_MAX_PARALLEL_ACTIONS);
-  if (Number.isInteger(parallel) && parallel > 0) {
-    buildArgs.push(`-MaxParallelActions=${parallel}`);
-  }
+  buildArgs.push(...maxParallelActionsArgs(env));
 
   return { ...engine, projectRoot, projectFile, buildArgs };
+}
+
+/** The cap build_project honours, for a machine already short of memory: UBT's flag, or nothing. */
+function maxParallelActionsArgs(env = process.env) {
+  const parallel = Number(env.UE_MCP_MAX_PARALLEL_ACTIONS);
+  return Number.isInteger(parallel) && parallel > 0 ? [`-MaxParallelActions=${parallel}`] : [];
 }
 
 function getProjectPaths() {
@@ -383,6 +385,7 @@ export {
   protectedEngineRoots,
   resolveTestEngine,
   createTestBuildPlan,
+  maxParallelActionsArgs,
   getProjectPaths,
   assertTestProject,
 };

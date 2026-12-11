@@ -202,6 +202,8 @@ describe("the lists a rule is built from are complete", () => {
       "5.4 to 5.8, verified on two of them",
       "5.4 to 5.8, version-gated but not built",
       "5.4 to 5.8, though 5.4 is untested",
+      "UE 5.4 to 5.9 on Windows, 5.6+ on macOS and Linux.",
+      "5.4 to 5.9 on Windows and 5.6 or later on Linux",
     ]) {
       expect(catches(hedge), hedge).toBe(true);
     }

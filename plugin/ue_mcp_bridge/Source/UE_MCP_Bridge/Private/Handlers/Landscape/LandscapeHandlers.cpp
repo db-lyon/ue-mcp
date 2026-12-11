@@ -48,6 +48,18 @@
 #include "AssetToolsModule.h"
 #include "IAssetTools.h"
 
+// Names a freshly created layer info. 5.7 added the setter and deprecated the
+// field, and 5.9.0 made the field private, so only older engines write it.
+// bInModify stays false: the object is new and has nothing to transact.
+static void SetNewLayerInfoName(ULandscapeLayerInfoObject* LayerInfo, const FString& LayerName)
+{
+#if UE_MCP_HAS_5_7_API
+	LayerInfo->SetLayerName(FName(*LayerName), /*bInModify=*/false);
+#else
+	LayerInfo->LayerName = FName(*LayerName);
+#endif
+}
+
 // Records a paint layer on the landscape actor so it survives refreshes and reloads. Returns true when it was missing.
 static bool PersistLandscapeTargetLayer(ALandscapeProxy* Proxy, FName LayerName, ULandscapeLayerInfoObject* LayerInfo)
 {
@@ -1357,9 +1369,7 @@ TSharedPtr<FJsonValue> FLandscapeHandlers::AddLandscapeLayerInfo(const TSharedPt
 			return MCPError(TEXT("Failed to create LandscapeLayerInfoObject"));
 		}
 
-PRAGMA_DISABLE_DEPRECATION_WARNINGS
-		LayerInfoObj->LayerName = FName(*LayerName);
-PRAGMA_ENABLE_DEPRECATION_WARNINGS
+		SetNewLayerInfoName(LayerInfoObj, LayerName);
 
 		// There is no weight-blend toggle to set here any more: bNoWeightBlend
 		// was removed in 5.7 and blending is controlled per-layer through
@@ -1591,9 +1601,7 @@ TSharedPtr<FJsonValue> FLandscapeHandlers::CreateLandscapeLayerInfo(const TShare
 		return MCPError(TEXT("Failed to create LandscapeLayerInfoObject"));
 	}
 
-PRAGMA_DISABLE_DEPRECATION_WARNINGS
-	LayerInfo->LayerName = FName(*LayerName);
-PRAGMA_ENABLE_DEPRECATION_WARNINGS
+	SetNewLayerInfoName(LayerInfo, LayerName);
 
 	// physMaterial was documented here and never applied - the caller had to
 	// discover for themselves that it needed a second call. PhysicsCore is not

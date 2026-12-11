@@ -2675,7 +2675,7 @@
       "name": "fab"
     },
     {
-      "description": "Submit feedback when a native tool falls short: a missing action, a wrong result, a crash, or a gap you had to work around with execute_python. A python workaround is a common trigger but is not required. Reports are routed to the tracker that owns the surface - ue-mcp core, or the plugin listed in the plugin registry that provides it - by consulting the published plugin registry.\n\nCall feedback(action, args={...}). Actions:\nsubmit(summary, title, author?, confirmToken?, idealTool?, pythonWorkaround?, repo?)\nroute(summary, title, idealTool?, repo?)",
+      "description": "Submit feedback when a native tool falls short: a missing action, a wrong result, a crash, or a gap you had to work around with execute_python. A python workaround is a common trigger but is not required. Reports are routed to the tracker that owns the surface - ue-mcp core, or the plugin listed in the plugin registry that provides it - by consulting the published plugin registry.\n\nCall feedback(action, args={...}). Actions:\nsubmit(summary, title, author?, confirmToken?, idealTool?, includeWorkarounds?, pythonWorkaround?, repo?)\nroute(summary, title, idealTool?, repo?)",
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
         "additionalProperties": true,

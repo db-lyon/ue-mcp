@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { buildInvocation, buildProject } from "../../src/editor/editor-build.js";
+import { buildFailedOnHeldLog, buildInvocation, buildLogPath, buildProject, logFileContended, ranAnyAction } from "../../src/editor/editor-build.js";
 import { UnsafeArgumentError, assertCmdToken, windowsBatchInvocation } from "../../src/core/safe-spawn.js";
 
 /**
@@ -79,6 +79,41 @@ describe("the process project(build) starts", () => {
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe("UnrealBuildTool's log for one build (#1903)", () => {
+  const bat = "C:\\Program Files\\Epic Games\\UE_5.7\\Engine\\Build\\BatchFiles\\Build.bat";
+
+  it("passes a log under the project's Saved/Logs, never the shared per-user Log.txt", () => {
+    const projectPath = "C:\\Games\\My Game\\Game.uproject";
+    expect(buildLogPath(projectPath, "GameEditor", true)).toBe("C:\\Games\\My Game\\Saved\\Logs\\UBT-GameEditor.txt");
+    const inv = buildInvocation({ buildTool: bat, projectPath, platform: "Win64", configuration: "Development", windows: true });
+    expect(inv.args[3]).toContain(`-Log="C:\\Games\\My Game\\Saved\\Logs\\UBT-GameEditor.txt"`);
+  });
+
+  it("passes it straight into argv off Windows", () => {
+    const inv = buildInvocation({ buildTool: "/ue/Build.sh", projectPath: "/g/My Game/Game.uproject", platform: "Linux", configuration: "Development", windows: false });
+    expect(inv.args).toContain("-Log=/g/My Game/Saved/Logs/UBT-GameEditor.txt");
+  });
+
+  it("recognises a log held by another build, and a build that ran no action", () => {
+    const held = [
+      "Log file: C:\\Users\\u\\AppData\\Local\\UnrealBuildTool\\Log.txt",
+      "Unhandled exception: System.IO.IOException: The process cannot access the file because it is being used by another process.",
+      "   at EpicGames.Core.Log.BackupLogFile(FileReference filePath)",
+      "Result: Failed (OtherCompilationError)",
+    ].join("\n");
+    expect(logFileContended(held)).toBe(true);
+    expect(ranAnyAction(held)).toBe(false);
+    expect(logFileContended("error C2065: undeclared identifier")).toBe(false);
+    expect(ranAnyAction("[1/12] Compile [x64] Module.Game.cpp\nerror C2065")).toBe(true);
+  });
+
+  it("lets a rebuild bring the editor back only after a held log, not after any failure", () => {
+    expect(buildFailedOnHeldLog({ success: false, logHeld: true })).toBe(true);
+    expect(buildFailedOnHeldLog({ success: false, exitCode: 3 })).toBe(false);
+    expect(buildFailedOnHeldLog(null)).toBe(false);
   });
 });
 
