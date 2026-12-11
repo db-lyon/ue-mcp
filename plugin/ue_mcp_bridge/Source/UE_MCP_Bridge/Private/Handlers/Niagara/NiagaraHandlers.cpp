@@ -285,6 +285,23 @@ void FNiagaraHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 	Registry.RegisterHandler(TEXT("inspect_data_interface"), &InspectDataInterface, {
 		SystemPathParam(),
 	});
+	Registry.RegisterHandler(TEXT("read_niagara_curve_data_interfaces"), &ReadCurveDataInterfaces, {
+		SystemPathParam(),
+		EmitterNameParam(),
+		MCPParam::Optional(TEXT("nameContains"), EType::String, TEXT("Case-insensitive substring over the data interface's object name, e.g. ColorFromCurve")),
+		MCPParam::Optional(TEXT("includeKeys"), EType::Boolean, TEXT("Return every key of every curve (default true)")),
+		MCPParam::Optional(TEXT("includeCompiled"), EType::Boolean, TEXT("Also list the compiled scripts' cached copies (default false)")),
+	});
+	Registry.RegisterHandlerWithTimeout(TEXT("set_niagara_curve_data_interface"), &SetCurveDataInterface, 300.0f, {
+		SystemPathParam(),
+		EmitterNameParam(),
+		MCPParam::Optional(TEXT("dataInterfacePath"), EType::String, TEXT("Exact object path of the data interface, as read_niagara_curve_data_interfaces lists it")),
+		MCPParam::Optional(TEXT("nameContains"), EType::String, TEXT("Case-insensitive substring over the data interface's object name; must match one source data interface unless all=true")),
+		MCPParam::Required(TEXT("curves"), EType::Object, TEXT("Curve name or channel (r g b a, x y z w, value) to [{time, value, interp: linear|constant|cubic}]; each listed curve's keys are replaced")),
+		MCPParam::Optional(TEXT("all"), EType::Boolean, TEXT("Write every source data interface that matches (default false)")),
+		MCPParam::Optional(TEXT("compile"), EType::Boolean, TEXT("Recompile the system so the change renders (default true)")),
+		MCPParam::Optional(TEXT("save"), EType::Boolean, TEXT("Save the system (default true)")),
+	});
 	Registry.RegisterHandler(TEXT("create_niagara_system_from_spec"), &CreateNiagaraSystemFromSpec, {
 		NameParam(TEXT("System asset name")),
 		PackagePathParam(TEXT("Folder for the new system (default /Game/VFX)")),
@@ -342,6 +359,28 @@ void FNiagaraHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 		MCPParam::Required(TEXT("dynamicInputScript"), EType::String, TEXT("The dynamic-input NiagaraScript to wire in")),
 		EmitterNameParam(),
 		EmitterIndexParam(),
+	});
+	Registry.RegisterHandler(TEXT("set_niagara_module_input_link"), &SetModuleInputLink, {
+		SystemPathParam(),
+		StackContextParam(),
+		ModuleNameParam(),
+		MCPParam::Required(TEXT("inputName"), EType::String, TEXT("Module input pin name")),
+		MCPParam::Optional(TEXT("linkTo"), EType::String, TEXT("Parameter to read the input from, e.g. User.Tint or Particles.NormalizedAge")),
+		MCPParam::Optional(TEXT("hlslExpression"), EType::String, TEXT("Inline HLSL expression whose value the input takes, e.g. Particles.NormalizedAge * 2")),
+		EmitterNameParam(),
+		EmitterIndexParam(),
+	}, MCPSpec::ExactlyOne({ { TEXT("linkTo") }, { TEXT("hlslExpression") } }));
+	Registry.RegisterHandlerWithTimeout(TEXT("add_niagara_user_parameter"), &AddUserParameter, 300.0f, {
+		SystemPathParam(),
+		MCPParam::Required(TEXT("name"), EType::String, TEXT("Parameter name, with or without the User. prefix")),
+		MCPParam::Optional(TEXT("type"), EType::String, TEXT("float (default) | int | bool | vector2 | vector | position | vector4 | color")),
+		MCPParam::Optional(TEXT("defaultValue"), EType::Any, TEXT("A number, a bool, [x,y,z(,w)], {x,y,z(,w)} or {r,g,b(,a)}; default zero (alpha 1)")),
+		MCPParam::Optional(TEXT("save"), EType::Boolean, TEXT("Save the system (default true)")),
+	});
+	Registry.RegisterHandlerWithTimeout(TEXT("remove_niagara_user_parameter"), &RemoveUserParameter, 300.0f, {
+		SystemPathParam(),
+		MCPParam::Required(TEXT("name"), EType::String, TEXT("Parameter name, with or without the User. prefix")),
+		MCPParam::Optional(TEXT("save"), EType::Boolean, TEXT("Save the system (default true)")),
 	});
 	Registry.RegisterHandler(TEXT("remove_niagara_dynamic_input"), &RemoveDynamicInput, {
 		SystemPathParam(),

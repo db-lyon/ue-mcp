@@ -46,6 +46,8 @@ namespace MCPPIE
 		FVector Offset = FVector(300, 0, 0);
 		bool bFace = true;
 		TOptional<double> Yaw;
+		// Capture: the composited game viewport, UMG and Slate included (#1934).
+		bool bIncludeUI = false;
 
 		bool UsesInputAction() const { return Kind == EKind::Tape || Kind == EKind::Hold || Kind == EKind::Inject; }
 	};

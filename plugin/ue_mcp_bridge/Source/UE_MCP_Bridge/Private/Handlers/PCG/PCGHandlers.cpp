@@ -955,6 +955,13 @@ void FPCGHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 		MCPParam::Required(TEXT("graphPath"), EType::String, TEXT("PCGGraph or PCGGraphInstance assigned through UPCGComponent::SetGraph; \"\" clears it")),
 	}, ComponentTargetChoice);
 	// #1318: the graph's own pins, on its input or output node.
+	Registry.RegisterHandler(TEXT("pve_export"), &PveExport, {
+		MCPParam::Optional(TEXT("op"), EType::String, TEXT("support | settings | execute | export (default) | state | cancel")),
+		MCPParam::Optional(TEXT("assetPath"), EType::String, TEXT("Procedural Vegetation asset, or the graph inside it; every op but support needs it")),
+		MCPParam::Optional(TEXT("exportNode"), EType::String, TEXT("One Export node by the name op=settings reports; empty exports every Export node")),
+		MCPParam::Optional(TEXT("save"), EType::Boolean, TEXT("Save the created assets (default false)")),
+		MCPParam::Optional(TEXT("overwriteExisting"), EType::Boolean, TEXT("Allow replacing existing assets where the node's Asset Replace Policy is Replace (default false)")),
+	}, MCPSpec::ContractExempt(TEXT("runs the optional UE 5.9 Procedural Vegetation Editor plugin's export")));
 	Registry.RegisterHandler(TEXT("set_pcg_graph_pins"), &SetGraphPins, {
 		GraphPath(),
 		MCPParam::Required(TEXT("side"), EType::String, TEXT("input | output: the graph node whose pins change")),
