@@ -528,7 +528,8 @@ void FMaterialHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 		MCPParam::Optional(TEXT("metallic"), EType::Number, TEXT("Metallic constant")),
 		MCPParam::Optional(TEXT("specular"), EType::Number, TEXT("Specular constant")),
 		MCPParam::Optional(TEXT("roughness"), EType::Number, TEXT("Roughness constant")),
-		MCPParam::Optional(TEXT("emissive"), EType::Number, TEXT("Emissive strength")),
+		MCPParam::Optional(TEXT("emissive"), EType::Any, TEXT("Emission: a colour {r,g,b} or [r,g,b] (HDR values above 1 allowed), or a number. A number alone is white emission of that strength; with emissiveColor it scales that colour")),
+		MCPParam::Optional(TEXT("emissiveColor"), EType::Color, TEXT("Emission colour {r,g,b}, scaled by a numeric emissive (default strength 1)")),
 		MCPParam::Optional(TEXT("usages"), EType::Array, TEXT("MATUSAGE flag names to turn on, e.g. InstancedStaticMeshes, Nanite, NiagaraSprites")).Items(EType::String),
 	}, MCPSpec::ContractExempt(TEXT("Creates and saves a material under the contract values; nothing it reads fails first")));
 	// Both spellings combine: usage adds one more flag to usages.
@@ -5185,6 +5186,71 @@ TSharedPtr<FJsonValue> FMaterialHandlers::CreateMaterialSimple(const TSharedPtr<
 	const FString PackagePath = OptionalString(Params, TEXT("packagePath"), TEXT("/Game/Materials"));
 	const FString OnConflict = OptionalString(Params, TEXT("onConflict"), TEXT("skip"));
 
+	// #2008: a numeric emissive alone wrote (N,N,N), so the glow was always white.
+	// The emission now takes a colour, either as emissive itself or as emissiveColor
+	// scaled by a numeric emissive. Read before the asset exists, so a bad value
+	// refuses the call without leaving a material behind.
+	bool bWriteEmission = false;
+	FLinearColor Emission(1.f, 1.f, 1.f, 1.f);
+	{
+		auto ReadColor = [](const TSharedPtr<FJsonValue>& V, FLinearColor& Out) -> bool
+		{
+			if (!V.IsValid()) return false;
+			const TSharedPtr<FJsonObject>* Obj = nullptr;
+			if (V->TryGetObject(Obj) && Obj && Obj->IsValid())
+			{
+				double R = 0, G = 0, B = 0;
+				const bool bR = (*Obj)->TryGetNumberField(TEXT("r"), R);
+				const bool bG = (*Obj)->TryGetNumberField(TEXT("g"), G);
+				const bool bB = (*Obj)->TryGetNumberField(TEXT("b"), B);
+				Out = FLinearColor((float)R, (float)G, (float)B, 1.0f);
+				return bR || bG || bB;
+			}
+			const TArray<TSharedPtr<FJsonValue>>* Arr = nullptr;
+			if (V->TryGetArray(Arr) && Arr && Arr->Num() >= 3)
+			{
+				double C[3] = { 0, 0, 0 };
+				for (int32 i = 0; i < 3; ++i) if (!(*Arr)[i].IsValid() || !(*Arr)[i]->TryGetNumber(C[i])) return false;
+				Out = FLinearColor((float)C[0], (float)C[1], (float)C[2], 1.0f);
+				return true;
+			}
+			return false;
+		};
+		const TSharedPtr<FJsonValue> EmissiveValue = Params->TryGetField(TEXT("emissive"));
+		const TSharedPtr<FJsonValue> EmissiveColorValue = Params->TryGetField(TEXT("emissiveColor"));
+		const bool bHasEmissive = EmissiveValue.IsValid() && !EmissiveValue->IsNull();
+		const bool bHasEmissiveColor = EmissiveColorValue.IsValid() && !EmissiveColorValue->IsNull();
+		if (bHasEmissive || bHasEmissiveColor)
+		{
+			double Strength = 1.0;
+			bool bEmissiveIsColor = false;
+			if (bHasEmissive && !EmissiveValue->TryGetNumber(Strength))
+			{
+				if (!ReadColor(EmissiveValue, Emission))
+				{
+					return MCPError(TEXT("emissive must be a number or a colour {r,g,b} / [r,g,b]."));
+				}
+				bEmissiveIsColor = true;
+			}
+			if (bHasEmissiveColor)
+			{
+				if (bEmissiveIsColor)
+				{
+					return MCPError(TEXT("Pass the emission colour once: emissive as a colour, or emissiveColor with an optional numeric emissive to scale it."));
+				}
+				if (!ReadColor(EmissiveColorValue, Emission))
+				{
+					return MCPError(TEXT("emissiveColor must be a colour {r,g,b} or [r,g,b]."));
+				}
+			}
+			if (!bEmissiveIsColor)
+			{
+				Emission = FLinearColor((float)(Emission.R * Strength), (float)(Emission.G * Strength), (float)(Emission.B * Strength), 1.0f);
+			}
+			bWriteEmission = true;
+		}
+	}
+
 	UMaterialFactoryNew* Factory = NewObject<UMaterialFactoryNew>();
 	auto CreatedRes = MCPCreateAssetIdempotent<UMaterial>(Name, PackagePath, OnConflict, TEXT("Material"), Factory);
 	if (CreatedRes.EarlyReturn) return CreatedRes.EarlyReturn;
@@ -5217,7 +5283,7 @@ TSharedPtr<FJsonValue> FMaterialHandlers::CreateMaterialSimple(const TSharedPtr<
 		UMaterialExpressionConstant3Vector* C = AddConstant3(R, G, B);
 		if (EOD) EOD->BaseColor.Connect(0, C);
 	}
-	double Roughness = -1, Metallic = -1, Specular = -1, Emissive = -1;
+	double Roughness = -1, Metallic = -1, Specular = -1;
 	if (TryGetNumberParam(Params, TEXT("roughness"), Roughness))
 	{
 		UMaterialExpressionConstant* Expr = AddConstant(Roughness);
@@ -5233,9 +5299,9 @@ TSharedPtr<FJsonValue> FMaterialHandlers::CreateMaterialSimple(const TSharedPtr<
 		UMaterialExpressionConstant* Expr = AddConstant(Specular);
 		if (EOD) EOD->Specular.Connect(0, Expr);
 	}
-	if (TryGetNumberParam(Params, TEXT("emissive"), Emissive))
+	if (bWriteEmission)
 	{
-		UMaterialExpressionConstant3Vector* Expr = AddConstant3(Emissive, Emissive, Emissive);
+		UMaterialExpressionConstant3Vector* Expr = AddConstant3(Emission.R, Emission.G, Emission.B);
 		if (EOD) EOD->EmissiveColor.Connect(0, Expr);
 	}
 
