@@ -80,6 +80,8 @@ export interface RigOptions {
   namePrefix?: string;
   /** Body and arms as two mesh nodes instead of one. */
   splitNodes?: boolean;
+  /** Cut each face of every box into a grid of this many quads a side (default 1, one quad). */
+  subdivisions?: number;
 }
 
 export const ARM_LENGTH = { upper: 0.28, lower: 0.26 };
@@ -157,7 +159,7 @@ function parts(bones: BoneDef[]): Array<{ bone: string; a: V3; b: V3; r: number;
 }
 
 /** A box around segment a-b, r from its axis on every side, as 8 corners and 12 outward triangles. */
-function segmentBox(a: V3, b: V3, r: number): { corners: V3[]; triangles: number[] } {
+function segmentBox(a: V3, b: V3, r: number): { corners: V3[]; triangles: number[]; faces: number[][] } {
   const axis = norm(sub(b, a));
   const u = norm(cross(axis, Math.abs(axis[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]));
   const v = cross(axis, u);
@@ -168,11 +170,43 @@ function segmentBox(a: V3, b: V3, r: number): { corners: V3[]; triangles: number
   // Faces wound so their normals point away from the axis; flipped together if needed below.
   const quads = [[0, 3, 2, 1], [4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]];
   const triangles: number[] = [];
+  const faces: number[][] = [];
   const centre = mul(add(a, b), 0.5);
   for (const [p, q, s, t] of quads) {
     const n = cross(sub(corners[q], corners[p]), sub(corners[s], corners[p]));
     const out = dot(n, sub(corners[p], centre)) > 0;
     triangles.push(...(out ? [p, q, s, p, s, t] : [p, s, q, p, t, s]));
+    faces.push(out ? [p, q, s, t] : [p, t, s, q]);
+  }
+  return { corners, triangles, faces };
+}
+
+/** The box with each face cut into a grid of n by n quads, its shared edges welded, for a mesh dense enough to reduce. */
+function subdivideBox(box: { corners: V3[]; triangles: number[]; faces: number[][] }, n: number): { corners: V3[]; triangles: number[] } {
+  if (n <= 1) return box;
+  const corners: V3[] = [];
+  const ids = new Map<string, number>();
+  const vertex = (v: V3): number => {
+    const key = v.map((c) => c.toFixed(6)).join(",");
+    let id = ids.get(key);
+    if (id === undefined) { id = corners.length; corners.push(v); ids.set(key, id); }
+    return id;
+  };
+  const triangles: number[] = [];
+  // Each face p-q-s-t is wound outward, so its grid quads keep the same winding.
+  for (const face of box.faces) {
+    const [p, q, s, t] = face.map((i) => box.corners[i]);
+    const at = (i: number, j: number): number => {
+      const a = add(mul(p, 1 - i / n), mul(q, i / n));
+      const b = add(mul(t, 1 - i / n), mul(s, i / n));
+      return vertex(add(mul(a, 1 - j / n), mul(b, j / n)));
+    };
+    for (let i = 0; i < n; ++i) {
+      for (let j = 0; j < n; ++j) {
+        const v00 = at(i, j), v10 = at(i + 1, j), v11 = at(i + 1, j + 1), v01 = at(i, j + 1);
+        triangles.push(v00, v10, v11, v00, v11, v01);
+      }
+    }
   }
   return { corners, triangles };
 }
@@ -201,7 +235,7 @@ export function writeRigGlb(name: string, options: RigOptions = {}, dir: string 
   const prims = nodeNames.map(() => ({ positions: [] as V3[], joints: [] as number[], indices: [] as number[] }));
   for (const part of parts(defs)) {
     const prim = prims[options.splitNodes ? (part.node === "Body" ? 0 : 1) : 0];
-    const box = segmentBox(part.a, part.b, part.r);
+    const box = subdivideBox(segmentBox(part.a, part.b, part.r), options.subdivisions ?? 1);
     const base = prim.positions.length;
     for (const c of box.corners) {
       prim.positions.push(place(c));

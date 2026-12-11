@@ -364,6 +364,9 @@ export const ACTION_FACTS: Readonly<Record<string, ActionFacts>> = {
   "refresh_landscape_physical_material_collision": {
     "timeoutSeconds": 600
   },
+  "regenerate_skeletal_lods": {
+    "timeoutSeconds": 600
+  },
   "release_lock": {
     "serverInternal": "the server's asset locks (src/dispatch/locking.ts) and asset(lock, unlock, unlock_all)"
   },

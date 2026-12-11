@@ -1011,6 +1011,7 @@
     "reflect_struct": "48a3948a0a96",
     "refresh_landscape_physical_material_collision": "5f992717da55",
     "refresh_node": "623b242d924c",
+    "regenerate_skeletal_lods": "e79ad715ef31",
     "register_compatible_skeleton": "a9d9c427c5d1",
     "reimport_asset": "2e91a3c23670",
     "reimport_datatable": "1c0dea2fd445",
