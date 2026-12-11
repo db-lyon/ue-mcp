@@ -227,7 +227,12 @@ TSharedPtr<FJsonValue> FAnimationHandlers::AddAnimLayer(const TSharedPtr<FJsonOb
 	Result->SetBoolField(TEXT("alreadyExists"), false);
 	Result->SetObjectField(TEXT("layer"), MCPAnimLayers::LayerJson(Graph));
 	Result->SetArrayField(TEXT("layers"), MCPAnimLayers::AllLayers(Blueprint));
-	MCPSetNoRollback(Result, TEXT("Remove the layer with blueprint(delete_function) on the same graph name."));
+	{
+		TSharedPtr<FJsonObject> Payload = MakeShared<FJsonObject>();
+		Payload->SetStringField(TEXT("assetPath"), Blueprint->GetPathName());
+		Payload->SetStringField(TEXT("functionName"), Graph->GetName());
+		MCPSetRollback(Result, TEXT("delete_function"), Payload);
+	}
 	return MCPResult(Result);
 }
 
@@ -267,11 +272,22 @@ TSharedPtr<FJsonValue> FAnimationHandlers::AddLayerInputPose(const TSharedPtr<FJ
 
 	Blueprint->Modify();
 	Graph->Modify();
-	MCPAnimLayers::AddInputPose(Graph, Pose);
+	UAnimGraphNode_LinkedInputPose* PoseNode = MCPAnimLayers::AddInputPose(Graph, Pose);
 	MCPAnimLayers::Commit(Result, Blueprint);
 	MCPSetCreated(Result);
 	Result->SetBoolField(TEXT("alreadyExists"), false);
 	Result->SetObjectField(TEXT("layer"), MCPAnimLayers::LayerJson(Graph));
-	MCPSetNoRollback(Result, TEXT("Remove the Linked Input Pose node with blueprint(delete_node) in the layer's graph."));
+	if (PoseNode)
+	{
+		TSharedPtr<FJsonObject> Payload = MakeShared<FJsonObject>();
+		Payload->SetStringField(TEXT("assetPath"), Blueprint->GetPathName());
+		Payload->SetStringField(TEXT("graphName"), Graph->GetName());
+		Payload->SetStringField(TEXT("nodeId"), PoseNode->NodeGuid.ToString());
+		MCPSetRollback(Result, TEXT("delete_node"), Payload);
+	}
+	else
+	{
+		MCPSetNoRollback(Result, TEXT("The Linked Input Pose node was not found after it was added; remove it with blueprint(delete_node) in the layer's graph."));
+	}
 	return MCPResult(Result);
 }
