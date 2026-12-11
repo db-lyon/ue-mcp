@@ -1977,13 +1977,8 @@ TSharedPtr<FJsonValue> FMaterialHandlers::SetMaterialDomain(const TSharedPtr<FJs
 	FString AssetPath;
 	if (auto Err = RequireString(Params, TEXT("assetPath"), AssetPath)) return Err;
 
-	UMaterial* Material = LoadMaterialFromPath(AssetPath);
-	if (!Material)
-	{
-		return MCPError(FString::Printf(TEXT("Failed to load material at '%s'"), *AssetPath));
-	}
-
 	// #1949: the post-process settings ride along; with only those, the domain is left as it is.
+	// Read before the load, so a material that does not load still answers for every parameter.
 	bool bAnyPostProcess = false;
 	for (const FMCPPostProcessField& Field : MCPPostProcessFields) bAnyPostProcess |= HasParam(Params, Field.Param);
 	FString DomainStr;
@@ -1991,6 +1986,13 @@ TSharedPtr<FJsonValue> FMaterialHandlers::SetMaterialDomain(const TSharedPtr<FJs
 	{
 		if (auto Err = RequireString(Params, TEXT("materialDomain"), DomainStr)) return Err;
 	}
+
+	UMaterial* Material = LoadMaterialFromPath(AssetPath);
+	if (!Material)
+	{
+		return MCPError(FString::Printf(TEXT("Failed to load material at '%s'"), *AssetPath));
+	}
+
 	if (bAnyPostProcess)
 	{
 		const TSharedPtr<FJsonObject> Before = MCPPostProcessSettingsJson(Material);

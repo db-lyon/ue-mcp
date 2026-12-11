@@ -9214,6 +9214,11 @@
         {
           "suite": "live",
           "file": "tests/live/python-scope.test.ts",
+          "test": "keeps a variable a function it defines reads as a global, and still drops the others"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/python-scope.test.ts",
           "test": "keeps every name a shared script binds"
         },
         {

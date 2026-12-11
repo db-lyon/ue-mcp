@@ -81,6 +81,15 @@ describe("execute_python scope", () => {
     expect(String(r.result)).toContain("1");
   }, 60_000);
 
+  it("keeps a variable a function it defines reads as a global, and still drops the others", async () => {
+    // The callback pattern: a slate tick that reads a state dict bound beside it.
+    await py(`${TAG}_state = {'n': 5}\n${TAG}_loose = 1\ndef ${TAG}_tick():\n    return ${TAG}_state['n']`);
+    expect(await present(`${TAG}_state`)).toBe("True");
+    expect(await present(`${TAG}_loose`)).toBe("False");
+    const r = await py(`${TAG}_got = ${TAG}_tick()`, { resultVariable: `${TAG}_got` });
+    expect(String(r.result)).toBe("5");
+  }, 60_000);
+
   it("keeps every name a shared script binds", async () => {
     const r = await py(`${TAG}_shared = 7`, { scope: "shared" });
     expect(r.scope).toBe("shared");
