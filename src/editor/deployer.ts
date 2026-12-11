@@ -12,11 +12,13 @@ import {
   INSTALL_MARKER_NAME,
   defaultPluginDir,
   installKindOf,
+  readInstallMarker,
   resolvePluginDir,
   unrealPlatform,
   writeInstallMarker,
   type InstallKind,
 } from "./install-marker.js";
+import { setSourceBeside } from "./install-mode.js";
 
 export interface DeployResult {
   pythonPluginEnabled: boolean;
@@ -64,9 +66,14 @@ export function deploy(context: ProjectContext): DeployResult {
     const pluginDir = resolvePluginDir(projectDir)?.dir ?? defaultPluginDir(projectDir);
     result.pluginDir = pluginDir;
     if (installKindOf(pluginDir) === "binary") {
-      // Source newer than the binaries makes the next launch a rebuild prompt.
       result.installKind = "binary";
-      result.skipped = "binary install: plugin source is never written over prebuilt binaries";
+      if (readInstallMarker(pluginDir)?.source) {
+        // Install mode both: the source beside the binaries is kept in step with this package, dated before them.
+        setSourceBeside(pluginDir);
+      } else {
+        // Source newer than the binaries makes the next launch a rebuild prompt.
+        result.skipped = "binary install: plugin source is never written over prebuilt binaries";
+      }
     } else {
       result.cppPluginDeployed = deployPluginTree(path.join(packageRoot(), "plugin", "ue_mcp_bridge"), pluginDir);
       writeInstallMarker(pluginDir, {

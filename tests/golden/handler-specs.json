@@ -1,5 +1,5 @@
 {
-  "handlerCount": 1452,
+  "handlerCount": 1461,
   "handlers": {
     "acquire_lock": {
       "category": "lock",
@@ -126,6 +126,30 @@
           "type": "string",
           "required": true,
           "description": "Actor tag"
+        }
+      ]
+    },
+    "add_anim_layer": {
+      "category": "animation",
+      "params": [
+        {
+          "name": "assetPath",
+          "type": "string",
+          "required": true,
+          "description": "Animation Layer Interface, or an Anim Blueprint that declares its own layers"
+        },
+        {
+          "name": "layerName",
+          "type": "string",
+          "required": true,
+          "description": "Name of the new layer"
+        },
+        {
+          "name": "inputPoses",
+          "type": "array",
+          "required": false,
+          "description": "Input pose names to add to the layer, in order",
+          "items": "string"
         }
       ]
     },
@@ -1434,6 +1458,29 @@
           "type": "string",
           "required": false,
           "description": "Content folder for the LayerInfo asset (default /Game/Landscape/LayerInfos)"
+        }
+      ]
+    },
+    "add_layer_input_pose": {
+      "category": "animation",
+      "params": [
+        {
+          "name": "assetPath",
+          "type": "string",
+          "required": true,
+          "description": "Animation Layer Interface or Anim Blueprint"
+        },
+        {
+          "name": "layerName",
+          "type": "string",
+          "required": true,
+          "description": "Layer to add the input pose to"
+        },
+        {
+          "name": "poseName",
+          "type": "string",
+          "required": true,
+          "description": "Name of the input pose"
         }
       ]
     },
@@ -6114,6 +6161,19 @@
           "type": "rotator",
           "required": false,
           "description": "Relative rotation set after the attach, in the parent component or socket frame"
+        },
+        {
+          "name": "world",
+          "type": "string",
+          "required": false,
+          "description": "World scope: editor (default) | pie"
+        },
+        {
+          "name": "pieInstance",
+          "type": "integer",
+          "required": false,
+          "description": "Which PIE world when world is pie: 0 = server or primary, 1..N = clients",
+          "minimum": 0
         }
       ]
     },
@@ -13239,6 +13299,29 @@
         }
       ]
     },
+    "create_anim_layer_interface": {
+      "category": "animation",
+      "params": [
+        {
+          "name": "name",
+          "type": "string",
+          "required": true,
+          "description": "Animation Layer Interface asset name"
+        },
+        {
+          "name": "packagePath",
+          "type": "string",
+          "required": false,
+          "description": "Destination folder (default /Game/Animations)"
+        },
+        {
+          "name": "onConflict",
+          "type": "string",
+          "required": false,
+          "description": "skip (default) returns an existing asset untouched, error refuses"
+        }
+      ]
+    },
     "create_anim_montage": {
       "category": "animation",
       "params": [
@@ -16543,6 +16626,36 @@
       "params": [],
       "contractExempt": "Takes no parameters and spawns the minimap actor when the world has none"
     },
+    "dataflow_evaluate_terminal": {
+      "category": "dataflow",
+      "params": [
+        {
+          "name": "assetPath",
+          "type": "string",
+          "required": true,
+          "description": "The asset the graph generates, such as a Geometry Collection"
+        },
+        {
+          "name": "dataflowPath",
+          "type": "string",
+          "required": false,
+          "description": "Dataflow graph to run, an asset or an embedded object path; default the graph the asset has assigned"
+        },
+        {
+          "name": "terminalName",
+          "type": "string",
+          "required": false,
+          "description": "Terminal node to evaluate; default the asset's own terminal, else every terminal"
+        },
+        {
+          "name": "save",
+          "type": "boolean",
+          "required": false,
+          "description": "Save the asset when the evaluation changed it (default true)",
+          "default": true
+        }
+      ]
+    },
     "datasmith_import": {
       "category": "datasmith",
       "params": [
@@ -17313,6 +17426,131 @@
           "type": "boolean",
           "required": false,
           "description": "Save each new mesh (default true)"
+        }
+      ]
+    },
+    "describe_actors": {
+      "category": "level",
+      "params": [
+        {
+          "name": "actorLabels",
+          "type": "array",
+          "required": false,
+          "description": "Exact actor editor labels",
+          "items": "string"
+        },
+        {
+          "name": "labelPrefix",
+          "type": "string",
+          "required": false,
+          "description": "Case-sensitive prefix over the actor's editor label"
+        },
+        {
+          "name": "labelContains",
+          "type": "string",
+          "required": false,
+          "description": "Case-insensitive substring over the actor's editor label"
+        },
+        {
+          "name": "tag",
+          "type": "string",
+          "required": false,
+          "description": "Actor must carry this tag"
+        },
+        {
+          "name": "classFilter",
+          "type": "string",
+          "required": false,
+          "description": "Actor class, resolved as a class or matched as a substring"
+        },
+        {
+          "name": "folderPath",
+          "type": "string",
+          "required": false,
+          "description": "World Outliner folder, matched exactly"
+        },
+        {
+          "name": "folderPathPrefix",
+          "type": "string",
+          "required": false,
+          "description": "World Outliner folder, matched with every folder nested under it"
+        },
+        {
+          "name": "matchSubclasses",
+          "type": "boolean",
+          "required": false,
+          "description": "Match subclasses of the class filter (default true)"
+        },
+        {
+          "name": "includeBounds",
+          "type": "boolean",
+          "required": false,
+          "description": "Include each actor's world bounds (default true)"
+        },
+        {
+          "name": "includeMaterials",
+          "type": "boolean",
+          "required": false,
+          "description": "Include the material in every slot of every mesh component (default true)"
+        },
+        {
+          "name": "includeLights",
+          "type": "boolean",
+          "required": false,
+          "description": "Include the parameters of every light component (default true)"
+        },
+        {
+          "name": "startIndex",
+          "type": "integer",
+          "required": false,
+          "description": "First row; rows are sorted by label so the index is stable across calls"
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "description": "Rows returned (default 200, max 2000)"
+        },
+        {
+          "name": "world",
+          "type": "string",
+          "required": false,
+          "description": "World scope: editor (default) | pie"
+        },
+        {
+          "name": "pieInstance",
+          "type": "integer",
+          "required": false,
+          "description": "Which PIE world when world is pie: 0 = server or primary, 1..N = clients",
+          "minimum": 0
+        }
+      ],
+      "choices": [
+        {
+          "mode": "atLeastOne",
+          "branches": [
+            [
+              "actorLabels"
+            ],
+            [
+              "labelPrefix"
+            ],
+            [
+              "labelContains"
+            ],
+            [
+              "tag"
+            ],
+            [
+              "classFilter"
+            ],
+            [
+              "folderPath"
+            ],
+            [
+              "folderPathPrefix"
+            ]
+          ]
         }
       ]
     },
@@ -28225,10 +28463,16 @@
       "category": "widget",
       "params": [
         {
+          "name": "packagePath",
+          "type": "string",
+          "required": false,
+          "description": "Only Widget Blueprints in this content folder, e.g. /Game/UI"
+        },
+        {
           "name": "recursive",
           "type": "boolean",
           "required": false,
-          "description": "Include sub-paths (default true)"
+          "description": "With packagePath, include its sub-folders (default true)"
         },
         {
           "name": "cursor",
@@ -33805,6 +34049,12 @@
           "description": "Case-insensitive substring over the component instance name"
         },
         {
+          "name": "componentTag",
+          "type": "string",
+          "required": false,
+          "description": "Component must carry this tag in ComponentTags"
+        },
+        {
           "name": "actorLabelPrefix",
           "type": "string",
           "required": false,
@@ -36150,6 +36400,33 @@
         }
       ]
     },
+    "read_timeline": {
+      "category": "blueprint",
+      "params": [
+        {
+          "name": "assetPath",
+          "type": "string",
+          "required": true,
+          "description": "Blueprint asset path. Read and graph actions also accept a World/umap path, resolved to that map's level script Blueprint",
+          "aliases": [
+            "path"
+          ]
+        },
+        {
+          "name": "timelineName",
+          "type": "string",
+          "required": false,
+          "description": "Timeline to read; omit for every timeline in the Blueprint"
+        },
+        {
+          "name": "includeKeys",
+          "type": "boolean",
+          "required": false,
+          "description": "Return each track's keys (default true); false returns key counts only",
+          "default": true
+        }
+      ]
+    },
     "read_user_defined_enum": {
       "category": "blueprint",
       "params": [
@@ -36450,6 +36727,53 @@
               "assetPaths"
             ]
           ]
+        }
+      ]
+    },
+    "recombine_pin": {
+      "category": "blueprint",
+      "params": [
+        {
+          "name": "assetPath",
+          "type": "string",
+          "required": true,
+          "description": "Blueprint asset path. Read and graph actions also accept a World/umap path, resolved to that map's level script Blueprint",
+          "aliases": [
+            "path"
+          ]
+        },
+        {
+          "name": "graphName",
+          "type": "string",
+          "required": false,
+          "description": "Graph name or the selector list_graphs reports (default EventGraph)"
+        },
+        {
+          "name": "graphSelector",
+          "type": "string",
+          "required": false,
+          "description": "The exact selector list_graphs reports, which separates two graphs sharing a name. Wins over graphName"
+        },
+        {
+          "name": "nodeId",
+          "type": "string",
+          "required": true,
+          "description": "Node GUID, as get_connections and find_nodes report it, or the node name",
+          "aliases": [
+            "nodeName"
+          ]
+        },
+        {
+          "name": "pinName",
+          "type": "string",
+          "required": true,
+          "description": "The split struct pin, or any of its sub-pins (ReturnValue_X)"
+        },
+        {
+          "name": "deferCompile",
+          "type": "boolean",
+          "required": false,
+          "description": "Skip this write's compile (default false) so a sequence of node writes compiles once, with blueprint(compile), at the end"
         }
       ]
     },
@@ -46393,7 +46717,7 @@
           "name": "rotation",
           "type": "rotator",
           "required": false,
-          "description": "DirectionalLight sun angle"
+          "description": "Light actor rotation (a DirectionalLight's sun angle), stored as given"
         },
         {
           "name": "mobility",
@@ -53356,6 +53680,72 @@
         }
       ]
     },
+    "spawn_decal": {
+      "category": "level",
+      "params": [
+        {
+          "name": "material",
+          "type": "string",
+          "required": true,
+          "description": "Decal material or material instance asset path"
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": false,
+          "description": "Actor label; an existing actor with this label is reported rather than duplicated"
+        },
+        {
+          "name": "onConflict",
+          "type": "string",
+          "required": false,
+          "description": "When the label or name is taken: skip (default) | error"
+        },
+        {
+          "name": "location",
+          "type": "vec3",
+          "required": false,
+          "description": "World location"
+        },
+        {
+          "name": "rotation",
+          "type": "rotator",
+          "required": false,
+          "description": "World rotation; the decal projects along its X axis (default pitch -90, straight down)"
+        },
+        {
+          "name": "decalSize",
+          "type": "vec3",
+          "required": false,
+          "description": "Half extents of the projection box: X is depth (default 128, 256, 256)"
+        },
+        {
+          "name": "sortOrder",
+          "type": "integer",
+          "required": false,
+          "description": "Draw order among overlapping decals; higher draws on top"
+        },
+        {
+          "name": "lifeSpan",
+          "type": "number",
+          "required": false,
+          "description": "Seconds before the decal fades out and is destroyed; world pie only (default 0, stays)"
+        },
+        {
+          "name": "world",
+          "type": "string",
+          "required": false,
+          "description": "World scope: editor (default) | pie"
+        },
+        {
+          "name": "pieInstance",
+          "type": "integer",
+          "required": false,
+          "description": "Which PIE world when world is pie: 0 = server or primary, 1..N = clients",
+          "minimum": 0
+        }
+      ]
+    },
     "spawn_grid": {
       "category": "level",
       "params": [
@@ -53813,6 +54203,53 @@
           "type": "string",
           "required": false,
           "description": "PCG graph for a PCGVolume"
+        }
+      ]
+    },
+    "split_pin": {
+      "category": "blueprint",
+      "params": [
+        {
+          "name": "assetPath",
+          "type": "string",
+          "required": true,
+          "description": "Blueprint asset path. Read and graph actions also accept a World/umap path, resolved to that map's level script Blueprint",
+          "aliases": [
+            "path"
+          ]
+        },
+        {
+          "name": "graphName",
+          "type": "string",
+          "required": false,
+          "description": "Graph name or the selector list_graphs reports (default EventGraph)"
+        },
+        {
+          "name": "graphSelector",
+          "type": "string",
+          "required": false,
+          "description": "The exact selector list_graphs reports, which separates two graphs sharing a name. Wins over graphName"
+        },
+        {
+          "name": "nodeId",
+          "type": "string",
+          "required": true,
+          "description": "Node GUID, as get_connections and find_nodes report it, or the node name",
+          "aliases": [
+            "nodeName"
+          ]
+        },
+        {
+          "name": "pinName",
+          "type": "string",
+          "required": true,
+          "description": "The struct pin to split, such as ReturnValue or InVector"
+        },
+        {
+          "name": "deferCompile",
+          "type": "boolean",
+          "required": false,
+          "description": "Skip this write's compile (default false) so a sequence of node writes compiles once, with blueprint(compile), at the end"
         }
       ]
     },

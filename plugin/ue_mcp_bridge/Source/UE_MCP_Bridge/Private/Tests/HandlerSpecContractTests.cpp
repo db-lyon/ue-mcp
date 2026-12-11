@@ -59,6 +59,7 @@
 #include "Handlers/Blueprint/BlueprintHandlers.h"
 #include "Handlers/Blueprint/BlueprintHandlers_Collision.h"
 #include "Handlers/Chooser/ChooserHandlers.h"
+#include "Handlers/Dataflow/DataflowHandlers.h"
 #include "Handlers/Demo/DemoHandlers.h"
 #include "Handlers/Epic/EpicHandlers.h"
 #include "Handlers/Reflection/ReflectionHandlers.h"
@@ -237,6 +238,7 @@ bool FMCPHandlerSpecContractTest::RunTest(const FString& Parameters)
 	FBlueprintHandlers::RegisterHandlers(Registry);
 	FCollisionQueryHandlers::RegisterHandlers(Registry);
 	FChooserHandlers::RegisterHandlers(Registry);
+	FDataflowHandlers::RegisterHandlers(Registry);
 	FDemoHandlers::RegisterHandlers(Registry);
 	FEpicHandlers::RegisterHandlers(Registry);
 	FReflectionHandlers::RegisterHandlers(Registry);

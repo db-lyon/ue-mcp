@@ -33,6 +33,7 @@
 #include "Handlers/Demo/DemoHandlers.h"
 #include "Handlers/StateTree/StateTreeHandlers.h"
 #include "Handlers/Chooser/ChooserHandlers.h"
+#include "Handlers/Dataflow/DataflowHandlers.h"
 #include "Handlers/Epic/EpicHandlers.h"
 #include "Handlers/Mass/MassHandlers.h"
 #include "Handlers/SkeletalMesh/SkeletalMeshHandlers.h"
@@ -83,6 +84,7 @@ void MCPHandlerCatalog::RegisterAllHandlers(FMCPHandlerRegistry& Registry)
 	FProjectHandlers::RegisterHandlers(Registry);
 	FStateTreeHandlers::RegisterHandlers(Registry);
 	FChooserHandlers::RegisterHandlers(Registry);
+	FDataflowHandlers::RegisterHandlers(Registry);
 	FEpicHandlers::RegisterHandlers(Registry);
 	FMassHandlers::RegisterHandlers(Registry);
 	FSkeletalMeshHandlers::RegisterHandlers(Registry);

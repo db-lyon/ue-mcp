@@ -2,7 +2,7 @@
 import { z } from "zod";
 import type { ToolDef, ToolContext } from "../surface/tool-types.js";
 import { categoryTool } from "../surface/category-tool.js";
-import { directive } from "../core/directive.js";
+import { directive, isDirectiveResponse } from "../core/directive.js";
 import { submitFeedback, type SubmitResult } from "../feedback/github-app.js";
 import { readUserAuth } from "../github/auth.js";
 import { getWorkarounds, clearWorkarounds, type WorkaroundScopeSource } from "./editor/workaround-tracker.js";
@@ -22,6 +22,7 @@ import { warn } from "../core/log.js";
 import { routeFeedback, type RoutingDecision } from "../feedback/feedback-routing.js";
 import { CORE_REPO, newIssueUrl, parseRepoSlug, repoSlug, sameRepo, type GitHubRepo } from "../github/repos.js";
 import { readEnv } from "../core/env.js";
+import { recordPosted, similarPosted } from "../feedback/feedback-history.js";
 
 /**
  * The feedback mode for this session's project (config/modes.ts). The agent
@@ -501,6 +502,15 @@ function renderSubmitResult(ctx: ToolContext, result: SubmitResult, target: Subm
     // The body has shipped, so drop the session log: a follow-up must not
     // re-bundle the same execute_python calls into a second issue.
     clearWorkarounds(ctx);
+    recordPosted({
+      title: target.title,
+      repo: slug,
+      number: result.number,
+      url: result.url,
+      author: result.authoredAs === "user" ? result.authoredBy : "bot",
+      project: ctx.project?.projectName ?? null,
+      ...(target.pendingId ? { savedId: target.pendingId } : {}),
+    });
     const who = result.authoredAs === "user" ? `@${result.authoredBy}` : "bot";
     return {
       message: `Feedback submitted to ${slug} as ${who}${VIA_SUFFIX[target.via]}.`,
@@ -980,7 +990,27 @@ async function submitInteractive(ctx: ToolContext, s: PreparedSubmission) {
 }
 
 /** feedback(submit): validate, route and assemble, then hand off by mode. */
+/**
+ * feedback(submit), with reports this machine already posted under a close
+ * title named on the answer (#1996), so an agent can see it may be filing the
+ * same gap again and point at the existing issue instead.
+ */
 async function submit(ctx: ToolContext, params: Record<string, unknown>) {
+  const title = typeof params.title === "string" ? params.title : "";
+  const similar = title ? similarPosted(title) : [];
+  const out = await submitReport(ctx, params);
+  if (similar.length === 0 || typeof out !== "object" || out === null) return out;
+  const note = similar.map((s) => ({ title: s.title, issue_url: s.url, posted_at: s.postedAt, similarity: s.similarity }));
+  const holder = isDirectiveResponse(out) ? out.result : out;
+  if (typeof holder === "object" && holder !== null && !Array.isArray(holder)) {
+    (holder as Record<string, unknown>).similar_posted = note;
+    (holder as Record<string, unknown>).similar_posted_note =
+      "This machine already posted reports with a close title. If one of them is the same gap, comment there instead of filing again.";
+  }
+  return out;
+}
+
+async function submitReport(ctx: ToolContext, params: Record<string, unknown>) {
   // #991: a token the user read out of a saved report posts the STORED bytes,
   // not whatever is in params now, so the body cannot drift after approval.
   const confirmToken = (params.confirmToken as string | undefined) ?? "";

@@ -389,6 +389,22 @@ void FAnimationHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 		MCPParam::Optional(TEXT("parentClass"), EType::String, TEXT("Parent AnimInstance class name")),
 		OnConflict(TEXT("skip (default) returns an existing asset untouched, error refuses")),
 	});
+	// #1917: Animation Layer Interfaces.
+	Registry.RegisterHandler(TEXT("create_anim_layer_interface"), &CreateAnimLayerInterface, {
+		MCPParam::Required(TEXT("name"), EType::String, TEXT("Animation Layer Interface asset name")),
+		MCPParam::Optional(TEXT("packagePath"), EType::String, TEXT("Destination folder (default /Game/Animations)")),
+		OnConflict(TEXT("skip (default) returns an existing asset untouched, error refuses")),
+	});
+	Registry.RegisterHandler(TEXT("add_anim_layer"), &AddAnimLayer, {
+		MCPParam::Required(TEXT("assetPath"), EType::String, TEXT("Animation Layer Interface, or an Anim Blueprint that declares its own layers")),
+		MCPParam::Required(TEXT("layerName"), EType::String, TEXT("Name of the new layer")),
+		MCPParam::Optional(TEXT("inputPoses"), EType::Array, TEXT("Input pose names to add to the layer, in order")).Items(EType::String),
+	});
+	Registry.RegisterHandler(TEXT("add_layer_input_pose"), &AddLayerInputPose, {
+		MCPParam::Required(TEXT("assetPath"), EType::String, TEXT("Animation Layer Interface or Anim Blueprint")),
+		MCPParam::Required(TEXT("layerName"), EType::String, TEXT("Layer to add the input pose to")),
+		MCPParam::Required(TEXT("poseName"), EType::String, TEXT("Name of the input pose")),
+	});
 	Registry.RegisterHandler(TEXT("create_anim_montage"), &CreateMontage, {
 		MCPParam::Required(TEXT("name"), EType::String, TEXT("AnimMontage asset name")),
 		MCPParam::Required(TEXT("animSequencePath"), EType::String, TEXT("AnimSequence the montage plays")),

@@ -3765,3 +3765,221 @@ TSharedPtr<FJsonValue> FBlueprintHandlers::PreflightDslWrite(const TSharedPtr<FJ
 	}
 	return MCPResult(Result);
 }
+
+// ---------------------------------------------------------------------------
+// #1916: split_pin / recombine_pin, the editor's Split Struct Pin and Recombine
+// Struct Pin through UEdGraphSchema_K2, so a ported node keeps its pin shape.
+// ---------------------------------------------------------------------------
+namespace MCPSplitPin
+{
+	struct FTarget
+	{
+		UBlueprint* Blueprint = nullptr;
+		UEdGraph* Graph = nullptr;
+		UEdGraphNode* Node = nullptr;
+		UEdGraphPin* Pin = nullptr;
+		const UEdGraphSchema_K2* Schema = nullptr;
+	};
+
+	/** Out arrives with Blueprint, Graph and Node looked up (possibly null). */
+	TSharedPtr<FJsonValue> Resolve(const FString& AssetPath, const FString& GraphName, const FString& NodeId, const FString& PinName, FTarget& Out)
+	{
+		if (!Out.Blueprint) return BlueprintNotFoundError(AssetPath);
+		if (!Out.Graph) return MCPError(FString::Printf(TEXT("Graph not found: %s"), *GraphName));
+		Out.Schema = Cast<UEdGraphSchema_K2>(Out.Graph->GetSchema());
+		if (!Out.Schema) return MCPError(FString::Printf(TEXT("Graph '%s' is not a Blueprint script graph, so its pins cannot be split."), *GraphName));
+		if (!Out.Node) return MCPError(FString::Printf(TEXT("Node not found: %s"), *NodeId));
+		TArray<FString> PinNames;
+		for (UEdGraphPin* Candidate : Out.Node->Pins)
+		{
+			if (!Candidate) continue;
+			PinNames.Add(Candidate->PinName.ToString());
+			if (!Out.Pin && Candidate->PinName.ToString().Equals(PinName, ESearchCase::IgnoreCase)) Out.Pin = Candidate;
+		}
+		if (!Out.Pin)
+		{
+			return MCPError(FString::Printf(TEXT("Pin not found: '%s' on node '%s'. Pins: %s"),
+				*PinName, *NodeId, *FString::Join(PinNames, TEXT(", "))));
+		}
+		return nullptr;
+	}
+
+	UEdGraphPin* FindPin(UEdGraphNode* Node, const FString& Name, EEdGraphPinDirection Direction)
+	{
+		for (UEdGraphPin* Pin : Node->Pins)
+		{
+			if (Pin && Pin->Direction == Direction && Pin->PinName.ToString() == Name) return Pin;
+		}
+		return nullptr;
+	}
+
+	TArray<TSharedPtr<FJsonValue>> DescribeSubPins(const UEdGraphPin* Parent)
+	{
+		TArray<TSharedPtr<FJsonValue>> Out;
+		if (!Parent) return Out;
+		for (const UEdGraphPin* Sub : Parent->SubPins)
+		{
+			if (!Sub) continue;
+			TSharedPtr<FJsonObject> O = MakeShared<FJsonObject>();
+			O->SetStringField(TEXT("name"), Sub->PinName.ToString());
+			O->SetStringField(TEXT("displayName"), Sub->GetDisplayName().ToString());
+			O->SetStringField(TEXT("category"), Sub->PinType.PinCategory.ToString());
+			if (Sub->PinType.PinSubCategoryObject.IsValid())
+			{
+				O->SetStringField(TEXT("subCategoryObject"), Sub->PinType.PinSubCategoryObject->GetName());
+			}
+			Out.Add(MakeShared<FJsonValueObject>(O));
+		}
+		return Out;
+	}
+
+	void Finish(const TSharedPtr<FJsonObject>& Result, UBlueprint* Blueprint, const FString& AssetPath, bool bDeferCompile)
+	{
+		FBlueprintEditorUtils::MarkBlueprintAsModified(Blueprint);
+		if (!bDeferCompile) FKismetEditorUtilities::CompileBlueprint(Blueprint);
+		FString SaveError;
+		const bool bSaved = SaveAssetPackageChecked(Blueprint, SaveError);
+		MCPNoteSaveOutcome(Result, AssetPath, bSaved, SaveError);
+	}
+}
+
+TSharedPtr<FJsonValue> FBlueprintHandlers::SplitPin(const TSharedPtr<FJsonObject>& Params)
+{
+	FString AssetPath;
+	if (auto Err = RequireString(Params, TEXT("assetPath"), AssetPath)) return Err;
+	const FString GraphName = ReadGraphNameOrSelector(Params, TEXT("EventGraph"));
+	FString NodeId;
+	if (auto Err = RequireString(Params, TEXT("nodeId"), NodeId)) return Err;
+	FString PinName;
+	if (auto Err = RequireString(Params, TEXT("pinName"), PinName)) return Err;
+	const bool bDeferCompile = OptionalBool(Params, TEXT("deferCompile"), false);
+
+	MCPSplitPin::FTarget T;
+	T.Blueprint = LoadBlueprint(AssetPath);
+	T.Graph = T.Blueprint ? FindGraph(T.Blueprint, GraphName) : nullptr;
+	T.Node = T.Graph ? FindNodeByGuidOrName(T.Graph, NodeId) : nullptr;
+	if (auto Err = MCPSplitPin::Resolve(AssetPath, GraphName, NodeId, PinName, T)) return Err;
+
+	auto Result = MCPSuccess();
+	Result->SetStringField(TEXT("path"), AssetPath);
+	Result->SetStringField(TEXT("graphName"), GraphName);
+	Result->SetStringField(TEXT("nodeId"), T.Node->NodeGuid.ToString());
+	Result->SetStringField(TEXT("pinName"), T.Pin->PinName.ToString());
+	Result->SetStringField(TEXT("direction"), T.Pin->Direction == EGPD_Input ? TEXT("input") : TEXT("output"));
+
+	if (T.Pin->SubPins.Num() > 0)
+	{
+		MCPSetExisted(Result);
+		Result->SetBoolField(TEXT("alreadySplit"), true);
+		Result->SetArrayField(TEXT("subPins"), MCPSplitPin::DescribeSubPins(T.Pin));
+		return MCPResult(Result);
+	}
+	if (T.Pin->ParentPin)
+	{
+		return MCPError(FString::Printf(TEXT("'%s' is already a sub-pin of '%s'. Split a nested struct pin by its own name once it is visible, or recombine '%s' first."),
+			*T.Pin->PinName.ToString(), *T.Pin->ParentPin->PinName.ToString(), *T.Pin->ParentPin->PinName.ToString()));
+	}
+	if (!T.Schema->CanSplitStructPin(*T.Pin))
+	{
+		const UScriptStruct* Struct = Cast<UScriptStruct>(T.Pin->PinType.PinSubCategoryObject.Get());
+		return MCPError(FString::Printf(TEXT("Pin '%s' (%s%s) cannot be split. Only a single struct pin whose struct allows it (not an array, set or map, and not marked DisableSplitPin) splits; the node may also refuse it."),
+			*T.Pin->PinName.ToString(), *T.Pin->PinType.PinCategory.ToString(), Struct ? *FString::Printf(TEXT(" %s"), *Struct->GetName()) : TEXT("")));
+	}
+
+	const FString ParentName = T.Pin->PinName.ToString();
+	const EEdGraphPinDirection Direction = T.Pin->Direction;
+	const int32 LinksBroken = T.Pin->LinkedTo.Num();
+	T.Graph->Modify();
+	T.Node->Modify();
+	T.Schema->SplitPin(T.Pin, true);
+
+	UEdGraphPin* Parent = MCPSplitPin::FindPin(T.Node, ParentName, Direction);
+	if (!Parent || Parent->SubPins.Num() == 0)
+	{
+		return MCPError(FString::Printf(TEXT("The schema did not split '%s'; the node kept the pin whole."), *ParentName));
+	}
+
+	MCPSplitPin::Finish(Result, T.Blueprint, AssetPath, bDeferCompile);
+	MCPSetUpdated(Result);
+	Result->SetBoolField(TEXT("alreadySplit"), false);
+	Result->SetNumberField(TEXT("linksBroken"), LinksBroken);
+	Result->SetArrayField(TEXT("subPins"), MCPSplitPin::DescribeSubPins(Parent));
+	TSharedPtr<FJsonObject> Payload = MakeShared<FJsonObject>();
+	Payload->SetStringField(TEXT("assetPath"), AssetPath);
+	Payload->SetStringField(TEXT("graphName"), GraphName);
+	Payload->SetStringField(TEXT("nodeId"), T.Node->NodeGuid.ToString());
+	Payload->SetStringField(TEXT("pinName"), ParentName);
+	MCPSetRollback(Result, TEXT("recombine_pin"), Payload);
+	return MCPResult(Result);
+}
+
+TSharedPtr<FJsonValue> FBlueprintHandlers::RecombinePin(const TSharedPtr<FJsonObject>& Params)
+{
+	FString AssetPath;
+	if (auto Err = RequireString(Params, TEXT("assetPath"), AssetPath)) return Err;
+	const FString GraphName = ReadGraphNameOrSelector(Params, TEXT("EventGraph"));
+	FString NodeId;
+	if (auto Err = RequireString(Params, TEXT("nodeId"), NodeId)) return Err;
+	FString PinName;
+	if (auto Err = RequireString(Params, TEXT("pinName"), PinName)) return Err;
+	const bool bDeferCompile = OptionalBool(Params, TEXT("deferCompile"), false);
+
+	MCPSplitPin::FTarget T;
+	T.Blueprint = LoadBlueprint(AssetPath);
+	T.Graph = T.Blueprint ? FindGraph(T.Blueprint, GraphName) : nullptr;
+	T.Node = T.Graph ? FindNodeByGuidOrName(T.Graph, NodeId) : nullptr;
+	if (auto Err = MCPSplitPin::Resolve(AssetPath, GraphName, NodeId, PinName, T)) return Err;
+
+	// The schema recombines through one of the sub-pins; either the split
+	// parent's name or any of its sub-pins' names is accepted.
+	UEdGraphPin* Parent = T.Pin->SubPins.Num() > 0 ? T.Pin : T.Pin->ParentPin;
+
+	auto Result = MCPSuccess();
+	Result->SetStringField(TEXT("path"), AssetPath);
+	Result->SetStringField(TEXT("graphName"), GraphName);
+	Result->SetStringField(TEXT("nodeId"), T.Node->NodeGuid.ToString());
+
+	if (!Parent)
+	{
+		MCPSetExisted(Result);
+		Result->SetStringField(TEXT("pinName"), T.Pin->PinName.ToString());
+		Result->SetBoolField(TEXT("alreadyCombined"), true);
+		return MCPResult(Result);
+	}
+	UEdGraphPin* SubPin = Parent->SubPins.Num() > 0 ? Parent->SubPins[0] : nullptr;
+	// CanRecombineStructPin refuses a sub-pin that still carries a wire, so ask
+	// the node the question it delegates to, then break the sub-pins' wires
+	// ourselves (what the editor's Recombine does) before recombining.
+	if (!SubPin || !T.Node->CanSplitPin(Parent))
+	{
+		return MCPError(FString::Printf(TEXT("Pin '%s' cannot be recombined here; the node refuses it."), *Parent->PinName.ToString()));
+	}
+
+	const FString ParentName = Parent->PinName.ToString();
+	const EEdGraphPinDirection Direction = Parent->Direction;
+	int32 LinksBroken = 0;
+	for (const UEdGraphPin* Sub : Parent->SubPins) if (Sub) LinksBroken += Sub->LinkedTo.Num();
+	T.Graph->Modify();
+	T.Node->Modify();
+	for (UEdGraphPin* Sub : Parent->SubPins) if (Sub && Sub->LinkedTo.Num() > 0) T.Schema->BreakPinLinks(*Sub, /*bSendsNodeNotification*/ true);
+	T.Schema->RecombinePin(SubPin);
+
+	UEdGraphPin* After = MCPSplitPin::FindPin(T.Node, ParentName, Direction);
+	if (!After || After->SubPins.Num() > 0 || After->bHidden)
+	{
+		return MCPError(FString::Printf(TEXT("The schema did not recombine '%s'."), *ParentName));
+	}
+
+	MCPSplitPin::Finish(Result, T.Blueprint, AssetPath, bDeferCompile);
+	MCPSetUpdated(Result);
+	Result->SetStringField(TEXT("pinName"), ParentName);
+	Result->SetBoolField(TEXT("alreadyCombined"), false);
+	Result->SetNumberField(TEXT("linksBroken"), LinksBroken);
+	TSharedPtr<FJsonObject> Payload = MakeShared<FJsonObject>();
+	Payload->SetStringField(TEXT("assetPath"), AssetPath);
+	Payload->SetStringField(TEXT("graphName"), GraphName);
+	Payload->SetStringField(TEXT("nodeId"), T.Node->NodeGuid.ToString());
+	Payload->SetStringField(TEXT("pinName"), ParentName);
+	MCPSetRollback(Result, TEXT("split_pin"), Payload);
+	return MCPResult(Result);
+}

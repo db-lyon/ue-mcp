@@ -1160,7 +1160,8 @@ export interface MachineProject {
   engine: { association: string | null; version: string | null };
   /** An editor with the bridge has this project open: installs and launches wait for it to close. */
   editor: { running: boolean; pids: number[] };
-  ueMcp: { setUp: boolean; bridge: { version: string; kind: "source" | "binary" | null } | null; config: boolean };
+  /** `mode` is how the bridge is installed as `init --install` names it: `both` is binaries with their source beside them. */
+  ueMcp: { setUp: boolean; bridge: { version: string; kind: "source" | "binary" | null; mode?: "source" | "binary" | "both" | null } | null; config: boolean };
   /** Daemon extensions this project records, by name: the version it loads. */
   extensions: Record<string, string>;
   /** The plugins in the project's own Plugins folder. */

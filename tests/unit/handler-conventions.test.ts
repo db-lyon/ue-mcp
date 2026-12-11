@@ -115,7 +115,9 @@ const BASELINE = {
   // 199: animation(capture_physics_asset_bodies) writes an image file, which nothing deletes, and
   // asset(remove_skeletal_mesh_section) deletes source geometry it keeps no copy of (#2177, #2180); both say so
   // through MCPSetNoRollback.
-  mutationsWithoutRollback: 199,
+  // 200: editor(time_function_calls) calls an arbitrary UFUNCTION many times, whose effects nothing can
+  // invert (#1945); it says so through MCPSetNoRollback.
+  mutationsWithoutRollback: 200,
   // Zero, and held there by a flat assertion. Every mutation with no inverse
   // now says so in its own result body with the reason, which is the half a
   // caller can act on.

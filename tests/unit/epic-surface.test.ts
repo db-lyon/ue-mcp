@@ -108,9 +108,12 @@ describe("native tool surface filtering", () => {
 
     const result = applyNativeToolsConfig(tools, { enabled: false });
 
-    expect(result.droppedCategories).toContain("dataflow");
-    const dataflow = tools.find((tool) => tool.name === "dataflow")!;
-    expect(Object.keys(dataflow.actions)).toEqual([]);
+    expect(result.droppedCategories).toContain("conversation");
+    const conversation = tools.find((tool) => tool.name === "conversation")!;
+    expect(Object.keys(conversation.actions)).toEqual([]);
+    // dataflow has a native action of its own (#2234), so it stays.
+    expect(result.droppedCategories).not.toContain("dataflow");
+    expect(Object.keys(tools.find((tool) => tool.name === "dataflow")!.actions)).toEqual(["evaluate_terminal"]);
   });
 
   it("restores native action documentation from a later enabled session", async () => {

@@ -34,6 +34,8 @@ export interface FakeGitHubOptions {
   /** What /login/oauth/access_token answers, poll by poll. */
   tokens?: TokenAnswer[];
   interval?: number;
+  /** Issue numbers GET /repos/:owner/:repo/issues/:n answers as closed. */
+  closed?: number[];
 }
 
 /**
@@ -107,6 +109,12 @@ export class FakeGitHub {
     if (issues && req.method === "POST") {
       const number = this.issueNumber++;
       return { status: 201, json: { number, html_url: `https://github.com/${issues[1]}/${issues[2]}/issues/${number}` } };
+    }
+    // One issue's state, as feedback list --posted reads it: listed numbers are closed with a reply, the rest open.
+    const issue = req.url.match(/^\/repos\/([^/]+)\/([^/]+)\/issues\/(\d+)$/);
+    if (issue && req.method === "GET") {
+      const closed = (this.opts.closed ?? []).includes(Number(issue[3]));
+      return { json: { number: Number(issue[3]), state: closed ? "closed" : "open", comments: closed ? 1 : 0 } };
     }
     return { status: 404, json: { message: "Not Found" } };
   }

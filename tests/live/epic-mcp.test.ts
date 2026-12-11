@@ -78,13 +78,17 @@ describe("epic_list_mcp_tools", () => {
       expect(tools.some((t) => t.source === "toolLibrary")).toBe(false);
     }
     // Epic's tool-search mode registers list_toolsets, describe_toolset and call_tool
-    // on 5.8; 5.9 folds describe_toolset into list_toolsets and registers two.
+    // on 5.8; 5.9 replaces describe_toolset with describe_toolsets and describe_tools.
     expect(registryAdapterCount).toBeGreaterThanOrEqual(2);
     expect(tools.some((t) => t.source === "toolSearch" || t.source === "toolsetRegistry")).toBe(false);
 
     const withAdapters = await listTools({ includeRegistryAdapters: true });
     expect(withAdapters.tools.length).toBe(tools.length + registryAdapterCount);
     expect(withAdapters.tools.find((t) => t.name === "call_tool")?.source).toBe("toolSearch");
+    const metaNames = new Set(["list_toolsets", "describe_toolset", "describe_toolsets", "describe_tools", "call_tool"]);
+    for (const t of withAdapters.tools.filter((x) => metaNames.has(x.name))) {
+      expect(t.source, t.name).toBe("toolSearch");
+    }
   }, 60_000);
 
   it("narrows by name and returns schemas on request", async () => {

@@ -261,7 +261,7 @@ void FLevelHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 	});
 	Registry.RegisterHandler(TEXT("set_light_properties"), &SetLightProperties, {
 		SpecActorLabel, SpecActorPath, SpecIntensity, SpecColor,
-		MCPParam::Optional(TEXT("rotation"), EType::Rotator, TEXT("DirectionalLight sun angle")),
+		MCPParam::Optional(TEXT("rotation"), EType::Rotator, TEXT("Light actor rotation (a DirectionalLight's sun angle), stored as given")),
 		SpecMobility,
 		MCPParam::Optional(TEXT("recaptureSky"), EType::Boolean, TEXT("Recapture a SkyLight after the change")),
 		MCPParam::Optional(TEXT("volumetricScatteringIntensity"), EType::Number, TEXT("Volumetric scattering intensity")),
@@ -305,6 +305,15 @@ void FLevelHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 		MCPParam::Optional(TEXT("labelSuffix"), EType::String, TEXT("Appended to the source label, then the copy's number when count > 1 (default _Copy)")),
 		MCPParam::Optional(TEXT("folderPath"), EType::String, TEXT("Outliner folder for the copies (default the source's folder)")),
 	}, MCPSpec::AtLeastOne({ { TEXT("actorLabels") }, { TEXT("actorPaths") } }));
+	Registry.RegisterHandler(TEXT("spawn_decal"), &SpawnDecal, {
+		MCPParam::Required(TEXT("material"), EType::String, TEXT("Decal material or material instance asset path")),
+		SpecLabel, SpecOnConflict, SpecLocation,
+		MCPParam::Optional(TEXT("rotation"), EType::Rotator, TEXT("World rotation; the decal projects along its X axis (default pitch -90, straight down)")),
+		MCPParam::Optional(TEXT("decalSize"), EType::Vec3, TEXT("Half extents of the projection box: X is depth (default 128, 256, 256)")),
+		MCPParam::Optional(TEXT("sortOrder"), EType::Integer, TEXT("Draw order among overlapping decals; higher draws on top")),
+		MCPParam::Optional(TEXT("lifeSpan"), EType::Number, TEXT("Seconds before the decal fades out and is destroyed; world pie only (default 0, stays)")),
+		SpecWorld, SpecPieInstance,
+	});
 	Registry.RegisterHandler(TEXT("spawn_volume"), &SpawnVolume, {
 		MCPParam::Required(TEXT("volumeType"), EType::String, TEXT("Volume class, by short name or alias such as trigger, blocking, postprocess, navmesh")),
 		SpecOnConflict, SpecLabel, SpecLocation,
@@ -524,6 +533,21 @@ void FLevelHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 		MCPParam::Optional(TEXT("limit"), EType::Integer, TEXT("Rows returned (default 200, max 2000)")),
 		SpecWorld, SpecPieInstance,
 	});
+	// #2226: LevelHandlers_Describe.cpp. The batch writes' selector, read-only.
+	Registry.RegisterHandler(TEXT("describe_actors"), &DescribeActors, {
+		SpecActorLabels, SpecLabelPrefix, SpecLabelContains, SpecSelectorTag,
+		MCPParam::Optional(TEXT("classFilter"), EType::String, TEXT("Actor class, resolved as a class or matched as a substring")),
+		SpecFolderPath, SpecFolderPathPrefix, SpecMatchSubclasses,
+		MCPParam::Optional(TEXT("includeBounds"), EType::Boolean, TEXT("Include each actor's world bounds (default true)")),
+		MCPParam::Optional(TEXT("includeMaterials"), EType::Boolean, TEXT("Include the material in every slot of every mesh component (default true)")),
+		MCPParam::Optional(TEXT("includeLights"), EType::Boolean, TEXT("Include the parameters of every light component (default true)")),
+		MCPParam::Optional(TEXT("startIndex"), EType::Integer, TEXT("First row; rows are sorted by label so the index is stable across calls")),
+		MCPParam::Optional(TEXT("limit"), EType::Integer, TEXT("Rows returned (default 200, max 2000)")),
+		SpecWorld, SpecPieInstance,
+	}, MCPSpec::AtLeastOne({
+		{ TEXT("actorLabels") }, { TEXT("labelPrefix") }, { TEXT("labelContains") }, { TEXT("tag") },
+		{ TEXT("classFilter") }, { TEXT("folderPath") }, { TEXT("folderPathPrefix") },
+	}));
 	// #453: per-actor motion snapshot for telemetry probes. Reads location,
 	// rotation, velocity, angular velocity, scale, and ground state in one
 	// call. Caller is expected to invoke at the desired sample interval.
@@ -804,6 +828,7 @@ void FLevelHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 		SpecSocketName,
 		MCPParam::Optional(TEXT("relativeLocation"), EType::Vec3, TEXT("Relative location set after the attach, in the parent component or socket frame")),
 		MCPParam::Optional(TEXT("relativeRotation"), EType::Rotator, TEXT("Relative rotation set after the attach, in the parent component or socket frame")),
+		SpecWorld, SpecPieInstance,
 	});
 	Registry.RegisterHandler(TEXT("detach_component"), &DetachComponent, {
 		SpecChildLabel, SpecChildPath,
@@ -871,6 +896,7 @@ void FLevelHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 		MCPParam::Optional(TEXT("actorClass"), EType::String, TEXT("Owning actor class, resolved as a class or matched as a substring")),
 		SpecMatchSubclasses,
 		MCPParam::Optional(TEXT("componentNameContains"), EType::String, TEXT("Case-insensitive substring over the component instance name")),
+		MCPParam::Optional(TEXT("componentTag"), EType::String, TEXT("Component must carry this tag in ComponentTags")),
 		MCPParam::Optional(TEXT("actorLabelPrefix"), EType::String, TEXT("Case-sensitive prefix over the actor's editor label")),
 		MCPParam::Optional(TEXT("actorLabelContains"), EType::String, TEXT("Case-insensitive substring over the actor's editor label")),
 		MCPParam::Optional(TEXT("actorTag"), EType::String, TEXT("Actor must carry this tag")),
