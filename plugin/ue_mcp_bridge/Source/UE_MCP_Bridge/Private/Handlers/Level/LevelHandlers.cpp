@@ -1477,7 +1477,7 @@ TSharedPtr<FJsonValue> FLevelHandlers::DeleteActor(const TSharedPtr<FJsonObject>
 	const TArray<TSharedPtr<FJsonValue>>* PathList = nullptr;
 	if (TryGetArrayParam(Params, TEXT("actorPaths"), PathList) && PathList)
 	{
-		if (Params->HasField(TEXT("actorLabel")) || Params->HasField(TEXT("actorPath")))
+		if (HasParam(Params, TEXT("actorLabel")) || HasParam(Params, TEXT("actorPath")))
 			return MCPError(TEXT("Pass actorPaths alone, or one actorLabel or actorPath"));
 		TArray<TSharedPtr<FJsonValue>> Rows;
 		int32 Deleted = 0;
