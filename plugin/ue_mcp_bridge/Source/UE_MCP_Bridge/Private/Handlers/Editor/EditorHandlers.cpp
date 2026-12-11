@@ -876,6 +876,7 @@ void FEditorHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 			MCPParam::OptionalField(TEXT("rotation"), EType::Rotator, TEXT("Camera rotation")),
 			MCPParam::OptionalField(TEXT("scale"), EType::Vec3, TEXT("Accepted for shape compatibility; a camera has no scale, so it is not applied")),
 		}),
+		MCPParam::Optional(TEXT("bakeSkyLight"), EType::Boolean, TEXT("Bake Real Time Capture sky lights statically for this capture and restore them after. Default: only when no editor window is drawing (minimized), since only a main view refreshes them")),
 		MCPParam::Optional(TEXT("focusActorLabel"), EType::String, TEXT("Frame the camera on this actor's bounds")),
 		MCPParam::Optional(TEXT("focusActorPath"), EType::String, TEXT("Full object path of the actor to frame. Wins over focusActorLabel")),
 		MCPParam::Optional(TEXT("focusDirection"), EType::Vec3, TEXT("Framing direction from the focus actor (default front and above)")),
@@ -3283,7 +3284,7 @@ TSharedPtr<FJsonValue> FEditorHandlers::CaptureScreenshot(const TSharedPtr<FJson
 		}
 		if (!CaptureWindow.IsValid())
 		{
-			return MCPError(TEXT("No visible Slate window to capture"));
+			return MCPError(TEXT("No visible Slate window to capture (is the editor minimized?). editor(capture_scene_png) renders the level or PIE world offscreen with no window, sky light included."));
 		}
 
 		TSharedPtr<FJsonValue> CaptureResult = CaptureSlateWidget(
@@ -5297,6 +5298,7 @@ TSharedPtr<FJsonValue> FEditorHandlers::CheckForCrashes(const TSharedPtr<FJsonOb
 }
 TSharedPtr<FJsonValue> FEditorHandlers::CaptureScenePng(const TSharedPtr<FJsonObject>& Params)
 {
+	MCPReadParamsAhead(Params, { TEXT("bakeSkyLight") });
 	const FString CaptureId = OptionalString(Params, TEXT("captureId"));
 	const bool bCancel = OptionalBool(Params, TEXT("cancel"), false);
 	if (!CaptureId.IsEmpty())
@@ -5432,6 +5434,13 @@ TSharedPtr<FJsonValue> FEditorHandlers::CaptureScenePng(const TSharedPtr<FJsonOb
 	// transient rig that is destroyed on every exit from here.
 	const int32 RemovedStrayCaptures = UEMCP::SceneCapture::RemoveStrayCaptureActors(World);
 
+	// #2276: a Real Time Capture sky light is refreshed only by a main view,
+	// so with no editor window drawing the capture would be lit without it.
+	bool bBakeSky = false;
+	const bool bBakeSkyGiven = Params->TryGetBoolField(TEXT("bakeSkyLight"), bBakeSky);
+	if (!bBakeSkyGiven) bBakeSky = UEMCP::SceneCapture::NoWindowDrawing();
+	UEMCP::SceneCapture::FScopedSkyLightBake SkyBake(World, bBakeSky);
+
 	UEMCP::SceneCapture::FTransientCapture Rig;
 	FString RigError;
 	if (!Rig.Spawn(World, Location, Rotation, Width, Height, CaptureFov, RigError)) return MCPError(RigError);
@@ -5498,6 +5507,11 @@ TSharedPtr<FJsonValue> FEditorHandlers::CaptureScenePng(const TSharedPtr<FJsonOb
 	Result->SetNumberField(TEXT("width"), Width);
 	Result->SetNumberField(TEXT("height"), Height);
 	Result->SetNumberField(TEXT("sizeBytes"), (double)Size);
+	if (SkyBake.Num() > 0)
+	{
+		Result->SetNumberField(TEXT("skyLightsBaked"), SkyBake.Num());
+		Result->SetStringField(TEXT("skyLightNote"), TEXT("Real Time Capture sky lights were baked statically for this capture, because no editor window was drawing a main view to refresh them, and set back to Real Time Capture afterwards."));
+	}
 	// Pair the image with the camera that rendered it. The editor viewport is
 	// a different camera and cannot be used to deproject this image's pixels.
 	auto CaptureMetadata = MakeShared<FJsonObject>();

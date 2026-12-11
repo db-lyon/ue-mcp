@@ -9,6 +9,10 @@
 #include "Engine/SceneCapture2D.h"
 #include "Engine/TextureRenderTarget2D.h"
 #include "Components/SceneCaptureComponent2D.h"
+#include "Components/SkyLightComponent.h"
+#include "Framework/Application/SlateApplication.h"
+#include "UObject/UObjectIterator.h"
+#include "Widgets/SWindow.h"
 #include "Kismet/KismetRenderingLibrary.h"
 #include "ContentStreaming.h"
 #include "HandlerSceneCaptureJob.h"
@@ -47,6 +51,60 @@ namespace UEMCP::SceneCapture
 			}
 		}
 		return Removed;
+	}
+
+	/** A sky light set to Real Time Capture is only refreshed by a main view:
+	 *  the renderer skips the sky capture for scene captures. With the editor
+	 *  minimized no main view draws, so a scene capture lit only by such a sky
+	 *  light came out dark (#2276). For the capture's lifetime this bakes those
+	 *  sky lights the static way, which needs no main view, and puts Real Time
+	 *  Capture back afterwards. */
+	class FScopedSkyLightBake : public FNoncopyable
+	{
+	public:
+		FScopedSkyLightBake(UWorld* World, bool bEnable)
+		{
+			if (!World || !bEnable) return;
+			// bRealTimeCapture is private; read it by reflection.
+			const FBoolProperty* RealTime = FindFProperty<FBoolProperty>(USkyLightComponent::StaticClass(), TEXT("bRealTimeCapture"));
+			if (!RealTime) return;
+			for (TObjectIterator<USkyLightComponent> It; It; ++It)
+			{
+				USkyLightComponent* Sky = *It;
+				if (!Sky || Sky->GetWorld() != World || !Sky->IsRegistered() || !Sky->IsVisible() || !RealTime->GetPropertyValue_InContainer(Sky)) continue;
+				Sky->SetRealTimeCapture(false);
+				Sky->SetCaptureIsDirty();
+				Baked.Add(Sky);
+			}
+			if (Baked.Num() > 0)
+			{
+				USkyLightComponent::UpdateSkyCaptureContents(World);
+				FlushRenderingCommands();
+			}
+		}
+		~FScopedSkyLightBake()
+		{
+			for (const TWeakObjectPtr<USkyLightComponent>& Sky : Baked)
+			{
+				if (Sky.IsValid()) Sky->SetRealTimeCapture(true);
+			}
+		}
+		int32 Num() const { return Baked.Num(); }
+
+	private:
+		TArray<TWeakObjectPtr<USkyLightComponent>> Baked;
+	};
+
+	/** True when no editor window is on screen to draw a main view: every
+	 *  top-level Slate window is minimized or hidden. */
+	inline bool NoWindowDrawing()
+	{
+		if (!FSlateApplication::IsInitialized()) return true;
+		for (const TSharedRef<SWindow>& Window : FSlateApplication::Get().GetTopLevelWindows())
+		{
+			if (Window->IsVisible() && !Window->IsWindowMinimized()) return false;
+		}
+		return true;
 	}
 
 	/** A capture actor that is transient, outside the outliner and the map,
