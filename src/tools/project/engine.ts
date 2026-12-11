@@ -77,7 +77,6 @@ function nameList(value: unknown, field: string): string[] {
       ? value.filter((v): v is string => typeof v === "string" && v.trim() !== "")
       : [];
   if (list.length === 0) throw new Error(`Missing '${field}'. Pass an array of symbol names, or a comma-separated string.`);
-  if (list.length > 200) throw new Error(`'${field}' is capped at 200 names per call (got ${list.length}).`);
   return list;
 }
 
