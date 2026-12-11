@@ -125,6 +125,9 @@ describe("landscape creation and listings", () => {
   it("set_landscape_material assigns the material the usage summary reports", async () => {
     const set = await call("set_landscape_material", { landscapeName: actorPath, materialPath: MATERIAL });
     expect(set.componentsUpdated).toBe(4);
+    // Every component's render instance is rebuilt on the material, not only the field set (#2147).
+    expect(set.componentsRenderingMaterial, JSON.stringify(set)).toBe(4);
+    expect(set.warning).toBeUndefined();
     const summary = await call("get_landscape_material_usage_summary", {});
     const row = (summary.proxies as Json[]).find((p) => p.path === actorPath);
     expect(row, JSON.stringify(summary.proxies)).toBeDefined();

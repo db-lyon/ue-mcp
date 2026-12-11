@@ -77,6 +77,13 @@ public:
 	 *  accepts a short name, a /Script path or a Blueprint asset path. */
 	static bool WriteBTNodeProperty(UBTNode* Node, const FString& PropertyPath, const TSharedPtr<FJsonValue>& Value, FString& OutError);
 
+	/** Tell a BT node its properties changed, as the details panel does, so the
+	 *  fields it derives in PostEditChangeProperty follow the write: a blackboard
+	 *  decorator's OperationType and description (#1898). Each written path is
+	 *  announced, then every blackboard key selector's key type, which makes the
+	 *  node recompute what depends on the key whichever order things were set. */
+	static void NotifyBTNodePropertiesChanged(UBTNode* Node, const TArray<FString>& PropertyPaths);
+
 	/** Load a BehaviorTree from a caller-supplied asset path, or null. */
 	static UBehaviorTree* LoadBehaviorTree(const FString& AssetPath);
 

@@ -390,6 +390,28 @@ TSharedPtr<FJsonValue> FAssetHandlers::ImportStaticMesh(const TSharedPtr<FJsonOb
 	const bool bHasUniformScale = HasParam(Params, TEXT("importUniformScale"));
 	const double UniformScale = OptionalNumber(Params, TEXT("importUniformScale"), 1.0);
 	const FString AssetName = OptionalString(Params, TEXT("name"));
+	// #1870: the FBX importer's own default is Ignore, which flushes a new
+	// mesh's vertex colours to white. Replace keeps the file's, as Interchange
+	// does by default.
+	const FString VertexColorOption = OptionalString(Params, TEXT("vertexColorImportOption"), TEXT("replace")).TrimStartAndEnd().ToLower();
+	FLinearColor VertexOverrideColor = FLinearColor::White;
+	const TSharedPtr<FJsonObject>* OverrideColorObj = nullptr;
+	if (TryGetObjectParam(Params, TEXT("vertexOverrideColor"), OverrideColorObj) && OverrideColorObj && (*OverrideColorObj).IsValid())
+	{
+		double Channel = 0.0;
+		if ((*OverrideColorObj)->TryGetNumberField(TEXT("r"), Channel)) VertexOverrideColor.R = (float)Channel;
+		if ((*OverrideColorObj)->TryGetNumberField(TEXT("g"), Channel)) VertexOverrideColor.G = (float)Channel;
+		if ((*OverrideColorObj)->TryGetNumberField(TEXT("b"), Channel)) VertexOverrideColor.B = (float)Channel;
+		if ((*OverrideColorObj)->TryGetNumberField(TEXT("a"), Channel)) VertexOverrideColor.A = (float)Channel;
+	}
+	EVertexColorImportOption::Type VertexColorImport = EVertexColorImportOption::Replace;
+	if (VertexColorOption == TEXT("ignore")) VertexColorImport = EVertexColorImportOption::Ignore;
+	else if (VertexColorOption == TEXT("override")) VertexColorImport = EVertexColorImportOption::Override;
+	else if (VertexColorOption != TEXT("replace"))
+	{
+		return MCPError(FString::Printf(
+			TEXT("vertexColorImportOption must be replace, ignore or override; got '%s'."), *VertexColorOption));
+	}
 
 	if (!FPaths::FileExists(FileName))
 	{
@@ -439,6 +461,11 @@ TSharedPtr<FJsonValue> FAssetHandlers::ImportStaticMesh(const TSharedPtr<FJsonOb
 		{
 			ImportUI->StaticMeshImportData->ImportUniformScale = (float)UniformScale;
 		}
+		if (ImportUI->StaticMeshImportData)
+		{
+			ImportUI->StaticMeshImportData->VertexColorImportOption = VertexColorImport;
+			ImportUI->StaticMeshImportData->VertexOverrideColor = VertexOverrideColor.ToFColor(/*bSRGB=*/true);
+		}
 
 		FbxFactory->ImportUI = ImportUI;
 	}
@@ -484,6 +511,11 @@ TSharedPtr<FJsonValue> FAssetHandlers::ImportStaticMesh(const TSharedPtr<FJsonOb
 	Result->SetArrayField(TEXT("importedAssets"), ImportedPaths);
 	Result->SetNumberField(TEXT("importedCount"), ImportedPaths.Num());
 	Result->SetBoolField(TEXT("success"), ImportedPaths.Num() > 0);
+	// glTF goes through Interchange, whose own pipeline decides vertex colours.
+	if (FbxFactory)
+	{
+		Result->SetStringField(TEXT("vertexColorImportOption"), VertexColorOption);
+	}
 	if (ImportedPaths.Num() == 0)
 	{
 		Result->SetStringField(TEXT("error"), TEXT("Import task completed but no assets were produced"));

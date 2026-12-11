@@ -3290,6 +3290,16 @@
       "tests": [
         {
           "suite": "live",
+          "file": "tests/live/capture-pie-world.test.ts",
+          "test": "captures the editor world with no PIE running, and says so"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/capture-pie-world.test.ts",
+          "test": "defaults to the PIE world while PIE runs, and warns when told to capture the editor"
+        },
+        {
+          "suite": "live",
           "file": "tests/live/editor-warm-capture.test.ts",
           "test": "refuses invalid bounds and incompatible force-loading before starting"
         },
@@ -6439,6 +6449,16 @@
           "suite": "live",
           "file": "tests/live/unsaved-map-switch.test.ts",
           "test": "refuses without a flag, names the map, and creates nothing"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/wp-nested-map-guard.test.ts",
+          "test": "refuses a map inside an existing map's path, and the editor stays up"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/wp-nested-map-guard.test.ts",
+          "test": "refuses an outer map over an existing inner one"
         }
       ]
     },
@@ -7299,6 +7319,11 @@
           "suite": "live",
           "file": "tests/live/unsaved-map-switch.test.ts",
           "test": "refuses without a flag, names the map, and creates nothing"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/wp-nested-map-guard.test.ts",
+          "test": "refuses an outer map over an existing inner one"
         }
       ]
     },
@@ -7651,6 +7676,16 @@
           "suite": "live",
           "file": "tests/live/unsaved-map-switch.test.ts",
           "test": "refuses without discardUnsaved, names the map, and leaves the editor on it"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/wp-nested-map-guard.test.ts",
+          "test": "refuses a map inside an existing map's path, and the editor stays up"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/wp-nested-map-guard.test.ts",
+          "test": "refuses an outer map over an existing inner one"
         }
       ]
     },
@@ -8728,6 +8763,31 @@
           "suite": "live",
           "file": "tests/live/pie-notify.test.ts",
           "test": "pushes started and ended for a session begun and ended outside the bridge's pie actions"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/python-scope.test.ts",
+          "test": "drops the variables an isolated script binds, after its result is read"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/python-scope.test.ts",
+          "test": "keeps every name a shared script binds"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/python-scope.test.ts",
+          "test": "keeps the modules and functions an isolated script defines, for a callback it registered"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/python-scope.test.ts",
+          "test": "refuses a scope it does not know"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/python-scope.test.ts",
+          "test": "releases a UObject an isolated script held, so nothing in __main__ keeps it"
         },
         {
           "suite": "live",
@@ -10824,6 +10884,11 @@
           "suite": "live",
           "file": "tests/live/unsaved-map-switch.test.ts",
           "test": "refuses without the flag and names the never-saved map"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/wp-nested-map-guard.test.ts",
+          "test": "refuses a map inside an existing map's path, and the editor stays up"
         }
       ]
     },
@@ -12750,6 +12815,11 @@
           "suite": "automation",
           "file": "plugin/ue_mcp_bridge/Source/UE_MCP_Bridge/Private/Tests/StaticMeshInspectionTests.cpp",
           "test": "UE.MCP.Asset.StaticMeshInspection.SourceAttributesAndSnapshot"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/bcov-asset-a-import.test.ts",
+          "test": "import_static_mesh imports an FBX the editor exported"
         }
       ]
     },
@@ -17566,6 +17636,11 @@
         },
         {
           "suite": "live",
+          "file": "tests/live/capture-pie-world.test.ts",
+          "test": "defaults to the PIE world while PIE runs, and warns when told to capture the editor"
+        },
+        {
+          "suite": "live",
           "file": "tests/live/checkpoints.test.ts",
           "test": "checkpoint_prepare_restore refuses during PIE"
         },
@@ -19700,6 +19775,11 @@
           "suite": "live",
           "file": "tests/live/unsaved-map-switch.test.ts",
           "test": "refuses without a flag, names the map, and creates nothing"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/wp-nested-map-guard.test.ts",
+          "test": "refuses a map inside an existing map's path, and the editor stays up"
         }
       ]
     },
@@ -24221,6 +24301,16 @@
           "suite": "live",
           "file": "tests/live/rerun-construction-dirty.test.ts",
           "test": "a rerun that changes the actor leaves its package dirty and names it"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/wp-nested-map-guard.test.ts",
+          "test": "refuses a map inside an existing map's path, and the editor stays up"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/wp-nested-map-guard.test.ts",
+          "test": "refuses an outer map over an existing inner one"
         }
       ]
     },
