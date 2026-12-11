@@ -193,7 +193,7 @@ TSharedPtr<FJsonValue> FLevelHandlers::DescribeActors(const TSharedPtr<FJsonObje
 	if (TSharedPtr<FJsonValue> Err = MCPBatchReadSelector(Params, Selector)) return Err;
 	if (!Selector.bAny)
 	{
-		return MCPError(TEXT("Pass at least one selector: actorLabels, labelPrefix, labelContains, tag, classFilter, folderPath or folderPathPrefix. List the labels first with level(get_world_outliner)."));
+		return MCPError(TEXT("Pass at least one selector: actorLabels, labelPrefix, labelContains, tag, classFilter, folderPath or folderPathPrefix. List the labels first with level(get_outliner)."));
 	}
 
 	const bool bBounds = OptionalBool(Params, TEXT("includeBounds"), true);
