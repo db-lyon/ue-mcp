@@ -9,6 +9,7 @@ import {
   engineRootFromEnginePath,
   getProjectPaths,
   isSameOrUnder,
+  maxParallelActionsArgs,
   protectedEngineRoots,
   resolveTestEngine,
   unrealTargetPlatform,
@@ -37,6 +38,15 @@ describe("UE-MCP test engine build guard", () => {
     const engineRoot = createFakeEngine("capped");
     expect(createTestBuildPlan({ UE_MCP_TEST_ENGINE_ROOT: engineRoot, UE_MCP_MAX_PARALLEL_ACTIONS: "2" }).buildArgs).toContain("-MaxParallelActions=2");
     expect(createTestBuildPlan({ UE_MCP_TEST_ENGINE_ROOT: engineRoot }).buildArgs.some((a: string) => a.startsWith("-MaxParallelActions"))).toBe(false);
+  });
+
+  it("applies the same cap to the release binaries compile (#1929)", () => {
+    expect(maxParallelActionsArgs({ UE_MCP_MAX_PARALLEL_ACTIONS: "4" })).toEqual(["-MaxParallelActions=4"]);
+    expect(maxParallelActionsArgs({ UE_MCP_MAX_PARALLEL_ACTIONS: "0" })).toEqual([]);
+    expect(maxParallelActionsArgs({ UE_MCP_MAX_PARALLEL_ACTIONS: "many" })).toEqual([]);
+    expect(maxParallelActionsArgs({})).toEqual([]);
+    const binaries = fs.readFileSync(path.join(__dirname, "..", "..", "scripts", "binaries.mjs"), "utf-8");
+    expect(binaries).toContain("...maxParallelActionsArgs()");
   });
 
   it("blocks engine writes by default on the fixed test target", () => {

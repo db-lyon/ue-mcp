@@ -294,7 +294,7 @@ An `ignore_failure` step contributes its record too, and a later real failure un
 
 ## When the editor goes away
 
-When the editor crashes, closes or restarts during a run, no further step starts until it is back, for up to `editor_loss_timeout_seconds` (default 300). A step that failed while the editor dropped has an unknown outcome. When the editor returns, a read-only step is run again to verify it; any other step stays unknown. The flow's policy then decides:
+When the editor crashes, closes or restarts during a run, no further step starts until it is back, for up to `editor_loss_timeout_seconds` (default 300). The wait does not apply after the flow's own `editor.stop_editor` step: until the editor is back, every later step starts at once, and a step that needs the editor fails instead of waiting. A step that failed while the editor dropped has an unknown outcome. When the editor returns, a read-only step is run again to verify it; any other step stays unknown. The flow's policy then decides:
 
 ```yaml
 flows:

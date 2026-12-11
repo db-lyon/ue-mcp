@@ -31,7 +31,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { isSameOrUnder, protectedEngineRoots, resolveTestEngine } from "./build-utils.js";
+import { isSameOrUnder, maxParallelActionsArgs, protectedEngineRoots, resolveTestEngine } from "./build-utils.js";
 import { undeployedSources } from "./live-shards.mjs";
 import { ENGINES, modulesBuildId } from "./release-binaries.mjs";
 
@@ -176,6 +176,7 @@ async function buildEngine(engine) {
     "-NoMutex",
     // Each engine's UBT its own log: two in parallel otherwise fight over %LOCALAPPDATA%/UnrealBuildTool/Log.txt.
     `-log=${path.join(stage, "UBT.log")}`,
+    ...maxParallelActionsArgs(),
   ], logFile);
   if (code !== 0) throw new Error(`UE ${engine.version}: compile failed (exit ${code}); see ${logFile}`);
 
