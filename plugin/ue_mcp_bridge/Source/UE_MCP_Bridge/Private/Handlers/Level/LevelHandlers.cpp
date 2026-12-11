@@ -299,7 +299,7 @@ void FLevelHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 		MCPParam::Optional(TEXT("landscapeOnly"), EType::Boolean, TEXT("Ground is a landscape only (default true); false takes the first hit that is not an instanced mesh")),
 		MCPParam::Optional(TEXT("traceHeight"), EType::Number, TEXT("Trace from this far above to this far below each pivot, in cm (default 100000)")),
 		MCPParam::Optional(TEXT("worstCount"), EType::Integer, TEXT("Deepest instances listed per mesh (default 3)")).Min(0),
-		SpecWorld,
+		SpecWorld, SpecPieInstance,
 	});
 	Registry.RegisterHandler(TEXT("duplicate_actors"), &DuplicateActors, {
 		MCPParam::Optional(TEXT("actorLabels"), EType::Array, TEXT("Labels of the actors to copy")).Items(EType::String),
