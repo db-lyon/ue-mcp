@@ -297,6 +297,11 @@
       "summary": "ue-mcp feedback list shows deferred feedback reports"
     },
     {
+      "id": "cli.feedback.list-posted",
+      "group": "cli",
+      "summary": "ue-mcp feedback list --posted shows every report this machine posted, from the server and the CLI, with each issue's state"
+    },
+    {
       "id": "cli.feedback.show",
       "group": "cli",
       "summary": "ue-mcp feedback show prints one deferred report"
