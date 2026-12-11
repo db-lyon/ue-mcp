@@ -114,6 +114,27 @@ describe("sequence authoring", () => {
     expect(channel.keyCount).toBe(2);
     expect(Number(channel.samples?.[0]?.value)).toBeCloseTo(BASE_Z + 500, 0);
   }, 120_000);
+
+  it("set_sequence_keyframes places frame-timed keys and refuses a key with no time (#2066)", async () => {
+    const refused = await callBridge(bridge, "set_sequence_keyframes", {
+      sequencePath: SEQ, trackType: "Transform", actorLabel: CUBE, channel: "Location.Y",
+      keyframes: [{ frame: 0, value: 0 }, { value: 100 }],
+    });
+    expect(succeeded(refused)).toBe(false);
+    expect(JSON.stringify(refused.error ?? refused.result)).toContain("keyframes[1] has no time");
+    const untouched = await call("get_sequence_channel_keys", { sequencePath: SEQ, trackType: "Transform", actorLabel: CUBE, channel: "Location.Y" });
+    expect((untouched.channels as Array<{ keyCount: number }>)[0].keyCount).toBe(0);
+
+    const written = await call("set_sequence_keyframes", {
+      sequencePath: SEQ, trackType: "Transform", actorLabel: CUBE, channel: "Location.Y",
+      keyframes: [{ frame: 0, value: 0 }, { frame: 60, value: 0 }],
+    });
+    expect(written.duplicateFrameWrites).toBe(0);
+    expect(written.keyFramesCreated).toBe(2);
+    const read = await call("get_sequence_channel_keys", { sequencePath: SEQ, trackType: "Transform", actorLabel: CUBE, channel: "Location.Y" });
+    const keys = (read.channels as Array<{ keys: Array<{ displayFrame: number }> }>)[0].keys;
+    expect(keys.map((k) => Math.round(Number(k.displayFrame)))).toEqual([0, 60]);
+  }, 120_000);
 });
 
 describe("Sequencer transport", () => {
