@@ -109,30 +109,73 @@ function isPlainObject(v: unknown): v is Record<string, unknown> {
   return v !== null && typeof v === "object" && !Array.isArray(v);
 }
 
+/**
+ * How long a read keeps trying a state.json it cannot open or parse.
+ *
+ * On Windows a file that another process is renaming over, or that a scanner
+ * has open, refuses to open for a moment (EPERM, EBUSY), and a writer from a
+ * release that wrote in place can be caught halfway. Each of those used to read
+ * as an empty state, and the write that followed replaced every project, hook
+ * record and preference with only the one change it made: installing the
+ * Launcher, which runs many ue-mcp commands at once, emptied its project list
+ * about every other time.
+ */
+const READ_RETRY_MS = 1_000;
+const READ_RETRY_POLL_MS = 50;
+
+type RawRead = { kind: "missing" } | { kind: "ok"; value: Record<string, unknown> } | { kind: "unparsable" } | { kind: "unreadable"; error: NodeJS.ErrnoException };
+
+function readRawOnce(file: string): RawRead {
+  let text: string;
+  try {
+    text = fs.readFileSync(file, "utf-8");
+  } catch (e) {
+    const error = e as NodeJS.ErrnoException;
+    return error.code === "ENOENT" ? { kind: "missing" } : { kind: "unreadable", error };
+  }
+  try {
+    const parsed: unknown = JSON.parse(text);
+    // `null`, `[]`, `3` and `true` are valid JSON and none is a state object.
+    // Every reader assumes an object, so this is the one place to insist.
+    return isPlainObject(parsed) ? { kind: "ok", value: parsed } : { kind: "unparsable" };
+  } catch {
+    return { kind: "unparsable" };
+  }
+}
+
+/** One read of state.json, retried while it cannot be opened or parsed, for up to READ_RETRY_MS. */
+function readRaw(file: string): RawRead {
+  const deadline = Date.now() + READ_RETRY_MS;
+  for (;;) {
+    const r = readRawOnce(file);
+    if (r.kind === "ok" || r.kind === "missing" || Date.now() >= deadline) return r;
+    sleepSync(READ_RETRY_POLL_MS);
+  }
+}
+
 /** The state file, or {} when it is missing or unreadable (said out loud, never silently). */
 export function readState(): UserState {
   const file = statePath();
-  if (!fs.existsSync(file)) return {};
-  try {
-    const parsed: unknown = JSON.parse(fs.readFileSync(file, "utf-8"));
-    // `null`, `[]`, `3` and `true` are valid JSON and none is a state object.
-    // Every reader assumes an object, so this is the one place to insist.
-    if (!isPlainObject(parsed)) {
-      warn("state", `${file} could not be parsed as a state object; ignoring its contents`);
-      return {};
-    }
-    return foldProjectKeys(parsed as UserState);
-  } catch {
-    // An unreadable file reads like a missing one, which is the state that
-    // makes `uninstall-hooks` report nothing to remove while hooks are still
-    // installed, so it is said, and the file is kept (see writeState).
-    warn(
-      "state",
-      `${file} could not be parsed, so no stored preference or installed-hook record could be read from it. ` +
-        `The file is preserved as ${file}.corrupt the next time state is written.`,
-    );
+  const r = readRaw(file);
+  if (r.kind === "missing") return {};
+  if (r.kind === "unreadable") {
+    warn("state", `${file} could not be opened (${r.error.code ?? r.error.message}); reading no stored state this time`);
     return {};
   }
+  if (r.kind === "ok") return foldProjectKeys(r.value as UserState);
+  warnUnparsable(file);
+  return {};
+}
+
+function warnUnparsable(file: string): void {
+  // An unparsable file reads like a missing one, which is the state that
+  // makes `uninstall-hooks` report nothing to remove while hooks are still
+  // installed, so it is said, and the file is kept (see writeState).
+  warn(
+    "state",
+    `${file} could not be parsed, so no stored preference or installed-hook record could be read from it. ` +
+      `The file is preserved as ${file}.corrupt the next time state is written.`,
+  );
 }
 
 function stateFileIsCorrupt(file: string): boolean {
@@ -185,7 +228,19 @@ function writeState(state: UserState): void {
   const tmp = `${file}.${process.pid}.tmp`;
   try {
     fs.writeFileSync(tmp, JSON.stringify(state, null, 2), { mode: 0o600 });
-    fs.renameSync(tmp, file);
+    // Windows refuses a rename over a file a reader or scanner has open for a
+    // moment; the same wait the reads give it.
+    const deadline = Date.now() + READ_RETRY_MS;
+    for (;;) {
+      try {
+        fs.renameSync(tmp, file);
+        break;
+      } catch (e) {
+        const code = (e as NodeJS.ErrnoException).code;
+        if ((code !== "EPERM" && code !== "EBUSY" && code !== "EACCES") || Date.now() >= deadline) throw e;
+        sleepSync(READ_RETRY_POLL_MS);
+      }
+    }
   } catch (e) {
     try {
       fs.unlinkSync(tmp);
@@ -196,10 +251,26 @@ function writeState(state: UserState): void {
   }
 }
 
-/** Read, change and write the state file under its lock. */
+/**
+ * Read, change and write the state file under its lock.
+ *
+ * A file that exists but cannot be opened is never treated as empty here:
+ * writing then would replace everything it holds with only this change. The
+ * command fails instead, with the file untouched.
+ */
 export function updateState(mutate: (state: UserState) => void): void {
   withStateLock(() => {
-    const state = readState();
+    const file = statePath();
+    const r = readRaw(file);
+    if (r.kind === "unreadable") {
+      throw new Error(
+        `${file} could not be opened (${r.error.code ?? r.error.message}), so it was left as it is rather than rewritten without what it holds. ` +
+          `Run the command again; if it keeps failing, close the program that has the file open.`,
+      );
+    }
+    let state: UserState = {};
+    if (r.kind === "ok") state = foldProjectKeys(r.value as UserState);
+    else if (r.kind === "unparsable") warnUnparsable(file);
     mutate(state);
     writeState(state);
   });
