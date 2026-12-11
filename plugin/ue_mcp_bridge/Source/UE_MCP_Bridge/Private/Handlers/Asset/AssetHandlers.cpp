@@ -701,6 +701,13 @@ void FAssetHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 		MCPParam::Optional(TEXT("targetGamma"), EType::Number, TEXT("Target gamma (default 0, the engine behavior)")),
 		MCPSharedParam::OnConflict(),
 	});
+	Registry.RegisterHandler(TEXT("read_render_target"), &ReadRenderTarget, {
+		MCPParam::Required(TEXT("assetPath"), EType::String, TEXT("TextureRenderTarget2D asset path, or the object path of a transient target")),
+		MCPParam::Optional(TEXT("rgbaChannels"), EType::String, TEXT("Channels to report, letters from rgba (default rgba)")),
+		MCPParam::Optional(TEXT("region"), EType::Object, TEXT("Pixel rectangle {x, y, width, height} to read (default the whole target)")),
+		MCPParam::Optional(TEXT("stride"), EType::Integer, TEXT("Sample every Nth pixel in each axis for the stats, 1-1024 (default 1)")),
+		MCPParam::Optional(TEXT("points"), EType::Array, TEXT("Pixels [{x, y}] whose exact values to return")).Items(EType::Object),
+	});
 	// #697: texture export + compare.
 	Registry.RegisterHandler(TEXT("export_texture"), &ExportTexture, {
 		MCPParam::Required(TEXT("assetPath"), EType::String, TEXT("Texture2D asset path")).Alias(TEXT("path")),

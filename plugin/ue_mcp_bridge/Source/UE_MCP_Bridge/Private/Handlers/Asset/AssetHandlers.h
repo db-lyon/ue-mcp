@@ -179,6 +179,7 @@ private:
 	static TSharedPtr<FJsonValue> RestoreTextureImport(const TSharedPtr<FJsonObject>& Params);
 	// Create and persist a TextureRenderTarget2D with explicit render settings.
 	static TSharedPtr<FJsonValue> CreateRenderTarget2D(const TSharedPtr<FJsonObject>& Params);
+	static TSharedPtr<FJsonValue> ReadRenderTarget(const TSharedPtr<FJsonObject>& Params);
 
 	// StringTable handlers
 	static TSharedPtr<FJsonValue> CreateStringTable(const TSharedPtr<FJsonObject>& Params);
