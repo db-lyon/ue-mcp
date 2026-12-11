@@ -62,7 +62,7 @@ namespace
 	/** As above, with a single-input node given its one slot, as the editor does. */
 	USoundNode* ConstructCueNode(USoundCue* Cue, const FString& TypeLower)
 	{
-		USoundNode* Node = ConstructCueNodeOfType(Cue, TypeLower);
+		USoundNode* Node = ConstructCueNodeOfType(Cue, MCPAudio::NormalizeCueNodeType(TypeLower));
 		MCPAudio::EnsureSingleSlot(Node);
 		return Node;
 	}
@@ -175,6 +175,7 @@ TSharedPtr<FJsonValue> FAudioHandlers::SoundCueConnect(const TSharedPtr<FJsonObj
 		{
 			return MCPError(PlaceError);
 		}
+		MCPAudio::SyncPerInputArrays(Parent);
 	}
 
 	Cue->LinkGraphNodesFromSoundNodes();
@@ -292,6 +293,7 @@ TSharedPtr<FJsonValue> FAudioHandlers::SoundCueAuthor(const TSharedPtr<FJsonObje
 
 	// 1. Nodes (localId -> USoundNode*).
 	TMap<FString, USoundNode*> NodeMap;
+	TArray<TPair<USoundNode*, TSharedPtr<FJsonObject>>> PendingProps;
 	const TArray<TSharedPtr<FJsonValue>>* Nodes = nullptr;
 	if (TryGetArrayParam(Params, TEXT("nodes"), Nodes) && Nodes)
 	{
@@ -315,7 +317,9 @@ TSharedPtr<FJsonValue> FAudioHandlers::SoundCueAuthor(const TSharedPtr<FJsonObje
 					}
 				}
 			}
-			ApplyNodeProps(Node, O);
+			// Properties wait until the node is wired (#2272): a Mixer grows
+			// InputVolume on every input inserted, so volumes set first doubled.
+			PendingProps.Emplace(Node, O);
 			NodeMap.Add(Id, Node);
 			Note(TEXT("node"), Id, true, TEXT(""));
 		}
@@ -356,6 +360,14 @@ TSharedPtr<FJsonValue> FAudioHandlers::SoundCueAuthor(const TSharedPtr<FJsonObje
 		}
 	}
 
+	// Per-input arrays match the inputs wired, then each node's own fields land.
+	for (const TPair<FString, USoundNode*>& Pair : NodeMap) MCPAudio::SyncPerInputArrays(Pair.Value);
+	for (const TPair<USoundNode*, TSharedPtr<FJsonObject>>& Pending : PendingProps)
+	{
+		ApplyNodeProps(Pending.Key, Pending.Value);
+		MCPAudio::SyncPerInputArrays(Pending.Key);
+	}
+
 	// 3. Explicit root override.
 	FString RootId;
 	if (TryGetStringParam(Params, TEXT("root"), RootId) && !RootId.IsEmpty())
@@ -377,5 +389,104 @@ TSharedPtr<FJsonValue> FAudioHandlers::SoundCueAuthor(const TSharedPtr<FJsonObje
 	Res->SetNumberField(TEXT("errors"), Errors);
 	Res->SetArrayField(TEXT("elements"), Diag);
 	MCPSetDeleteAssetRollback(Res, Cue->GetPathName());
+	return MCPResult(Res);
+}
+
+// soundcue_set_node_properties (#2272): set fields on a node already in the
+// cue, by name, and read each back. Every key is checked before anything is
+// written, and the rollback puts each top-level field back as export text.
+TSharedPtr<FJsonValue> FAudioHandlers::SoundCueSetNodeProperties(const TSharedPtr<FJsonObject>& Params)
+{
+	FString CuePath, NodeId;
+	if (auto Err = RequireString(Params, TEXT("cuePath"), CuePath)) return Err;
+	if (auto Err = RequireString(Params, TEXT("nodeId"), NodeId)) return Err;
+	const TSharedPtr<FJsonObject>* PropsObj = nullptr;
+	if (!TryGetObjectParam(Params, TEXT("properties"), PropsObj) || !PropsObj || (*PropsObj)->Values.Num() == 0)
+	{
+		return MCPError(TEXT("properties must be a non-empty object of {field: value}"));
+	}
+
+	USoundCue* Cue = LoadAssetByPath<USoundCue>(CuePath);
+	if (!Cue) return MCPAssetLoadError(CuePath, TEXT("SoundCue"));
+	USoundNode* Node = FindSoundCueNodeByName(Cue, NodeId);
+	if (!Node)
+	{
+		TArray<FString> Names;
+		for (USoundNode* N : Cue->AllNodes) if (N) Names.Add(N->GetName());
+		return MCPError(FString::Printf(TEXT("Node '%s' not found in cue. Nodes: [%s]"), *NodeId, *FString::Join(Names, TEXT(", "))));
+	}
+
+	TMap<FString, FString> Previous;
+	for (const auto& Pair : (*PropsObj)->Values)
+	{
+		FString Top(*Pair.Key);
+		Top.Split(TEXT("."), &Top, nullptr);
+		FString Bracket;
+		Top.Split(TEXT("["), &Top, &Bracket);
+		FProperty* Prop = Node->GetClass()->FindPropertyByName(FName(*Top));
+		if (!Prop)
+		{
+			TArray<FString> Fields;
+			for (TFieldIterator<FProperty> It(Node->GetClass()); It; ++It)
+			{
+				if (It->HasAnyPropertyFlags(CPF_Edit) && It->GetOwnerClass() != UObject::StaticClass()) Fields.Add(It->GetName());
+			}
+			return MCPError(FString::Printf(TEXT("%s has no field '%s'. Editable fields: [%s]"), *Node->GetClass()->GetName(), *Top, *FString::Join(Fields, TEXT(", "))));
+		}
+		if (!Previous.Contains(Top))
+		{
+			FString Text;
+			Prop->ExportTextItem_Direct(Text, Prop->ContainerPtrToValuePtr<void>(Node), nullptr, Node, PPF_None);
+			Previous.Add(Top, Text);
+		}
+	}
+
+	Cue->Modify();
+	Node->Modify();
+	TArray<FString> Failed;
+	for (const auto& Pair : (*PropsObj)->Values)
+	{
+		FString E;
+		if (!MCPJsonProperty::SetDottedPropertyFromJson(Node, FString(*Pair.Key), Pair.Value, E)) Failed.Add(FString::Printf(TEXT("%s: %s"), *Pair.Key, *E));
+	}
+	FPropertyChangedEvent Changed(nullptr);
+	Node->PostEditChangeProperty(Changed);
+	const int32 Resized = MCPAudio::SyncPerInputArrays(Node);
+	Cue->PostEditChange();
+	Cue->MarkPackageDirty();
+
+	auto Res = MCPSuccess();
+	auto Values = MakeShared<FJsonObject>();
+	for (const auto& Pair : Previous)
+	{
+		FProperty* Prop = Node->GetClass()->FindPropertyByName(FName(*Pair.Key));
+		FString Text;
+		Prop->ExportTextItem_Direct(Text, Prop->ContainerPtrToValuePtr<void>(Node), nullptr, Node, PPF_None);
+		Values->SetStringField(Pair.Key, Text);
+	}
+	Res->SetStringField(TEXT("cuePath"), CuePath);
+	Res->SetStringField(TEXT("nodeId"), NodeId);
+	Res->SetStringField(TEXT("nodeClass"), Node->GetClass()->GetName());
+	Res->SetObjectField(TEXT("values"), Values);
+	Res->SetNumberField(TEXT("inputs"), Node->ChildNodes.Num());
+	if (Resized) Res->SetBoolField(TEXT("perInputArraysResized"), true);
+	if (Failed.Num())
+	{
+		Res->SetBoolField(TEXT("success"), false);
+		Res->SetStringField(TEXT("error"), FString::Printf(TEXT("Some fields were not set: %s"), *FString::Join(Failed, TEXT("; "))));
+	}
+	else
+	{
+		MCPSetUpdated(Res);
+	}
+	MCPAudio::SaveAndNote(Res, { Cue });
+
+	auto PrevObj = MakeShared<FJsonObject>();
+	for (const auto& Pair : Previous) PrevObj->SetStringField(Pair.Key, Pair.Value);
+	auto Payload = MakeShared<FJsonObject>();
+	Payload->SetStringField(TEXT("cuePath"), CuePath);
+	Payload->SetStringField(TEXT("nodeId"), NodeId);
+	Payload->SetObjectField(TEXT("properties"), PrevObj);
+	MCPSetRollback(Res, TEXT("soundcue_set_node_properties"), Payload);
 	return MCPResult(Res);
 }

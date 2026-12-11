@@ -467,6 +467,14 @@ void FWidgetHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 		WidgetName(),
 		MCPParam::Required(TEXT("newParentWidgetName"), EType::String, TEXT("Panel widget to reparent into")).Alias(TEXT("parentWidgetName")),
 	});
+	Registry.RegisterHandler(TEXT("replace_widget_class"), &ReplaceWidgetClass, {
+		AssetPath(),
+		WidgetName(),
+		MCPParam::Required(TEXT("newClass"), EType::String, TEXT("Widget class to become: alias (button), class name or path, or a Blueprint widget class path")),
+		MCPParam::Optional(TEXT("copyProperties"), EType::String, TEXT("nonStyle (default) copies the shared layout and behaviour properties and keeps the new class's style defaults; all copies style too; none copies nothing")).Enum({ TEXT("nonStyle"), TEXT("all"), TEXT("none") }),
+		MCPSharedParam::DryRun().Describe(TEXT("Report what would be kept, copied and lost without changing the asset (default false)")),
+		MCPParam::Optional(TEXT("save"), EType::Boolean, TEXT("Save the Widget Blueprint after a clean compile (default false)")),
+	});
 	Registry.RegisterHandler(TEXT("set_root_widget"), &SetRoot, {
 		AssetPath(),
 		WidgetName(),

@@ -30,6 +30,9 @@ private:
 	static TSharedPtr<FJsonValue> RemoveEmitterRenderer(const TSharedPtr<FJsonObject>& Params);
 	static TSharedPtr<FJsonValue> SetRendererProperty(const TSharedPtr<FJsonObject>& Params);
 	static TSharedPtr<FJsonValue> InspectDataInterface(const TSharedPtr<FJsonObject>& Params);
+	// #1862: curve data interfaces (float, vector, color) anywhere in a system.
+	static TSharedPtr<FJsonValue> ReadCurveDataInterfaces(const TSharedPtr<FJsonObject>& Params);
+	static TSharedPtr<FJsonValue> SetCurveDataInterface(const TSharedPtr<FJsonObject>& Params);
 	static TSharedPtr<FJsonValue> CreateNiagaraSystemFromSpec(const TSharedPtr<FJsonObject>& Params);
 	static TSharedPtr<FJsonValue> GetCompiledHLSL(const TSharedPtr<FJsonObject>& Params);
 	static TSharedPtr<FJsonValue> ListSystemParameters(const TSharedPtr<FJsonObject>& Params);
@@ -48,6 +51,9 @@ private:
 	static TSharedPtr<FJsonValue> ListDynamicInputs(const TSharedPtr<FJsonObject>& Params);
 	static TSharedPtr<FJsonValue> SetDynamicInput(const TSharedPtr<FJsonObject>& Params);
 	static TSharedPtr<FJsonValue> RemoveDynamicInput(const TSharedPtr<FJsonObject>& Params);
+	static TSharedPtr<FJsonValue> SetModuleInputLink(const TSharedPtr<FJsonObject>& Params);
+	static TSharedPtr<FJsonValue> AddUserParameter(const TSharedPtr<FJsonObject>& Params);
+	static TSharedPtr<FJsonValue> RemoveUserParameter(const TSharedPtr<FJsonObject>& Params);
 	static TSharedPtr<FJsonValue> AddSimulationStage(const TSharedPtr<FJsonObject>& Params);
 	static TSharedPtr<FJsonValue> RemoveSimulationStage(const TSharedPtr<FJsonObject>& Params);
 	static TSharedPtr<FJsonValue> AddEventHandler(const TSharedPtr<FJsonObject>& Params);

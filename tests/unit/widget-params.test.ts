@@ -52,6 +52,8 @@ const ASSET_ACTIONS = [
   // Viewmodel authoring, each on one Widget Blueprint.
   "list_viewmodels", "add_viewmodel", "remove_viewmodel", "list_viewmodel_bindings",
   "add_viewmodel_binding", "update_viewmodel_binding", "remove_viewmodel_binding", "compile_viewmodels",
+  // Swaps one widget's class in place inside one Widget Blueprint (#2222).
+  "replace_widget_class",
 ];
 
 /**

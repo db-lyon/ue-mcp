@@ -406,6 +406,7 @@ namespace MCPPIE
 				break;
 			case EStepType::Capture:
 				SO->SetStringField(TEXT("name"), Step.CaptureName);
+				if (Step.bCaptureIncludeUI) SO->SetBoolField(TEXT("include_ui"), true);
 				break;
 			case EStepType::Console:
 				SO->SetStringField(TEXT("command"), Step.Command);
@@ -538,6 +539,7 @@ namespace MCPPIE
 			SO->TryGetNumberField(TEXT("duration_ms"), Dur);
 			Step.DurationMs = Dur;
 			SO->TryGetStringField(TEXT("name"), Step.CaptureName);
+			SO->TryGetBoolField(TEXT("include_ui"), Step.bCaptureIncludeUI);
 			SO->TryGetStringField(TEXT("command"), Step.Command);
 			SO->TryGetStringField(TEXT("label"), Step.Label);
 

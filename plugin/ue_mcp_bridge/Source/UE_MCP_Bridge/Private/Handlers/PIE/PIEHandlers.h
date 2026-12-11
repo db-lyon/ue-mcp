@@ -30,6 +30,9 @@ public:
 	// PIE inspection
 	static TSharedPtr<FJsonValue> GetPieAnimState(const TSharedPtr<FJsonObject>& Params);
 	static TSharedPtr<FJsonValue> GetPieAnimProperties(const TSharedPtr<FJsonObject>& Params);
+	// #1810: play, seek, pause, resume and stop a montage on a PIE actor.
+	static TSharedPtr<FJsonValue> PieMontage(const TSharedPtr<FJsonObject>& Params);
+	static TSharedPtr<FJsonValue> PieActiveSounds(const TSharedPtr<FJsonObject>& Params);
 
 	// Session log / errors
 	static TSharedPtr<FJsonValue> PieSessionErrors(const TSharedPtr<FJsonObject>& Params);

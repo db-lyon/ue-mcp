@@ -690,6 +690,13 @@ void FSkeletalMeshHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 	Registry.RegisterHandler(TEXT("read_skeletal_mesh_build_settings"), &ReadBuildSettings, {
 		SpecAssetPath, SpecBuildLodIndex, SpecAllLods,
 	});
+	Registry.RegisterHandlerWithTimeout(TEXT("set_skeletal_mesh_build_settings"), &SetBuildSettings, 300.0f, {
+		SpecAssetPath,
+		MCPParam::Optional(TEXT("settings"), EType::Object, TEXT("Build settings to write by FSkeletalMeshBuildSettings name, with or without the b prefix: bRecomputeNormals, bRecomputeTangents, bUseMikkTSpace, bComputeWeightedNormals, bRemoveDegenerates, thresholdPosition and the rest read_skeletal_mesh_build_settings lists")),
+		MCPParam::Optional(TEXT("lodSettings"), EType::Array, TEXT("Per-LOD settings instead: [{lodIndex, settings}]; not with settings")).Items(EType::Object),
+		SpecBuildLodIndex, SpecAllLods,
+		MCPParam::Optional(TEXT("save"), EType::Boolean, TEXT("Save the mesh (default true)")).Default(true),
+	}, MCPSpec::ExactlyOne({ { TEXT("settings") }, { TEXT("lodSettings") } }));
 	Registry.RegisterHandler(TEXT("read_skeletal_mesh_skin_weights"), &ReadSkinWeights, {
 		SpecAssetPath,
 		MCPParam::Required(TEXT("vertexIndices"), EType::Array, TEXT("Source MeshDescription vertex IDs to read (1-256)")).Items(EType::Integer),
@@ -847,12 +854,14 @@ void FSkeletalMeshHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 		MCPParam::Required(TEXT("boneName"), EType::String, TEXT("Bone to move; every vertex skinned to it or to a bone below it moves by its weight")),
 		MCPParam::Optional(TEXT("translation"), EType::Vec3, TEXT("Offset in space's axes (cm)")),
 		MCPParam::Optional(TEXT("rotation"), EType::Rotator, TEXT("Rotation about the bone's origin, in space's axes (degrees)")),
-		MCPParam::Optional(TEXT("space"), EType::String, TEXT("Axes of translation and rotation: the bone's bind-pose frame (default) or the mesh's component space")).Enum({ TEXT("bone"), TEXT("component") }),
+		MCPParam::Optional(TEXT("scaleFactor"), EType::Vec3, TEXT("Scale about the bone's origin along space's axes, a number for uniform or {x,y,z}; applied before rotation and translation. Requires moveBone=false")).Or(EType::Number),
+		MCPParam::Optional(TEXT("space"), EType::String, TEXT("Axes of translation, rotation and scale: the bone's bind-pose frame (default) or the mesh's component space")).Enum({ TEXT("bone"), TEXT("component") }),
 		MCPParam::Optional(TEXT("moveBone"), EType::Boolean, TEXT("Move the bone's reference pose with its vertices (default true); false moves only the vertices")),
+		MCPParam::Optional(TEXT("allVertices"), EType::Boolean, TEXT("Move every vertex of the selected LODs at full weight, whatever it is skinned to (default false)")),
 		MCPParam::Optional(TEXT("lods"), EType::Array, TEXT("LOD indices whose source vertices move (default every LOD); generated LODs follow their base LOD")).Items(EType::Integer),
 		MCPSharedParam::DryRun().Describe(TEXT("Validate every LOD and report what would move without writing anything")),
 		MCPParam::Optional(TEXT("save"), EType::Boolean, TEXT("Save the mesh after the rebuild (default true)")).Default(true),
-	}, MCPSpec::AtLeastOne({ { TEXT("translation") }, { TEXT("rotation") } }));
+	}, MCPSpec::AtLeastOne({ { TEXT("translation") }, { TEXT("rotation") }, { TEXT("scaleFactor") } }));
 	Registry.RegisterHandlerWithTimeout(TEXT("generate_skeletal_mesh_lods"), &GenerateSkeletalMeshLods, 600.0f, {
 		MCPParam::Optional(TEXT("assetPath"), EType::String, TEXT("One SkeletalMesh")),
 		MCPParam::Optional(TEXT("assetPaths"), EType::Array, TEXT("SkeletalMeshes, at most 500")).Items(EType::String),
@@ -1565,6 +1574,180 @@ TSharedPtr<FJsonValue> FSkeletalMeshHandlers::SetOptimizeForInstancing(const TSh
 	}
 	return MCPResult(Result);
 #endif // UE_MCP_HAS_5_8_API
+}
+
+// ---------------------------------------------------------------------------
+// set_skeletal_mesh_build_settings (#1816): write any of a LOD's build settings
+// (the LOD's Build Settings in the mesh editor), for instance to put back what a
+// re-import reset. Fields go by their FSkeletalMeshBuildSettings name, with or
+// without the b prefix, in camelCase or snake_case.
+// ---------------------------------------------------------------------------
+namespace MCPSkelBuildSettings
+{
+	FString Normalize(const FString& Name, bool bStripBoolPrefix)
+	{
+		FString Out = Name.Replace(TEXT("_"), TEXT("")).ToLower();
+		if (bStripBoolPrefix && Out.Len() > 1 && Out[0] == TEXT('b')) Out.RightChopInline(1);
+		return Out;
+	}
+
+	/** Write Fields onto Settings. False with Error on an unknown field or a bad value. */
+	bool Apply(const TSharedPtr<FJsonObject>& Fields, FSkeletalMeshBuildSettings& Settings, TArray<FString>& OutWritten, FString& Error)
+	{
+		UScriptStruct* Struct = FSkeletalMeshBuildSettings::StaticStruct();
+		for (const auto& Pair : Fields->Values)
+		{
+			FProperty* Match = nullptr;
+			const FString RawKey(*Pair.Key);
+			const FString Key = Normalize(RawKey, false);
+			for (TFieldIterator<FProperty> It(Struct); It; ++It)
+			{
+				const bool bIsBool = It->IsA<FBoolProperty>();
+				if (Normalize(It->GetName(), bIsBool) == Normalize(RawKey, bIsBool) || Normalize(It->GetName(), false) == Key) { Match = *It; break; }
+			}
+			if (!Match)
+			{
+				TArray<FString> Names;
+				for (TFieldIterator<FProperty> It(Struct); It; ++It) Names.Add(It->GetName());
+				Error = FString::Printf(TEXT("Unknown build setting '%s'. Settings: [%s]."), *Pair.Key, *FString::Join(Names, TEXT(", ")));
+				return false;
+			}
+			void* Address = Match->ContainerPtrToValuePtr<void>(&Settings);
+			if (FBoolProperty* Bool = CastField<FBoolProperty>(Match))
+			{
+				bool bValue = false;
+				if (!Pair.Value->TryGetBool(bValue)) { Error = FString::Printf(TEXT("%s takes true or false"), *Match->GetName()); return false; }
+				Bool->SetPropertyValue(Address, bValue);
+			}
+			else if (FNumericProperty* Number = CastField<FNumericProperty>(Match))
+			{
+				double Value = 0;
+				if (!Pair.Value->TryGetNumber(Value) || !FMath::IsFinite(Value) || Value < 0) { Error = FString::Printf(TEXT("%s takes a finite number of at least 0"), *Match->GetName()); return false; }
+				if (Number->IsFloatingPoint()) Number->SetFloatingPointPropertyValue(Address, Value);
+				else Number->SetIntPropertyValue(Address, (int64)FMath::RoundToDouble(Value));
+			}
+			else
+			{
+				Error = FString::Printf(TEXT("%s cannot be set here"), *Match->GetName());
+				return false;
+			}
+			OutWritten.AddUnique(Match->GetName());
+		}
+		return true;
+	}
+}
+
+TSharedPtr<FJsonValue> FSkeletalMeshHandlers::SetBuildSettings(const TSharedPtr<FJsonObject>& Params)
+{
+	MCPReadParamsAhead(Params, { TEXT("assetPath"), TEXT("settings"), TEXT("lodSettings"), TEXT("lodIndex"), TEXT("allLods"), TEXT("save") });
+	FString AssetPath;
+	if (auto Err = RequireString(Params, TEXT("assetPath"), AssetPath)) return Err;
+	const TSharedPtr<FJsonObject>* SettingsObject = nullptr;
+	const bool bHasSettings = TryGetObjectParam(Params, TEXT("settings"), SettingsObject) && SettingsObject;
+	const TArray<TSharedPtr<FJsonValue>>* LodsArray = nullptr;
+	const bool bHasLods = TryGetArrayParam(Params, TEXT("lodSettings"), LodsArray) && LodsArray;
+	const bool bSave = OptionalBool(Params, TEXT("save"), true);
+	if (bHasSettings == bHasLods)
+	{
+		return MCPError(TEXT("Pass settings (with lodIndex or allLods) or lodSettings [{lodIndex, settings}], not both."));
+	}
+
+	USkeletalMesh* Mesh = LoadAssetByPath<USkeletalMesh>(AssetPath);
+	if (!Mesh) return MCPError(FString::Printf(TEXT("SkeletalMesh not found: %s"), *AssetPath));
+	if (auto Blocked = MCPAssetWriteBlockedError(Mesh, Mesh->GetPathName(), TEXT("set skeletal mesh build settings"))) return Blocked;
+
+	// Each target LOD with the fields to write on it, all validated before the first write.
+	struct FPlan { int32 Index; FSkeletalMeshBuildSettings Before; FSkeletalMeshBuildSettings After; TArray<FString> Written; };
+	TArray<FPlan> Plans;
+	if (bHasSettings)
+	{
+		TArray<FTargetLod> Targets;
+		if (TSharedPtr<FJsonValue> Error = ResolveTargetLods(Params, Mesh, Targets)) return Error;
+		for (const FTargetLod& Target : Targets)
+		{
+			FPlan& Plan = Plans.Add_GetRef({ Target.Index, Target.Before, Target.Before, {} });
+			FString Error;
+			if (!MCPSkelBuildSettings::Apply(*SettingsObject, Plan.After, Plan.Written, Error)) return MCPError(Error);
+		}
+	}
+	else
+	{
+		for (int32 I = 0; I < LodsArray->Num(); ++I)
+		{
+			const TSharedPtr<FJsonObject>* Entry = nullptr;
+			const TSharedPtr<FJsonObject>* Fields = nullptr;
+			double Index = -1;
+			if (!(*LodsArray)[I]->TryGetObject(Entry) || !(*Entry)->TryGetNumberField(TEXT("lodIndex"), Index) || !(*Entry)->TryGetObjectField(TEXT("settings"), Fields))
+				return MCPError(FString::Printf(TEXT("lods[%d] must be {lodIndex, settings}"), I));
+			const int32 Lod = (int32)Index;
+			if (Lod != Index || Lod < 0 || Lod >= Mesh->GetLODNum())
+				return MCPError(FString::Printf(TEXT("lods[%d].lodIndex %g is not one of this mesh's %d LODs"), I, Index, Mesh->GetLODNum()));
+			FSkeletalMeshBuildSettings Before;
+			USkeletalMeshEditorSubsystem::GetLodBuildSettings(Mesh, Lod, Before);
+			FPlan& Plan = Plans.Add_GetRef({ Lod, Before, Before, {} });
+			FString Error;
+			if (!MCPSkelBuildSettings::Apply(*Fields, Plan.After, Plan.Written, Error)) return MCPError(FString::Printf(TEXT("lods[%d]: %s"), I, *Error));
+		}
+	}
+
+	UScriptStruct* Struct = FSkeletalMeshBuildSettings::StaticStruct();
+	TArray<TSharedPtr<FJsonValue>> Lods, RollbackLods;
+	int32 Changed = 0;
+	for (FPlan& Plan : Plans)
+	{
+		const bool bDiffers = !Struct->CompareScriptStruct(&Plan.Before, &Plan.After, PPF_None);
+		if (bDiffers)
+		{
+			if (Changed == 0) Mesh->Modify();
+			++Changed;
+			USkeletalMeshEditorSubsystem::SetLodBuildSettings(Mesh, Plan.Index, Plan.After);
+			USkeletalMeshEditorSubsystem::GetLodBuildSettings(Mesh, Plan.Index, Plan.After);
+			auto Previous = MakeShared<FJsonObject>();
+			auto Full = SerializeBuildSettings(Plan.Before);
+			for (const FString& Name : Plan.Written)
+			{
+				// Serialized names drop nothing but the leading lower-case run; look the field up by normalized name.
+				for (const auto& Field : Full->Values)
+				{
+					const bool bBool = Field.Value->Type == EJson::Boolean;
+					const FString FieldKey(*Field.Key);
+					if (MCPSkelBuildSettings::Normalize(FieldKey, bBool) == MCPSkelBuildSettings::Normalize(Name, bBool)) Previous->SetField(FieldKey, Field.Value);
+				}
+			}
+			auto Entry = MakeShared<FJsonObject>();
+			Entry->SetNumberField(TEXT("lodIndex"), Plan.Index);
+			Entry->SetObjectField(TEXT("settings"), Previous);
+			RollbackLods.Add(MakeShared<FJsonValueObject>(Entry));
+		}
+		auto Lod = MakeLodResult(Plan.Index, Plan.Before, Plan.After);
+		Lod->SetBoolField(TEXT("buildSettingsChanged"), bDiffers);
+		Lods.Add(MakeShared<FJsonValueObject>(Lod));
+	}
+
+	auto Result = MCPSuccess();
+	Result->SetStringField(TEXT("assetPath"), Mesh->GetPathName());
+	Result->SetNumberField(TEXT("lodCount"), Mesh->GetLODNum());
+	Result->SetNumberField(TEXT("changedLods"), Changed);
+	Result->SetArrayField(TEXT("lods"), Lods);
+	if (Changed == 0)
+	{
+		MCPSetExisted(Result);
+		MCPSetNoRollback(Result, TEXT("Every targeted LOD already held these build settings; nothing was written."));
+		return MCPResult(Result);
+	}
+	MCPSetUpdated(Result);
+	if (bSave)
+	{
+		FString SaveError;
+		const bool bSaved = SaveAssetPackageChecked(Mesh, SaveError);
+		MCPNoteSaveOutcome(Result, Mesh->GetPathName(), bSaved, SaveError);
+	}
+	auto Payload = MakeShared<FJsonObject>();
+	Payload->SetStringField(TEXT("assetPath"), Mesh->GetPathName());
+	Payload->SetArrayField(TEXT("lodSettings"), RollbackLods);
+	Payload->SetBoolField(TEXT("save"), bSave);
+	MCPSetRollback(Result, TEXT("set_skeletal_mesh_build_settings"), Payload);
+	return MCPResult(Result);
 }
 
 // ---------------------------------------------------------------------------

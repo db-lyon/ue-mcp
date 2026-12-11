@@ -146,4 +146,60 @@ describe("per-mapping player settings", () => {
     expect(preview.mappingName).toBe("PreviewMove");
     expect(await call("read_input_action", { inputActionPath })).toEqual(before);
   });
+
+  it("authors a project settings subclass and its own fields on a row and on an action, and rolls the class back (#1918)", async () => {
+    const SUBCLASS = "/Script/ue_mcp.MCPKeySettingsFixture";
+
+    const unknown = await callBridge(bridge, "set_player_mappable_settings", {
+      imcPath, mappingIndex: 1, playerMappableKeySettings: { Section: "Combat" }, save: false,
+    });
+    expect(JSON.stringify(unknown.result ?? unknown.error)).toContain("settingsClass");
+
+    const notSettings = await callBridge(bridge, "set_player_mappable_settings", {
+      imcPath, mappingIndex: 1, settingsClass: "/Script/Engine.Actor", save: false,
+    });
+    expect((notSettings.result as Record<string, unknown> | undefined)?.success ?? notSettings.ok).toBe(false);
+
+    const row = await call("set_player_mappable_settings", {
+      imcPath, mappingIndex: 1, settingBehavior: "OverrideSettings", settingsClass: SUBCLASS, mappingName: "MoveKey",
+      playerMappableKeySettings: { Section: "Combat", SortOrder: 3 }, save: false,
+    });
+    expect(row.playerMappableKeySettings.class).toBe(SUBCLASS);
+    expect(row.playerMappableKeySettings.properties.Section).toBe("Combat");
+    expect(row.playerMappableKeySettings.properties.SortOrder).toBe(3);
+    expect(row.playerMappableKeySettings.properties.Name).toBe("MoveKey");
+
+    // A later edit without settingsClass keeps the subclass and patches its fields.
+    const patched = await call("set_player_mappable_settings", {
+      imcPath, mappingIndex: 1, playerMappableKeySettings: { SortOrder: 4 }, save: false,
+    });
+    expect(patched.playerMappableKeySettings.class).toBe(SUBCLASS);
+    expect(patched.playerMappableKeySettings.properties.Section).toBe("Combat");
+    expect(patched.playerMappableKeySettings.properties.SortOrder).toBe(4);
+
+    // Back to the engine class keeps the shared fields; its rollback restores the subclass and its fields.
+    const engine = await call("set_player_mappable_settings", {
+      imcPath, mappingIndex: 1, settingsClass: "PlayerMappableKeySettings", save: false,
+    });
+    expect(engine.playerMappableKeySettings.class).toBe("/Script/EnhancedInput.PlayerMappableKeySettings");
+    expect(engine.playerMappableKeySettings.properties.Name).toBe("MoveKey");
+    expect(engine.replacedClass).toBe(SUBCLASS);
+    await call(engine.rollback.method, engine.rollback.payload);
+    const restored = await call("read_imc", { imcPath });
+    const restoredRow = (restored.mappings as Array<Record<string, any>>)[1];
+    expect(restoredRow.playerMappableKeySettings.class).toBe(SUBCLASS);
+    expect(restoredRow.playerMappableKeySettings.properties.SortOrder).toBe(4);
+
+    // The InputAction's own settings take the subclass too, replacing the engine object made in beforeEach.
+    const action = await call("set_player_mappable_settings", {
+      inputActionPath, mappingName: "Move", settingsClass: SUBCLASS, playerMappableKeySettings: { Section: "Movement" }, save: false,
+    });
+    expect(action.settings.class).toBe(SUBCLASS);
+    expect(action.settings.properties.Section).toBe("Movement");
+    expect(action.settings.properties.DisplayName).toBe("Move action");
+    expect(action.replacedClass).toBe("/Script/EnhancedInput.PlayerMappableKeySettings");
+    await call(action.rollback.method, action.rollback.payload);
+    const back = await call("set_player_mappable_settings", { inputActionPath, mappingName: "Move", playerMappableKeySettings: {}, dryRun: true });
+    expect(back.proposedSettings.class).toBe("/Script/EnhancedInput.PlayerMappableKeySettings");
+  });
 });

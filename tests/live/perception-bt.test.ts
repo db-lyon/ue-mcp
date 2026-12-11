@@ -558,6 +558,31 @@ describe("get_bt_runtime", () => {
     expect(body.activeNode?.taskStatus).toBe("active");
     expect((body.ancestors ?? []).map((a) => a.nodeName)).toContain("MCPRoot");
   }, 300_000);
+
+  it("carries the blackboard values and the pawn's state in the same read (#1900)", async () => {
+    await ensurePie();
+    const body = resultJson<{
+      success?: boolean;
+      tickEnabled?: boolean;
+      blackboard?: Array<{ key?: string; type?: string; typedValue?: unknown }>;
+      pawn?: { label?: string; alive?: boolean; possessed?: boolean; pendingKill?: boolean; controllerClass?: string; moveStatus?: string };
+    }>(await call("gameplay", { action: "get_bt_runtime", actorLabel: PAWN, world: "pie", includeDebugStrings: false }));
+    expect(body.success).not.toBe(false);
+    expect(body.tickEnabled).toBe(true);
+    expect((body.blackboard ?? []).map((k) => k.key)).toEqual(expect.arrayContaining(["MCPFlag", "MCPCount"]));
+    expect(body.pawn?.label).toBe(PAWN);
+    expect(body.pawn?.alive).toBe(true);
+    expect(body.pawn?.possessed).toBe(true);
+    expect(body.pawn?.pendingKill).toBe(false);
+    expect(body.pawn?.controllerClass).toBeTruthy();
+    expect(["Idle", "Waiting", "Paused", "Moving"]).toContain(body.pawn?.moveStatus);
+
+    const lean = resultJson<{ blackboard?: unknown; pawn?: unknown }>(
+      await call("gameplay", { action: "get_bt_runtime", actorLabel: PAWN, world: "pie", includeBlackboard: false, includePawn: false }),
+    );
+    expect(lean.blackboard).toBeUndefined();
+    expect(lean.pawn).toBeUndefined();
+  }, 300_000);
 });
 
 describe("list_ai_agents", () => {

@@ -41,6 +41,7 @@
 #include "Engine/Texture2D.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/SkeletalMesh.h"
+#include "SkeletalMeshEditorSubsystem.h"
 #include "Misc/App.h"
 #include "TextureCompiler.h"
 #include "Animation/Skeleton.h"
@@ -548,6 +549,7 @@ TSharedPtr<FJsonValue> FAssetHandlers::ImportSkeletalMesh(const TSharedPtr<FJson
 	const bool bReplaceExisting = OptionalBool(Params, TEXT("replaceExisting"), true);
 	const bool bSave = OptionalBool(Params, TEXT("save"), false);
 	const bool bDryRun = OptionalBool(Params, TEXT("dryRun"), false);
+	const bool bKeepLodBuildSettings = OptionalBool(Params, TEXT("keepLodBuildSettings"), false);
 	const double UniformScale = OptionalNumber(Params, TEXT("importUniformScale"), 1.0);
 	FString Importer = OptionalString(Params, TEXT("importer"), TEXT("auto")).ToLower();
 	if (Importer == TEXT("auto"))
@@ -564,11 +566,23 @@ TSharedPtr<FJsonValue> FAssetHandlers::ImportSkeletalMesh(const TSharedPtr<FJson
 	const FString Destination = DestinationPath / AssetName;
 	if (AssetName.IsEmpty() || AssetName.Contains(TEXT("/")) || AssetName.Contains(TEXT(".")) || !FPackageName::IsValidLongPackageName(Destination)) return MCPError(TEXT("Invalid mesh destination: ") + Destination);
 	if (MCPIsProtectedAssetPath(Destination)) return MCPError(TEXT("Cannot import to a protected mount. This cannot be overridden; import into /Game or a plugin content folder."));
+	// A re-import resets each LOD's build settings to the importer's own
+	// (Interchange turns recompute normals back on), so keepLodBuildSettings
+	// reads them here and writes them back after the import (#1816).
+	TArray<FSkeletalMeshBuildSettings> KeptBuildSettings;
 	if (UObject* Existing = MCPLoadAssetObject(Destination))
 	{
 		if (!bReplaceExisting) return MCPError(TEXT("Destination exists and replaceExisting is false: ") + Destination);
-		if (!Cast<USkeletalMesh>(Existing)) return MCPAssetWrongTypeError(Destination, Existing, TEXT("SkeletalMesh"));
+		USkeletalMesh* ExistingMesh = Cast<USkeletalMesh>(Existing);
+		if (!ExistingMesh) return MCPAssetWrongTypeError(Destination, Existing, TEXT("SkeletalMesh"));
 		if (auto Blocked = MCPAssetWriteBlockedError(Existing, Destination, TEXT("import skeletal mesh"))) return Blocked;
+		if (bKeepLodBuildSettings)
+		{
+			for (int32 Lod = 0; Lod < ExistingMesh->GetLODNum(); ++Lod)
+			{
+				USkeletalMeshEditorSubsystem::GetLodBuildSettings(ExistingMesh, Lod, KeptBuildSettings.AddDefaulted_GetRef());
+			}
+		}
 	}
 	USkeleton* Skeleton = nullptr;
 	if (!SkeletonPath.IsEmpty())
@@ -700,6 +714,21 @@ TSharedPtr<FJsonValue> FAssetHandlers::ImportSkeletalMesh(const TSharedPtr<FJson
 			NewPaths.Add(MakeShared<FJsonValueString>(Object->GetPathName()));
 		if (USkeletalMesh* Mesh = Cast<USkeletalMesh>(Object))
 		{
+			if (bKeepLodBuildSettings && Meshes.Num() == 0 && Mesh->GetPathName().StartsWith(Destination + TEXT(".")))
+			{
+				TArray<TSharedPtr<FJsonValue>> Restored;
+				for (int32 Lod = 0; Lod < KeptBuildSettings.Num() && Lod < Mesh->GetLODNum(); ++Lod)
+				{
+					FSkeletalMeshBuildSettings Current;
+					USkeletalMeshEditorSubsystem::GetLodBuildSettings(Mesh, Lod, Current);
+					const FSkeletalMeshBuildSettings& Kept = KeptBuildSettings[Lod];
+					if (FSkeletalMeshBuildSettings::StaticStruct()->CompareScriptStruct(&Current, &Kept, PPF_None)) continue;
+					USkeletalMeshEditorSubsystem::SetLodBuildSettings(Mesh, Lod, Kept);
+					Restored.Add(MakeShared<FJsonValueNumber>(Lod));
+				}
+				Result->SetArrayField(TEXT("restoredLodBuildSettings"), Restored);
+				Result->SetNumberField(TEXT("keptLodBuildSettings"), KeptBuildSettings.Num());
+			}
 			auto ReadParams = MakeShared<FJsonObject>();
 			ReadParams->SetStringField(TEXT("assetPath"), Mesh->GetPathName());
 			Meshes.Add(GetMeshInfo(ReadParams));

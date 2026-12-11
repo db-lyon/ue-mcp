@@ -54,6 +54,7 @@ private:
 	static TSharedPtr<FJsonValue> SoundCueAddNode(const TSharedPtr<FJsonObject>& Params);
 	static TSharedPtr<FJsonValue> SoundCueConnect(const TSharedPtr<FJsonObject>& Params);
 	static TSharedPtr<FJsonValue> SoundCueGetGraph(const TSharedPtr<FJsonObject>& Params);
+	static TSharedPtr<FJsonValue> SoundCueSetNodeProperties(const TSharedPtr<FJsonObject>& Params);
 
 	// ── Mixing + routing + spatialization (AudioHandlers_Mixing.cpp) ────
 	static TSharedPtr<FJsonValue> CreateSubmix(const TSharedPtr<FJsonObject>& Params);

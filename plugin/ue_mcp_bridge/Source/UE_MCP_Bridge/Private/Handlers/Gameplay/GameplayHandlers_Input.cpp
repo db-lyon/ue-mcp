@@ -1728,8 +1728,120 @@ TSharedPtr<FJsonValue> FGameplayHandlers::SetActionTriggers(const TSharedPtr<FJs
 // ─────────────────────────────────────────────────────────────
 namespace ImcEdit_Internal
 {
+	// settingsClass (#1918): a project's UPlayerMappableKeySettings subclass, by
+	// class path (/Script/Module.Class, /Game/.../BP.BP_C) or by name.
+	static UClass* ResolveSettingsClass(const FString& Name, FString& Error)
+	{
+		UClass* Class = nullptr;
+		if (Name.Contains(TEXT("/")) || Name.Contains(TEXT(".")))
+		{
+			Class = LoadObject<UClass>(nullptr, *Name);
+			if (!Class && !Name.EndsWith(TEXT("_C"))) Class = LoadObject<UClass>(nullptr, *(Name + TEXT("_C")));
+		}
+		else
+		{
+			Class = FindFirstObject<UClass>(*Name, EFindFirstObjectOptions::NativeFirst);
+			if (!Class && !Name.StartsWith(TEXT("U"))) Class = FindFirstObject<UClass>(*(TEXT("U") + Name), EFindFirstObjectOptions::NativeFirst);
+		}
+		if (!Class)
+		{
+			Error = FString::Printf(TEXT("settingsClass '%s' was not found; pass a class path such as /Script/MyGame.MyKeySettings or a Blueprint's ..._C path"), *Name);
+			return nullptr;
+		}
+		if (!Class->IsChildOf(UPlayerMappableKeySettings::StaticClass()))
+		{
+			Error = FString::Printf(TEXT("settingsClass '%s' is not a UPlayerMappableKeySettings subclass"), *Class->GetPathName());
+			return nullptr;
+		}
+		if (Class->HasAnyClassFlags(CLASS_Abstract | CLASS_Deprecated | CLASS_NewerVersionExists))
+		{
+			Error = FString::Printf(TEXT("settingsClass '%s' is abstract or deprecated and cannot be instanced"), *Class->GetPathName());
+			return nullptr;
+		}
+		return Class;
+	}
+
+	/** A transient copy of Previous in Class, carrying every field the two share,
+	 *  with Fields (a property object) written over it. */
+	static UObject* StageSettings(UObject* Previous, UClass* Class, const TSharedPtr<FJsonValue>& Fields, FString& Error)
+	{
+		UObject* Staged = NewObject<UObject>(GetTransientPackage(), Class);
+		if (Previous)
+		{
+			for (TFieldIterator<FProperty> It(Previous->GetClass()); It; ++It)
+			{
+				if (It->HasAnyPropertyFlags(CPF_Transient)) continue;
+				const UClass* Owner = It->GetOwnerClass();
+				if (Owner && Class->IsChildOf(Owner)) It->CopyCompleteValue_InContainer(Staged, Previous);
+			}
+		}
+		if (Fields.IsValid())
+		{
+			const TSharedPtr<FJsonObject>* Object = nullptr;
+			if (!Fields->TryGetObject(Object) || !Object)
+			{
+				Error = TEXT("playerMappableKeySettings must be a property object or null");
+				return nullptr;
+			}
+			for (const auto& Pair : (*Object)->Values)
+			{
+				FProperty* Property = Class->FindPropertyByName(FName(*Pair.Key));
+				if (!Property)
+				{
+					TArray<FString> Known;
+					for (TFieldIterator<FProperty> It(Class); It; ++It) if (!It->HasAnyPropertyFlags(CPF_Transient)) Known.Add(It->GetName());
+					Error = FString::Printf(TEXT("Unknown settings property '%s' on %s. Properties: [%s]. A project subclass's fields need settingsClass."),
+						*Pair.Key, *Class->GetName(), *FString::Join(Known, TEXT(", ")));
+					return nullptr;
+				}
+				if (!MCPJsonProperty::SetJsonOnProperty(Property, Property->ContainerPtrToValuePtr<void>(Staged), Pair.Value, Error)) return nullptr;
+			}
+		}
+		return Staged;
+	}
+
+	static bool SameSettings(const UObject* Previous, const UObject* Staged)
+	{
+		if (!Previous || !Staged) return Previous == Staged;
+		if (Previous->GetClass() != Staged->GetClass()) return false;
+		for (TFieldIterator<FProperty> It(Previous->GetClass()); It; ++It)
+		{
+			if (It->HasAnyPropertyFlags(CPF_Transient)) continue;
+			FString Before, After;
+			It->ExportTextItem_Direct(Before, It->ContainerPtrToValuePtr<void>(Previous), nullptr, const_cast<UObject*>(Previous), PPF_None);
+			It->ExportTextItem_Direct(After, It->ContainerPtrToValuePtr<void>(Staged), nullptr, const_cast<UObject*>(Staged), PPF_None);
+			if (Before != After) return false;
+		}
+		return true;
+	}
+
+	/** Previous's fields as a playerMappableKeySettings object a rollback can replay. */
+	static TSharedPtr<FJsonObject> SettingsRollbackFields(const UObject* Previous)
+	{
+		auto Fields = MakeShared<FJsonObject>();
+		for (TFieldIterator<FProperty> It(Previous->GetClass()); It; ++It)
+		{
+			if (It->HasAnyPropertyFlags(CPF_Transient)) continue;
+			const FStructProperty* StructProperty = CastField<FStructProperty>(*It);
+			if (StructProperty && (StructProperty->Struct->IsChildOf(FGameplayTag::StaticStruct())
+				|| StructProperty->Struct->IsChildOf(FGameplayTagContainer::StaticStruct())))
+			{
+				// The JSON setter treats strings as tag names, not export text.
+				// In particular, an empty tag container must be [] rather than "()".
+				Fields->SetField(It->GetName(), FMCPJsonSerializer::SerializeValue(It->ContainerPtrToValuePtr<void>(Previous), *It));
+				continue;
+			}
+			// Preserve export text for other fields, including localized FText.
+			FString Text;
+			It->ExportTextItem_Direct(Text, It->ContainerPtrToValuePtr<void>(Previous), nullptr, const_cast<UObject*>(Previous), PPF_None);
+			Fields->SetStringField(It->GetName(), Text);
+		}
+		return Fields;
+	}
+
 	static TSharedPtr<FJsonValue> SetMappingSettings(const TSharedPtr<FJsonObject>& Params)
 	{
+		const FString SettingsClassName = OptionalString(Params, TEXT("settingsClass"));
 		const FString ImcPath = OptionalString(Params, TEXT("imcPath"));
 		const double RawIndex = OptionalNumber(Params, TEXT("mappingIndex"), INDEX_NONE);
 		const FString BehaviorName = OptionalString(Params, TEXT("settingBehavior"));
@@ -1740,6 +1852,13 @@ namespace ImcEdit_Internal
 		const bool bDryRun = OptionalBool(Params, TEXT("dryRun"), false);
 		ReadSaveFlag(Params);
 		if (HasParam(Params, TEXT("inputActionPath"))) return MCPError(TEXT("Choose inputActionPath or imcPath plus mappingIndex"));
+		FString Error;
+		UClass* SettingsClass = nullptr;
+		if (!SettingsClassName.IsEmpty())
+		{
+			SettingsClass = ResolveSettingsClass(SettingsClassName, Error);
+			if (!SettingsClass) return MCPError(Error);
+		}
 		UInputMappingContext* IMC = LoadAssetByPath<UInputMappingContext>(ImcPath);
 		if (!IMC) return MCPAssetLoadError(ImcPath, TEXT("InputMappingContext"));
 		if (MCPIsProtectedAssetPath(ImcPath))
@@ -1758,7 +1877,6 @@ namespace ImcEdit_Internal
 		if (!Behavior || !SettingsProperty) return MCPError(TEXT("This engine does not expose per-mapping settings"));
 		FEnhancedActionKeyMapping& Mapping = Mappings[Index];
 		FEnhancedActionKeyMapping Proposed = Mapping;
-		FString Error;
 		if (!BehaviorName.IsEmpty())
 		{
 			if (BehaviorName != TEXT("InheritSettingsFromAction") && BehaviorName != TEXT("OverrideSettings") && BehaviorName != TEXT("IgnoreSettings"))
@@ -1770,27 +1888,14 @@ namespace ImcEdit_Internal
 		UObject* Staged = nullptr;
 		const bool bClear = SettingsValue.IsValid() && SettingsValue->IsNull();
 		const bool bMetadata = HasParam(Params, TEXT("mappingName")) || HasParam(Params, TEXT("displayName")) || HasParam(Params, TEXT("displayCategory"));
-		const bool bWriteSettings = SettingsValue.IsValid() || bMetadata;
-		if (bClear && bMetadata) return MCPError(TEXT("Do not combine null playerMappableKeySettings with metadata fields"));
+		const bool bWriteSettings = SettingsValue.IsValid() || bMetadata || SettingsClass;
+		if (bClear && (bMetadata || SettingsClass)) return MCPError(TEXT("Do not combine null playerMappableKeySettings with metadata fields or settingsClass"));
+		UClass* TargetClass = SettingsClass ? SettingsClass : (Previous ? Previous->GetClass() : UPlayerMappableKeySettings::StaticClass());
+		const bool bClassChange = Previous && TargetClass != Previous->GetClass();
 		if (bWriteSettings && !bClear)
 		{
-			Staged = NewObject<UObject>(GetTransientPackage(), Previous ? Previous->GetClass() : UPlayerMappableKeySettings::StaticClass());
-			if (Previous)
-			{
-				for (TFieldIterator<FProperty> It(Previous->GetClass()); It; ++It)
-					if (!It->HasAnyPropertyFlags(CPF_Transient)) It->CopyCompleteValue_InContainer(Staged, Previous);
-			}
-			const TSharedPtr<FJsonObject>* Fields = nullptr;
-			if (SettingsValue.IsValid())
-			{
-				if (!SettingsValue->TryGetObject(Fields)) return MCPError(TEXT("playerMappableKeySettings must be a property object or null"));
-				for (const auto& Pair : (*Fields)->Values)
-				{
-					FProperty* Property = Staged->GetClass()->FindPropertyByName(FName(*Pair.Key));
-					if (!Property) return MCPError(FString::Printf(TEXT("Unknown settings property: %s"), *Pair.Key));
-					if (!MCPJsonProperty::SetJsonOnProperty(Property, Property->ContainerPtrToValuePtr<void>(Staged), Pair.Value, Error)) return MCPError(Error);
-				}
-			}
+			Staged = StageSettings(Previous, TargetClass, SettingsValue, Error);
+			if (!Staged) return MCPError(Error);
 			UPlayerMappableKeySettings* Typed = CastChecked<UPlayerMappableKeySettings>(Staged);
 			if (HasParam(Params, TEXT("mappingName"))) Typed->Name = FName(*MappingName);
 			if (HasParam(Params, TEXT("displayName"))) Typed->DisplayName = FText::FromString(DisplayName);
@@ -1803,18 +1908,7 @@ namespace ImcEdit_Internal
 		Result->SetNumberField(TEXT("mappingIndex"), Index);
 		Result->SetBoolField(TEXT("dryRun"), bDryRun);
 		bool bSameSettings = !bWriteSettings || (bClear && !Previous);
-		if (Previous && Staged)
-		{
-			bSameSettings = true;
-			for (TFieldIterator<FProperty> It(Previous->GetClass()); It; ++It)
-			{
-				if (It->HasAnyPropertyFlags(CPF_Transient)) continue;
-				FString Before, After;
-				It->ExportTextItem_Direct(Before, It->ContainerPtrToValuePtr<void>(Previous), nullptr, Previous, PPF_None);
-				It->ExportTextItem_Direct(After, It->ContainerPtrToValuePtr<void>(Staged), nullptr, Staged, PPF_None);
-				if (Before != After) { bSameSettings = false; break; }
-			}
-		}
+		if (Previous && Staged) bSameSettings = SameSettings(Previous, Staged);
 		const bool bUnchanged = bSameSettings && Behavior->Identical(Behavior->ContainerPtrToValuePtr<void>(&Mapping), Behavior->ContainerPtrToValuePtr<void>(&Proposed));
 		Result->SetBoolField(TEXT("unchanged"), bUnchanged);
 		if (bDryRun)
@@ -1843,25 +1937,9 @@ namespace ImcEdit_Internal
 			if (!Previous) Rollback->SetField(TEXT("playerMappableKeySettings"), MakeShared<FJsonValueNull>());
 			else
 			{
-				auto Fields = MakeShared<FJsonObject>();
-				for (TFieldIterator<FProperty> It(Previous->GetClass()); It; ++It)
-				{
-					if (It->HasAnyPropertyFlags(CPF_Transient)) continue;
-					const FStructProperty* StructProperty = CastField<FStructProperty>(*It);
-					if (StructProperty && (StructProperty->Struct->IsChildOf(FGameplayTag::StaticStruct())
-						|| StructProperty->Struct->IsChildOf(FGameplayTagContainer::StaticStruct())))
-					{
-						// The JSON setter treats strings as tag names, not export text.
-						// In particular, an empty tag container must be [] rather than "()".
-						Fields->SetField(It->GetName(), FMCPJsonSerializer::SerializeValue(It->ContainerPtrToValuePtr<void>(Previous), *It));
-						continue;
-					}
-					// Preserve export text for other fields, including localized FText.
-					FString Text;
-					It->ExportTextItem_Direct(Text, It->ContainerPtrToValuePtr<void>(Previous), nullptr, Previous, PPF_None);
-					Fields->SetStringField(It->GetName(), Text);
-				}
-				Rollback->SetObjectField(TEXT("playerMappableKeySettings"), Fields);
+				Rollback->SetObjectField(TEXT("playerMappableKeySettings"), SettingsRollbackFields(Previous));
+				// The class goes back with its fields, so a subclass survives a clear or a class change.
+				Rollback->SetStringField(TEXT("settingsClass"), Previous->GetClass()->GetPathName());
 			}
 		}
 		FScopedTransaction Transaction(NSLOCTEXT("UEMCP", "MappingSettings", "Edit mapping settings"));
@@ -1871,7 +1949,7 @@ namespace ImcEdit_Internal
 		{
 			UObject* Written = Previous;
 			if (bClear) Written = nullptr;
-			else if (!Written)
+			else if (!Written || bClassChange)
 			{
 				Written = DuplicateObject<UObject>(Staged, IMC);
 				Written->SetFlags(RF_Transactional);
@@ -1894,15 +1972,8 @@ namespace ImcEdit_Internal
 		}
 		MCPSetRollback(Result, TEXT("set_player_mappable_settings"), Rollback);
 		Result->SetStringField(TEXT("rollbackNote"), TEXT("Restores this mapping index; replay before reordering mappings. Clearing settings recreates the settings object on rollback."));
-		if (bClear && Previous)
-		{
-			Result->SetBoolField(TEXT("rollbackLossy"), true);
-			if (Previous->GetClass() != UPlayerMappableKeySettings::StaticClass())
-			{
-				Result->RemoveField(TEXT("rollback"));
-				MCPSetNoRollback(Result, TEXT("Clearing a custom settings subclass cannot recreate its class; use editor undo"));
-			}
-		}
+		if (bClear && Previous) Result->SetBoolField(TEXT("rollbackLossy"), true);
+		if (bClassChange) Result->SetStringField(TEXT("replacedClass"), Previous->GetClass()->GetPathName());
 		if (bWriteSettings && bPreviousNameEmpty)
 		{
 			Result->RemoveField(TEXT("rollback"));
@@ -1932,11 +2003,24 @@ TSharedPtr<FJsonValue> FGameplayHandlers::SetPlayerMappableSettings(const TShare
 	const bool bHasDisplayName = Params.IsValid() && TryGetStringParam(Params, TEXT("displayName"), DisplayName);
 	FString DisplayCategory;
 	const bool bHasDisplayCategory = Params.IsValid() && TryGetStringParam(Params, TEXT("displayCategory"), DisplayCategory);
+	const FString SettingsClassName = OptionalString(Params, TEXT("settingsClass"));
+	const TSharedPtr<FJsonValue> SettingsValue = TryGetParam(Params, TEXT("playerMappableKeySettings"));
 	ImcEdit_Internal::ReadSaveFlag(Params);
 
 	if (MissingAction) return MissingAction;
-	if (bHasBehavior || bHasSettings)
-		return MCPError(TEXT("settingBehavior and playerMappableKeySettings require imcPath plus mappingIndex"));
+	if (bHasBehavior)
+		return MCPError(TEXT("settingBehavior requires imcPath plus mappingIndex"));
+	if (bHasSettings && (!SettingsValue.IsValid() || SettingsValue->IsNull()))
+		return MCPError(TEXT("null playerMappableKeySettings clears a per-mapping override and needs imcPath plus mappingIndex; an InputAction's settings are edited, not cleared"));
+	// #1918: a project's settings subclass and its own fields go through the staged writer.
+	const bool bStaged = bHasSettings || !SettingsClassName.IsEmpty();
+	UClass* SettingsClass = nullptr;
+	if (!SettingsClassName.IsEmpty())
+	{
+		FString ClassError;
+		SettingsClass = ImcEdit_Internal::ResolveSettingsClass(SettingsClassName, ClassError);
+		if (!SettingsClass) return MCPError(ClassError);
+	}
 	MappingName.TrimStartAndEndInline();
 	if (!bHasMappingName || MappingName.IsEmpty())
 	{
@@ -1961,6 +2045,84 @@ TSharedPtr<FJsonValue> FGameplayHandlers::SetPlayerMappableSettings(const TShare
 	}
 
 	const FName PreviousName = Settings ? Settings->Name : NAME_None;
+	if (bStaged)
+	{
+		UClass* TargetClass = SettingsClass ? SettingsClass : (Settings ? Settings->GetClass() : UPlayerMappableKeySettings::StaticClass());
+		const bool bClassChange = Settings && TargetClass != Settings->GetClass();
+		FString StageError;
+		UObject* Staged = ImcEdit_Internal::StageSettings(Settings, TargetClass, SettingsValue, StageError);
+		if (!Staged) return MCPError(StageError);
+		UPlayerMappableKeySettings* Typed = CastChecked<UPlayerMappableKeySettings>(Staged);
+		Typed->Name = DesiredName;
+		if (bHasDisplayName) Typed->DisplayName = FText::FromString(DisplayName);
+		if (bHasDisplayCategory) Typed->DisplayCategory = FText::FromString(DisplayCategory);
+		const bool bSame = ImcEdit_Internal::SameSettings(Settings, Staged);
+		if (bDryRun)
+		{
+			auto Preview = MCPSuccess();
+			Preview->SetBoolField(TEXT("dryRun"), true);
+			Preview->SetBoolField(TEXT("unchanged"), bSame);
+			Preview->SetField(TEXT("proposedSettings"), ImcEdit_Internal::SettingsJson(Staged));
+			MCPSetNoRollback(Preview, TEXT("Dry run; nothing changed"));
+			return MCPResult(Preview);
+		}
+		if (auto Blocked = ImcEdit_Internal::RefuseUnwritable(Action, Params, TEXT("set player-mappable settings"))) return Blocked;
+		auto Result = MCPSuccess();
+		if (bSame)
+		{
+			MCPSetExisted(Result);
+			Result->SetBoolField(TEXT("updated"), false);
+			Result->SetBoolField(TEXT("unchanged"), true);
+			ReportPlayerMappableMetadata(Result, Action, Settings);
+			Result->SetField(TEXT("settings"), ImcEdit_Internal::SettingsJson(Settings));
+			MCPSetNoRollback(Result, TEXT("The InputAction already carried these player-mappable settings, so nothing changed and there is nothing to undo."));
+			ImcEdit_Internal::FinishEdit(Action, Params, Result, false);
+			return MCPResult(Result);
+		}
+		TSharedPtr<FJsonObject> RollbackFields = Settings ? ImcEdit_Internal::SettingsRollbackFields(Settings) : nullptr;
+		const FString PreviousClass = Settings ? Settings->GetClass()->GetPathName() : FString();
+		FScopedTransaction Transaction(NSLOCTEXT("UEMCP", "SetPlayerMappableSettingsStaged", "Set Player Mappable Key Settings"), GEditor != nullptr);
+		Action->Modify();
+		UPlayerMappableKeySettings* Written = Settings;
+		if (!Written || bClassChange)
+		{
+			Written = CastChecked<UPlayerMappableKeySettings>(DuplicateObject<UObject>(Staged, Action));
+			Written->SetFlags(RF_Transactional);
+			SettingsProperty->SetObjectPropertyValue_InContainer(Action, Written);
+		}
+		else
+		{
+			Written->Modify();
+			for (TFieldIterator<FProperty> It(Written->GetClass()); It; ++It)
+				if (!It->HasAnyPropertyFlags(CPF_Transient)) It->CopyCompleteValue_InContainer(Written, Staged);
+		}
+		Action->PostEditChange();
+		if (bCreated) { MCPSetCreated(Result); Result->SetBoolField(TEXT("updated"), false); }
+		else { MCPSetExisted(Result); MCPSetUpdated(Result); }
+		Result->SetBoolField(TEXT("unchanged"), false);
+		ReportPlayerMappableMetadata(Result, Action, Written);
+		Result->SetField(TEXT("settings"), ImcEdit_Internal::SettingsJson(Written));
+		if (bClassChange) Result->SetStringField(TEXT("replacedClass"), PreviousClass);
+		if (bCreated)
+		{
+			MCPSetNoRollback(Result, TEXT("This call created the settings subobject. Nothing in this surface deletes it, so there is no inverse that restores 'no settings'."));
+		}
+		else if (PreviousName.IsNone())
+		{
+			MCPSetNoRollback(Result, TEXT("The previous mappingName was empty, and this action refuses an empty mappingName, so there is no call that puts it back to none."));
+		}
+		else
+		{
+			TSharedPtr<FJsonObject> Payload = MakeShared<FJsonObject>();
+			Payload->SetStringField(TEXT("inputActionPath"), Action->GetPathName());
+			Payload->SetStringField(TEXT("mappingName"), PreviousName.ToString());
+			Payload->SetStringField(TEXT("settingsClass"), PreviousClass);
+			Payload->SetObjectField(TEXT("playerMappableKeySettings"), RollbackFields);
+			MCPSetRollback(Result, TEXT("set_player_mappable_settings"), Payload);
+		}
+		ImcEdit_Internal::FinishEdit(Action, Params, Result, true);
+		return MCPResult(Result);
+	}
 	const FString PreviousDisplayName = Settings ? Settings->DisplayName.ToString() : FString();
 	const FString PreviousDisplayCategory = Settings ? Settings->DisplayCategory.ToString() : FString();
 

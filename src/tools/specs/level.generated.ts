@@ -1411,6 +1411,13 @@ export const handlerSpecs: HandlerSpecs = {
         "type": "string",
         "required": false,
         "description": "Full actor object path, the unambiguous selector; wins over actorLabel"
+      },
+      {
+        "name": "actorPaths",
+        "type": "array",
+        "required": false,
+        "description": "Several exact actor paths to delete in one call, such as the rollback of place_actors_batch",
+        "items": "string"
       }
     ]
   },
@@ -2100,6 +2107,42 @@ export const handlerSpecs: HandlerSpecs = {
   "get_current_level": {
     "category": "level",
     "params": []
+  },
+  "get_geometry_cache_state": {
+    "category": "level",
+    "params": [
+      {
+        "name": "actorLabel",
+        "type": "string",
+        "required": false,
+        "description": "Actor editor label"
+      },
+      {
+        "name": "actorPath",
+        "type": "string",
+        "required": false,
+        "description": "Full actor object path"
+      },
+      {
+        "name": "componentName",
+        "type": "string",
+        "required": false,
+        "description": "GeometryCacheComponent to read when the actor has more than one"
+      }
+    ],
+    "choices": [
+      {
+        "mode": "exactlyOne",
+        "branches": [
+          [
+            "actorLabel"
+          ],
+          [
+            "actorPath"
+          ]
+        ]
+      }
+    ]
   },
   "get_hlod_stats": {
     "category": "level",
@@ -3376,8 +3419,33 @@ export const handlerSpecs: HandlerSpecs = {
           {
             "name": "staticMesh",
             "type": "string",
-            "required": true,
-            "description": "Static mesh asset path"
+            "required": false,
+            "description": "Static mesh asset path; give this or shape"
+          },
+          {
+            "name": "shape",
+            "type": "string",
+            "required": false,
+            "description": "Engine basic shape instead of staticMesh: Cube, Sphere, Cylinder, Cone or Plane"
+          },
+          {
+            "name": "material",
+            "type": "string",
+            "required": false,
+            "description": "Material for slot 0"
+          },
+          {
+            "name": "materials",
+            "type": "array",
+            "required": false,
+            "description": "Materials by slot; an empty string keeps that slot's mesh material",
+            "items": "string"
+          },
+          {
+            "name": "folder",
+            "type": "string",
+            "required": false,
+            "description": "World Outliner folder path, such as Blockout/Floor2"
           },
           {
             "name": "location",
@@ -5047,6 +5115,54 @@ export const handlerSpecs: HandlerSpecs = {
       }
     ]
   },
+  "set_actor_tick": {
+    "category": "level",
+    "params": [
+      {
+        "name": "actorLabel",
+        "type": "string",
+        "required": false,
+        "description": "Actor editor label"
+      },
+      {
+        "name": "actorPath",
+        "type": "string",
+        "required": false,
+        "description": "Full actor object path"
+      },
+      {
+        "name": "startWithTickEnabled",
+        "type": "boolean",
+        "required": false,
+        "description": "Whether this placed actor starts play with tick on"
+      },
+      {
+        "name": "tickInterval",
+        "type": "number",
+        "required": false,
+        "description": "Seconds between ticks, 0 for every frame"
+      },
+      {
+        "name": "includeComponents",
+        "type": "boolean",
+        "required": false,
+        "description": "Apply the same settings to every component that can tick (default false)"
+      }
+    ],
+    "choices": [
+      {
+        "mode": "exactlyOne",
+        "branches": [
+          [
+            "actorLabel"
+          ],
+          [
+            "actorPath"
+          ]
+        ]
+      }
+    ]
+  },
   "set_component_materials": {
     "category": "level",
     "params": [
@@ -5298,6 +5414,55 @@ export const handlerSpecs: HandlerSpecs = {
       }
     ]
   },
+  "set_custom_primitive_data": {
+    "category": "level",
+    "params": [
+      {
+        "name": "actorLabel",
+        "type": "string",
+        "required": false,
+        "description": "Actor editor label"
+      },
+      {
+        "name": "actorPath",
+        "type": "string",
+        "required": false,
+        "description": "Full actor object path"
+      },
+      {
+        "name": "componentName",
+        "type": "string",
+        "required": false,
+        "description": "Primitive component to write; default the actor's root primitive"
+      },
+      {
+        "name": "index",
+        "type": "integer",
+        "required": true,
+        "description": "First Custom Primitive Data slot to write, 0 to 255"
+      },
+      {
+        "name": "values",
+        "type": "array",
+        "required": true,
+        "description": "Floats written from index on; one element writes one slot",
+        "items": "number"
+      }
+    ],
+    "choices": [
+      {
+        "mode": "exactlyOne",
+        "branches": [
+          [
+            "actorLabel"
+          ],
+          [
+            "actorPath"
+          ]
+        ]
+      }
+    ]
+  },
   "set_editor_visibility": {
     "category": "level",
     "params": [
@@ -5313,6 +5478,26 @@ export const handlerSpecs: HandlerSpecs = {
         "required": false,
         "description": "Exact actor editor labels",
         "items": "string"
+      },
+      {
+        "name": "actorPaths",
+        "type": "array",
+        "required": false,
+        "description": "Exact actor object paths",
+        "items": "string"
+      },
+      {
+        "name": "tags",
+        "type": "array",
+        "required": false,
+        "description": "Actors carrying any of these actor tags",
+        "items": "string"
+      },
+      {
+        "name": "tagPrefix",
+        "type": "string",
+        "required": false,
+        "description": "Actors carrying a tag that starts with this text (case-sensitive)"
       },
       {
         "name": "all",
@@ -5450,6 +5635,72 @@ export const handlerSpecs: HandlerSpecs = {
         "type": "object",
         "required": false,
         "description": "Volumetric fog albedo {r, g, b} in 0-255"
+      }
+    ]
+  },
+  "set_geometry_cache_component": {
+    "category": "level",
+    "params": [
+      {
+        "name": "actorLabel",
+        "type": "string",
+        "required": false,
+        "description": "Actor editor label"
+      },
+      {
+        "name": "actorPath",
+        "type": "string",
+        "required": false,
+        "description": "Full actor object path"
+      },
+      {
+        "name": "componentName",
+        "type": "string",
+        "required": false,
+        "description": "GeometryCacheComponent to set when the actor has more than one"
+      },
+      {
+        "name": "geometryCachePath",
+        "type": "string",
+        "required": true,
+        "description": "GeometryCache asset, or none to clear it"
+      },
+      {
+        "name": "looping",
+        "type": "boolean",
+        "required": false,
+        "description": "Loop playback"
+      },
+      {
+        "name": "playbackSpeed",
+        "type": "number",
+        "required": false,
+        "description": "Playback speed multiplier"
+      },
+      {
+        "name": "startTimeOffset",
+        "type": "number",
+        "required": false,
+        "description": "Seconds into the cache playback starts from"
+      },
+      {
+        "name": "playing",
+        "type": "boolean",
+        "required": false,
+        "description": "Start (true) or stop (false) playback"
+      }
+    ],
+    "choices": [
+      {
+        "mode": "exactlyOne",
+        "branches": [
+          [
+            "actorLabel"
+          ],
+          [
+            "actorPath"
+          ]
+        ]
       }
     ]
   },
@@ -7044,18 +7295,18 @@ export const handlerSpecs: HandlerSpecs = {
 export const schema: Record<string, z.ZodType> = {
   actorClass: z.string().optional().describe("Actor class: short name, /Script path or Blueprint class path (place_actor, spawn_actors_batch, spawn_transient_actor). Owning actor class, resolved as a class or matched as a substring (query_components)"),
   actorClassFilter: z.string().optional().describe("Alias for classFilter"),
-  actorLabel: z.string().optional().describe("Actor editor label. Labels are not unique, so a label naming several actors is refused; pass actorPath then (add_actor_tag, add_component_to_actor, add_hismc_instances, add_instances, add_post_process_blendable, aim_actor_at, delete_actor, export_actor_fbx, get_actor_bounds, get_actor_details, get_component_details, get_component_tree, get_instance_transforms, get_post_process_settings, get_spline_info, get_water_state, list_actor_tags, move_actor, nudge_component, read_actor_motion, rebuild_water_zone, remove_actor_tag, remove_component_from_actor, remove_instance, rename_actor_object, restore_component_relative_transform, select_component, set_actor_material, set_actor_mobility, set_actor_property, set_actor_tags, set_component_property, set_component_skeletal_mesh, set_fixed_exposure, set_fog_properties, set_light_properties, set_post_process_settings, set_spline_points, set_volume_properties, set_water_body_property, snap_actor_to_floor, snap_instances_to_surface, update_instance_transform). Label of the actor that owns the spline; pass actorLabel or actorPath (build_spline_meshes, clear_spline_generated, scatter_along_spline). Transient actor label (destroy_transient_actor). Actor label, name or path; pass actorLabel or actorPath (get_skinned_vertices). Blockout actor label (match_asset_to_blockout, replace_blockout). Brush or volume to rebuild (rebuild_brush). Replacement actor label (restore_blockout)"),
+  actorLabel: z.string().optional().describe("Actor editor label. Labels are not unique, so a label naming several actors is refused; pass actorPath then (add_actor_tag, add_component_to_actor, add_hismc_instances, add_instances, add_post_process_blendable, aim_actor_at, delete_actor, export_actor_fbx, get_actor_bounds, get_actor_details, get_component_details, get_component_tree, get_instance_transforms, get_post_process_settings, get_spline_info, get_water_state, list_actor_tags, move_actor, nudge_component, read_actor_motion, rebuild_water_zone, remove_actor_tag, remove_component_from_actor, remove_instance, rename_actor_object, restore_component_relative_transform, select_component, set_actor_material, set_actor_mobility, set_actor_property, set_actor_tags, set_component_property, set_component_skeletal_mesh, set_fixed_exposure, set_fog_properties, set_light_properties, set_post_process_settings, set_spline_points, set_volume_properties, set_water_body_property, snap_actor_to_floor, snap_instances_to_surface, update_instance_transform). Label of the actor that owns the spline; pass actorLabel or actorPath (build_spline_meshes, clear_spline_generated, scatter_along_spline). Transient actor label (destroy_transient_actor). Actor editor label (get_geometry_cache_state, set_actor_tick, set_custom_primitive_data, set_geometry_cache_component). Actor label, name or path; pass actorLabel or actorPath (get_skinned_vertices). Blockout actor label (match_asset_to_blockout, replace_blockout). Brush or volume to rebuild (rebuild_brush). Replacement actor label (restore_blockout)"),
   actorLabelA: z.string().optional().describe("First actor label; pass actorLabelA or actorPathA"),
   actorLabelB: z.string().optional().describe("Second actor label; pass actorLabelB or actorPathB"),
   actorLabelContains: z.string().optional().describe("Case-insensitive substring over the actor's editor label"),
   actorLabelPrefix: z.string().optional().describe("Case-sensitive prefix over the actor's editor label"),
   actorLabels: z.array(z.string()).optional().describe("Exact actor editor labels (batch_set_actor_properties, batch_translate, bulk_set_component_property, convert_brushes_to_static_mesh, describe_actors, read_actor_motion, recreate_physics_state, remove_components_by_class, rerun_construction_scripts, select_actors, set_actor_folder_path, set_actor_hlod_layer, set_component_materials, set_editor_visibility). HLOD actors to build (default: every loaded HLOD actor) (build_hlod_actors). Labels (or names or paths) of the actors to replace (replace_actors_with_asset, replace_actors_with_class)"),
-  actorPath: z.string().optional().describe("Full actor object path, the unambiguous selector; wins over actorLabel (add_actor_tag, add_component_to_actor, add_hismc_instances, add_instances, add_post_process_blendable, aim_actor_at, delete_actor, export_actor_fbx, get_actor_bounds, get_actor_details, get_component_details, get_component_tree, get_instance_transforms, get_post_process_settings, get_skinned_vertices, get_spline_info, get_water_state, list_actor_tags, move_actor, nudge_component, read_actor_motion, rebuild_water_zone, remove_actor_tag, remove_component_from_actor, remove_instance, rename_actor_object, restore_component_relative_transform, select_component, set_actor_material, set_actor_mobility, set_actor_property, set_actor_tags, set_component_property, set_component_skeletal_mesh, set_fixed_exposure, set_fog_properties, set_light_properties, set_post_process_settings, set_spline_points, set_volume_properties, set_water_body_property, snap_actor_to_floor, snap_instances_to_surface, update_instance_transform). Full path of the actor that owns the spline; wins over actorLabel (build_spline_meshes, clear_spline_generated, scatter_along_spline). Transient actor object path (destroy_transient_actor). Blockout actor path; the unambiguous selector (match_asset_to_blockout, replace_blockout). Object path of the brush; preferred over actorLabel when known (rebuild_brush). Replacement actor path (restore_blockout)"),
+  actorPath: z.string().optional().describe("Full actor object path, the unambiguous selector; wins over actorLabel (add_actor_tag, add_component_to_actor, add_hismc_instances, add_instances, add_post_process_blendable, aim_actor_at, delete_actor, export_actor_fbx, get_actor_bounds, get_actor_details, get_component_details, get_component_tree, get_instance_transforms, get_post_process_settings, get_skinned_vertices, get_spline_info, get_water_state, list_actor_tags, move_actor, nudge_component, read_actor_motion, rebuild_water_zone, remove_actor_tag, remove_component_from_actor, remove_instance, rename_actor_object, restore_component_relative_transform, select_component, set_actor_material, set_actor_mobility, set_actor_property, set_actor_tags, set_component_property, set_component_skeletal_mesh, set_fixed_exposure, set_fog_properties, set_light_properties, set_post_process_settings, set_spline_points, set_volume_properties, set_water_body_property, snap_actor_to_floor, snap_instances_to_surface, update_instance_transform). Full path of the actor that owns the spline; wins over actorLabel (build_spline_meshes, clear_spline_generated, scatter_along_spline). Transient actor object path (destroy_transient_actor). Full actor object path (get_geometry_cache_state, set_actor_tick, set_custom_primitive_data, set_geometry_cache_component). Blockout actor path; the unambiguous selector (match_asset_to_blockout, replace_blockout). Object path of the brush; preferred over actorLabel when known (rebuild_brush). Replacement actor path (restore_blockout)"),
   actorPathA: z.string().optional().describe("First actor object path"),
   actorPathB: z.string().optional().describe("Second actor object path"),
-  actorPaths: z.array(z.string()).optional().describe("Full actor object paths (batch_translate, read_actor_motion, select_actors). Blockout actor paths (replace_blockout). Replacement actor paths, as replace_blockout returns them (restore_blockout)"),
+  actorPaths: z.array(z.string()).optional().describe("Full actor object paths (batch_translate, read_actor_motion, select_actors). Several exact actor paths to delete in one call, such as the rollback of place_actors_batch (delete_actor). Blockout actor paths (replace_blockout). Replacement actor paths, as replace_blockout returns them (restore_blockout). Exact actor object paths (set_editor_visibility)"),
   actorPropertyNames: z.array(z.string()).optional().describe("Owning actor property names or dotted paths, Blueprint variables included, projected under actorProps.*, at most 32"),
-  actors: z.array(z.object({ staticMesh: z.string().describe("Static mesh asset path"), location: z.object({ x: z.number(), y: z.number(), z: z.number() }).optional().describe("World location"), rotation: z.object({ pitch: z.number(), yaw: z.number(), roll: z.number() }).optional().describe("World rotation"), scale: z.object({ x: z.number(), y: z.number(), z: z.number() }).optional().describe("World scale"), label: z.string().optional().describe("Actor label"), tags: z.array(z.string()).optional().describe("Actor tags to add"), parentLabel: z.string().optional().describe("Label of the actor to attach to, keeping world transform; may name an actor later in the batch") })).optional().describe("StaticMeshActors to spawn; meshes load once per path"),
+  actors: z.array(z.object({ staticMesh: z.string().optional().describe("Static mesh asset path; give this or shape"), shape: z.string().optional().describe("Engine basic shape instead of staticMesh: Cube, Sphere, Cylinder, Cone or Plane"), material: z.string().optional().describe("Material for slot 0"), materials: z.array(z.string()).optional().describe("Materials by slot; an empty string keeps that slot's mesh material"), folder: z.string().optional().describe("World Outliner folder path, such as Blockout/Floor2"), location: z.object({ x: z.number(), y: z.number(), z: z.number() }).optional().describe("World location"), rotation: z.object({ pitch: z.number(), yaw: z.number(), roll: z.number() }).optional().describe("World rotation"), scale: z.object({ x: z.number(), y: z.number(), z: z.number() }).optional().describe("World scale"), label: z.string().optional().describe("Actor label"), tags: z.array(z.string()).optional().describe("Actor tags to add"), parentLabel: z.string().optional().describe("Label of the actor to attach to, keeping world transform; may name an actor later in the batch") })).optional().describe("StaticMeshActors to spawn; meshes load once per path"),
   actorTag: z.string().optional().describe("Actor must carry this tag"),
   addToSelection: z.boolean().optional().describe("Keep the current selection and add to it (default false: replace it)"),
   alignToSpline: z.boolean().optional().describe("Rotate each placement to the spline's direction (default true)"),
@@ -7092,7 +7343,7 @@ export const schema: Record<string, z.ZodType> = {
   color: z.record(z.string(), z.unknown()).optional().describe("Alias for fogInscatteringColor (set_fog_properties). Colour {r, g, b} in 0-255 (set_light_properties, spawn_light)"),
   commitDeletes: z.boolean().optional().describe("Save through the editor's dirty-package save, which deletes the packages of deleted World Partition actors (default false)"),
   componentClass: z.string().optional().describe("Component class: short name or full path (add_component_to_actor). Component class name, exact or substring (get_actors_by_component_class). Case-insensitive substring over the component class name (get_component_tree). Component class, resolved as a class or matched as a substring (query_components). Primitive component class to rebuild (recreate_physics_state). Component class to remove (remove_components_by_class). any (default, every StaticMeshComponent and subclass) | StaticMeshComponent (all but spline meshes) | SplineMeshComponent (resave_mesh_users)"),
-  componentName: z.string().optional().describe("Name of the new component (add_component_to_actor). Component instance name (add_hismc_instances, add_instances, get_component_details, get_instance_transforms, remove_instance, set_component_property, snap_instances_to_surface, update_instance_transform). Spline component, when the actor has several (default the first) (build_spline_meshes, scatter_along_spline). Component name looked up on every matched actor (bulk_set_component_property). Only this component, by instance name (get_component_tree). Component holding the post-process settings, when the actor is not a PostProcessVolume (get_post_process_settings, set_fixed_exposure, set_post_process_settings). Skinned mesh component (default: the first on the actor); a leader-pose follower reads as drawn (get_skinned_vertices). Spline component, when the actor has several (get_spline_info). Exact SceneComponent instance name (nudge_component, restore_component_relative_transform). Component to remove (remove_component_from_actor). Component instance name, on the actor or on one of its child actors (select_component). Mesh component (default: the actor's first mesh component) (set_component_materials). Skinned mesh component (default: the first on the actor) (set_component_skeletal_mesh). Spline component, when the actor has several; matched exactly (set_spline_points)"),
+  componentName: z.string().optional().describe("Name of the new component (add_component_to_actor). Component instance name (add_hismc_instances, add_instances, get_component_details, get_instance_transforms, remove_instance, set_component_property, snap_instances_to_surface, update_instance_transform). Spline component, when the actor has several (default the first) (build_spline_meshes, scatter_along_spline). Component name looked up on every matched actor (bulk_set_component_property). Only this component, by instance name (get_component_tree). GeometryCacheComponent to read when the actor has more than one (get_geometry_cache_state). Component holding the post-process settings, when the actor is not a PostProcessVolume (get_post_process_settings, set_fixed_exposure, set_post_process_settings). Skinned mesh component (default: the first on the actor); a leader-pose follower reads as drawn (get_skinned_vertices). Spline component, when the actor has several (get_spline_info). Exact SceneComponent instance name (nudge_component, restore_component_relative_transform). Component to remove (remove_component_from_actor). Component instance name, on the actor or on one of its child actors (select_component). Mesh component (default: the actor's first mesh component) (set_component_materials). Skinned mesh component (default: the first on the actor) (set_component_skeletal_mesh). Primitive component to write; default the actor's root primitive (set_custom_primitive_data). GeometryCacheComponent to set when the actor has more than one (set_geometry_cache_component). Spline component, when the actor has several; matched exactly (set_spline_points)"),
   componentNameA: z.string().optional().describe("Component on actor A; omitted selects its root"),
   componentNameB: z.string().optional().describe("Component on actor B; omitted selects its root"),
   componentNameContains: z.string().optional().describe("Case-insensitive substring over the component instance name"),
@@ -7145,6 +7396,7 @@ export const schema: Record<string, z.ZodType> = {
   frame: z.string().optional().describe("Frame for translation and axis rotation: world | actor (default) | parent | component"),
   fromComponents: z.object({ componentClass: z.string().optional().describe("Component class the components must be"), componentNameContains: z.string().optional().describe("Case-insensitive substring over the component name"), actorLabels: z.array(z.string()).optional().describe("Exact actor editor labels"), labelPrefix: z.string().optional().describe("Case-sensitive prefix over the actor's editor label"), labelContains: z.string().optional().describe("Case-insensitive substring over the actor's editor label"), tag: z.string().optional().describe("Actor must carry this tag"), classFilter: z.string().optional().describe("Actor class, resolved as a class or matched as a substring"), folderPath: z.string().optional().describe("World Outliner folder, matched exactly"), folderPathPrefix: z.string().optional().describe("World Outliner folder, matched with every folder nested under it"), matchSubclasses: z.boolean().optional().describe("Match subclasses of classFilter (default true)"), space: z.string().optional().describe("local (default, the component's own orientation) | world (axis-aligned bounds)"), offset: z.object({ x: z.number(), y: z.number(), z: z.number() }).optional().describe("Offset added to the computed point"), extentFraction: z.object({ x: z.number(), y: z.number(), z: z.number() }).optional().describe("Fraction of the box extent added per axis, such as {z: 0.72}"), inheritRotation: z.boolean().optional().describe("Spawn with the component's rotation (default false)") }).optional().describe("One spawn per matched component, placed from its bounds"),
   generatorName: z.string().optional().describe("Names this output so a later run replaces it (default SplineMeshes) (build_spline_meshes). The generator whose output and stored parameters to remove (clear_spline_generated). Names this output so a later run replaces it (default SplineScatter) (scatter_along_spline)"),
+  geometryCachePath: z.string().optional().describe("GeometryCache asset, or none to clear it"),
   globalGravityZ: z.number().optional().describe("Global gravity Z"),
   graphPath: z.string().optional().describe("PCG graph for a PCGVolume"),
   grid: z.string().optional().describe("Streaming grid for cellSize and loadingRange, by name; needed when the map has several"),
@@ -7166,6 +7418,7 @@ export const schema: Record<string, z.ZodType> = {
   includeChildActors: z.boolean().optional().describe("Match a ChildActorComponent's child actor by the actor filters of the top-level actor that owns it (default false)"),
   includeChildBones: z.boolean().optional().describe("With boneNames, also select every bone below each named bone (default false)"),
   includeCollision: z.boolean().optional().describe("Include component collision state (default false)"),
+  includeComponents: z.boolean().optional().describe("Apply the same settings to every component that can tick (default false)"),
   includeExternalActors: z.boolean().optional().describe("Also save the level's loaded external actor and folder packages (default true)"),
   includeHidden: z.boolean().optional().describe("Include actors hidden in the queried world (default false)"),
   includeLights: z.boolean().optional().describe("Include the parameters of every light component (default true)"),
@@ -7178,7 +7431,7 @@ export const schema: Record<string, z.ZodType> = {
   includeUnloaded: z.boolean().optional().describe("Also list regions and location volumes that exist but are not loaded (default false)"),
   includeValues: z.boolean().optional().describe("Dump UPROPERTY values"),
   includeVolumes: z.boolean().optional().describe("Also convert volume brushes, which are collision rather than visible geometry"),
-  index: z.number().int().optional().describe("Instance index"),
+  index: z.number().int().optional().describe("Instance index (remove_instance, update_instance_transform). First Custom Primitive Data slot to write, 0 to 255 (set_custom_primitive_data)"),
   initialize: z.string().optional().describe("none | construction (default) | beginPlay"),
   initiallyLoaded: z.boolean().optional().describe("Load the sub-level with the persistent level"),
   initiallyVisible: z.boolean().optional().describe("Make the sub-level visible when loaded"),
@@ -7205,6 +7458,7 @@ export const schema: Record<string, z.ZodType> = {
   location: z.object({ x: z.number(), y: z.number(), z: z.number() }).optional().describe("Sub-level offset (add_streaming_sublevel, set_streaming_sublevel_properties). World position of the bottom centre (default origin) (create_blockout). Actor location (default the first point) (create_spline_actor). World location (move_actor, place_actor, spawn_decal, spawn_light, spawn_skeletal_mesh_actor, spawn_transient_actor, spawn_volume, update_instance_transform)"),
   lodIndex: z.number().int().optional().describe("Render LOD to skin (default: the LOD the component draws)"),
   loop: z.boolean().optional().describe("Loop the preview animation (default true)"),
+  looping: z.boolean().optional().describe("Loop playback"),
   loopPosition: z.number().optional().describe("Input key a closed loop closes at, with loopPositionOverride"),
   loopPositionOverride: z.boolean().optional().describe("Close at loopPosition rather than after the last key"),
   markEdited: z.boolean().optional().describe("Value for bSplineHasBeenEdited (default true), which keeps these points when the owner's construction script reruns; false clears it"),
@@ -7256,6 +7510,8 @@ export const schema: Record<string, z.ZodType> = {
   partitionClass: z.string().optional().describe("RuntimePartition class (default /Script/Engine.RuntimePartitionLHGrid)"),
   partitionName: z.string().optional().describe("Runtime partition name, as list_runtime_partitions reports it (add_hlod_setup, get_runtime_partition, list_hlod_setups, remove_hlod_setup, remove_runtime_partition, rename_runtime_partition, set_hlod_setup_layers, set_runtime_partition_properties). Name of the runtime partition to add (add_runtime_partition)"),
   pieInstance: z.number().int().min(0).optional().describe("Which PIE world when world is pie: 0 = server or primary, 1..N = clients"),
+  playbackSpeed: z.number().optional().describe("Playback speed multiplier"),
+  playing: z.boolean().optional().describe("Start (true) or stop (false) playback"),
   point: z.object({ x: z.number(), y: z.number(), z: z.number() }).optional().describe("World point to project onto the navmesh"),
   points: z.array(z.object({ x: z.number().optional().describe("World X, with y and z"), y: z.number().optional().describe("World Y"), z: z.number().optional().describe("World Z"), location: z.object({ x: z.number(), y: z.number(), z: z.number() }).optional().describe("World position, instead of x, y, z"), position: z.object({ x: z.number(), y: z.number(), z: z.number() }).optional().describe("World position, instead of x, y, z"), worldLocation: z.object({ x: z.number(), y: z.number(), z: z.number() }).optional().describe("World position, instead of x, y, z"), pointType: z.string().optional().describe("Linear | Curve (default) | Constant | CurveClamped | CurveCustomTangent"), arriveTangent: z.object({ x: z.number(), y: z.number(), z: z.number() }).optional().describe("World arrive tangent; pass both tangents or neither"), leaveTangent: z.object({ x: z.number(), y: z.number(), z: z.number() }).optional().describe("World leave tangent; pass both tangents or neither"), rotation: z.object({ x: z.number(), y: z.number(), z: z.number() }).optional().describe("World rotation as {x: pitch, y: yaw, z: roll} in degrees"), scale: z.object({ x: z.number(), y: z.number(), z: z.number() }).optional().describe("Point scale"), inputKey: z.number().optional().describe("Input key; keys must strictly increase (default the point's index)") })).optional().describe("Points in world space: a bare {x, y, z} or the typed form; validated as a batch before anything is cleared"),
   pointType: z.string().optional().describe("Curve (default) | Linear | CurveClamped | Constant, for every point"),
@@ -7315,6 +7571,8 @@ export const schema: Record<string, z.ZodType> = {
   startDistance: z.number().optional().describe("Fog start distance"),
   startIndex: z.number().int().optional().describe("First row; rows are sorted by label so the index is stable across calls (describe_actors). First selected vertex to return (default 0); ignored with dumpToFile (get_skinned_vertices). First row index; rows are sorted so the index is stable across calls (query_components)"),
   startOffset: z.number().optional().describe("Distance along the spline to leave empty at its start, in centimetres"),
+  startTimeOffset: z.number().optional().describe("Seconds into the cache playback starts from"),
+  startWithTickEnabled: z.boolean().optional().describe("Whether this placed actor starts play with tick on"),
   staticMesh: z.string().optional().describe("Mesh laid along the spline; required unless rebuild is set (build_spline_meshes). Static mesh for a StaticMeshActor (place_actor). Static mesh to place (spawn_grid)"),
   steps: z.number().int().optional().describe("Stairs: number of steps, 1 to 64 (default 8)"),
   streamingClass: z.string().optional().describe("LevelStreamingDynamic (default) | LevelStreamingAlwaysLoaded"),
@@ -7324,13 +7582,15 @@ export const schema: Record<string, z.ZodType> = {
   surfaceOffset: z.number().optional().describe("Offset along the surface normal after the hit"),
   suspectOnly: z.boolean().optional().describe("Shorthand for where health.suspect isTrue"),
   tag: z.string().optional().describe("Actor tag (add_actor_tag, remove_actor_tag). Actor must carry this tag (batch_set_actor_properties, batch_translate, bulk_set_component_property, delete_actors, describe_actors, recreate_physics_state, remove_components_by_class, set_actor_folder_path, set_actor_hlod_layer, set_component_materials). Blockout tag the actor carries (default Blockout) (create_blockout). Blockout tag to list (default Blockout) (list_blockout). Act on every blockout actor carrying this tag (match_asset_to_blockout, replace_blockout)"),
-  tags: z.array(z.string()).optional().describe("Actor tags to add (create_spline_actor). The actor's complete tag list (set_actor_tags)"),
+  tagPrefix: z.string().optional().describe("Actors carrying a tag that starts with this text (case-sensitive)"),
+  tags: z.array(z.string()).optional().describe("Actor tags to add (create_spline_actor). The actor's complete tag list (set_actor_tags). Actors carrying any of these actor tags (set_editor_visibility)"),
   target: z.string().optional().describe("Alias for targetLabel"),
   targetActor: z.string().optional().describe("Label of the actor to look at"),
   targetActorPath: z.string().optional().describe("Object path of the actor to look at"),
   targetLabel: z.string().optional().describe("Target actor label; pass targetLabel or targetPath"),
   targetPath: z.string().optional().describe("Target actor object path"),
   targetPoint: z.object({ x: z.number(), y: z.number(), z: z.number() }).optional().describe("World point to look at"),
+  tickInterval: z.number().optional().describe("Seconds between ticks, 0 for every frame"),
   tileSize: z.number().optional().describe("New WaterMesh TileSize in cm"),
   topN: z.number().int().optional().describe("Only the N most common classes"),
   traceComplex: z.boolean().optional().describe("Trace per-triangle collision (default false)"),
@@ -7345,6 +7605,7 @@ export const schema: Record<string, z.ZodType> = {
   translucentAreaM2: z.number().optional().describe("Largest bounds face, in square metres, at which a translucent primitive is an overdraw candidate (default 100)"),
   unloadedOnly: z.boolean().optional().describe("Only actors on disk that are not streamed in"),
   value: z.unknown().optional().describe("Value to write; null clears an object reference (bulk_set_component_property, set_component_property). Value to write (set_actor_property). Value to write: string, number or boolean (set_water_body_property)"),
+  values: z.array(z.number()).optional().describe("Floats written from index on; one element writes one slot"),
   viewRotation: z.object({ viewFrom: z.string().describe("front | back | right | left | above | below"), direction: z.string().describe("clockwise | counterclockwise"), degrees: z.number().describe("Rotation in degrees, greater than zero") }).optional().describe("Observer-relative rotation in the selected frame; not with axisRotation"),
   volumetricFogAlbedo: z.record(z.string(), z.unknown()).optional().describe("Volumetric fog albedo {r, g, b} in 0-255"),
   volumetricFogDistance: z.number().optional().describe("Volumetric fog distance"),

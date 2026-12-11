@@ -37,16 +37,24 @@ namespace MCPSkinnedPart
 	/** A render vertex that travelled less than this (cm) did not move. */
 	constexpr float MovedTolerance = 1.0e-3f;
 
-	/** The rigid move, in component space: rotate about Pivot, then translate. */
+	/** The move, in component space: scale along Frame's axes about Pivot (#2208),
+	 *  rotate about Pivot, then translate. */
 	struct FMove
 	{
 		FVector Pivot = FVector::ZeroVector;
 		FQuat Rotation = FQuat::Identity;
 		FVector Translation = FVector::ZeroVector;
+		FQuat Frame = FQuat::Identity;
+		FVector Scale = FVector::OneVector;
+
+		FVector ScaleVector(const FVector& V) const
+		{
+			return Frame.RotateVector(Frame.UnrotateVector(V) * Scale);
+		}
 
 		FVector Apply(const FVector& P, float Weight) const
 		{
-			const FVector Full = Rotation.RotateVector(P - Pivot) + Pivot + Translation;
+			const FVector Full = Rotation.RotateVector(ScaleVector(P - Pivot)) + Pivot + Translation;
 			return FMath::Lerp(P, Full, static_cast<double>(Weight));
 		}
 
@@ -55,7 +63,25 @@ namespace MCPSkinnedPart
 			return FQuat::Slerp(FQuat::Identity, Rotation, Weight).GetNormalized();
 		}
 
+		/** A direction carried by the move: tangents and position deltas by the
+		 *  linear part, normals by its inverse transpose. */
+		FVector Direction(const FVector& V, float Weight, bool bNormal) const
+		{
+			FVector Local = Frame.UnrotateVector(V);
+			Local = bNormal ? FVector(Local.X / Scale.X, Local.Y / Scale.Y, Local.Z / Scale.Z) : Local * Scale;
+			const FVector Full = Rotation.RotateVector(Frame.RotateVector(Local));
+			return FMath::Lerp(V, Full, static_cast<double>(Weight));
+		}
+
+		/** Where a unit normal ends up, normalised. */
+		FVector NormalAt(const FVector& N, float Weight) const
+		{
+			if (!HasScale()) return RotationAt(Weight).RotateVector(N);
+			return Direction(N, Weight, true).GetSafeNormal();
+		}
+
 		bool HasRotation() const { return !Rotation.Equals(FQuat::Identity, 1.0e-8); }
+		bool HasScale() const { return !Scale.Equals(FVector::OneVector, 1.0e-8); }
 	};
 
 	/** One vertex instance's frame, kept to restore a failed commit. */
@@ -106,7 +132,7 @@ namespace MCPSkinnedPart
 		TArray<float> Weights;
 	};
 
-	FRenderSnapshot SnapshotRender(USkeletalMesh* Mesh, int32 LodIndex, const TArray<bool>& Moved)
+	FRenderSnapshot SnapshotRender(USkeletalMesh* Mesh, int32 LodIndex, const TArray<bool>& Moved, bool bAllVertices = false)
 	{
 		FRenderSnapshot Out;
 		const FSkeletalMeshModel* Model = Mesh->GetImportedModel();
@@ -132,7 +158,7 @@ namespace MCPSkinnedPart
 				}
 				Out.Positions.Add(Vertex.Position);
 				Out.Normals.Add(FVector3f(Vertex.TangentZ.X, Vertex.TangentZ.Y, Vertex.TangentZ.Z));
-				Out.Weights.Add(Total > 0.0 ? static_cast<float>(OnPart / Total) : 0.0f);
+				Out.Weights.Add(bAllVertices ? 1.0f : (Total > 0.0 ? static_cast<float>(OnPart / Total) : 0.0f));
 			}
 		}
 		Out.bValid = true;
@@ -179,7 +205,7 @@ namespace MCPSkinnedPart
 			if (FVector::Dist(Old, New) > MovedTolerance) ++Moved;
 			const float Weight = bExpectMove ? Before.Weights[Index] : 0.0f;
 			MaxPositionError = FMath::Max(MaxPositionError, FVector::Dist(New, Move.Apply(Old, Weight)));
-			const FVector Expected = Move.RotationAt(Weight).RotateVector(FVector(Before.Normals[Index])).GetSafeNormal();
+			const FVector Expected = Move.NormalAt(FVector(Before.Normals[Index]).GetSafeNormal(), Weight).GetSafeNormal();
 			const FVector Drawn = FVector(After.Normals[Index]).GetSafeNormal();
 			if (!Expected.IsNearlyZero() && !Drawn.IsNearlyZero())
 			{
@@ -250,7 +276,7 @@ TSharedPtr<FJsonValue> FSkeletalMeshHandlers::TransformSkinnedPart(const TShared
 	// Every parameter is read before anything can fail (#1057).
 	MCPReadParamsAhead(Params, {
 		TEXT("assetPath"), TEXT("boneName"), TEXT("translation"), TEXT("rotation"), TEXT("space"),
-		TEXT("moveBone"), TEXT("lods"), TEXT("dryRun"), TEXT("save") });
+		TEXT("moveBone"), TEXT("lods"), TEXT("dryRun"), TEXT("save"), TEXT("scaleFactor"), TEXT("allVertices") });
 	using namespace MCPSkinnedPart;
 
 	FString AssetPath;
@@ -260,9 +286,28 @@ TSharedPtr<FJsonValue> FSkeletalMeshHandlers::TransformSkinnedPart(const TShared
 
 	const bool bHasTranslation = HasParam(Params, TEXT("translation"));
 	const bool bHasRotation = HasParam(Params, TEXT("rotation"));
-	if (!bHasTranslation && !bHasRotation)
+	const bool bHasScale = HasParam(Params, TEXT("scaleFactor"));
+	const bool bAllVertices = OptionalBool(Params, TEXT("allVertices"), false);
+	if (!bHasTranslation && !bHasRotation && !bHasScale)
 	{
-		return MCPError(TEXT("Pass translation {x,y,z}, rotation {pitch,yaw,roll}, or both"));
+		return MCPError(TEXT("Pass translation {x,y,z}, rotation {pitch,yaw,roll}, scaleFactor (a number or {x,y,z}), or any of them together"));
+	}
+	// #2208: a scale, uniform or along the space's axes, baked into the vertices.
+	FVector Scale = FVector::OneVector;
+	if (bHasScale)
+	{
+		double Uniform = 0.0;
+		const TSharedPtr<FJsonObject>* Object = nullptr;
+		if (TryGetNumberParam(Params, TEXT("scaleFactor"), Uniform)) Scale = FVector(Uniform);
+		else if (!TryGetObjectParam(Params, TEXT("scaleFactor"), Object) || !Object || !ReadVec3FieldsStrict(*Object, Scale))
+		{
+			return MCPError(TEXT("scaleFactor must be a number or {x, y, z}"));
+		}
+		if (!FMath::IsFinite(Scale.X) || !FMath::IsFinite(Scale.Y) || !FMath::IsFinite(Scale.Z)
+			|| FMath::Abs(Scale.X) < 1.0e-4 || FMath::Abs(Scale.Y) < 1.0e-4 || FMath::Abs(Scale.Z) < 1.0e-4)
+		{
+			return MCPError(TEXT("scaleFactor components must be finite and not zero"));
+		}
 	}
 	FVector Translation = FVector::ZeroVector;
 	if (bHasTranslation)
@@ -292,6 +337,10 @@ TSharedPtr<FJsonValue> FSkeletalMeshHandlers::TransformSkinnedPart(const TShared
 	const bool bMoveBone = OptionalBool(Params, TEXT("moveBone"), true);
 	const bool bDryRun = OptionalBool(Params, TEXT("dryRun"), false);
 	const bool bSave = OptionalBool(Params, TEXT("save"), true);
+	if (!Scale.Equals(FVector::OneVector, 1.0e-8) && bMoveBone)
+	{
+		return MCPError(TEXT("A scale bakes into the vertices only, since a scaled reference pose would scale every child bone too. Pass moveBone=false."));
+	}
 
 	USkeletalMesh* Mesh = LoadAssetByPath<USkeletalMesh>(AssetPath);
 	if (!Mesh) return MCPError(FString::Printf(TEXT("SkeletalMesh not found: %s"), *AssetPath));
@@ -326,10 +375,12 @@ TSharedPtr<FJsonValue> FSkeletalMeshHandlers::TransformSkinnedPart(const TShared
 	FMove Move;
 	Move.Pivot = BoneBefore.GetLocation();
 	const FQuat Requested = Rotation.Quaternion().GetNormalized();
+	Move.Scale = Scale;
 	if (Space == TEXT("bone"))
 	{
 		Move.Rotation = (BoneAxes * Requested * BoneAxes.Inverse()).GetNormalized();
 		Move.Translation = BoneAxes.RotateVector(Translation);
+		Move.Frame = BoneAxes;
 	}
 	else
 	{
@@ -438,7 +489,7 @@ TSharedPtr<FJsonValue> FSkeletalMeshHandlers::TransformSkinnedPart(const TShared
 				Total += Weight;
 				if (MovedBones[Bone]) OnPart += Weight;
 			}
-			const float Share = Total > 0.0f ? OnPart / Total : 0.0f;
+			const float Share = bAllVertices ? 1.0f : (Total > 0.0f ? OnPart / Total : 0.0f);
 			if (Share < MinWeight) continue;
 			if (Share >= 1.0f - MinWeight) ++Lod.FullyWeighted;
 			else ++Lod.PartiallyWeighted;
@@ -459,7 +510,7 @@ TSharedPtr<FJsonValue> FSkeletalMeshHandlers::TransformSkinnedPart(const TShared
 	}
 
 	TArray<FRenderSnapshot> RenderBefore;
-	for (int32 Index = 0; Index < LodCount; ++Index) RenderBefore.Add(SnapshotRender(Mesh, Index, MovedBones));
+	for (int32 Index = 0; Index < LodCount; ++Index) RenderBefore.Add(SnapshotRender(Mesh, Index, MovedBones, bAllVertices));
 
 	auto LodReport = [&](const FLodPlan& Lod) -> TSharedPtr<FJsonObject>
 	{
@@ -497,6 +548,8 @@ TSharedPtr<FJsonValue> FSkeletalMeshHandlers::TransformSkinnedPart(const TShared
 	Result->SetObjectField(TEXT("pivot"), MCPVec3ToJsonObject(Move.Pivot));
 	Result->SetObjectField(TEXT("componentTranslation"), MCPVec3ToJsonObject(Move.Translation));
 	Result->SetObjectField(TEXT("componentRotation"), MCPRotatorToJsonObject(Move.Rotation.Rotator()));
+	Result->SetObjectField(TEXT("scale"), MCPVec3ToJsonObject(Move.Scale));
+	Result->SetBoolField(TEXT("allVertices"), bAllVertices);
 	Result->SetObjectField(TEXT("bonePoseBefore"), MCPTransformToJsonObject(BoneBefore));
 	Result->SetObjectField(TEXT("bonePoseAfter"), MCPTransformToJsonObject(bMoveBone ? BoneAfter : BoneBefore));
 
@@ -553,7 +606,7 @@ TSharedPtr<FJsonValue> FSkeletalMeshHandlers::TransformSkinnedPart(const TShared
 #endif
 	CommitParams.bForceUpdate = true;
 
-	const bool bRotate = Move.HasRotation();
+	const bool bRotate = Move.HasRotation() || Move.HasScale();
 	int32 FailedLod = INDEX_NONE;
 	for (FLodPlan& Lod : Lods)
 	{
@@ -581,8 +634,8 @@ TSharedPtr<FJsonValue> FSkeletalMeshHandlers::TransformSkinnedPart(const TShared
 			Positions[Vertex] = FVector3f(Move.Apply(FVector(Old), Weight));
 			if (!bRotate) continue;
 
-			// Turn the frame of a rotated vertex, so imported normals and morph deltas go with the part.
-			const FQuat Turn = Move.RotationAt(Weight);
+			// Turn the frame of a rotated or scaled vertex, so imported normals and
+			// morph deltas go with the part: normals by the inverse transpose (#2208).
 			for (const FVertexInstanceID Instance : Lod.Description->GetVertexVertexInstanceIDs(Vertex))
 			{
 				FInstanceBackup& Backup = Lod.OldInstances.AddDefaulted_GetRef();
@@ -590,12 +643,12 @@ TSharedPtr<FJsonValue> FSkeletalMeshHandlers::TransformSkinnedPart(const TShared
 				if (Normals.IsValid())
 				{
 					Backup.Normal = Normals[Instance];
-					Normals[Instance] = FVector3f(Turn.RotateVector(FVector(Backup.Normal)));
+					Normals[Instance] = FVector3f(Move.NormalAt(FVector(Backup.Normal), Weight));
 				}
 				if (Tangents.IsValid())
 				{
 					Backup.Tangent = Tangents[Instance];
-					Tangents[Instance] = FVector3f(Turn.RotateVector(FVector(Backup.Tangent)));
+					Tangents[Instance] = FVector3f(Move.Direction(FVector(Backup.Tangent), Weight, false).GetSafeNormal());
 				}
 			}
 			for (int32 Morph = 0; Morph < MorphNames.Num(); ++Morph)
@@ -605,7 +658,7 @@ TSharedPtr<FJsonValue> FSkeletalMeshHandlers::TransformSkinnedPart(const TShared
 				{
 					const FVector3f Delta = Deltas[Vertex];
 					Lod.OldMorphs[Morph].Positions.Add(TPair<FVertexID, FVector3f>(Vertex, Delta));
-					Deltas[Vertex] = FVector3f(Turn.RotateVector(FVector(Delta)));
+					Deltas[Vertex] = FVector3f(Move.Direction(FVector(Delta), Weight, false));
 				}
 				TVertexInstanceAttributesRef<FVector3f> NormalDeltas = Attributes.GetVertexInstanceMorphNormalDelta(MorphNames[Morph]);
 				if (NormalDeltas.IsValid())
@@ -614,7 +667,7 @@ TSharedPtr<FJsonValue> FSkeletalMeshHandlers::TransformSkinnedPart(const TShared
 					{
 						const FVector3f Delta = NormalDeltas[Instance];
 						Lod.OldMorphs[Morph].Normals.Add(TPair<FVertexInstanceID, FVector3f>(Instance, Delta));
-						NormalDeltas[Instance] = FVector3f(Turn.RotateVector(FVector(Delta)));
+						NormalDeltas[Instance] = FVector3f(Move.Direction(FVector(Delta), Weight, true));
 					}
 				}
 			}
@@ -656,7 +709,7 @@ TSharedPtr<FJsonValue> FSkeletalMeshHandlers::TransformSkinnedPart(const TShared
 		TSharedPtr<FJsonObject> Report = LodReport(Lods[Index]);
 		// A source LOD left out of lods keeps its vertices; a generated one follows its base LOD.
 		const bool bExpectMove = Lods[Index].bSource ? Lods[Index].bSelected : true;
-		ReportRender(RenderBefore[Index], SnapshotRender(Mesh, Index, MovedBones), Move, bExpectMove, Report);
+		ReportRender(RenderBefore[Index], SnapshotRender(Mesh, Index, MovedBones, bAllVertices), Move, bExpectMove, Report);
 		Reports.Add(MakeShared<FJsonValueObject>(Report));
 	}
 	Result->SetBoolField(TEXT("dryRun"), false);
@@ -667,15 +720,21 @@ TSharedPtr<FJsonValue> FSkeletalMeshHandlers::TransformSkinnedPart(const TShared
 		TEXT("Vertices moved in place in each LOD's source geometry; triangles and hard edges are unchanged, so a LOD that recomputes normals keeps its hard edges and one that keeps imported normals keeps them, turned with the part on a rotation. maxRenderNormalChangeDegrees compares each drawn normal with where the move should have put it."));
 
 	// The inverse is exact only when every moved vertex moved rigidly.
+	// A scale has no inverse in this action's scale-rotate-translate order.
 	bool bExactInverse = !bRotate;
-	if (!bExactInverse)
+	if (!bExactInverse && !Move.HasScale())
 	{
 		bExactInverse = true;
 		for (const FLodPlan& Lod : Lods) bExactInverse &= Lod.PartiallyWeighted == 0 || !Lod.bSelected;
 	}
-	if (bExactInverse)
+	if (Move.HasScale())
+	{
+		MCPSetNoRollback(Result, TEXT("A scale about the bone has no inverse in this action's scale-rotate-translate order; use editor undo, which this edit is recorded in."));
+	}
+	else if (bExactInverse)
 	{
 		auto Payload = MakeShared<FJsonObject>();
+		if (bAllVertices) Payload->SetBoolField(TEXT("allVertices"), true);
 		Payload->SetStringField(TEXT("assetPath"), Mesh->GetPathName());
 		Payload->SetStringField(TEXT("boneName"), BoneNameString);
 		Payload->SetStringField(TEXT("space"), TEXT("component"));

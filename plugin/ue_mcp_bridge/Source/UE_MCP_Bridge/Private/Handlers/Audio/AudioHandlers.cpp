@@ -223,6 +223,11 @@ void FAudioHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 		MCPParam::Optional(TEXT("parentNodeId"), EType::String, TEXT("Parent node (omit to make the child the cue root)")),
 		MCPParam::Optional(TEXT("childIndex"), EType::Integer, TEXT("Slot under the parent (default append)")),
 	});
+	Registry.RegisterHandler(TEXT("soundcue_set_node_properties"), &SoundCueSetNodeProperties, {
+		MCPParam::Required(TEXT("cuePath"), EType::String, TEXT("SoundCue asset path")).Alias(TEXT("assetPath")),
+		MCPParam::Required(TEXT("nodeId"), EType::String, TEXT("Node to edit, by the nodeId soundcue_get_graph reports")),
+		MCPParam::Required(TEXT("properties"), EType::Object, TEXT("Fields to set, as {field: value}; dotted names reach into structs, and UE export text is accepted")),
+	});
 	Registry.RegisterHandler(TEXT("soundcue_get_graph"), &SoundCueGetGraph, {
 		MCPParam::Required(TEXT("cuePath"), EType::String, TEXT("SoundCue asset path")).Alias(TEXT("assetPath")),
 	});
