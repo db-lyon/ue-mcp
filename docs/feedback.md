@@ -103,6 +103,8 @@ npx ue-mcp feedback approve <id>     # post, then delete
 npx ue-mcp feedback discard <id>     # delete without posting
 ```
 
+A saved report whose title is over 200 characters is not posted; `show` flags it and names the `.json` whose `title` to shorten.
+
 `review` stops with the entry left on disk when a post needs authorization or the network fails. Approved entries post with the `author` and tracker recorded at submit time. The queue is `~/.ue-mcp/pending-feedback/` (`UE_MCP_PENDING_DIR` overrides it).
 
 ## The approval prompt
@@ -198,7 +200,7 @@ Paths match with either slash direction. Class, component and actor names are no
 
 | Parameter | Required | Description |
 |---|---|---|
-| `title` | Yes | The specific gap. At least 10 characters, not a placeholder. |
+| `title` | Yes | The specific gap. 10 to 200 characters, not a placeholder. |
 | `summary` | Yes | What was attempted and why the native tool fell short. At least 40 characters, and more than the title. |
 | `pythonWorkaround` | No | The `execute_python` code used as a workaround. Optional: a crash or a missing action is a valid report. |
 | `idealTool` | No | The tool or action that should handle this, such as `blueprint(action='set_variable_default')`. Also the strongest routing signal. |
