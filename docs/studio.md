@@ -20,7 +20,7 @@ Studio's window has three tabs: **Chat**, **Plugins** and **Settings**. **Feedba
 
 - Windows 10 or 11.
 - Unreal Engine 5.7, 5.8 or 5.9. On macOS, Linux or an older engine, use ue-mcp from your own MCP client instead: see [Getting Started](getting-started.md).
-- [Node.js](https://nodejs.org/) 22.19 or newer. The UE-MCP Launcher's setup offers to install the LTS release with winget. Otherwise install it from the Node.js website with its Windows installer, using the default options. When it is missing, Studio's setup page opens the Node.js download page.
+- [Node.js](https://nodejs.org/) 22.19 or newer. The UE-MCP Launcher's setup offers to install the LTS release with winget. Otherwise install it from the Node.js website with its Windows installer, using the default options. When it is missing, Studio's setup page opens the Node.js download page. On an older Node.js, Studio runs every model on its own loop instead of the durable runtime, and the daemon log says why.
 - ue-mcp 1.4.11 or later. Studio installs it.
 - The Microsoft Edge WebView2 Runtime, which Windows 11 includes. On Windows 10, if it is not already installed, get the Evergreen Runtime from [Microsoft's WebView2 page](https://developer.microsoft.com/en-us/microsoft-edge/webview2/). Without it, Studio opens in your web browser instead of its own window.
 - An internet connection, and an account or API key for at least one model provider (see [Models and accounts](#models-and-accounts)).
@@ -103,11 +103,19 @@ Pick a model in the chat box, or under **Settings > Agents**. **Settings > Model
 
 Sign-ins and keys are kept in `%USERPROFILE%\.ue-mcp\studio` and shared by every project.
 
+### Plan usage and spend
+
+The context meter's details show, for a Claude or ChatGPT sign-in, how much of each plan limit is used and when it resets. The figures come from what the service sends with its replies. Studio never asks a service for usage, so a reading is as recent as the last reply. Above the chat box, a warning names the fullest limit from 80% used and turns red from 95% or once a limit has stopped a request. A limit-reached error says when the limit resets where the service said so. ChatGPT's usage headers are not confirmed against a live reply yet, so until a reply carries them the panel says the reading is unconfirmed.
+
+An API key or custom endpoint has no plan limit. Its details show spend per day for the last month, from the token counts the provider reports. A cost the provider sent is shown as reported. Without one, the figure is an estimate at list price and is labelled as one.
+
 ## Chat
 
 The agent works in the editor through ue-mcp, and on your machine through Studio's own tools: `shell` (Git Bash when Git is installed, otherwise PowerShell), `read_file`, `write_file`, `edit_file`, `glob`, `grep` and `web_fetch`, plus the model provider's own web search where the route has one. Commands run in the project folder, and relative paths start there.
 
-The chat box has the model and effort pickers, **Checkpoints** and **Attach**. Enter sends, and Shift+Enter starts a new line. While a turn runs, Enter queues the next message and **Stop** ends the turn.
+The chat box has the model and effort pickers, **Checkpoints** and **Attach**. Enter sends, and Shift+Enter starts a new line. While a turn runs, Enter sends the next message at once, on every route. The reply in progress stops with what it has written so far kept, a tool call in progress finishes first, and the model reads your message before it continues. `/` commands wait for the end of the turn. **Stop** ends the turn.
+
+When the agent has several open decisions, it asks them on one question card: up to eight questions, each with its options and the agent's recommendation where it has one, and some that take several choices or your own words. Answer some now and leave the rest on the card. Your later answers reach the agent as a message, and cards left open survive a restart of the daemon.
 
 ### Mentions
 
@@ -127,7 +135,12 @@ Type `/` at the start of a message for the command menu.
 
 The agent can hand parts of a task to subagents. Each one shows in the chat with its state, and **Open thread** shows its messages and calls. Under the chat box, the thread list shows the main agent and each subagent with the tokens it has spent this session.
 
-The Worker is Studio's built-in subagent. **Settings > Agents > Worker** sets its model and effort, each **Same as main agent** by default, and when it starts: **When you ask** or **When work splits into independent parts**. The Worker runs on the main agent's sign-in or key.
+The Worker is Studio's built-in subagent. **Settings > Agents > Worker** sets its model and effort, each **Same as main agent** by default, and when it starts: **When you ask** or **When work splits into independent parts**.
+
+The Worker's model can be from any vendor you have connected, not only the main agent's. A Worker on another vendor's model runs on that vendor's own sign-in or key, so a Claude main agent can hand bounded jobs to a ChatGPT Worker and the usage of both plans counts. A subagent defined by a project file that names its own model keeps that model.
+
+- **Models the agent may choose** is a list you add models to from any vendor. With it, the agent picks a model for each subagent it starts. A model that is not on the list, or that no sign-in or key can run, is refused with the reason.
+- **Scope** is **Editor and files** or **Files only**. A files-only subagent has no ue-mcp or editor tools, and an editor call it still makes is refused. When the setting is **Files only**, every subagent is files only. With **Editor and files**, the agent chooses the scope for each subagent.
 
 ## Approvals
 
@@ -140,7 +153,9 @@ Reads, searches and fetches run without asking. **Settings > Approvals & review 
 | Restart or rebuild the editor | **Ask** or **Allow** |
 | ue-mcp actions that delete or overwrite | **Ask** or **Allow** |
 
-**Allow in project** writes and edits files inside the project folder without asking. For shell commands it reads the command line: a command runs without asking when it changes nothing outside the project folder. It asks when the command writes to or names a path outside the folder, or runs a script, Python, Node or another shell, since their code can open files anywhere. Commands that only read, such as `grep` or `ls`, may read outside the project. The approval card says why it asked. The rule does not sandbox the programs a command starts; confining them takes a separate Windows user with access only to the project.
+**Allow in project** writes and edits files inside the project folder without asking. For shell commands it reads the command line: a command runs without asking when it changes nothing outside the project folder. It asks when the command writes to or names a path outside the folder, redirects output outside it, or runs a script, Python, Node or another shell, since their code can open files anywhere. Commands that only read, such as `grep` or `ls`, may name paths outside the project. A path a command stores in a variable is read where the variable is used. The approval card says why it asked. The rule does not sandbox the programs a command starts; confining them takes a separate Windows user with access only to the project.
+
+**Count the engine folder as the project**, under the rule, lets commands and file changes in the project's `Engine` folder run without asking too. Studio finds the folder the way the editor does, and the setting shows it. When Studio cannot find one, the switch is off.
 
 **Allow anywhere** never asks. A new install asks for all four kinds. The choices are kept per project and apply to every agent. All other ue-mcp actions run without asking.
 
@@ -166,7 +181,7 @@ An editor call waits while a dialog it opened is unanswered. **Settings > Approv
 
 ## Turn review and checkpoints
 
-With **Settings > Approvals & review > Review each turn** on, which is the default, Studio takes a checkpoint before and after each turn. Edits apply to the project as the agent makes them. After a turn that changed files, a card in the chat lists each change by type, with **Keep** or **Revert** for each and **Revert all**. **Undo revert** puts a reverted change back. A file you edited after the agent shows as a conflict, and reverting it asks you first.
+With **Settings > Approvals & review > Review each turn** on, which is the default, Studio takes a checkpoint before and after each turn. Edits apply to the project as the agent makes them. After a turn that changed files, a card in the chat lists each change by type, with **Keep** or **Revert** for each, and **Keep all** or **Revert all** for every file still pending. **Undo revert** puts a reverted change back. A file you edited after the agent shows as a conflict, and reverting it asks you first.
 
 - **Assets** show Unreal's own diff of the two versions: what was added, removed or changed, with the values before and after, and a picture of each version where the editor can render one.
 - **Blueprints** also show a Blueprint diff of their graphs, components, variables and defaults.
