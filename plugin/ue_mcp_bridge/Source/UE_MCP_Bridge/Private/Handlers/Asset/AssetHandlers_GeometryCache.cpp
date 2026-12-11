@@ -130,7 +130,7 @@ TSharedPtr<FJsonValue> FAssetHandlers::SetGeometryCacheMaterials(const TSharedPt
 	FString AssetPath;
 	if (auto Err = RequireString(Params, TEXT("assetPath"), AssetPath)) return Err;
 	const bool bSave = OptionalBool(Params, TEXT("save"), true);
-	const TSharedPtr<FJsonValue> MaterialsValue = Params->TryGetField(TEXT("materials"));
+	const TSharedPtr<FJsonValue> MaterialsValue = TryGetParam(Params, TEXT("materials"));
 	if (!MaterialsValue.IsValid()) return MCPError(TEXT("materials is required: an array of material paths by slot index, or an object of slot name or index to material path"));
 
 	// Slot key (index or name) to material path, in the order given.
