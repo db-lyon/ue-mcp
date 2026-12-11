@@ -33,6 +33,50 @@ bool FPIETapeIndexAtTest::RunTest(const FString& /*Parameters*/)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FPIETapeKeepsLastRowTest,
+	"UE.MCP.PIE.Replay.TapeKeepsLastRow",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FPIETapeKeepsLastRowTest::RunTest(const FString& /*Parameters*/)
+{
+	using MCPPIE::TapeEntryNearest;
+	// A run recorded on frames of irregular length, as a loaded machine gives: every row of it, the last included,
+	// has to land on an entry of the tape the recorder writes for it (#2132). The recorder counted the entries by
+	// flooring the run's length, so a last row past the middle of its grid step fell off the end and the input
+	// ended a frame early on replay.
+	const double Starts[] = { 809.0, 5303.1, 777.0 };
+	const double Steps[] = { 16.7, 18.2, 16.7, 18.7, 25.0, 16.7, 33.4, 16.8 };
+	for (const double StartMs : Starts)
+	{
+		const int32 DelayMs = FMath::RoundToInt(StartMs);
+		TArray<double> RowMs;
+		double Ms = StartMs;
+		for (int32 r = 0; r < 120; ++r)
+		{
+			RowMs.Add(Ms);
+			Ms += Steps[r % UE_ARRAY_COUNT(Steps)];
+		}
+		for (int32 Rows = 1; Rows <= RowMs.Num(); ++Rows)
+		{
+			const int32 Count = TapeEntryNearest(RowMs[Rows - 1] - DelayMs, 60) + 1;
+			for (int32 r = 0; r < Rows; ++r)
+			{
+				const int32 Entry = TapeEntryNearest(RowMs[r] - DelayMs, 60);
+				if (Entry >= Count)
+				{
+					AddError(FString::Printf(TEXT("row %d of a %d-row run starting at %.1f ms plays entry %d of a %d-entry tape"), r, Rows, StartMs, Entry, Count));
+					return false;
+				}
+			}
+		}
+	}
+	// The run from the failing replay: last active row 2979.9 ms after the step's start.
+	TestEqual(TEXT("the last row's entry is inside the tape"), TapeEntryNearest(3788.9 - 809, 60), 179);
+	TestEqual(TEXT("so the tape has 180 entries"), TapeEntryNearest(3788.9 - 809, 60) + 1, 180);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
 	FPIESourceRestAnchorTest,
 	"UE.MCP.PIE.Replay.SourceRestAnchor",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)

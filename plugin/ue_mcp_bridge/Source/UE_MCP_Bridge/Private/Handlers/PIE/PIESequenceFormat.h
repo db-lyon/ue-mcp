@@ -338,6 +338,15 @@ namespace MCPPIE
 	// and pie_snapshot.
 	AActor* FindActorById(UWorld* World, const FString& Id);
 
+	// The entry of a recorded input tape a frame plays, from the frame's time
+	// since the step started: the nearest entry, never one before the first.
+	// The recorder counts a run's entries with the same rounding, so the run's
+	// last row is always inside its tape (#2132).
+	inline int32 TapeEntryNearest(double MsFromStepStart, int32 SampleHz)
+	{
+		return FMath::Max(0, FMath::RoundToInt(MsFromStepStart * FMath::Max(1, SampleHz) / 1000.0));
+	}
+
 	inline FString ISOTimestampNow()
 	{
 		return FDateTime::Now().ToString(TEXT("%Y-%m-%dT%H:%M:%S"));
