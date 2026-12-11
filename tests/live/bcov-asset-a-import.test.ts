@@ -165,6 +165,24 @@ describe("mesh and animation imports", () => {
     expect(geo.assetType).toBe("StaticMesh");
     // Same 2x2-per-face engine cube as the source: 48 triangles.
     expect(geo.triangleCount).toBe(48);
+    expect(imported.vertexColorImportOption).toBe("replace");
+
+    // The vertex colour option reaches the importer (#1870): override paints every corner.
+    const painted = await call("import_static_mesh", {
+      filePath: fbx, packagePath: DIR, name: "SM_BCovImportedRed", importMaterials: false, importTextures: false,
+      vertexColorImportOption: "override", vertexOverrideColor: { r: 1, g: 0, b: 0, a: 1 },
+    }, 300_000);
+    expect(painted.vertexColorImportOption).toBe("override");
+    const corners = await call("get_static_mesh_geometry", {
+      assetPath: `${DIR}/SM_BCovImportedRed`, geometrySource: "renderData", elementType: "corners", pageSize: 16,
+    });
+    const rows = corners.elements as Array<{ color: { r: number; g: number; b: number } | null }>;
+    expect(rows.length, JSON.stringify(corners).slice(0, 400)).toBeGreaterThan(0);
+    for (const row of rows) {
+      expect(row.color).not.toBeNull();
+      expect(row.color!.r).toBeGreaterThan(0.99);
+      expect(row.color!.g).toBeLessThan(0.01);
+    }
   }, 420_000);
 
   it("import_skeletal_mesh and import_animation rebuild a character and its animation from FBX", async () => {
