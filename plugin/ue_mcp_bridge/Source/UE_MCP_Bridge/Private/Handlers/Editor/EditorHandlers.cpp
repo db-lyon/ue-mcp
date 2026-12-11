@@ -1383,10 +1383,11 @@ TSharedPtr<FJsonValue> FEditorHandlers::ExecutePython(const TSharedPtr<FJsonObje
 	// bound outlived the call and kept whatever it held alive: a deleted asset
 	// stayed loaded, and one session's names reached another's scripts.
 	// isolated (the default) drops the names this script added once its result
-	// is read, except the modules, functions and classes it imported or defined:
-	// a callback the script registered (a slate tick, a delegate) runs later
-	// against these same globals and still needs them. shared keeps every name
-	// for a later call, as before.
+	// is read, except the modules, functions and classes it imported or defined,
+	// and the names those functions and methods read as globals: a callback the
+	// script registered (a slate tick, a delegate) runs later against these same
+	// globals, so a `state` dict it reads has to outlive the call too. shared
+	// keeps every name for a later call, as before.
 	const FString Scope = OptionalString(Params, TEXT("scope"), TEXT("isolated")).TrimStartAndEnd().ToLower();
 	if (Scope != TEXT("isolated") && Scope != TEXT("shared"))
 	{
@@ -1452,11 +1453,29 @@ TSharedPtr<FJsonValue> FEditorHandlers::ExecutePython(const TSharedPtr<FJsonObje
 	if (bIsolated)
 	{
 		RunInMain(TEXT(
-			"for __uemcp_name in [n for n, v in list(globals().items()) if n not in __import__('builtins').__uemcp_names_before__\n"
-			"        and not isinstance(v, (type(__import__('builtins')), type(lambda: 0), type(len), type))]:\n"
-			"    globals().pop(__uemcp_name, None)\n"
-			"globals().pop('__uemcp_name', None)\n"
-			"del __import__('builtins').__uemcp_names_before__\n"
+			"def __uemcp_drop_names():\n"
+			"    import builtins, gc\n"
+			"    g = globals()\n"
+			"    before = builtins.__uemcp_names_before__\n"
+			"    added = [n for n in list(g) if n not in before and not n.startswith('__uemcp_')]\n"
+			"    keep_types = (type(builtins), type(lambda: 0), type(len), type)\n"
+			"    read = set()\n"
+			"    def refs(code):\n"
+			"        read.update(code.co_names)\n"
+			"        for c in code.co_consts:\n"
+			"            if hasattr(c, 'co_names'): refs(c)\n"
+			"    for n in added:\n"
+			"        v = g.get(n)\n"
+			"        if isinstance(v, type(lambda: 0)): refs(v.__code__)\n"
+			"        elif isinstance(v, type):\n"
+			"            for m in vars(v).values():\n"
+			"                f = getattr(m, '__func__', m)\n"
+			"                if hasattr(f, '__code__'): refs(f.__code__)\n"
+			"    for n in added:\n"
+			"        if n not in read and not isinstance(g.get(n), keep_types): g.pop(n, None)\n"
+			"    del builtins.__uemcp_names_before__\n"
+			"__uemcp_drop_names()\n"
+			"globals().pop('__uemcp_drop_names', None)\n"
 			"__import__('gc').collect()\n"));
 	}
 
