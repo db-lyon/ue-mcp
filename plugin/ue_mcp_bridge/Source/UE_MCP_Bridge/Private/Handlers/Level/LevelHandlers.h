@@ -163,6 +163,8 @@ private:
 	static TSharedPtr<FJsonValue> BulkLineTrace(const TSharedPtr<FJsonObject>& Params);
 	// #1564: actors whose bounds meet a world-space box
 	static TSharedPtr<FJsonValue> ActorsInBox(const TSharedPtr<FJsonObject>& Params);
+	// #2226: bounds, material slots and light parameters of the actors a selector picks
+	static TSharedPtr<FJsonValue> DescribeActors(const TSharedPtr<FJsonObject>& Params);
 	static TSharedPtr<FJsonValue> SnapActorToFloor(const TSharedPtr<FJsonObject>& Params);
 	// #453: per-actor motion snapshot for telemetry / driving probes.
 	static TSharedPtr<FJsonValue> ReadActorMotion(const TSharedPtr<FJsonObject>& Params);

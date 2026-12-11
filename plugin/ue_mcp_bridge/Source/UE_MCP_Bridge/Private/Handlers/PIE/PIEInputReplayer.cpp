@@ -833,9 +833,13 @@ namespace MCPPIE
 		{
 			return;
 		}
-		// World time is already this frame's here, the time the recorder stamped the row it read the value on. Half a
-		// millisecond of slack covers the delays the sequence rounded to whole milliseconds.
-		const double T = (World->GetTimeSeconds() - AttachTime) * 1000.0 - StepOffsetMs + 0.5;
+		// World time is already this frame's here, the time the recorder stamped the row it read the value on. The
+		// sequence rounds delays to whole milliseconds, so a row stamped 3277.5 ms holds a step due at 3278, and the
+		// replay's own clock lands on that frame a hair short of 3277.5. Half a millisecond of slack sat exactly on
+		// that boundary and let the step start a frame late, a jump among them (#2132). A whole millisecond covers
+		// the rounding and the clock's error and is still far short of any frame.
+		constexpr double DelaySlackMs = 1.0;
+		const double T = (World->GetTimeSeconds() - AttachTime) * 1000.0 - StepOffsetMs + DelaySlackMs;
 
 		while (NextFeedStep < ActiveSequence.Steps.Num())
 		{
@@ -887,7 +891,7 @@ namespace MCPPIE
 				{
 					// Entry k was taken from the row nearest k/Hz into the run, so the frame takes the entry nearest its
 					// own time. Rounding down put a frame that landed a few ms short of the grid one entry behind.
-					const int32 Idx = FMath::RoundToInt((T - 0.5 - Feed.StartMs) * Hz / 1000.0);
+					const int32 Idx = TapeEntryNearest(T - DelaySlackMs - Feed.StartMs, static_cast<int32>(Hz));
 					if (Idx >= S.TapeValues.Num())
 					{
 						bDone = true;

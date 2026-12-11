@@ -54,6 +54,7 @@
 #include "PhysicalMaterials/PhysicalMaterial.h"
 #include "PhysicsEngine/BodyInstance.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "TimerManager.h"
 #include "HandlerJsonProperty.h"
 #include "UObject/EnumProperty.h"
 #include "UObject/UnrealType.h"
@@ -233,6 +234,7 @@ namespace
 		int32 CollisionChannel = INDEX_NONE;
 		bool bMatchSubclasses = true;
 		FString ComponentNameContains;
+		FString ComponentTag;
 		FString ActorLabelPrefix;
 		FString ActorLabelContains;
 		FString ActorTag;
@@ -295,6 +297,7 @@ namespace
 		const FString ActorClassSpec = OptionalString(Params, TEXT("actorClass"));
 		const bool bMatchSubclasses = OptionalBool(Params, TEXT("matchSubclasses"), true);
 		const FString ComponentNameContains = OptionalString(Params, TEXT("componentNameContains"));
+		const FString ComponentTag = OptionalString(Params, TEXT("componentTag"));
 		const FString ActorLabelPrefix = OptionalString(Params, TEXT("actorLabelPrefix"));
 		const FString ActorLabelContains = OptionalString(Params, TEXT("actorLabelContains"));
 		const FString ActorTag = OptionalString(Params, TEXT("actorTag"));
@@ -483,6 +486,7 @@ namespace
 		OutRequest.LevelPath = LevelPath;
 		OutRequest.bMatchSubclasses = bMatchSubclasses;
 		OutRequest.ComponentNameContains = ComponentNameContains;
+		OutRequest.ComponentTag = ComponentTag;
 		OutRequest.ActorLabelPrefix = ActorLabelPrefix;
 		OutRequest.ActorLabelContains = ActorLabelContains;
 		OutRequest.ActorTag = ActorTag;
@@ -563,6 +567,25 @@ namespace
 		return nullptr;
 	}
 
+	/** Reaches UDecalComponent's protected lifespan timer through a member
+	 *  pointer named in a derived class, which access rules allow. Never
+	 *  instantiated. */
+	struct FMCPQueryDecalTimerAccess : public UDecalComponent
+	{
+		static FTimerHandle UDecalComponent::* Member() { return &FMCPQueryDecalTimerAccess::TimerHandle_DestroyDecalComponent; }
+	};
+
+	/** Seconds until SetLifeSpan's timer destroys the decal, or -1 when it has
+	 *  no lifespan running (a placed decal, or one spawned with LifeSpan 0). */
+	float MCPQueryDecalRemainingLife(UDecalComponent* Decal)
+	{
+		UWorld* World = Decal ? Decal->GetWorld() : nullptr;
+		if (!World) return -1.f;
+		const FTimerHandle& Handle = Decal->*FMCPQueryDecalTimerAccess::Member();
+		if (!Handle.IsValid() || !World->GetTimerManager().IsTimerActive(Handle)) return -1.f;
+		return World->GetTimerManager().GetTimerRemaining(Handle);
+	}
+
 	/** One component's row: identity plus every requested projection, and the
 	 *  location the duplicate check buckets it by. */
 	TSharedPtr<FJsonObject> MCPQueryBuildRow(
@@ -583,6 +606,15 @@ namespace
 		Row->SetStringField(TEXT("folderPath"), ActorFolder);
 		Row->SetStringField(TEXT("componentName"), ComponentName);
 		Row->SetStringField(TEXT("componentClass"), Component->GetClass()->GetName());
+		// #1863: a component spawned at runtime (SpawnDecalAtLocation) has no
+		// actor of its own, so its path and tags are what tell instances apart.
+		Row->SetStringField(TEXT("componentPath"), Component->GetPathName());
+		if (Component->ComponentTags.Num() > 0)
+		{
+			TArray<TSharedPtr<FJsonValue>> Tags;
+			for (const FName& Tag : Component->ComponentTags) Tags.Add(MakeShared<FJsonValueString>(Tag.ToString()));
+			Row->SetArrayField(TEXT("componentTags"), Tags);
+		}
 		if (Request.bIncludeCollision) MCPTrace::EmitCollision(Row, Primitive, Request.CollisionChannel);
 
 		// #1656: a child actor has no label of its own worth filtering on, so
@@ -925,6 +957,27 @@ namespace
 					DecalObject->SetField(TEXT("materialPath"), MakeShared<FJsonValueNull>());
 				}
 				DecalObject->SetBoolField(TEXT("missing"), bMissingDecalMaterial);
+				// #1863: the fade and lifetime a runtime decal was spawned with,
+				// and how long it has left, so a live effect can be checked in PIE.
+				TSharedPtr<FJsonObject> SizeObject = MakeShared<FJsonObject>();
+				SizeObject->SetNumberField(TEXT("x"), Decal->DecalSize.X);
+				SizeObject->SetNumberField(TEXT("y"), Decal->DecalSize.Y);
+				SizeObject->SetNumberField(TEXT("z"), Decal->DecalSize.Z);
+				DecalObject->SetObjectField(TEXT("decalSize"), SizeObject);
+				DecalObject->SetNumberField(TEXT("sortOrder"), Decal->SortOrder);
+				DecalObject->SetNumberField(TEXT("fadeScreenSize"), Decal->FadeScreenSize);
+				DecalObject->SetNumberField(TEXT("fadeStartDelay"), Decal->GetFadeStartDelay());
+				DecalObject->SetNumberField(TEXT("fadeDuration"), Decal->GetFadeDuration());
+				DecalObject->SetNumberField(TEXT("fadeInStartDelay"), Decal->GetFadeInStartDelay());
+				DecalObject->SetNumberField(TEXT("fadeInDuration"), Decal->GetFadeInDuration());
+				DecalObject->SetBoolField(TEXT("visible"), Decal->IsVisible());
+				DecalObject->SetBoolField(TEXT("registered"), Decal->IsRegistered());
+				const float RemainingLife = MCPQueryDecalRemainingLife(Decal);
+				DecalObject->SetBoolField(TEXT("lifeSpanActive"), RemainingLife >= 0.f);
+				if (RemainingLife >= 0.f)
+				{
+					DecalObject->SetNumberField(TEXT("remainingLife"), RemainingLife);
+				}
 				Row->SetObjectField(TEXT("decal"), DecalObject);
 			}
 		}
@@ -1264,6 +1317,10 @@ namespace
 				{
 					continue;
 				}
+				if (!Request.ComponentTag.IsEmpty() && !Component->ComponentHasTag(FName(*Request.ComponentTag)))
+				{
+					continue;
+				}
 
 				bool bHasTransform = false;
 				FVector WorldLocation = FVector::ZeroVector;
@@ -1475,7 +1532,7 @@ TSharedPtr<FJsonValue> FLevelHandlers::QueryComponents(const TSharedPtr<FJsonObj
 	MCP_CHECK_GAME_THREAD();
 	MCPReadParamsAhead(Params, {
 		TEXT("includeCollision"), TEXT("collisionChannel"),
-		TEXT("componentClass"), TEXT("actorClass"), TEXT("matchSubclasses"), TEXT("componentNameContains"),
+		TEXT("componentClass"), TEXT("actorClass"), TEXT("matchSubclasses"), TEXT("componentNameContains"), TEXT("componentTag"),
 		TEXT("actorLabelPrefix"), TEXT("actorLabelContains"), TEXT("actorTag"), TEXT("folderPath"), TEXT("folderPathPrefix"),
 		TEXT("includeChildActors"), TEXT("fields"), TEXT("propertyNames"), TEXT("actorPropertyNames"), TEXT("where"), TEXT("whereMode"),
 		TEXT("suspectOnly"), TEXT("groupBy"), TEXT("countBy"), TEXT("sampleLimit"), TEXT("countOnly"), TEXT("limit"),

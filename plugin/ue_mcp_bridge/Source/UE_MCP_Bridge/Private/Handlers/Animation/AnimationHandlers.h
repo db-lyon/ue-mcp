@@ -24,6 +24,11 @@ private:
 	// Existing read-only queries
 	static TSharedPtr<FJsonValue> ListAnimAssets(const TSharedPtr<FJsonObject>& Params);
 
+	// #1917: Animation Layer Interfaces, their layers and input poses. AnimationHandlers_Layers.cpp.
+	static TSharedPtr<FJsonValue> CreateAnimLayerInterface(const TSharedPtr<FJsonObject>& Params);
+	static TSharedPtr<FJsonValue> AddAnimLayer(const TSharedPtr<FJsonObject>& Params);
+	static TSharedPtr<FJsonValue> AddLayerInputPose(const TSharedPtr<FJsonObject>& Params);
+
 	// Real-bone skeleton editing, in AnimationHandlers_Skeleton.cpp. Before
 	// this the bridge could list bones and add virtual ones, and could not
 	// touch a real bone at all. USkeletonModifier batches every hierarchy

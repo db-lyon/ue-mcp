@@ -79,12 +79,12 @@ describe("applying a category state to the real surface", () => {
   it("takes only ue-mcp's own actions out with the native scope, and reports a category left empty", () => {
     const tools = cloneToolGraph(ALL_TOOLS);
     const pristine = snapshotGraph(tools);
-    const state = readCategoryState({ disable: ["level:native", "dataflow:epic"] });
+    const state = readCategoryState({ disable: ["level:native", "conversation:epic"] });
     const result = applyCategoryState(tools, pristine, state);
     const level = tools.find((t) => t.name === "level")!;
     expect(Object.keys(level.actions).length).toBeGreaterThan(0);
     expect(Object.entries(level.actions).every(([a, s]) => isEpicAction(a, s))).toBe(true);
-    expect(result.empty).toContain("dataflow");
+    expect(result.empty).toContain("conversation");
   });
 
   it("leaves a whole category intact for the surface to withhold, as disable always did", () => {
