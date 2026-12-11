@@ -55,6 +55,7 @@ Every action is a task named `<category>.<action>`: `level.place_actor`, `asset.
 | Task | What it does |
 |------|--------------|
 | `shell` | Run a shell command. Options: `command`, `cwd?`, `timeout?` (ms, default 300000). |
+| `wait` | Pause between steps without starting a process. Options: `ms` (up to 3600000). |
 | `editor.restart` | Restart the editor. |
 | `editor.rebuild` | Stop the editor, build, start it again. Leaves the editor down when the build fails. |
 | `agent`, `agent_prompt` | Class paths for [agent steps](#agent-steps). |
