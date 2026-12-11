@@ -1214,10 +1214,16 @@ export const handlerSpecs: HandlerSpecs = {
     "category": "widget",
     "params": [
       {
+        "name": "packagePath",
+        "type": "string",
+        "required": false,
+        "description": "Only Widget Blueprints in this content folder, e.g. /Game/UI"
+      },
+      {
         "name": "recursive",
         "type": "boolean",
         "required": false,
-        "description": "Include sub-paths (default true)"
+        "description": "With packagePath, include its sub-folders (default true)"
       },
       {
         "name": "cursor",
@@ -2047,7 +2053,7 @@ export const schema: Record<string, z.ZodType> = {
   newParentWidgetName: z.string().optional().describe("Panel widget to reparent into"),
   onConflict: z.string().optional().describe("When the asset already exists: skip (default) returns it untouched | error refuses; it never overwrites"),
   optional: z.boolean().optional().describe("Do not warn when the instance is not set or found"),
-  packagePath: z.string().optional().describe("Folder for name (default /Game/EditorUtilities) (create_editor_utility_blueprint, create_editor_utility_widget). Folder for name (default /Game/UI/Widgets) (create_widget_blueprint)"),
+  packagePath: z.string().optional().describe("Folder for name (default /Game/EditorUtilities) (create_editor_utility_blueprint, create_editor_utility_widget). Folder for name (default /Game/UI/Widgets) (create_widget_blueprint). Only Widget Blueprints in this content folder, e.g. /Game/UI (list_widget_blueprints)"),
   parentClass: z.string().optional().describe("UUserWidget subclass: a short name or a class path (default UserWidget)"),
   parentWidgetName: z.string().optional().describe("Name of the parent panel widget (#798) (add_widget). Panel to build under (default: the root panel, or the tree root when there is none) (build_tree). Alias for newParentWidgetName (move_widget)"),
   path: z.string().optional().describe("Alias for assetPath"),
@@ -2057,7 +2063,7 @@ export const schema: Record<string, z.ZodType> = {
   propertyName: z.string().optional().describe("Reflected property name on the widget"),
   propertyNames: z.array(z.string()).optional().describe("Exact reflected property names to serialize"),
   propertyValue: z.unknown().optional().describe("Alias for value"),
-  recursive: z.boolean().optional().describe("Include sub-paths (default true)"),
+  recursive: z.boolean().optional().describe("With packagePath, include its sub-folders (default true)"),
   rule: z.string().optional().describe("Rule of a single write: Escape, Explicit (default), Wrap, Stop, Custom or CustomBoundary"),
   rules: z.array(z.object({ widgetName: z.string().describe("Widget whose navigation is written"), direction: z.string().describe("Up, Down, Left, Right, Next or Previous"), rule: z.string().optional().describe("Escape, Explicit (default), Wrap, Stop, Custom or CustomBoundary"), widgetToFocus: z.string().optional().describe("Target widget name; required for Explicit") })).optional().describe("Navigation writes applied as one validated batch"),
   sourceAssetPath: z.string().optional().describe("WidgetBlueprint the subtree is read from"),

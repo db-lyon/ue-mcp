@@ -63,6 +63,8 @@ private:
 	static TSharedPtr<FJsonValue> SelectComponent(const TSharedPtr<FJsonObject>& Params);
 	static TSharedPtr<FJsonValue> SpawnLight(const TSharedPtr<FJsonObject>& Params);
 	static TSharedPtr<FJsonValue> SetLightProperties(const TSharedPtr<FJsonObject>& Params);
+	// #1861 a decal actor with a material and half extents, in the editor or PIE world
+	static TSharedPtr<FJsonValue> SpawnDecal(const TSharedPtr<FJsonObject>& Params);
 	static TSharedPtr<FJsonValue> SpawnVolume(const TSharedPtr<FJsonObject>& Params);
 	static TSharedPtr<FJsonValue> AddComponentToActor(const TSharedPtr<FJsonObject>& Params);
 	// #426: symmetric inverse of add_component_to_actor.

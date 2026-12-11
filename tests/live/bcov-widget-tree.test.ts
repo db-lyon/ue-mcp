@@ -73,6 +73,23 @@ describe("widget blueprint tree", () => {
     expect(assets.some((a) => a.name === NAME && a.packagePath === DIR)).toBe(true);
   }, 120_000);
 
+  it("list_widget_blueprints narrows to packagePath and reports the compiled tick prediction (#1780)", async () => {
+    const listed = await call("list_widget_blueprints", { packagePath: DIR, limit: 2000 });
+    const assets = listed.assets as Array<Record<string, string>>;
+    expect(assets.length).toBeGreaterThan(0);
+    expect(assets.every((a) => a.packagePath.startsWith(DIR))).toBe(true);
+    const row = assets.find((a) => a.name === NAME);
+    expect(row, JSON.stringify(assets)).toBeDefined();
+    // An empty UserWidget has no tick, animation or latent action to need one.
+    expect(row!.tickPrediction).toBe("WontTick");
+    expect(row!.tickFrequency).toBe("Auto");
+    // Nothing needs a tick, so there is no reason to report.
+    expect(row!.tickPredictionReason ?? "").toBe("");
+
+    const elsewhere = await call("list_widget_blueprints", { packagePath: "/Game/MCPTest/BCov/NoWidgetsHere", limit: 10 });
+    expect(elsewhere.assets).toEqual([]);
+  }, 120_000);
+
   it("add_widget, move_widget, reorder_child and remove_widget reshape the tree read_widget_tree reads", async () => {
     const root = await call("add_widget", { assetPath: WBP, widgetClass: "CanvasPanel", widgetName: "Root" });
     expect(root.isRoot).toBe(true);
