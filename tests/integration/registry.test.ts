@@ -89,7 +89,7 @@ describe("login and logout", () => {
   it("plugin publish uses the token login cached", async () => {
     covers("cli.login");
     const dir = writePluginPackage(sb.path("pub"), { name: "ue-mcp-pub", version: "0.1.0", manifest: "actionPrefix: pub\n" });
-    const r = await cli(["plugin", "publish", dir]);
+    const r = await cli(["plugin", "publish", dir, "--name", "Pub"]);
     expect(r.code, r.stderr + r.stdout).toBe(0);
     expect(posts).toEqual(["Bearer uemcp_minted"]);
   });

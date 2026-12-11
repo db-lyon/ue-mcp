@@ -63,7 +63,7 @@ import { formatUsage, type CliUsage } from "./cli-main.js";
 import { deriveDefaultPrefix, deriveUePluginName, writeScaffold } from "../extensions/plugin-scaffold.js";
 import { fetchCatalogRows, registryBase } from "../extensions/registry-catalog.js";
 import { supersededByName, supersededMessage } from "../extensions/superseded.js";
-import { chooseListing, derivedListingFields, listingDiff } from "../extensions/publish-listing.js";
+import { chooseListing, derivedListingFields, listingDiff, suggestDisplayName } from "../extensions/publish-listing.js";
 import { projectDirOf } from "../config/uproject-path.js";
 
 function fail(msg: string): never {
@@ -229,6 +229,7 @@ function cmdCheckSkills(args: string[]): void {
   }
   note(`${result.checked.length} skill(s) ok. Installed as:`);
   for (const skill of result.checked) console.log(`  ${skill} -> .claude/skills/${installedSkillName(pkgName, skill)}`);
+  note("A project that sets skills.dir in ue-mcp.yml installs them there instead of .claude/skills.");
 }
 
 function cmdCreate(args: string[]): void {
@@ -367,7 +368,7 @@ async function cmdPublish(args: string[]): Promise<void> {
   let rename = false;
   let readmeMode: "snapshot" | "live" = "snapshot";
   let tagsFromKeywords = false;
-  const curated: { tagline?: string; description?: string; category?: string } = {};
+  const curated: { name?: string; tagline?: string; description?: string; category?: string } = {};
   for (let i = 0; i < args.length; i++) {
     const a = args[i];
     if (a === "--slug") slugFlag = args[++i];
@@ -377,6 +378,7 @@ async function cmdPublish(args: string[]): Promise<void> {
     else if (a === "--private") privacy = true;
     else if (a === "--public") privacy = false;
     else if (a === "--dry-run" || a === "--dry") dryRun = true;
+    else if (a === "--name") curated.name = args[++i];
     else if (a === "--tagline") curated.tagline = args[++i];
     else if (a === "--description") curated.description = args[++i];
     else if (a === "--category") curated.category = args[++i];
@@ -450,7 +452,6 @@ async function cmdPublish(args: string[]): Promise<void> {
   manifest.slug = slug;
   manifest.packageName = pkg.name;
   manifest.readme = readme;
-  if (!manifest.name) manifest.name = pkg.name;
   if (!manifest.author && authorName) manifest.author = authorName;
   // The package owns where its source lives, so package.json's `repository`
   // wins over whatever the registry row happens to hold (which can be stale or
@@ -474,6 +475,16 @@ async function cmdPublish(args: string[]): Promise<void> {
   }
 
   if (!existing) {
+    // The display name is never derived from the package name: its ue-mcp-
+    // prefix belongs to the repository and package, not to the catalog label.
+    const name = typeof manifest.name === "string" ? manifest.name.trim() : "";
+    if (!name) {
+      fail(
+        `'${slug}' has no listing yet, and a new listing needs the name people see in the catalog. ` +
+        `Pass it with --name, for example --name "${suggestDisplayName(pkg.name!)}".`,
+      );
+    }
+    manifest.name = name;
     // New listing: fill the required marketplace fields with sane defaults so
     // the publish validates; the owner can refine category/pricing on the site.
     if (!manifest.tagline) manifest.tagline = (pkg.description ?? pkg.name).slice(0, 140);
@@ -651,7 +662,8 @@ export const usage: CliUsage = {
     "  ue-mcp plugin config <name> [--enable a,b] [--disable c,d] [--list-groups] [--local|--project]",
     "  ue-mcp plugin create <name> [--dir path]",
     "  ue-mcp plugin publish [dir] [--slug s [--rename]] [--private|--public] [--readme snapshot|live]",
-    "                        [--tagline t] [--description d] [--category c] [--tags-from-keywords] [--dry-run]",
+    "                        [--name n] [--tagline t] [--description d] [--category c] [--tags-from-keywords] [--dry-run]",
+    "                        (--name is required for a new listing; an existing one keeps its name unless given)",
     "  ue-mcp plugin record-specs [dir] --project <path.uproject> [--check]",
   ].join("\n"),
   summary: "Install, create and publish plugins.",
