@@ -14,7 +14,7 @@ Studio comes in three parts:
 
 Studio runs in a separate process from the editor, so the chat keeps working while the editor is busy. A long generation or a blocking call shows as "Editor busy" with a timer and a Stop button instead of freezing the chat.
 
-Studio's window has three tabs: **Chat**, **Plugins** and **Settings**. **Feedback** and **Docs** are at the top right.
+Studio's window has four tabs: **Chat**, **Changes**, **Plugins** and **Settings**. **Feedback** and **Docs** are at the top right.
 
 ## Requirements
 
@@ -35,7 +35,7 @@ The recommended install is the UE-MCP Launcher:
 2. Close the project in Unreal.
 3. In the Launcher, pick the project from the list of your Unreal projects and choose **Add Studio**.
 
-The Launcher also launches the editor, opens each project's Studio, shows what has an update, and lists the daemons running with their logs.
+The Launcher also launches the editor, opens each project's Studio, shows what has an update, and lists the daemons running with their logs. See [UE-MCP Launcher](#ue-mcp-launcher).
 
 **Add Studio** runs `npx ue-mcp install studio`, which you can also run yourself in the project folder, the one holding the `.uproject`, with the project closed. Name the `.uproject` after `studio` to run it from anywhere else.
 
@@ -115,6 +115,14 @@ The agent works in the editor through ue-mcp, and on your machine through Studio
 
 The chat box has the model and effort pickers, **Checkpoints** and **Attach**. Enter sends, and Shift+Enter starts a new line. While a turn runs, Enter sends the next message at once, on every route. The reply in progress stops with what it has written so far kept, a tool call in progress finishes first, and the model reads your message before it continues. `/` commands wait for the end of the turn. **Stop** ends the turn.
 
+### Agent, Plan and Ask
+
+The mode switch in the chat box sets how a session acts. Each session keeps its own mode, and a new session starts in **Agent**.
+
+- **Agent** changes the project, the editor and files, asking first where your [approvals](#approvals) say to.
+- **Ask** only reads. A call that would change the project, the editor or a file is refused, and the agent answers from what it can read and says what it would change. ue-mcp refuses editor changes again on its side, so no route around the refusal exists. A refused call shows **Switch to Agent** beside it.
+- **Plan** reads as Ask does while the agent looks around, then proposes a numbered plan of up to 30 steps. Edit the steps, ask for changes in the chat, or approve it. Approving switches the session to Agent, and the agent carries out the plan, ticking each step as it goes. Every client shows the same checklist.
+
 When the agent has several open decisions, it asks them on one question card: up to eight questions, each with its options and the agent's recommendation where it has one, and some that take several choices or your own words. Answer some now and leave the rest on the card. Your later answers reach the agent as a message, and cards left open survive a restart of the daemon.
 
 ### Mentions
@@ -130,6 +138,15 @@ Type `/` at the start of a message for the command menu.
 - `/action` runs one ue-mcp action directly, named as `category.method`, for example `/action level.get_outliner`. The menu completes the name, and a form asks for its parameters. Your approval settings still apply, so an action that deletes or overwrites can stop at an approval card.
 - `/flow` runs one of the project's [flows](flows.md), with a form for its inputs.
 - `/compact` summarizes the conversation to free context; the transcript stays as it is.
+
+### Export a chat
+
+**Export**, in a session's menu in the session list, saves the chat as a file:
+
+- **Markdown**, to read or paste into a bug report: the model, times and tokens, then each message and tool call with its input, output and duration. Each subagent's thread is its own section, linked from the call that started it.
+- **JSON**, with everything the session keeps: messages, tool calls with their inputs and outputs, timings, the model, tokens and every subagent's thread.
+
+API keys and tokens are replaced with `[REDACTED]` in both. **Leave out file contents** replaces what the agent read and wrote to files with their length. On a phone, the file is saved to a folder you pick or shared to another app.
 
 ### Subagents and the Worker
 
@@ -194,6 +211,12 @@ With **Settings > Approvals & review > Review each turn** on, which is the defau
 
 The checkpoints are ue-mcp's. See [Checkpoints](checkpoints.md) for where they are kept.
 
+## Changes
+
+The **Changes** tab lists every file and asset the project's sessions have changed, grouped by session, with each change's diff. A file more than one session changed says which others did, under **Also changed by**.
+
+**Revert this session's changes** first shows what it would put back and what it would leave alone, such as a file another session or you changed afterwards. Confirm to revert, and the rest of the project stays as it is.
+
 ## Playtests
 
 Studio draws the [Playtest Hub](hub.md) on its **Playtests** tab, which shows once **Settings > Experiments > Playtest Hub** is on. The hub's clips, arrangements and suites are files in the project, and Studio reads and writes them through the daemon, so an agent working with the hub actions and you in Studio change the same files.
@@ -234,10 +257,12 @@ The prompt shows the reply, with **Continue this thread**, which opens the sessi
 | **Agents** | The main agent's model and effort, the screenshot size shown to agents, the **Worker**, and **Project agent files**: whether agents read the instructions, subagents and skills in the project and your home folder, with a read-only list of them. |
 | **Models & accounts** | Sign-ins, API keys, custom endpoints and the route order. |
 | **Approvals & review** | **Ask first**, **Feedback reports**, **Editor dialogs** and **Review each turn**. |
-| **Project** | Whether the project's ue-mcp setup is ready, with what needs attention; the context strategy other MCP clients load; the MCP clients configured; the setup pages; the bridge plugin's version and install; and `ue-mcp.yml` under **Advanced**. |
+| **Project** | Whether the project's ue-mcp setup is ready, with what needs attention; the context strategy other MCP clients load; the MCP clients configured; the setup pages; the bridge plugin's version and install; **Sessions**, with where they are kept, export and import, and automatic backups; and `ue-mcp.yml` under **Advanced**. |
 | **Diagnostics** | The editor and daemon status, and recent daemon events. |
 
 The **Account** card in **General** signs in to your UE-MCP account. You create the account with an email address, which gets a one-time code by email and has no password, or with GitHub. Either can be linked to the account later from **Settings > General > Account**. The [Remote plan](remote-control.md) belongs to the account.
+
+**Settings > Project > Sessions** shows the folder that holds the project's sessions. **Export all sessions** writes them all into one file, and **Import sessions** reads such a file back, on this computer or another. An import never overwrites: a session already here is skipped, and one whose id another session holds comes in under a new id. **Automatic backups** write that file into a folder you choose, such as a synced drive, as often as you set, keeping the newest few. The file holds the sessions as they are, so keep it private; to share a chat, use [Export](#export-a-chat).
 
 The **Plugins** tab lists the project's ue-mcp [plugins](plugins.md), with update and remove, and the registry's catalog to install from. Changes load when the daemon restarts.
 
@@ -256,6 +281,16 @@ Remote control lets you use Studio from a phone or another computer, paired with
 Each project keeps its own Studio version, so updating Studio in one project does not change another. When another project has installed a newer Studio, a notice says so, with **Update this project**, which moves this project to that version and restarts its daemon, and **Keep**, which keeps the current version and hides the notice until a newer version arrives.
 
 <img src="images/studio-version-notice.webp" alt="The notice above the chat: Studio 0.1.25 was installed by another project, this project uses 0.1.23, with Update this project and Keep 0.1.23" style="max-width:100%">
+
+## UE-MCP Launcher
+
+The UE-MCP Launcher lists the Unreal projects on this computer and runs what belongs to the computer rather than one project.
+
+- **Projects** lists the projects Unreal has opened. **Add project** adds another by its `.uproject`, and dropping a `.uproject` on the window does the same. **Add Studio** sets a project up.
+- **Updates**, at the top of the list, is one table of the projects that are behind on the bridge plugin, Studio or the editor plugin. **Update all** updates them one at a time: a project with Studio updates in its own Studio, which waits for running turns, and one without runs `ue-mcp update`, skipped with the reason while Unreal has it open.
+- A project's page shows its versions, its bridge install, its daemon with the log, and **Health**: each editor instance with its bridge port and state, the newest crash Unreal wrote with its message, and **Diagnostics bundle**, which zips the logs, the newest crash and ue-mcp's reports for a bug report, with the daemon's token removed.
+- **Settings > Notification area** keeps the Launcher in the notification area when its window closes, and starts it with Windows. The icon counts the daemons running, and its menu opens any project's Studio.
+- **Settings > Remote control** shows, for the whole computer, each project's remote control, the paired phones and browsers with **Revoke**, and **Pair a phone or browser**. A pairing reaches every project here whose remote control is on.
 
 ## Feedback
 
