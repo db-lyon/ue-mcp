@@ -36,11 +36,9 @@ namespace MCPWidgetReplace
 
 	bool IsStyleProperty(const FProperty* Property)
 	{
-#if WITH_EDITORONLY_DATA
 		FString Category = Property->GetMetaData(TEXT("Category"));
 		Category.Split(TEXT("|"), &Category, nullptr);
 		if (Category.Equals(TEXT("Appearance"), ESearchCase::IgnoreCase) || Category.Equals(TEXT("Style"), ESearchCase::IgnoreCase)) return true;
-#endif
 		const FStructProperty* Struct = CastField<FStructProperty>(Property);
 		return Struct && Struct->Struct->GetName().EndsWith(TEXT("Style"));
 	}
@@ -204,10 +202,8 @@ TSharedPtr<FJsonValue> FWidgetHandlers::ReplaceWidgetClass(const TSharedPtr<FJso
 	New->SetFlags(RF_Transactional);
 	for (FProperty* Property : ToCopy) Property->CopyCompleteValue_InContainer(New, Old);
 	if (Old->Navigation) New->Navigation = DuplicateObject<UWidgetNavigation>(Old->Navigation, New);
-#if WITH_EDITORONLY_DATA
 	New->bIsVariable = Old->bIsVariable;
 	New->SetDisplayLabel(Old->GetDisplayLabel());
-#endif
 
 	if (Parent)
 	{
