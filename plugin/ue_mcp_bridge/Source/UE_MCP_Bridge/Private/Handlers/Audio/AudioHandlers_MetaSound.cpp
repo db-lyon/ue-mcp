@@ -862,7 +862,14 @@ TSharedPtr<FJsonValue> FAudioHandlers::MetaSoundConnectGraphInput(const TSharedP
 	if (!S) return MSAuthorNoSessionError(AssetPath);
 
 	EMetaSoundBuilderResult R = EMetaSoundBuilderResult::Failed;
+#if UE_MCP_HAS_METASOUND_NAMED_GRAPH_CONNECT
 	S->Builder->ConnectGraphInputToNode(FName(*GraphInput), NodeFromId(ToNodeId), FName(*ToInput), R);
+#else
+	// Before 5.7 the builder connects graph vertices through vertex handles only.
+	const FMetaSoundBuilderNodeInputHandle ToHandle = S->Builder->FindNodeInputByName(NodeFromId(ToNodeId), FName(*ToInput), R);
+	if (!Ok(R)) return MCPError(FString::Printf(TEXT("Input vertex '%s' not found on destination node."), *ToInput));
+	S->Builder->ConnectNodeInputToGraphInput(FName(*GraphInput), ToHandle, R);
+#endif
 	if (!Ok(R)) return MCPError(TEXT("Failed to connect graph input to node."));
 
 	auto Res = MCPSuccess();
@@ -893,7 +900,13 @@ TSharedPtr<FJsonValue> FAudioHandlers::MetaSoundConnectGraphOutput(const TShared
 	if (!S) return MSAuthorNoSessionError(AssetPath);
 
 	EMetaSoundBuilderResult R = EMetaSoundBuilderResult::Failed;
+#if UE_MCP_HAS_METASOUND_NAMED_GRAPH_CONNECT
 	S->Builder->ConnectNodeToGraphOutput(NodeFromId(FromNodeId), FName(*FromOutput), FName(*GraphOutput), R);
+#else
+	const FMetaSoundBuilderNodeOutputHandle FromHandle = S->Builder->FindNodeOutputByName(NodeFromId(FromNodeId), FName(*FromOutput), R);
+	if (!Ok(R)) return MCPError(FString::Printf(TEXT("Output vertex '%s' not found on source node."), *FromOutput));
+	S->Builder->ConnectNodeOutputToGraphOutput(FName(*GraphOutput), FromHandle, R);
+#endif
 	if (!Ok(R)) return MCPError(TEXT("Failed to connect node output to graph output."));
 
 	auto Res = MCPSuccess();

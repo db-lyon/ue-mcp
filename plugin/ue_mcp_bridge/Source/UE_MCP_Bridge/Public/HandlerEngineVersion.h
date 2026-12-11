@@ -104,6 +104,9 @@
 // GetDatabaseAnimationAsset pair. 5.4 exposes the clip list as the
 // AnimationAssets array of FInstancedStruct with GetAnimationAssetBase.
 #define UE_MCP_HAS_POSESEARCH_DATABASE_ASSET_API UE_MCP_HAS_5_5_API
+// FPoseSearchDatabaseAnimationAsset, the one clip struct that replaced the
+// per-type FInstancedStruct entries; before it AddAnimationAsset takes those.
+#define UE_MCP_HAS_POSESEARCH_UNIFIED_ASSET UE_MCP_HAS_5_7_API
 
 // Profiling: timing regions reach a trace from 5.7. Below that the bracket
 // still measures wall clock; it just does not appear in a trace.
@@ -214,18 +217,45 @@
 // Misc/StringOutputDevice.h; before 5.7 FStringOutputDevice is in Containers/UnrealString.h.
 #define UE_MCP_HAS_STRING_OUTPUT_DEVICE_HEADER UE_MCP_HAS_5_7_API
 
+// ── UE 5.5 and 5.6 compatibility ─────────────────────────────────────────────
+//
+// APIs once gated at 5.5 that a 5.6.1 compile (#2081) shows arrived in 5.7.
+// Each falls back to the path older engines already took.
+
+// UStaticMesh::GetNaniteSettings / SetNaniteSettings.
+#define UE_MCP_HAS_STATIC_MESH_NANITE_ACCESSORS UE_MCP_HAS_5_7_API
+// UAnimStateEntryNode::GetOutputPin().
+#define UE_MCP_HAS_ANIM_STATE_ENTRY_OUTPUT_PIN UE_MCP_HAS_5_7_API
+// USkeleton::Get/SetCurveMetaDataMaterial and Get/SetCurveMetaDataMorphTarget.
+#define UE_MCP_HAS_SKELETON_CURVE_FLAG_ACCESSORS UE_MCP_HAS_5_7_API
+// FSoundConcurrencySettings::GetMaxCount / IsMaxCountPlatformScalingEnabled.
+#define UE_MCP_HAS_CONCURRENCY_MAX_COUNT_ACCESSORS UE_MCP_HAS_5_7_API
+// UMetaSoundBuilderBase::ConnectGraphInputToNode / ConnectNodeToGraphOutput by
+// vertex name; before them only the vertex-handle forms exist.
+#define UE_MCP_HAS_METASOUND_NAMED_GRAPH_CONNECT UE_MCP_HAS_5_7_API
+// FValidateAssetsResults::NumExternalObjects.
+#define UE_MCP_HAS_VALIDATE_EXTERNAL_OBJECT_COUNT UE_MCP_HAS_5_7_API
+// FTraceAuxiliary::ETraceSystemStatus::TracingToCustomRelay.
+#define UE_MCP_HAS_TRACE_CUSTOM_RELAY UE_MCP_HAS_5_7_API
+// FTraceAuxiliary::EnableChannels(const TCHAR* ChannelList).
+#define UE_MCP_HAS_TRACE_ENABLE_CHANNELS_LIST UE_MCP_HAS_5_7_API
+// ULandscapeLayerInfoObject::GetPhysicalMaterial / SetHardness.
+#define UE_MCP_HAS_LANDSCAPE_LAYER_INFO_ACCESSORS UE_MCP_HAS_5_7_API
+// UNiagaraComponent::GetVariableFloat / Vec3 / Bool / Int.
+#define UE_MCP_HAS_NIAGARA_COMPONENT_VARIABLE_GETTERS UE_MCP_HAS_5_7_API
+
 // ── Engine API shims ─────────────────────────────────────────────────────────
 //
 // Where an engine API was renamed or wrapped between 5.4 and 5.8, the shim goes
 // here rather than in a handler, so two handlers cannot end up with two
 // spellings of the same rule. Headers that moved live in MCPEngineCompat.h.
 
-/** UStaticMesh Nanite settings. 5.5 added the accessor pair; 5.4 has only the
- *  member, which 5.7 in turn deprecated direct access to. */
+/** UStaticMesh Nanite settings. 5.7 added the accessor pair and deprecated
+ *  direct access to the member, which is all older engines have. */
 inline FMeshNaniteSettings MCPGetNaniteSettings(const UStaticMesh* Mesh)
 {
 	if (!Mesh) return FMeshNaniteSettings();
-#if UE_MCP_HAS_5_5_API
+#if UE_MCP_HAS_STATIC_MESH_NANITE_ACCESSORS
 	return Mesh->GetNaniteSettings();
 #else
 	return Mesh->NaniteSettings;
@@ -236,7 +266,7 @@ inline FMeshNaniteSettings MCPGetNaniteSettings(const UStaticMesh* Mesh)
 inline void MCPSetNaniteSettings(UStaticMesh* Mesh, const FMeshNaniteSettings& InSettings)
 {
 	if (!Mesh) return;
-#if UE_MCP_HAS_5_5_API
+#if UE_MCP_HAS_STATIC_MESH_NANITE_ACCESSORS
 	Mesh->SetNaniteSettings(InSettings);
 #else
 	Mesh->NaniteSettings = InSettings;
