@@ -55,6 +55,8 @@ An arrangement has a `level` (a map's package path), a `rate`, and:
 
 A run plays the audible tracks: none muted, and only the soloed ones when any track is soloed.
 
+While a track's clip drives the editor's own player, the person's keyboard, mouse and gamepad are kept out of the PIE game so only the clip moves it. Esc, Shift+F1 and F8 still pass. Before, between and after those spans, and in an arrangement with no track for client 0, the person plays as in any Play In Editor session.
+
 ### Performers
 
 `GET /v1/hub/performers` lists what a track can drive: the editor's player and the first remote clients.
