@@ -144,7 +144,7 @@ TSharedPtr<FJsonValue> FNiagaraHandlers::AddUserParameter(const TSharedPtr<FJson
 	if (auto Err = RequireString(Params, TEXT("systemPath"), SystemPath)) return Err;
 	if (auto Err = RequireString(Params, TEXT("name"), Name)) return Err;
 	TypeString = OptionalString(Params, TEXT("type"), TEXT("float"));
-	const TSharedPtr<FJsonValue> Default = Params->TryGetField(TEXT("defaultValue"));
+	const TSharedPtr<FJsonValue> Default = TryGetParam(Params, TEXT("defaultValue"));
 	const bool bSave = OptionalBool(Params, TEXT("save"), true);
 
 	FNiagaraTypeDefinition Type;
