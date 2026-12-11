@@ -7676,6 +7676,16 @@
           "suite": "live",
           "file": "tests/live/unsaved-map-switch.test.ts",
           "test": "refuses without discardUnsaved, names the map, and leaves the editor on it"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/wp-nested-map-guard.test.ts",
+          "test": "refuses a map inside an existing map's path, and the editor stays up"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/wp-nested-map-guard.test.ts",
+          "test": "refuses an outer map over an existing inner one"
         }
       ]
     },
@@ -16186,16 +16196,6 @@
           "suite": "live",
           "file": "tests/live/unsaved-map-switch.test.ts",
           "test": "refuses without the flag and names the never-saved map"
-        },
-        {
-          "suite": "live",
-          "file": "tests/live/wp-nested-map-guard.test.ts",
-          "test": "refuses a map inside an existing map's path, and the editor stays up"
-        },
-        {
-          "suite": "live",
-          "file": "tests/live/wp-nested-map-guard.test.ts",
-          "test": "refuses an outer map over an existing inner one"
         }
       ]
     },
