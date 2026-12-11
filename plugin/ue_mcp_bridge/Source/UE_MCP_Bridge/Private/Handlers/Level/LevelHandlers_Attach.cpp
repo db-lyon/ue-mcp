@@ -145,7 +145,7 @@ TSharedPtr<FJsonValue> FLevelHandlers::AttachComponent(const TSharedPtr<FJsonObj
 	MCPReadParamsAhead(Params, {
 		TEXT("childLabel"), TEXT("childPath"), TEXT("parentLabel"), TEXT("parentPath"), TEXT("childComponentName"),
 		TEXT("parentComponentName"), TEXT("attachRule"), TEXT("weldSimulatedBodies"), TEXT("socketName"),
-		TEXT("relativeLocation"), TEXT("relativeRotation"),
+		TEXT("relativeLocation"), TEXT("relativeRotation"), TEXT("world"), TEXT("pieInstance"),
 	});
 	// #1250: a corrective offset applied after the attach, relative to the
 	// parent component or socket (tool-in-hand calibration in one call).
@@ -155,7 +155,19 @@ TSharedPtr<FJsonValue> FLevelHandlers::AttachComponent(const TSharedPtr<FJsonObj
 	const FRotator RelativeRotation = bHasRelativeRotation ? OptionalRotator(Params, TEXT("relativeRotation")) : FRotator::ZeroRotator;
 	const bool bHasRelativeOffset = bHasRelativeLocation || bHasRelativeRotation;
 
-	REQUIRE_EDITOR_WORLD(World);
+	// #1809: world=pie attaches inside the running PIE world, the way
+	// place_actor and the actor reads do. A PIE change lives only as long as
+	// the session, so it is not transacted, dirties no package and offers no
+	// rollback (the rollback actions act on the editor world).
+	const FString WorldScope = OptionalString(Params, TEXT("world"), TEXT("editor"));
+	UWorld* World = ResolveWorldFromParams(Params, *WorldScope);
+	if (!World)
+	{
+		return WorldScope.Equals(TEXT("editor"), ESearchCase::IgnoreCase)
+			? MCPError(MCPEditorWorldUnavailableMessage())
+			: MCPWorldUnavailableError(WorldScope);
+	}
+	const bool bPlayWorld = World->IsPlayInEditor() || World->IsGameWorld();
 	FString ChildLabel; if (auto E = RequireStringAlt(Params, TEXT("childLabel"), TEXT("childPath"), ChildLabel)) return E;
 	FString ParentLabel; if (auto E = RequireStringAlt(Params, TEXT("parentLabel"), TEXT("parentPath"), ParentLabel)) return E;
 
@@ -247,14 +259,15 @@ TSharedPtr<FJsonValue> FLevelHandlers::AttachComponent(const TSharedPtr<FJsonObj
 	auto ApplyRelativeOffset = [&]()
 	{
 		if (!bHasRelativeOffset) return;
-		ChildComponent->Modify();
+		if (!bPlayWorld) ChildComponent->Modify();
 		if (bHasRelativeLocation) ChildComponent->SetRelativeLocation(RelativeLocation);
 		if (bHasRelativeRotation) ChildComponent->SetRelativeRotation(RelativeRotation);
-		Child->MarkPackageDirty();
+		if (!bPlayWorld) Child->MarkPackageDirty();
 	};
 
-	auto PopulateResult = [Child, Parent, ChildComponent, ParentComponent, Socket, &CanonicalRule, bWeldSimulatedBodies](TSharedPtr<FJsonObject> Result)
+	auto PopulateResult = [Child, Parent, ChildComponent, ParentComponent, Socket, &CanonicalRule, bWeldSimulatedBodies, World](TSharedPtr<FJsonObject> Result)
 	{
+		Result->SetStringField(TEXT("world"), MCPDescribeWorldType(World));
 		Result->SetStringField(TEXT("childLabel"), Child->GetActorLabel());
 		Result->SetStringField(TEXT("parentLabel"), Parent->GetActorLabel());
 		Result->SetStringField(TEXT("childComponentName"), ChildComponent->GetName());
@@ -285,7 +298,7 @@ TSharedPtr<FJsonValue> FLevelHandlers::AttachComponent(const TSharedPtr<FJsonObj
 		Result->SetBoolField(TEXT("attachmentChanged"), false);
 		Result->SetBoolField(TEXT("attachmentRulesApplied"), false);
 		Result->SetBoolField(TEXT("relativeOffsetChanged"), bOffsetChanged);
-		if (bOffsetChanged)
+		if (bOffsetChanged && !bPlayWorld)
 		{
 			TSharedPtr<FJsonObject> Payload = MakeShared<FJsonObject>();
 			Payload->SetStringField(TEXT("childPath"), Child->GetPathName());
@@ -332,7 +345,8 @@ TSharedPtr<FJsonValue> FLevelHandlers::AttachComponent(const TSharedPtr<FJsonObj
 	// Even when only a named non-root component is reparented, a cross-actor
 	// reference must obey the editor's actor-domain rules (level, content bundle,
 	// external data layer, World Partition ownership, and actor-level cycles).
-	if (Child != Parent)
+	// Those rules guard what a saved level holds; a play world saves nothing.
+	if (Child != Parent && !bPlayWorld)
 	{
 		if (!GEditor)
 		{
@@ -361,11 +375,14 @@ TSharedPtr<FJsonValue> FLevelHandlers::AttachComponent(const TSharedPtr<FJsonObj
 	}
 
 	// Record transaction state without dirtying until native attachment succeeds.
-	Child->Modify(false);
-	ChildComponent->Modify(false);
-	Parent->Modify(false);
-	ParentComponent->Modify(false);
-	if (PreviousParent)
+	if (!bPlayWorld)
+	{
+		Child->Modify(false);
+		ChildComponent->Modify(false);
+		Parent->Modify(false);
+		ParentComponent->Modify(false);
+	}
+	if (PreviousParent && !bPlayWorld)
 	{
 		PreviousParent->Modify(false);
 		if (AActor* PreviousOwner = PreviousParent->GetOwner())
@@ -393,7 +410,7 @@ TSharedPtr<FJsonValue> FLevelHandlers::AttachComponent(const TSharedPtr<FJsonObj
 			*ParentLabel,
 			*SocketSuffix));
 	}
-	Child->MarkPackageDirty();
+	if (!bPlayWorld) Child->MarkPackageDirty();
 	ApplyRelativeOffset();
 
 	auto Result = MCPSuccess();
@@ -410,7 +427,7 @@ TSharedPtr<FJsonValue> FLevelHandlers::AttachComponent(const TSharedPtr<FJsonObj
 	// Detach is an exact inverse only for a previously-unattached component
 	// whose world transform was preserved and whose physics bodies were not
 	// welded. Do not advertise a lossy rollback for reparent/snap operations.
-	if (!PreviousParent && Rule == EAttachmentRule::KeepWorld && !bWeldSimulatedBodies && !bHasRelativeOffset)
+	if (!bPlayWorld && !PreviousParent && Rule == EAttachmentRule::KeepWorld && !bWeldSimulatedBodies && !bHasRelativeOffset)
 	{
 		TSharedPtr<FJsonObject> Payload = MakeShared<FJsonObject>();
 		Payload->SetStringField(TEXT("childLabel"), Child->GetActorLabel());

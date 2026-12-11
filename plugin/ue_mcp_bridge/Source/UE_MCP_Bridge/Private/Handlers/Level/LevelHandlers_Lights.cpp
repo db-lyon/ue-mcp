@@ -438,7 +438,20 @@ TSharedPtr<FJsonValue> FLevelHandlers::SetLightProperties(const TSharedPtr<FJson
 		(*RotObj)->TryGetNumberField(TEXT("yaw"), Yaw);
 		(*RotObj)->TryGetNumberField(TEXT("roll"), Roll);
 		PrepareActorMutation();
-		Actor->SetActorRotation(FRotator((float)Pitch, (float)Yaw, (float)Roll));
+		const FRotator NewRotation((float)Pitch, (float)Yaw, (float)Roll);
+		// SetActorRotation round-trips through a quaternion, and at pitch +-90 the
+		// rotator it decomposes back to is a gimbal-equivalent one (#2261). An
+		// unattached root's relative rotation is its world rotation, and the
+		// relative setter keeps the rotator exactly as given.
+		USceneComponent* Root = Actor->GetRootComponent();
+		if (Root && !Root->GetAttachParent())
+		{
+			Actor->SetActorRelativeRotation(NewRotation);
+		}
+		else
+		{
+			Actor->SetActorRotation(NewRotation);
+		}
 		bAnyChange = true;
 		bChangedRotation = true;
 	}
