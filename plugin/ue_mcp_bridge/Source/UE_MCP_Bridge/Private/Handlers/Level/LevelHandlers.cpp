@@ -168,6 +168,9 @@ void FLevelHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 	Registry.RegisterHandler(TEXT("set_editor_visibility"), &SetEditorVisibility, {
 		MCPParam::Required(TEXT("hidden"), EType::Boolean, TEXT("true hides the actors in the editor, false shows them")),
 		SpecActorLabels,
+		MCPParam::Optional(TEXT("actorPaths"), EType::Array, TEXT("Exact actor object paths")).Items(EType::String),
+		MCPParam::Optional(TEXT("tags"), EType::Array, TEXT("Actors carrying any of these actor tags")).Items(EType::String),
+		MCPParam::Optional(TEXT("tagPrefix"), EType::String, TEXT("Actors carrying a tag that starts with this text (case-sensitive)")),
 		MCPParam::Optional(TEXT("all"), EType::Boolean, TEXT("Target every actor")),
 	});
 	Registry.RegisterHandler(TEXT("place_actor"), &PlaceActor, {
@@ -179,6 +182,7 @@ void FLevelHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 	});
 	Registry.RegisterHandler(TEXT("delete_actor"), &DeleteActor, {
 		SpecActorLabel, SpecActorPath,
+		MCPParam::Optional(TEXT("actorPaths"), EType::Array, TEXT("Several exact actor paths to delete in one call, such as the rollback of place_actors_batch")).Items(EType::String),
 	});
 	Registry.RegisterHandler(TEXT("get_actor_details"), &GetActorDetails, {
 		SpecActorLabel, SpecActorPath,
@@ -1234,7 +1238,7 @@ TSharedPtr<FJsonValue> FLevelHandlers::GetOutliner(const TSharedPtr<FJsonObject>
 TSharedPtr<FJsonValue> FLevelHandlers::SetEditorVisibility(const TSharedPtr<FJsonObject>& Params)
 {
 	MCPReadParamsAhead(Params, {
-		TEXT("hidden"), TEXT("actorLabels"), TEXT("all"),
+		TEXT("hidden"), TEXT("actorLabels"), TEXT("all"), TEXT("tags"), TEXT("tagPrefix"), TEXT("actorPaths"),
 	});
 
 	REQUIRE_EDITOR_WORLD(World);
@@ -1246,38 +1250,60 @@ TSharedPtr<FJsonValue> FLevelHandlers::SetEditorVisibility(const TSharedPtr<FJso
 	}
 
 	const bool bAll = OptionalBool(Params, TEXT("all"), false);
+	const FString TagPrefix = OptionalString(Params, TEXT("tagPrefix"));
 
-	TSet<FString> TargetLabels;
-	const TArray<TSharedPtr<FJsonValue>>* LabelsArr = nullptr;
-	if (TryGetArrayParam(Params, TEXT("actorLabels"), LabelsArr) && LabelsArr)
+	auto ReadStrings = [&Params](const TCHAR* Name, TSet<FString>& Out)
 	{
-		for (const TSharedPtr<FJsonValue>& V : *LabelsArr)
+		const TArray<TSharedPtr<FJsonValue>>* Arr = nullptr;
+		if (TryGetArrayParam(Params, Name, Arr) && Arr)
 		{
-			FString S;
-			if (V.IsValid() && V->TryGetString(S)) TargetLabels.Add(S);
+			for (const TSharedPtr<FJsonValue>& V : *Arr)
+			{
+				FString S;
+				if (V.IsValid() && V->TryGetString(S) && !S.IsEmpty()) Out.Add(S);
+			}
 		}
+	};
+	TSet<FString> TargetLabels, TargetTags, TargetPaths;
+	ReadStrings(TEXT("actorLabels"), TargetLabels);
+	ReadStrings(TEXT("tags"), TargetTags);
+	ReadStrings(TEXT("actorPaths"), TargetPaths);
+
+	if (!bAll && TargetLabels.Num() == 0 && TargetTags.Num() == 0 && TagPrefix.IsEmpty() && TargetPaths.Num() == 0)
+	{
+		return MCPError(TEXT("Provide actorLabels, actorPaths, tags, tagPrefix, or all=true"));
 	}
 
-	if (!bAll && TargetLabels.Num() == 0)
+	// #2223: an actor matches when any selector given matches it.
+	auto Matches = [&](const AActor* Actor)
 	{
-		return MCPError(TEXT("Provide 'actorLabels' (array) or 'all'=true"));
-	}
+		if (bAll) return true;
+		if (TargetLabels.Contains(Actor->GetActorLabel()) || TargetPaths.Contains(Actor->GetPathName())) return true;
+		for (const FName& Tag : Actor->Tags)
+		{
+			const FString TagString = Tag.ToString();
+			if (TargetTags.Contains(TagString)) return true;
+			if (!TagPrefix.IsEmpty() && TagString.StartsWith(TagPrefix, ESearchCase::CaseSensitive)) return true;
+		}
+		return false;
+	};
 
 	int32 Changed = 0;
 	int32 Matched = 0;
 	TArray<TSharedPtr<FJsonValue>> Affected;
+	TArray<TSharedPtr<FJsonValue>> AffectedPaths;
 	for (TActorIterator<AActor> ActorIt(World); ActorIt; ++ActorIt)
 	{
 		AActor* Actor = *ActorIt;
-		if (!Actor) continue;
+		if (!Actor || !Matches(Actor)) continue;
 		const FString Label = Actor->GetActorLabel();
-		if (!bAll && !TargetLabels.Contains(Label)) continue;
 		Matched++;
 		if (Actor->IsTemporarilyHiddenInEditor() != bHidden)
 		{
 			Actor->SetIsTemporarilyHiddenInEditor(bHidden);
 			Changed++;
 			Affected.Add(MakeShared<FJsonValueString>(Label));
+			AffectedPaths.Add(MakeShared<FJsonValueString>(Actor->GetPathName()));
 		}
 	}
 
@@ -1287,18 +1313,16 @@ TSharedPtr<FJsonValue> FLevelHandlers::SetEditorVisibility(const TSharedPtr<FJso
 	Result->SetNumberField(TEXT("changed"), Changed);
 	Result->SetBoolField(TEXT("unchanged"), Changed == 0);
 	Result->SetArrayField(TEXT("affected"), Affected);
+	Result->SetArrayField(TEXT("affectedPaths"), AffectedPaths);
+	Result->SetStringField(TEXT("scope"), TEXT("editor only: the temporarily-hidden flag is not saved and does not affect PIE or a cook"));
 
-	// The inverse flips back only the actors whose flag this call actually
-	// moved, which is what `affected` holds.
+	// The inverse flips back exactly the actors whose flag this call moved, by path.
 	if (Changed > 0)
 	{
 		TSharedPtr<FJsonObject> Payload = MakeShared<FJsonObject>();
-		Payload->SetArrayField(TEXT("actorLabels"), Affected);
+		Payload->SetArrayField(TEXT("actorPaths"), AffectedPaths);
 		Payload->SetBoolField(TEXT("hidden"), !bHidden);
 		MCPSetRollback(Result, TEXT("set_editor_visibility"), Payload);
-		Result->SetBoolField(TEXT("rollbackLossy"), true);
-		Result->SetStringField(TEXT("rollbackNote"),
-			TEXT("The editor label is the only selector this action takes, and labels are not unique. Where several actors share a label, the inverse also flips the ones this call found already in the requested state."));
 	}
 	return MCPResult(Result);
 }
@@ -1429,8 +1453,45 @@ TSharedPtr<FJsonValue> FLevelHandlers::PlaceActor(const TSharedPtr<FJsonObject>&
 TSharedPtr<FJsonValue> FLevelHandlers::DeleteActor(const TSharedPtr<FJsonObject>& Params)
 {
 	MCPReadParamsAhead(Params, {
-		TEXT("actorLabel"), TEXT("actorPath"),
+		TEXT("actorLabel"), TEXT("actorPath"), TEXT("actorPaths"),
 	});
+
+	// #2223: a list of exact paths, the inverse place_actors_batch returns.
+	// Each path is deleted the way a single actorPath is.
+	const TArray<TSharedPtr<FJsonValue>>* PathList = nullptr;
+	if (TryGetArrayParam(Params, TEXT("actorPaths"), PathList) && PathList)
+	{
+		if (Params->HasField(TEXT("actorLabel")) || Params->HasField(TEXT("actorPath")))
+			return MCPError(TEXT("Pass actorPaths alone, or one actorLabel or actorPath"));
+		TArray<TSharedPtr<FJsonValue>> Rows;
+		int32 Deleted = 0;
+		for (const TSharedPtr<FJsonValue>& Entry : *PathList)
+		{
+			FString Path;
+			if (!Entry.IsValid() || !Entry->TryGetString(Path) || Path.IsEmpty()) return MCPError(TEXT("actorPaths must be a list of actor object paths"));
+			TSharedPtr<FJsonObject> One = MakeShared<FJsonObject>();
+			One->SetStringField(TEXT("actorPath"), Path);
+			const TSharedPtr<FJsonValue> Answer = DeleteActor(One);
+			const TSharedPtr<FJsonObject>* AnswerObj = nullptr;
+			auto Row = MakeShared<FJsonObject>();
+			Row->SetStringField(TEXT("actorPath"), Path);
+			if (Answer.IsValid() && Answer->TryGetObject(AnswerObj) && AnswerObj)
+			{
+				bool bDeleted = false, bAlready = false;
+				(*AnswerObj)->TryGetBoolField(TEXT("deleted"), bDeleted);
+				(*AnswerObj)->TryGetBoolField(TEXT("alreadyDeleted"), bAlready);
+				Row->SetBoolField(TEXT("deleted"), bDeleted);
+				if (bAlready) Row->SetBoolField(TEXT("alreadyDeleted"), true);
+				if (bDeleted) ++Deleted;
+			}
+			Rows.Add(MakeShared<FJsonValueObject>(Row));
+		}
+		auto Result = MCPSuccess();
+		Result->SetNumberField(TEXT("deletedCount"), Deleted);
+		Result->SetArrayField(TEXT("results"), Rows);
+		MCPSetNoRollback(Result, TEXT("Each actor's class and transform is reported by a single-path delete_actor; a list delete does not respawn them."));
+		return MCPResult(Result);
+	}
 
 	FString Selector;
 	if (auto Err = RequireStringAlt(Params, TEXT("actorLabel"), TEXT("actorPath"), Selector)) return Err;
