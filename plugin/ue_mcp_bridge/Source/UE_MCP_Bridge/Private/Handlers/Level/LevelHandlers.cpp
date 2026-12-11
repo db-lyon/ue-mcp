@@ -768,6 +768,7 @@ void FLevelHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 		SpecSocketName,
 		MCPParam::Optional(TEXT("relativeLocation"), EType::Vec3, TEXT("Relative location set after the attach, in the parent component or socket frame")),
 		MCPParam::Optional(TEXT("relativeRotation"), EType::Rotator, TEXT("Relative rotation set after the attach, in the parent component or socket frame")),
+		SpecWorld, SpecPieInstance,
 	});
 	Registry.RegisterHandler(TEXT("detach_component"), &DetachComponent, {
 		SpecChildLabel, SpecChildPath,

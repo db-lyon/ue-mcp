@@ -195,6 +195,30 @@ describe("a running PIE session", () => {
     expect(vec(swept.actualLocation).z).toBeGreaterThan(HOME.z + 25);
     expect(Math.abs(vec(hit.impactPoint).z - (HOME.z + 25))).toBeLessThan(2);
   }, 60_000);
+
+  it("attach_component with world pie reparents a component in the running session and leaves the editor world alone (#1809)", async (ctx) => {
+    if (!playing) ctx.skip("PIE did not start");
+    const attached = await call("attach_component", {
+      childLabel: CHAR, childComponentName: "CharacterMesh0", parentLabel: FLOOR, attachRule: "SnapToTarget",
+      relativeLocation: { x: 12, y: -7, z: 30 }, world: "pie",
+    });
+    expect(attached.world).toBe("pie");
+    expect(attached.rollback).toBeUndefined();
+    const charPath = String((await call("get_actor_details", { actorLabel: CHAR, world: "pie" })).actorPath);
+    expect(charPath).toContain("UEDPIE");
+    const props = (await call("get_object_properties", {
+      objectPath: `${charPath}.CharacterMesh0`, world: "pie", propertyNames: ["AttachParent", "RelativeLocation"],
+    })).properties as Json;
+    const floorPath = String((await call("get_actor_details", { actorLabel: FLOOR, world: "pie" })).actorPath);
+    expect(String(props.AttachParent)).toContain(floorPath.split(":").pop()!.split(".").pop()!);
+    expect(String(props.AttachParent)).toContain("UEDPIE");
+    expect(field(props.RelativeLocation, "X")).toBeCloseTo(12, 1);
+    expect(field(props.RelativeLocation, "Z")).toBeCloseTo(30, 1);
+
+    const editorTree = (await call("get_component_tree", { actorLabel: CHAR })).components as Json[];
+    const editorMesh = editorTree.find((c) => c.name === "CharacterMesh0");
+    expect(editorMesh?.attachParent).toBe("CollisionCylinder");
+  }, 60_000);
 });
 
 describe("the Blueprint-error bypass start", () => {
