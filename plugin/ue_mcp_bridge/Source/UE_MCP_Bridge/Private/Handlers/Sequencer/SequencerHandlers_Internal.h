@@ -80,4 +80,28 @@ namespace UEMCP::SequencerInfo
 		KeyTime->SetNumberField(TEXT("seconds"), TickResolution.AsSeconds(FFrameTime(Tick)));
 		return KeyTime;
 	}
+
+	/** One time field of a keyframe entry as a tick: tick, frame (display) or seconds.
+	 *  False when the entry carries none of them, which a writer refuses rather than
+	 *  read as time 0 (#2066). */
+	inline bool ReadKeyTime(const TSharedPtr<FJsonObject>& Kf, const FFrameRate& Tick, const FFrameRate& Display, FFrameNumber& Out)
+	{
+		double V = 0.0;
+		if (Kf->TryGetNumberField(TEXT("tick"), V))
+		{
+			Out = FFrameNumber(static_cast<int32>(FMath::RoundToDouble(V)));
+			return true;
+		}
+		if (Kf->TryGetNumberField(TEXT("frame"), V))
+		{
+			Out = FFrameRate::TransformTime(FFrameTime::FromDecimal(V), Display, Tick).RoundToFrame();
+			return true;
+		}
+		if (Kf->TryGetNumberField(TEXT("seconds"), V))
+		{
+			Out = Tick.AsFrameTime(V).RoundToFrame();
+			return true;
+		}
+		return false;
+	}
 }

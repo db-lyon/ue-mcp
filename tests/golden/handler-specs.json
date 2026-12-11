@@ -14839,9 +14839,15 @@
         },
         {
           "name": "emissive",
-          "type": "number",
+          "type": "any",
           "required": false,
-          "description": "Emissive strength"
+          "description": "Emission: a colour {r,g,b} or [r,g,b] (HDR values above 1 allowed), or a number. A number alone is white emission of that strength; with emissiveColor it scales that colour"
+        },
+        {
+          "name": "emissiveColor",
+          "type": "color",
+          "required": false,
+          "description": "Emission colour {r,g,b}, scaled by a numeric emissive (default strength 1)"
         },
         {
           "name": "usages",
@@ -49101,7 +49107,7 @@
           "name": "keyframes",
           "type": "array",
           "required": true,
-          "description": "Keys to add, as [{seconds, value, interpolation?}]",
+          "description": "Keys to add, as [{seconds | frame | tick, value, interpolation?}]; frame is read at the display rate. A key with no time is refused",
           "items": "object"
         },
         {

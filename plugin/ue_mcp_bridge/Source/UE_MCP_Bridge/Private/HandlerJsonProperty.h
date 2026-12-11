@@ -333,6 +333,56 @@ namespace MCPJsonProperty
 		return true;
 	}
 
+	/** #1909: the tag names in a gameplay tag value written as text. A read hands a
+	 *  tag back as its export text, (TagName="A.B"), and a container as
+	 *  (GameplayTags=((TagName="A.B"),(TagName="C.D"))), so a writer that took only
+	 *  the bare name "A.B" refused the value its own read had just returned. Text
+	 *  with no TagName= in it is one bare name, surrounding quotes dropped. */
+	inline TArray<FString> GameplayTagNamesFromText(const FString& InText)
+	{
+		TArray<FString> Names;
+		FString Text = InText.TrimStartAndEnd();
+		// A container's export text may carry ParentTags after GameplayTags; those
+		// are derived from the explicit tags and are not set.
+		const int32 ParentAt = Text.Find(TEXT("ParentTags"), ESearchCase::IgnoreCase);
+		if (ParentAt != INDEX_NONE) Text.LeftInline(ParentAt);
+
+		static const FString Key = TEXT("TagName=");
+		int32 From = 0;
+		bool bSawKey = false;
+		while (true)
+		{
+			const int32 At = Text.Find(Key, ESearchCase::IgnoreCase, ESearchDir::FromStart, From);
+			if (At == INDEX_NONE) break;
+			bSawKey = true;
+			int32 Pos = At + Key.Len();
+			FString Name;
+			if (Pos < Text.Len() && Text[Pos] == TEXT('"'))
+			{
+				const int32 Close = Text.Find(TEXT("\""), ESearchCase::CaseSensitive, ESearchDir::FromStart, Pos + 1);
+				if (Close == INDEX_NONE) { Name = Text.Mid(Pos + 1); From = Text.Len(); }
+				else { Name = Text.Mid(Pos + 1, Close - Pos - 1); From = Close + 1; }
+			}
+			else
+			{
+				int32 End = Pos;
+				while (End < Text.Len() && Text[End] != TEXT(',') && Text[End] != TEXT(')')) ++End;
+				Name = Text.Mid(Pos, End - Pos);
+				From = End;
+			}
+			Name.TrimStartAndEndInline();
+			if (!Name.IsEmpty() && Name != TEXT("None")) Names.Add(Name);
+		}
+		if (!bSawKey)
+		{
+			if (Text.Len() >= 2 && Text.StartsWith(TEXT("\"")) && Text.EndsWith(TEXT("\""))) Text = Text.Mid(1, Text.Len() - 2);
+			Text.TrimStartAndEndInline();
+			// "()" and "(GameplayTags=)" are an empty container's export text.
+			if (!Text.IsEmpty() && Text != TEXT("None") && !Text.StartsWith(TEXT("("))) Names.Add(Text);
+		}
+		return Names;
+	}
+
 	inline bool SetJsonOnPropertyImpl(FProperty* Prop, void* ValueAddr, const TSharedPtr<FJsonValue>& InValue, FString& OutError)
 	{
 		if (!Prop || !InValue.IsValid() || !ValueAddr) { OutError = TEXT("null property/value/addr"); return false; }
@@ -537,16 +587,30 @@ namespace MCPJsonProperty
 				{
 					FGameplayTag* TagPtr = static_cast<FGameplayTag*>(ValueAddr);
 					// "None" is what an unset FName prints as, so accept it as
-					// the same "no tag" the empty string means (#820).
-					if (TagStr.IsEmpty() || TagStr == TEXT("None"))
+					// the same "no tag" the empty string means (#820). The
+					// export text a read returns, (TagName="X"), names the
+					// same tag as the bare "X" (#1909).
+					const TArray<FString> Names = GameplayTagNamesFromText(TagStr);
+					if (Names.Num() == 0)
 					{
+						const FString Trimmed = TagStr.TrimStartAndEnd();
+						if (Trimmed.StartsWith(TEXT("(")) && Trimmed != TEXT("()") && !Trimmed.Contains(TEXT("TagName="), ESearchCase::IgnoreCase))
+						{
+							OutError = FString::Printf(TEXT("not a gameplay tag: %s. Pass the tag name (\"A.B\") or the export text a read returns ((TagName=\"A.B\"))."), *TagStr);
+							return false;
+						}
 						*TagPtr = FGameplayTag();
 						return true;
 					}
-					FGameplayTag Resolved = UGameplayTagsManager::Get().RequestGameplayTag(FName(*TagStr), /*ErrorIfNotFound*/ false);
+					if (Names.Num() > 1)
+					{
+						OutError = FString::Printf(TEXT("a single gameplay tag was given %d tag names: %s"), Names.Num(), *TagStr);
+						return false;
+					}
+					FGameplayTag Resolved = UGameplayTagsManager::Get().RequestGameplayTag(FName(*Names[0]), /*ErrorIfNotFound*/ false);
 					if (!Resolved.IsValid())
 					{
-						OutError = FString::Printf(TEXT("gameplay tag not found: %s"), *TagStr);
+						OutError = FString::Printf(TEXT("gameplay tag not found: %s"), *Names[0]);
 						return false;
 					}
 					*TagPtr = Resolved;
@@ -565,27 +629,38 @@ namespace MCPJsonProperty
 					{
 						FString S;
 						if (!V->TryGetString(S) || S.IsEmpty()) continue;
-						FGameplayTag Resolved = UGameplayTagsManager::Get().RequestGameplayTag(FName(*S), false);
-						if (!Resolved.IsValid())
+						// Each element may be a bare name or a tag's export text (#1909).
+						for (const FString& Name : GameplayTagNamesFromText(S))
 						{
-							OutError = FString::Printf(TEXT("gameplay tag not found: %s"), *S);
-							return false;
+							FGameplayTag Resolved = UGameplayTagsManager::Get().RequestGameplayTag(FName(*Name), false);
+							if (!Resolved.IsValid())
+							{
+								OutError = FString::Printf(TEXT("gameplay tag not found: %s"), *Name);
+								return false;
+							}
+							ContainerPtr->AddTag(Resolved);
 						}
-						ContainerPtr->AddTag(Resolved);
 					}
 					return true;
 				}
-				else if (Value->TryGetString(SingleStr) && !SingleStr.IsEmpty())
+				else if (Value->TryGetString(SingleStr))
 				{
-					FGameplayTagContainer* ContainerPtr = static_cast<FGameplayTagContainer*>(ValueAddr);
-					ContainerPtr->Reset();
-					FGameplayTag Resolved = UGameplayTagsManager::Get().RequestGameplayTag(FName(*SingleStr), false);
-					if (!Resolved.IsValid())
+					// A bare name, or the container's export text a read returns,
+					// (GameplayTags=((TagName="A"),(TagName="B"))) (#1909). An
+					// empty string or an empty container's export text empties it.
+					FGameplayTagContainer Built;
+					for (const FString& Name : GameplayTagNamesFromText(SingleStr))
 					{
-						OutError = FString::Printf(TEXT("gameplay tag not found: %s"), *SingleStr);
-						return false;
+						FGameplayTag Resolved = UGameplayTagsManager::Get().RequestGameplayTag(FName(*Name), false);
+						if (!Resolved.IsValid())
+						{
+							OutError = FString::Printf(TEXT("gameplay tag not found: %s"), *Name);
+							return false;
+						}
+						Built.AddTag(Resolved);
 					}
-					ContainerPtr->AddTag(Resolved);
+					FGameplayTagContainer* ContainerPtr = static_cast<FGameplayTagContainer*>(ValueAddr);
+					*ContainerPtr = Built;
 					return true;
 				}
 			}

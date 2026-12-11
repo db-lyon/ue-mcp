@@ -206,12 +206,35 @@ export function resolveEpicToolInput(
 
   // 2. The category's canonical asset path fills the tool's asset reference,
   //    but only when exactly one is still unresolved, so nothing is guessed.
-  const unresolvedRefs = propNames.filter(
-    (n) => input[n] === undefined && isAssetRefProp(asProp(props[n])),
-  );
+  //    Required references are counted first: an optional one is never filled
+  //    while the tool has a required reference, because the asset path names
+  //    the required one, and an optional reference often means "none" (a
+  //    widget tool's startWidget left out describes the whole tree, #1993).
+  const refNames = propNames.filter((n) => isAssetRefProp(asProp(props[n])));
+  const requiredRefs = refNames.filter((n) => required.includes(n));
+  const unresolvedRefs = (requiredRefs.length > 0 ? requiredRefs : refNames).filter((n) => input[n] === undefined);
   const canonicalAsset = EPIC_ASSET_KEYS.map((k) => coerceAssetPathValue(params[k])).find((v) => v !== undefined);
   if (unresolvedRefs.length === 1 && canonicalAsset) {
     input[unresolvedRefs[0]] = canonicalAsset;
+  }
+
+  // A widget reference given as a widget's name, as widget(read_tree) reports it,
+  // names that widget inside the tool's Widget Blueprint: <object>:WidgetTree.<name>
+  // (#1993). The Blueprint is the tool's Blueprint reference, else the asset path.
+  const blueprintRef = refNames.find((n) => /blueprint/i.test(n) && input[n] !== undefined);
+  const blueprintValue = blueprintRef ? input[blueprintRef] : canonicalAsset;
+  const blueprintPath = typeof blueprintValue === "string"
+    ? blueprintValue
+    : (blueprintValue && typeof blueprintValue === "object" ? (blueprintValue as Record<string, unknown>).refPath : undefined);
+  if (typeof blueprintPath === "string" && blueprintPath.startsWith("/")) {
+    for (const name of refNames) {
+      if (!/widget$/i.test(name) || /blueprint/i.test(name)) continue;
+      const value = input[name];
+      const bare = typeof value === "string" ? value
+        : (value && typeof value === "object" ? (value as Record<string, unknown>).refPath : undefined);
+      if (typeof bare !== "string" || !/^[A-Za-z_][\w-]*$/.test(bare.trim())) continue;
+      input[name] = { refPath: `${expandRefPath(blueprintPath.split(":")[0])}:WidgetTree.${bare.trim()}` };
+    }
   }
 
   // Every reference, flat or inside an explicit `input`, takes the object path.

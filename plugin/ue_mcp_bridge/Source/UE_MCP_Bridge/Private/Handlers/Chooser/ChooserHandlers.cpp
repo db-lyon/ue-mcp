@@ -11,7 +11,7 @@
 #include "MCPEngineCompat.h"
 #include "EditorAssetLibrary.h"
 #include "UObject/UnrealType.h"
-#if UE_MCP_HAS_5_5_API
+#if UE_MCP_HAS_STRING_OUTPUT_DEVICE_HEADER
 #include "Misc/StringOutputDevice.h"
 #else
 // 5.4 still declares FStringOutputDevice alongside FString.

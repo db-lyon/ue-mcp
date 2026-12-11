@@ -459,6 +459,16 @@ namespace
 		UActorComponent* Component = nullptr;
 		const UStateTree* StateTree = nullptr;
 		FStateTreeInstanceData* InstanceData = nullptr;
+
+		/** The owner the component itself runs its tree with. UStateTreeComponent builds
+		 *  every execution context on GetOwner(), and the instance data remembers that
+		 *  owner, so a context built on the component instead failed the engine's
+		 *  owner check and raised an ensure in PIE (#2063). */
+		UObject& Owner() const
+		{
+			if (AActor* OwnerActor = Component->GetOwner()) return *OwnerActor;
+			return *Component;
+		}
 	};
 
 	/** Every parameter StateTreeDepthResolveRuntime reads, read up front so a
@@ -1595,7 +1605,7 @@ TSharedPtr<FJsonValue> FStateTreeHandlers::ReadRuntime(const TSharedPtr<FJsonObj
 	FString ActorLabel;
 	if (auto Err = StateTreeDepthResolveRuntime(Params, RT, ActorLabel)) return Err;
 
-	FStateTreeExecutionContext Context(*RT.Component, *RT.StateTree, *RT.InstanceData);
+	FStateTreeExecutionContext Context(RT.Owner(), *RT.StateTree, *RT.InstanceData);
 
 	auto Result = MCPSuccess();
 	Result->SetStringField(TEXT("actorLabel"), ActorLabel);
@@ -1645,7 +1655,7 @@ TSharedPtr<FJsonValue> FStateTreeHandlers::SendEvent(const TSharedPtr<FJsonObjec
 	FString ActorLabel;
 	if (auto Err = StateTreeDepthResolveRuntime(Params, RT, ActorLabel)) return Err;
 
-	FStateTreeExecutionContext Context(*RT.Component, *RT.StateTree, *RT.InstanceData);
+	FStateTreeExecutionContext Context(RT.Owner(), *RT.StateTree, *RT.InstanceData);
 	const int32 ChangesBefore = Context.GetStateChangeCount();
 	Context.SendEvent(EventTag, FConstStructView(), Origin);
 
@@ -1753,7 +1763,7 @@ TSharedPtr<FJsonValue> FStateTreeHandlers::RequestTransition(const TSharedPtr<FJ
 			TEXT("Unknown fallback '%s'. Valid values: None (default), NextSelectableSibling."), *FallbackStr));
 	}
 
-	FStateTreeExecutionContext Context(*RT.Component, *RT.StateTree, *RT.InstanceData);
+	FStateTreeExecutionContext Context(RT.Owner(), *RT.StateTree, *RT.InstanceData);
 	if (Context.GetStateTreeRunStatus() != EStateTreeRunStatus::Running)
 	{
 		return MCPError(FString::Printf(

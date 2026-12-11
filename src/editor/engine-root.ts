@@ -656,15 +656,38 @@ function findEngineByGuid(guid: string): string | null {
   return null;
 }
 
-function findLauncherEngine(association: string): string | null {
-  const launcherDat = path.join(
-    process.env.PROGRAMDATA || "C:\\ProgramData",
-    "Epic",
-    "UnrealEngineLauncher",
-    "LauncherInstalled.dat",
-  );
+/**
+ * Where the Epic launcher records a version's install, and where it installs
+ * one by default, on this platform (#1353). The Mac launcher keeps its manifest
+ * under Application Support and installs to /Users/Shared/Epic Games, so a
+ * Windows-only lookup sent a 5.4 project on a Mac to the newest engine instead.
+ */
+export function launcherLocations(
+  association: string,
+  platform: NodeJS.Platform = process.platform,
+  env: NodeJS.ProcessEnv = process.env,
+): { manifests: string[]; installs: string[] } {
+  const impl = pathImpl(platform);
+  if (platform === "win32") {
+    return {
+      manifests: [impl.join(env.PROGRAMDATA || "C:\\ProgramData", "Epic", "UnrealEngineLauncher", "LauncherInstalled.dat")],
+      installs: WINDOWS_INSTALL_BASES.map((base) => impl.join(base, `UE_${association}`)),
+    };
+  }
+  if (platform === "darwin") {
+    const home = trimmed(env.HOME);
+    return {
+      manifests: home ? [impl.join(home, "Library", "Application Support", "Epic", "UnrealEngineLauncher", "LauncherInstalled.dat")] : [],
+      installs: [impl.join("/Users/Shared/Epic Games", `UE_${association}`)],
+    };
+  }
+  return { manifests: [], installs: [impl.join("/opt/UnrealEngine", `UE_${association}`)] };
+}
 
-  if (fs.existsSync(launcherDat)) {
+function findLauncherEngine(association: string): string | null {
+  const { manifests, installs } = launcherLocations(association);
+  for (const launcherDat of manifests) {
+    if (!fs.existsSync(launcherDat)) continue;
     try {
       const data = JSON.parse(fs.readFileSync(launcherDat, "utf-8"));
       for (const entry of data.InstallationList ?? []) {
@@ -678,12 +701,11 @@ function findLauncherEngine(association: string): string | null {
         }
       }
     } catch (e) {
-      warn("engine-root", `LauncherInstalled.dat at ${launcherDat} could not be parsed - falling back to drive-letter scan`, e);
+      warn("engine-root", `LauncherInstalled.dat at ${launcherDat} could not be parsed - falling back to the default install locations`, e);
     }
   }
 
-  for (const root of WINDOWS_INSTALL_BASES) {
-    const candidate = path.join(root, `UE_${association}`);
+  for (const candidate of installs) {
     if (fs.existsSync(candidate)) return candidate;
   }
 

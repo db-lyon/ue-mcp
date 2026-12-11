@@ -1049,10 +1049,10 @@ TSharedPtr<FJsonValue> FLandscapeHandlers::SampleLandscape(const TSharedPtr<FJso
 			LayerObj->SetNumberField(TEXT("weight"), Weight);
 			LayerObj->SetNumberField(TEXT("weight255"), RawWeight);
 			LayerObj->SetStringField(TEXT("layerInfo"), LayerInfo->GetPathName());
-#if UE_MCP_HAS_5_5_API
+#if UE_MCP_HAS_LANDSCAPE_LAYER_INFO_ACCESSORS
 			UPhysicalMaterial* const LayerPhysMaterial = LayerInfo->GetPhysicalMaterial();
 #else
-			// 5.4 keeps PhysMaterial as a public member with no accessor.
+			// Before 5.7 the engine keeps PhysMaterial as a public member with no accessor.
 			UPhysicalMaterial* const LayerPhysMaterial = LayerInfo->PhysMaterial;
 #endif
 			if (UPhysicalMaterial* PhysMat = LayerPhysMaterial)
@@ -1633,12 +1633,12 @@ TSharedPtr<FJsonValue> FLandscapeHandlers::CreateLandscapeLayerInfo(const TShare
 	double Hardness = 0.0;
 	if (TryGetNumberParam(Params, TEXT("hardness"), Hardness))
 	{
-#if UE_MCP_HAS_5_5_API
+#if UE_MCP_HAS_LANDSCAPE_LAYER_INFO_ACCESSORS
 		// Hardness is becoming private; the setter also handles Modify() and the
 		// property-change notification the direct write skipped.
 		LayerInfo->SetHardness(static_cast<float>(Hardness), /*bInModify=*/true, EPropertyChangeType::ValueSet);
 #else
-		// 5.4 has no setter: Hardness is a public member, so the Modify() and
+		// No setter before 5.7: Hardness is a public member, so the Modify() and
 		// the change notification are done here instead of by the engine.
 		LayerInfo->Modify();
 		LayerInfo->Hardness = static_cast<float>(Hardness);
