@@ -55,6 +55,7 @@ Every action is a task named `<category>.<action>`: `level.place_actor`, `asset.
 | Task | What it does |
 |------|--------------|
 | `shell` | Run a shell command. Options: `command`, `cwd?`, `timeout?` (ms, default 300000). |
+| `wait` | Pause between steps without starting a process. Options: `ms` (up to 3600000). |
 | `editor.restart` | Restart the editor. |
 | `editor.rebuild` | Stop the editor, build, start it again. Leaves the editor down when the build fails. |
 | `agent`, `agent_prompt` | Class paths for [agent steps](#agent-steps). |
@@ -169,7 +170,7 @@ Pass runtime `params` to override step options for one run:
 flow(action="run", flowName="beacon", params={ levelPath: "/Game/MyLevel" })
 ```
 
-With the default `options_scope: flat`, every step receives every param, and a step ignores keys it does not use.
+With the default `options_scope: flat`, every step receives every param. An action step receives only the params that action takes, so one param meant for a capture step does not stop a step that refuses it. A step's own `options` are not filtered, so a misspelled key there is still refused.
 
 ## Step references
 
