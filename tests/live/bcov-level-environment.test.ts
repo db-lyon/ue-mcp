@@ -80,6 +80,35 @@ describe("lights", () => {
   }, 120_000);
 });
 
+describe("decals", () => {
+  const DECAL = `${PREFIX}_Decal`;
+
+  it("spawn_decal places a decal with the material, half extents and rotation read back from its component (#1861)", async () => {
+    const out = await call("spawn_decal", {
+      material: GRID_MATERIAL, label: DECAL, location: { x: 2000, y: 50000, z: 0 }, decalSize: { x: 20, y: 64, z: 32 }, sortOrder: 3,
+    });
+    expect(out.actorLabel).toBe(DECAL);
+    expect(out.world).toBe("editor");
+    expect((out.rollback as Json | undefined)?.method).toBe("delete_actor");
+    const values = await componentValues(DECAL, "DecalComponent", ["DecalMaterial", "DecalSize", "SortOrder", "RelativeRotation"]);
+    expect(String(values.DecalMaterial)).toContain("WorldGridMaterial");
+    const size = String(values.DecalSize);
+    expect(Number(/X=(-?[\d.]+)/.exec(size)?.[1])).toBeCloseTo(20, 3);
+    expect(Number(/Y=(-?[\d.]+)/.exec(size)?.[1])).toBeCloseTo(64, 3);
+    expect(Number(/Z=(-?[\d.]+)/.exec(size)?.[1])).toBeCloseTo(32, 3);
+    expect(Number(values.SortOrder)).toBe(3);
+    expect(Number(/Pitch=(-?[\d.]+)/.exec(String(values.RelativeRotation))?.[1])).toBeCloseTo(-90, 3);
+  }, 120_000);
+
+  it("spawn_decal refuses a lifeSpan in the editor world and names world pie", async () => {
+    const r = await callBridge(bridge, "spawn_decal", { material: GRID_MATERIAL, label: `${DECAL}_Timed`, lifeSpan: 5 });
+    expect(succeeded(r)).toBe(false);
+    expect(JSON.stringify(r.result ?? r.error)).toContain("world='pie'");
+    const found = await call("get_actors_by_class", { className: "DecalActor", labelPrefix: `${DECAL}_Timed` });
+    expect(found.count).toBe(0);
+  }, 120_000);
+});
+
 describe("volumes and post process", () => {
   const BLOCK = `${PREFIX}_Block`;
   const PP = `${PREFIX}_PostProcess`;

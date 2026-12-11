@@ -269,6 +269,15 @@ void FLevelHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 		MCPParam::Optional(TEXT("innerConeAngle"), EType::Number, TEXT("Spot light inner cone angle")),
 		MCPParam::Optional(TEXT("outerConeAngle"), EType::Number, TEXT("Spot light outer cone angle")),
 	});
+	Registry.RegisterHandler(TEXT("spawn_decal"), &SpawnDecal, {
+		MCPParam::Required(TEXT("material"), EType::String, TEXT("Decal material or material instance asset path")),
+		SpecLabel, SpecOnConflict, SpecLocation,
+		MCPParam::Optional(TEXT("rotation"), EType::Rotator, TEXT("World rotation; the decal projects along its X axis (default pitch -90, straight down)")),
+		MCPParam::Optional(TEXT("decalSize"), EType::Vec3, TEXT("Half extents of the projection box: X is depth (default 128, 256, 256)")),
+		MCPParam::Optional(TEXT("sortOrder"), EType::Integer, TEXT("Draw order among overlapping decals; higher draws on top")),
+		MCPParam::Optional(TEXT("lifeSpan"), EType::Number, TEXT("Seconds before the decal fades out and is destroyed; world pie only (default 0, stays)")),
+		SpecWorld, SpecPieInstance,
+	});
 	Registry.RegisterHandler(TEXT("spawn_volume"), &SpawnVolume, {
 		MCPParam::Required(TEXT("volumeType"), EType::String, TEXT("Volume class, by short name or alias such as trigger, blocking, postprocess, navmesh")),
 		SpecOnConflict, SpecLabel, SpecLocation,
