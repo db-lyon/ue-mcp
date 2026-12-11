@@ -1618,6 +1618,32 @@ export const handlerSpecs: HandlerSpecs = {
       }
     ]
   },
+  "soundcue_set_node_properties": {
+    "category": "audio",
+    "params": [
+      {
+        "name": "cuePath",
+        "type": "string",
+        "required": true,
+        "description": "SoundCue asset path",
+        "aliases": [
+          "assetPath"
+        ]
+      },
+      {
+        "name": "nodeId",
+        "type": "string",
+        "required": true,
+        "description": "Node to edit, by the nodeId soundcue_get_graph reports"
+      },
+      {
+        "name": "properties",
+        "type": "object",
+        "required": true,
+        "description": "Fields to set, as {field: value}; dotted names reach into structs, and UE export text is accepted"
+      }
+    ]
+  },
   "spawn_ambient_sound": {
     "category": "audio",
     "params": [
@@ -1666,7 +1692,7 @@ export const handlerSpecs: HandlerSpecs = {
 export const schema: Record<string, z.ZodType> = {
   adjusters: z.array(z.object({ soundClassPath: z.string().describe("SoundClass asset the adjustment applies to"), volumeAdjuster: z.number().optional().describe("Volume multiplier (default 1)"), pitchAdjuster: z.number().optional().describe("Pitch multiplier (default 1)"), applyToChildren: z.boolean().optional().describe("Apply to child sound classes (default false)") })).optional().describe("Per-SoundClass adjustments; an entry whose class does not load is skipped"),
   assetName: z.string().optional().describe("Alias for name"),
-  assetPath: z.string().optional().describe("Alias for soundPath (add_sound_submix_send, extract_sound_wave_pcm, play_sound_at_location, read_sound_routing, set_sound_attenuation, set_sound_class, set_sound_concurrency, set_sound_submix, spawn_ambient_sound). MetaSoundSource asset path (metasound_add_graph_input, metasound_add_graph_output, metasound_add_node, metasound_build, metasound_connect, metasound_connect_audio_out, metasound_connect_graph_input, metasound_connect_graph_output, metasound_get_graph, metasound_set_input_default). MetaSound asset path (metasound_disconnect, metasound_inspect_node, metasound_list_connections, metasound_list_node_pins, metasound_list_variables, metasound_read_document, metasound_remove_member, metasound_remove_node, metasound_rename_member, metasound_search_nodes, metasound_validate). Audio asset path (set_audio_property). Alias for soundClassPath (set_sound_class_parent). Alias for cuePath (soundcue_add_node, soundcue_connect, soundcue_disconnect, soundcue_get_graph, soundcue_remove_node)"),
+  assetPath: z.string().optional().describe("Alias for soundPath (add_sound_submix_send, extract_sound_wave_pcm, play_sound_at_location, read_sound_routing, set_sound_attenuation, set_sound_class, set_sound_concurrency, set_sound_submix, spawn_ambient_sound). MetaSoundSource asset path (metasound_add_graph_input, metasound_add_graph_output, metasound_add_node, metasound_build, metasound_connect, metasound_connect_audio_out, metasound_connect_graph_input, metasound_connect_graph_output, metasound_get_graph, metasound_set_input_default). MetaSound asset path (metasound_disconnect, metasound_inspect_node, metasound_list_connections, metasound_list_node_pins, metasound_list_variables, metasound_read_document, metasound_remove_member, metasound_remove_node, metasound_rename_member, metasound_search_nodes, metasound_validate). Audio asset path (set_audio_property). Alias for soundClassPath (set_sound_class_parent). Alias for cuePath (soundcue_add_node, soundcue_connect, soundcue_disconnect, soundcue_get_graph, soundcue_remove_node, soundcue_set_node_properties)"),
   attenuationPath: z.string().optional().describe("SoundAttenuation to attach (empty clears)"),
   channel: z.number().int().optional().describe("Audio output channel: 0 left or mono, 1 right (default 0)"),
   childIndex: z.number().int().optional().describe("Slot under the parent (default append)"),
@@ -1715,7 +1741,7 @@ export const schema: Record<string, z.ZodType> = {
   name: z.string().optional().describe("Preset asset name (default <submix>_<effectType>) (add_submix_effect). SoundAttenuation asset name (create_attenuation). SoundConcurrency asset name (create_concurrency). MetaSoundSource asset name (create_metasound_source, metasound_author). SoundClass asset name (create_sound_class). SoundCue asset name (create_sound_cue, soundcue_author). SoundMix asset name (create_sound_mix). SoundSubmix asset name (create_submix). Asset name (default the file's base name) (import_audio). Graph input name (metasound_add_graph_input). Graph output name (metasound_add_graph_output). Member name to remove (metasound_remove_member). Current graph input or output name (metasound_rename_member)"),
   newName: z.string().optional().describe("Name to rename it to"),
   nodeClassName: z.string().optional().describe("Registered node class name, e.g. Sine"),
-  nodeId: z.string().optional().describe("Node id to inspect (metasound_inspect_node). Narrow to edges touching this node (metasound_list_connections). Node id whose vertices to list (metasound_list_node_pins). Node id to remove (metasound_remove_node). Node whose input to set, with inputName. Pass either nodeId and inputName, or graphInput (metasound_set_input_default). Node to remove (soundcue_remove_node)"),
+  nodeId: z.string().optional().describe("Node id to inspect (metasound_inspect_node). Narrow to edges touching this node (metasound_list_connections). Node id whose vertices to list (metasound_list_node_pins). Node id to remove (metasound_remove_node). Node whose input to set, with inputName. Pass either nodeId and inputName, or graphInput (metasound_set_input_default). Node to remove (soundcue_remove_node). Node to edit, by the nodeId soundcue_get_graph reports (soundcue_set_node_properties)"),
   nodeNamespace: z.string().optional().describe("Node class namespace (default UE)"),
   nodes: z.array(z.record(z.string(), z.unknown())).optional().describe("Nodes to add, each {id, class, namespace?, variant?, majorVersion?, inputs?: {vertex: value}}; id is the local name connections use, namespace defaults to UE and majorVersion to 1 (metasound_author). Nodes to add, each {id, type, soundWavePath?, properties?: {field: value}}; id is the local name connections use, type is a soundcue_add_node nodeType (soundcue_author)"),
   nodeType: z.string().optional().describe("wave_player | mixer | random | modulator | attenuation | looping | concatenator | delay | switch"),
@@ -1732,7 +1758,7 @@ export const schema: Record<string, z.ZodType> = {
   path: z.string().optional().describe("Alias for soundPath"),
   pitch: z.number().optional().describe("Alias for pitchMultiplier"),
   pitchMultiplier: z.number().optional().describe("Pitch multiplier (default 1)"),
-  properties: z.record(z.string(), z.unknown()).optional().describe("FSoundClassProperties as JSON: Volume, Pitch, bIsUISound, ... (create_sound_class). Node-specific fields to set, as {property: value} (soundcue_add_node)"),
+  properties: z.record(z.string(), z.unknown()).optional().describe("FSoundClassProperties as JSON: Volume, Pitch, bIsUISound, ... (create_sound_class). Node-specific fields to set, as {property: value} (soundcue_add_node). Fields to set, as {field: value}; dotted names reach into structs, and UE export text is accepted (soundcue_set_node_properties)"),
   propertyName: z.string().optional().describe("UPROPERTY name, dotted for nested structs"),
   query: z.string().optional().describe("Substring over node name, class name, namespace or variant"),
   recursive: z.boolean().optional().describe("Include subdirectories (default true)"),
