@@ -618,9 +618,14 @@ export class SessionCheckpoints {
   /** blueprint(diff) against the checkpoint, for modified Blueprint packages, run in the editor. */
   private async addBlueprintDiffs(result: { from: string; to: string | null; changes: ChangeEntry[] }): Promise<void> {
     const repo = this.repo();
-    const candidates = result.changes
-      .filter((c) => c.status === "modified" && !c.large && c.path.toLowerCase().endsWith(".uasset"))
-      .slice(0, MAX_BLUEPRINT_DIFFS);
+    const modified = result.changes.filter((c) => c.status === "modified" && !c.large && c.path.toLowerCase().endsWith(".uasset"));
+    const candidates = modified.slice(0, MAX_BLUEPRINT_DIFFS);
+    for (const c of modified.slice(MAX_BLUEPRINT_DIFFS)) {
+      c.blueprintDiffDeferred =
+        `list_changes runs blueprint(diff) on the first ${MAX_BLUEPRINT_DIFFS} modified packages only. ` +
+        `For a Blueprint, blueprint(diff, assetPath, against="checkpoint:${result.from}") diffs it against the project now, ` +
+        `and checkpoints(diff_checkpoint_asset, from, to, changedPath) diffs it between two checkpoints.`;
+    }
     // Saved/Diff maps to /Temp, which is where the editor loads a package for diffing.
     const tempDir = path.join(this.projectDir, "Saved", "Diff", "UE_MCP_Checkpoints");
     for (const c of candidates) {

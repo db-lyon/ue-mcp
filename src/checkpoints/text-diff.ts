@@ -5,8 +5,9 @@
  * instead of holding the server while it works out how.
  */
 
-const MAX_EDITS = 1000;
-const MAX_LINES = 20_000;
+// The edit cap alone bounds the work, O((N + M) * MAX_EDITS), so a long file
+// with a small change still gets its diff; there is no cap on length.
+export const MAX_EDITS = 1000;
 
 type Op = { op: " " | "-" | "+"; line: string };
 
@@ -79,9 +80,8 @@ export function unifiedDiff(before: string, after: string, filePath: string, con
   const a = splitLines(before);
   const b = splitLines(after);
   const head = `--- a/${filePath}\n+++ b/${filePath}\n`;
-  if (a.length + b.length > MAX_LINES) return `${head}(diff omitted: ${a.length} lines before, ${b.length} after)\n`;
   const ops = diffLines(a, b);
-  if (!ops) return `${head}(diff omitted: more than ${MAX_EDITS} lines changed)\n`;
+  if (!ops) return `${head}(diff omitted: more than ${MAX_EDITS} lines changed, ${a.length} lines before, ${b.length} after)\n`;
 
   let out = head;
   let i = 0;
