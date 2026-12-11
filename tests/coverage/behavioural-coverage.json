@@ -17586,6 +17586,11 @@
         },
         {
           "suite": "live",
+          "file": "tests/live/hub-playback.test.ts",
+          "test": "runs a test on a hidden editor on its own copy of the project, into the same history"
+        },
+        {
+          "suite": "live",
           "file": "tests/live/map-switch-play-session.test.ts",
           "test": "create_new_level refuses, creates nothing, and leaves the session running"
         },
