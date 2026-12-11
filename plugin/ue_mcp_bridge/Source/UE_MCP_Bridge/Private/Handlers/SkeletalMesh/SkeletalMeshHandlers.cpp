@@ -879,6 +879,15 @@ void FSkeletalMeshHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 		MCPSharedParam::DryRun().Describe(TEXT("Report each mesh's LODs and what would happen without changing anything")),
 		MCPParam::Optional(TEXT("save"), EType::Boolean, TEXT("Save each changed mesh (default true)")).Default(true),
 	}, MCPSpec::ExactlyOne({ { TEXT("assetPath") }, { TEXT("assetPaths") }, { TEXT("directory") } }));
+	Registry.RegisterHandlerWithTimeout(TEXT("regenerate_skeletal_lods"), &RegenerateSkeletalLods, 600.0f, {
+		SpecAssetPath,
+		MCPParam::Optional(TEXT("shares"), EType::Array, TEXT("Fraction of LOD 0's triangles each LOD after it keeps, one value above 0 and at most 1 per LOD; more values than the mesh has LODs adds LODs (default halves per existing LOD: 0.5, 0.25, ...)")).Items(EType::Number),
+		MCPParam::Optional(TEXT("method"), EType::String, TEXT("Simplifier (default AttributeAware)")).Enum({ TEXT("StandardQEM"), TEXT("VolumePreserving"), TEXT("AttributeAware"), TEXT("AttributeAwareV2") }),
+		MCPParam::Optional(TEXT("preserveVertexPositions"), EType::Boolean, TEXT("Keep every remaining vertex at a position LOD 0 has, so small parts are not moved by collapses (default false)")),
+		MCPParam::Optional(TEXT("allowSeamCollapse"), EType::Boolean, TEXT("Let the simplifier collapse UV and normal seams (default true)")),
+		MCPSharedParam::DryRun().Describe(TEXT("Report each LOD's target triangle count without changing anything")),
+		MCPParam::Optional(TEXT("save"), EType::Boolean, TEXT("Save the mesh (default true)")).Default(true),
+	});
 }
 
 TSharedPtr<FJsonValue> FSkeletalMeshHandlers::ReadSkinWeights(const TSharedPtr<FJsonObject>& Params)

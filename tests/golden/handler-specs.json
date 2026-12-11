@@ -1,5 +1,5 @@
 {
-  "handlerCount": 1480,
+  "handlerCount": 1481,
   "handlers": {
     "acquire_lock": {
       "category": "lock",
@@ -37519,6 +37519,62 @@
         }
       ]
     },
+    "regenerate_skeletal_lods": {
+      "category": "asset",
+      "params": [
+        {
+          "name": "assetPath",
+          "type": "string",
+          "required": true,
+          "description": "SkeletalMesh asset path"
+        },
+        {
+          "name": "shares",
+          "type": "array",
+          "required": false,
+          "description": "Fraction of LOD 0's triangles each LOD after it keeps, one value above 0 and at most 1 per LOD; more values than the mesh has LODs adds LODs (default halves per existing LOD: 0.5, 0.25, ...)",
+          "items": "number"
+        },
+        {
+          "name": "method",
+          "type": "string",
+          "required": false,
+          "description": "Simplifier (default AttributeAware)",
+          "enum": [
+            "StandardQEM",
+            "VolumePreserving",
+            "AttributeAware",
+            "AttributeAwareV2"
+          ]
+        },
+        {
+          "name": "preserveVertexPositions",
+          "type": "boolean",
+          "required": false,
+          "description": "Keep every remaining vertex at a position LOD 0 has, so small parts are not moved by collapses (default false)"
+        },
+        {
+          "name": "allowSeamCollapse",
+          "type": "boolean",
+          "required": false,
+          "description": "Let the simplifier collapse UV and normal seams (default true)"
+        },
+        {
+          "name": "dryRun",
+          "type": "boolean",
+          "required": false,
+          "description": "Report each LOD's target triangle count without changing anything",
+          "default": false
+        },
+        {
+          "name": "save",
+          "type": "boolean",
+          "required": false,
+          "description": "Save the mesh (default true)",
+          "default": true
+        }
+      ]
+    },
     "register_compatible_skeleton": {
       "category": "animation",
       "params": [
@@ -57097,6 +57153,9 @@
       "refusedInBatch": "inside a batch it would undo or redo the batch's own earlier steps; call it after the batch"
     },
     "refresh_landscape_physical_material_collision": {
+      "timeoutSeconds": 600
+    },
+    "regenerate_skeletal_lods": {
       "timeoutSeconds": 600
     },
     "release_lock": {
