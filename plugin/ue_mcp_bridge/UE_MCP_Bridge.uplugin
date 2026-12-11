@@ -120,6 +120,21 @@
 			"Name": "ModelViewViewModel",
 			"Enabled": false,
 			"Optional": true
+		},
+		{
+			"Name": "ModelContextProtocol",
+			"Enabled": false,
+			"Optional": true
+		},
+		{
+			"Name": "ToolsetRegistry",
+			"Enabled": false,
+			"Optional": true
+		},
+		{
+			"Name": "SemanticSearch",
+			"Enabled": false,
+			"Optional": true
 		}
 	]
 }
