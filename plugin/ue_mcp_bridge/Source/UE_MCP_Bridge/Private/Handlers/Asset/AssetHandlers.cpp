@@ -1122,6 +1122,24 @@ void FAssetHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 		MCPParam::Optional(TEXT("hard"), EType::Boolean, TEXT("Include hard dependencies (default true)")),
 		MCPParam::Optional(TEXT("soft"), EType::Boolean, TEXT("Include soft dependencies (default true)")),
 	});
+	Registry.RegisterHandlerWithTimeout(TEXT("asset_size_map"), &SizeMap, 600.0f, {
+		MCPParam::Optional(TEXT("assetPaths"), EType::Array, TEXT("Root packages or object paths to measure")).Items(EType::String),
+		MCPParam::Optional(TEXT("directory"), EType::String, TEXT("Measure every asset in this folder as its own root instead")),
+		MCPParam::Optional(TEXT("recursive"), EType::Boolean, TEXT("With directory, include subfolders (default true)")),
+		MCPParam::Optional(TEXT("includeSoft"), EType::Boolean, TEXT("Follow soft references too (default false, as the Size Map does)")),
+		MCPParam::Optional(TEXT("topN"), EType::Integer, TEXT("Heaviest packages and direct dependencies listed per root (default 20, at most 500)")),
+		MCPParam::Optional(TEXT("pathsTo"), EType::Array, TEXT("Packages to explain: the shortest dependency chain from each root to each, or null when it is not in the closure")).Items(EType::String),
+		MCPParam::Optional(TEXT("directBreakdown"), EType::Boolean, TEXT("List each direct dependency with the size of its own closure (default true)")),
+		MCPParam::Optional(TEXT("maxPackages"), EType::Integer, TEXT("Stop a closure past this many packages (default 50000)")),
+	}, MCPSpec::ExactlyOne({ { TEXT("assetPaths") }, { TEXT("directory") } }));
+	Registry.RegisterHandler(TEXT("read_geometry_cache"), &ReadGeometryCache, {
+		MCPParam::Required(TEXT("assetPath"), EType::String, TEXT("GeometryCache asset path")),
+	});
+	Registry.RegisterHandler(TEXT("set_geometry_cache_materials"), &SetGeometryCacheMaterials, {
+		MCPParam::Required(TEXT("assetPath"), EType::String, TEXT("GeometryCache asset path")),
+		MCPParam::Required(TEXT("materials"), EType::Any, TEXT("Material paths by slot index ([path, null, path]) or an object of slot name or index to material path")),
+		MCPParam::Optional(TEXT("save"), EType::Boolean, TEXT("Save the asset (default true)")),
+	});
 	Registry.RegisterHandler(TEXT("list_skeleton_bones"), &ListSkeletonBones, {
 		MCPParam::Required(TEXT("assetPath"), EType::String, TEXT("SkeletalMesh or Skeleton asset path")).Alias(TEXT("path")),
 		MCPParam::Optional(TEXT("includeTransforms"), EType::Boolean, TEXT("Include rest-pose transforms (default true)")),

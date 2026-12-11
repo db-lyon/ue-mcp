@@ -824,10 +824,43 @@ void FLevelHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 		MCPParam::Required(TEXT("offset"), EType::Vec3, TEXT("World-space offset added to each actor's location")),
 		SpecActorLabels, SpecActorPaths, SpecSelectorTag,
 	}, MCPSpec::AtLeastOne({ { TEXT("actorLabels") }, { TEXT("actorPaths") }, { TEXT("tag") } }));
+	Registry.RegisterHandler(TEXT("set_geometry_cache_component"), &SetGeometryCache, {
+		MCPParam::Optional(TEXT("actorLabel"), EType::String, TEXT("Actor editor label")),
+		MCPParam::Optional(TEXT("actorPath"), EType::String, TEXT("Full actor object path")),
+		MCPParam::Optional(TEXT("componentName"), EType::String, TEXT("GeometryCacheComponent to set when the actor has more than one")),
+		MCPParam::Required(TEXT("geometryCachePath"), EType::String, TEXT("GeometryCache asset, or none to clear it")),
+		MCPParam::Optional(TEXT("looping"), EType::Boolean, TEXT("Loop playback")),
+		MCPParam::Optional(TEXT("playbackSpeed"), EType::Number, TEXT("Playback speed multiplier")),
+		MCPParam::Optional(TEXT("startTimeOffset"), EType::Number, TEXT("Seconds into the cache playback starts from")),
+		MCPParam::Optional(TEXT("playing"), EType::Boolean, TEXT("Start (true) or stop (false) playback")),
+	}, MCPSpec::ExactlyOne({ { TEXT("actorLabel") }, { TEXT("actorPath") } }));
+	Registry.RegisterHandler(TEXT("set_actor_tick"), &SetActorTick, {
+		MCPParam::Optional(TEXT("actorLabel"), EType::String, TEXT("Actor editor label")),
+		MCPParam::Optional(TEXT("actorPath"), EType::String, TEXT("Full actor object path")),
+		MCPParam::Optional(TEXT("startWithTickEnabled"), EType::Boolean, TEXT("Whether this placed actor starts play with tick on")),
+		MCPParam::Optional(TEXT("tickInterval"), EType::Number, TEXT("Seconds between ticks, 0 for every frame")),
+		MCPParam::Optional(TEXT("includeComponents"), EType::Boolean, TEXT("Apply the same settings to every component that can tick (default false)")),
+	}, MCPSpec::ExactlyOne({ { TEXT("actorLabel") }, { TEXT("actorPath") } }));
+	Registry.RegisterHandler(TEXT("set_custom_primitive_data"), &SetCustomPrimitiveData, {
+		MCPParam::Optional(TEXT("actorLabel"), EType::String, TEXT("Actor editor label")),
+		MCPParam::Optional(TEXT("actorPath"), EType::String, TEXT("Full actor object path")),
+		MCPParam::Optional(TEXT("componentName"), EType::String, TEXT("Primitive component to write; default the actor's root primitive")),
+		MCPParam::Required(TEXT("index"), EType::Integer, TEXT("First Custom Primitive Data slot to write, 0 to 255")),
+		MCPParam::Required(TEXT("values"), EType::Array, TEXT("Floats written from index on; one element writes one slot")).Items(EType::Number),
+	}, MCPSpec::ExactlyOne({ { TEXT("actorLabel") }, { TEXT("actorPath") } }));
+	Registry.RegisterHandler(TEXT("get_geometry_cache_state"), &GetGeometryCacheState, {
+		MCPParam::Optional(TEXT("actorLabel"), EType::String, TEXT("Actor editor label")),
+		MCPParam::Optional(TEXT("actorPath"), EType::String, TEXT("Full actor object path")),
+		MCPParam::Optional(TEXT("componentName"), EType::String, TEXT("GeometryCacheComponent to read when the actor has more than one")),
+	}, MCPSpec::ExactlyOne({ { TEXT("actorLabel") }, { TEXT("actorPath") } }));
 	// The contract's empty actors list spawns nothing.
 	Registry.RegisterHandler(TEXT("place_actors_batch"), &PlaceActorsBatch, {
 		MCPParam::Required(TEXT("actors"), EType::Array, TEXT("StaticMeshActors to spawn; meshes load once per path")).Items(EType::Object).WithFields({
-			MCPParam::RequiredField(TEXT("staticMesh"), EType::String, TEXT("Static mesh asset path")),
+			MCPParam::OptionalField(TEXT("staticMesh"), EType::String, TEXT("Static mesh asset path; give this or shape")),
+			MCPParam::OptionalField(TEXT("shape"), EType::String, TEXT("Engine basic shape instead of staticMesh: Cube, Sphere, Cylinder, Cone or Plane")),
+			MCPParam::OptionalField(TEXT("material"), EType::String, TEXT("Material for slot 0")),
+			MCPParam::OptionalField(TEXT("materials"), EType::Array, TEXT("Materials by slot; an empty string keeps that slot's mesh material")).Items(EType::String),
+			MCPParam::OptionalField(TEXT("folder"), EType::String, TEXT("World Outliner folder path, such as Blockout/Floor2")),
 			MCPParam::OptionalField(TEXT("location"), EType::Vec3, TEXT("World location")),
 			MCPParam::OptionalField(TEXT("rotation"), EType::Rotator, TEXT("World rotation")),
 			MCPParam::OptionalField(TEXT("scale"), EType::Vec3, TEXT("World scale")),

@@ -240,6 +240,9 @@ private:
 
 	// issue #588 - AssetRegistry forward dependencies for a set of packages
 	static TSharedPtr<FJsonValue> GetDependencies(const TSharedPtr<FJsonObject>& Params);
+	static TSharedPtr<FJsonValue> SizeMap(const TSharedPtr<FJsonObject>& Params);
+	static TSharedPtr<FJsonValue> ReadGeometryCache(const TSharedPtr<FJsonObject>& Params);
+	static TSharedPtr<FJsonValue> SetGeometryCacheMaterials(const TSharedPtr<FJsonObject>& Params);
 
 	// issue #579 - AssetManager primary-asset-id enumeration / verification
 	static TSharedPtr<FJsonValue> GetPrimaryAssetIds(const TSharedPtr<FJsonObject>& Params);
