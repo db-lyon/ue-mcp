@@ -73,7 +73,10 @@ function besideUnrealMcpServer(ctx: ToolContext, bridgePort: number): Record<str
       autoStartSource: s.autoStartSource,
       portSource: s.portSource,
       portConflicts: s.portConflicts.length > 0 ? s.portConflicts : undefined,
-      note: "Epic's MCP server starts with this editor beside ue-mcp. `ue-mcp init --yes --no-unreal-mcp-autostart` turns that off for this project; --unreal-mcp-port <n> moves it.",
+      startedBy: s.startedBy,
+      note: s.startedBy === "canvas-bridge"
+        ? "Auto-start is off, but the Unreal Canvas Bridge starts Epic's MCP server for its panel on the configured port. `ue-mcp init --yes --no-unreal-mcp-autostart` also sets the bridge's Always Use a Free MCP Port, which moves that server to a port the OS picks; disabling UnrealCanvasBridge stops it."
+        : "Epic's MCP server starts with this editor beside ue-mcp. `ue-mcp init --yes --no-unreal-mcp-autostart` turns that off for this project; --unreal-mcp-port <n> moves it.",
     };
   } catch {
     return undefined;
