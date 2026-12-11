@@ -301,6 +301,37 @@ export function buildToolArgs(o: {
 }
 
 /**
+ * The editor target a project builds (#1353). A C++ project has its own
+ * `Source/<Project>Editor.Target.cs`. A Blueprint-only project has none, and
+ * UnrealBuildTool refuses `<Project>Editor` with "Couldn't find target rules";
+ * it builds the engine's `UnrealEditor` target with `-Project=`, which compiles
+ * the project's plugins, the bridge included, the way the editor's own rebuild
+ * prompt does.
+ */
+export function editorBuildTarget(
+  projectPath: string,
+  windows = IS_WINDOWS,
+  listSource: (dir: string) => string[] = (dir) => {
+    try {
+      return fs.readdirSync(dir);
+    } catch {
+      return [];
+    }
+  },
+): string {
+  const paths = windows ? path.win32 : path.posix;
+  const projectName = paths.basename(projectPath, paths.extname(projectPath));
+  const own = `${projectName}Editor`;
+  const targets = listSource(paths.join(paths.dirname(projectPath), "Source"))
+    .map((file) => /^(\w+)\.Target\.cs$/i.exec(file)?.[1])
+    .filter((name): name is string => !!name);
+  if (targets.some((t) => t.toLowerCase() === own.toLowerCase())) return own;
+  // A project whose editor target goes by another name still has one of its own.
+  const other = targets.filter((t) => /Editor$/i.test(t)).sort()[0];
+  return other ?? "UnrealEditor";
+}
+
+/**
  * The process a build runs: the build tool and its argv, never a shell line
  * made of names. Every name is checked first, and a value that cannot be
  * passed safely is refused with an UnsafeArgumentError.
@@ -318,11 +349,13 @@ export function buildInvocation(o: {
   configuration: string;
   clean?: boolean;
   windows: boolean;
+  /** The target to build; `<Project>Editor` when omitted. See editorBuildTarget. */
+  target?: string;
 }): Invocation {
   const paths = o.windows ? path.win32 : path.posix;
   const projectName = paths.basename(o.projectPath, paths.extname(o.projectPath));
   assertUeIdentifier(projectName, "Project name");
-  const target = assertUeIdentifier(`${projectName}Editor`, "Build target");
+  const target = assertUeIdentifier(o.target ?? `${projectName}Editor`, "Build target");
   const platform = assertPlatform(o.platform);
   const configuration = assertBuildConfiguration(o.configuration);
   const logPath = buildLogPath(o.projectPath, target, o.windows);
@@ -376,14 +409,13 @@ export async function buildProject(
     };
   }
 
-  const projectName = path.basename(resolvedPath, path.extname(resolvedPath));
-  const target = `${projectName}Editor`;
+  const target = editorBuildTarget(resolvedPath);
   const platform = opts.platform?.trim() || getPlatformString();
   const configuration = opts.configuration?.trim() || "Development";
 
   let invocation: Invocation;
   try {
-    invocation = buildInvocation({ buildTool, projectPath: resolvedPath, platform, configuration, clean: opts.clean, windows: IS_WINDOWS });
+    invocation = buildInvocation({ buildTool, projectPath: resolvedPath, platform, configuration, clean: opts.clean, windows: IS_WINDOWS, target });
   } catch (err) {
     if (err instanceof UnsafeArgumentError) return { success: false, exitCode: null, message: `Build refused: ${err.message}` };
     throw err;

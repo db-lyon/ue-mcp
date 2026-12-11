@@ -492,10 +492,29 @@ export interface LogState {
   warnings: string[];
 }
 
+/**
+ * Where an editor writes a project's log, most likely first (#1353). Windows
+ * and Linux write under the project's Saved/Logs; the Mac editor writes under
+ * ~/Library/Logs/Unreal Engine/<Project>Editor.
+ */
+export function projectLogCandidates(
+  projectPath: string,
+  platform: NodeJS.Platform = process.platform,
+  env: NodeJS.ProcessEnv = process.env,
+): string[] {
+  const impl = platform === "win32" ? path.win32 : path.posix;
+  const dir = impl.dirname(projectPath);
+  const name = impl.basename(projectPath, impl.extname(projectPath));
+  const saved = impl.join(dir, "Saved", "Logs", `${name}.log`);
+  const home = env.HOME?.trim();
+  if (platform !== "darwin" || !home) return [saved];
+  return [impl.join(home, "Library", "Logs", "Unreal Engine", `${name}Editor`, `${name}.log`), saved];
+}
+
+/** The project's log: the first candidate that exists, or the first when none does yet. */
 function projectLogPath(projectPath: string): string {
-  const dir = path.dirname(projectPath);
-  const name = path.basename(projectPath, path.extname(projectPath));
-  return path.join(dir, "Saved", "Logs", `${name}.log`);
+  const candidates = projectLogCandidates(projectPath);
+  return candidates.find((file) => fs.existsSync(file)) ?? candidates[0]!;
 }
 
 /**
