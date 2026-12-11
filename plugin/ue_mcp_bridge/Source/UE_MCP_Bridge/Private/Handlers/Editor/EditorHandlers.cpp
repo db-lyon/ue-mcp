@@ -5437,7 +5437,7 @@ TSharedPtr<FJsonValue> FEditorHandlers::CaptureScenePng(const TSharedPtr<FJsonOb
 	// #2276: a Real Time Capture sky light is refreshed only by a main view,
 	// so with no editor window drawing the capture would be lit without it.
 	bool bBakeSky = false;
-	const bool bBakeSkyGiven = Params->TryGetBoolField(TEXT("bakeSkyLight"), bBakeSky);
+	const bool bBakeSkyGiven = TryGetBoolParam(Params, TEXT("bakeSkyLight"), bBakeSky);
 	if (!bBakeSkyGiven) bBakeSky = UEMCP::SceneCapture::NoWindowDrawing();
 	UEMCP::SceneCapture::FScopedSkyLightBake SkyBake(World, bBakeSky);
 
