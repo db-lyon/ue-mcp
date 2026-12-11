@@ -30,7 +30,25 @@ namespace
 		FString Label;
 		FString NewName;
 		bool bGenerated = false;
+		/** "newName", "label" or "class": where NewName came from. */
+		FString NameSource = TEXT("newName");
 	};
+
+	/**
+	 * The editor label made into a valid object name: every character an object
+	 * name may not hold becomes '_'. A Sequencer possessable path resolves
+	 * PersistentLevel.<object name>, so a name equal to the label lets
+	 * PersistentLevel.<Label> resolve (#2213).
+	 */
+	FString MCPObjectNameFromLabel(const FString& Label)
+	{
+		FString Name = Label.TrimStartAndEnd();
+		for (const TCHAR* Bad = INVALID_OBJECTNAME_CHARACTERS; *Bad; ++Bad)
+		{
+			Name.ReplaceCharInline(*Bad, TEXT('_'), ESearchCase::CaseSensitive);
+		}
+		return Name;
+	}
 
 	/** Why this actor's object name must not be changed, or empty when it may. */
 	FString MCPWhyActorNotRenamable(AActor* Actor)
@@ -167,6 +185,36 @@ TSharedPtr<FJsonValue> FLevelHandlers::RenameActorObject(const TSharedPtr<FJsonO
 			Problems.Add(FString::Printf(TEXT("the engine refused '%s' as a new name for '%s'"), *R.NewName, *R.OldPath));
 		}
 	}
+	// No newName: the editor label, made into a valid object name (#2213).
+	for (FMCPActorRename& R : Plan)
+	{
+		if (!R.NewName.IsEmpty()) continue;
+		const FString FromLabel = MCPObjectNameFromLabel(R.Label);
+		if (FromLabel.IsEmpty() || !FName::IsValidXName(FromLabel, INVALID_OBJECTNAME_CHARACTERS)) continue;
+		R.NewName = FromLabel;
+		R.NameSource = TEXT("label");
+		if (FromLabel.Equals(R.OldName, ESearchCase::CaseSensitive)) continue;
+		const FName Target(*FromLabel);
+		if (Claimed.Contains(Target))
+		{
+			Problems.Add(FString::Printf(TEXT("'%s' is the name of more than one entry (newName or an editor label); pass newName to tell them apart"), *FromLabel));
+			continue;
+		}
+		Claimed.Add(Target);
+		ULevel* Level = R.Actor->GetLevel();
+		UObject* Existing = StaticFindObjectFast(nullptr, Level, Target);
+		if (Existing && Existing != R.Actor)
+		{
+			Problems.Add(FString::Printf(TEXT("the editor label of '%s' gives the object name '%s', already taken in %s by %s '%s'; pass newName to choose another name"),
+				*R.OldPath, *FromLabel, *Level->GetPathName(), *Existing->GetClass()->GetName(), *Existing->GetPathName()));
+			continue;
+		}
+		if (!Existing && !R.Actor->Rename(*FromLabel, nullptr, REN_Test))
+		{
+			Problems.Add(FString::Printf(TEXT("the engine refused '%s' (from the editor label) as a new name for '%s'; pass newName"), *FromLabel, *R.OldPath));
+		}
+	}
+	// No newName and no usable label: a unique name from the class.
 	for (FMCPActorRename& R : Plan)
 	{
 		if (!R.NewName.IsEmpty()) continue;
@@ -189,6 +237,7 @@ TSharedPtr<FJsonValue> FLevelHandlers::RenameActorObject(const TSharedPtr<FJsonO
 		Claimed.Add(Generated);
 		R.NewName = Generated.ToString();
 		R.bGenerated = true;
+		R.NameSource = TEXT("class");
 	}
 
 	if (Problems.Num() > 0)
@@ -252,6 +301,7 @@ TSharedPtr<FJsonValue> FLevelHandlers::RenameActorObject(const TSharedPtr<FJsonO
 			}
 			Row->SetStringField(TEXT("actorLabel"), R.Actor->GetActorLabel());
 			Row->SetBoolField(TEXT("generatedName"), R.bGenerated);
+			Row->SetStringField(TEXT("nameSource"), R.NameSource);
 			Row->SetBoolField(TEXT("unchanged"), !bChange);
 			if (!bDryRun)
 			{

@@ -809,11 +809,11 @@ void FLevelHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 	// The contract selectors resolve no actor, which is refused before anything is renamed.
 	Registry.RegisterHandler(TEXT("rename_actor_object"), &RenameActorObject, {
 		SpecActorLabel, SpecActorPath,
-		MCPParam::Optional(TEXT("newName"), EType::String, TEXT("New object name; omitted, a unique name is generated from the actor's class")),
+		MCPParam::Optional(TEXT("newName"), EType::String, TEXT("New object name; omitted, the actor's editor label with characters an object name may not hold replaced by '_', so PersistentLevel.<Label> resolves; an actor with no usable label gets a unique name from its class")),
 		MCPParam::Optional(TEXT("renames"), EType::Array, TEXT("Batch form, at most 512; replaces actorLabel/actorPath/newName")).Items(EType::Object).WithFields({
 			MCPParam::OptionalField(TEXT("actorPath"), EType::String, TEXT("Full actor object path; wins over actorLabel")),
 			MCPParam::OptionalField(TEXT("actorLabel"), EType::String, TEXT("Actor editor label")),
-			MCPParam::OptionalField(TEXT("newName"), EType::String, TEXT("New object name; omitted, one is generated from the class")),
+			MCPParam::OptionalField(TEXT("newName"), EType::String, TEXT("New object name; omitted, the actor's editor label made a valid object name")),
 		}),
 		SpecDryRun,
 	}, MCPSpec::AtLeastOne({ { TEXT("actorLabel") }, { TEXT("actorPath") }, { TEXT("renames") } }));
