@@ -140,6 +140,26 @@ const GENERIC_TOKENS = new Set([
   "generation", "generator", "control", "controls", "runtime", "data",
 ]);
 
+/**
+ * Words that say nothing about which plugin a report is about (#2181). A tag
+ * such as "text-to-3d" splits into "to" and "3d", and a listing named
+ * "Tripo Connector" or tagged "skeletal-mesh" would otherwise match every
+ * report that says "to" or "mesh". English function words go, and so do the
+ * nouns every Unreal report uses whichever system it is about. A plugin's
+ * multi-word name still matches as a phrase.
+ */
+const STOP_TOKENS = new Set([
+  // English function words
+  "a", "an", "the", "to", "of", "in", "on", "at", "by", "for", "from", "with", "without", "into", "onto",
+  "and", "or", "not", "no", "is", "are", "be", "it", "its", "as", "via", "per", "up", "out", "off", "all",
+  "any", "one", "new", "my", "your", "our", "this", "that", "these", "those", "can", "cannot", "do", "does",
+  // Nouns common to reports about any Unreal system
+  "mesh", "meshes", "skeletal", "static", "model", "models", "3d", "2d", "image", "images", "texture",
+  "textures", "material", "materials", "character", "characters", "scene", "world", "editor", "project",
+  "file", "files", "content", "object", "objects", "actor", "actors", "component", "components",
+  "connector", "integration", "service", "workflow", "workflows", "pipeline", "ai",
+]);
+
 /* ── the built-in surface ──────────────────────────────────────────── */
 
 interface CoreSurface {
@@ -279,7 +299,7 @@ function tokensFromRow(row: RegistryPlugin, core: CoreSurface): { strong: Set<st
     }
     return raw.filter((t) => {
       if (t.length < 2) return false;
-      if (GENERIC_TOKENS.has(t)) return false;
+      if (GENERIC_TOKENS.has(t) || STOP_TOKENS.has(t)) return false;
       // A plugin tagged "asset" must never capture asset issues: built-in
       // category names belong to core, whatever a listing calls itself.
       if (core.categories.has(t)) return false;

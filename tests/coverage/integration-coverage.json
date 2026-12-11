@@ -1478,6 +1478,16 @@
           "suite": "integration",
           "file": "tests/integration/plugin-cli.test.ts",
           "test": "publish --dry-run prints the listing diff without a token and posts nothing"
+        },
+        {
+          "suite": "integration",
+          "file": "tests/integration/plugin-cli.test.ts",
+          "test": "publish keeps an existing listing's name unless --name is given"
+        },
+        {
+          "suite": "integration",
+          "file": "tests/integration/plugin-cli.test.ts",
+          "test": "publish refuses a new listing without --name instead of using the package name (#2158)"
         }
       ]
     },

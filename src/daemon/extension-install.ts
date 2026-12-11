@@ -13,7 +13,7 @@
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { downloadVerified, extractZip, sha256Of } from "../core/archive.js";
+import { downloadVerified, extractZip, fetchNamed, sha256Of } from "../core/archive.js";
 import { extensionGate, extensionsDir } from "./extensions.js";
 import type { ExtensionManifest as PackageExtensionField } from "../contract/daemon.js";
 import { isExtensionName } from "./extension-manifest.js";
@@ -38,7 +38,7 @@ export function isManifestUrl(source: string): boolean {
 }
 
 export async function readExtensionManifest(source: string): Promise<ExtensionManifest> {
-  const res = await fetch(source);
+  const res = await fetchNamed(source);
   if (!res.ok) throw new Error(`manifest download failed (${res.status} ${res.statusText}): ${source}`);
   const m = (await res.json()) as Record<string, unknown>;
   if (typeof m.url !== "string" || typeof m.sha256 !== "string") {

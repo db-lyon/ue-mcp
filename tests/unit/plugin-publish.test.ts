@@ -1,6 +1,6 @@
 /** #1317: plugin publish keeps the matched slug, derives declared facts, and diffs on --dry-run. */
 import { describe, expect, it } from "vitest";
-import { chooseListing, derivedListingFields, listingDiff } from "../../src/extensions/publish-listing.js";
+import { chooseListing, derivedListingFields, listingDiff, suggestDisplayName } from "../../src/extensions/publish-listing.js";
 import { PluginManifestSchema, parseManifest } from "../../src/extensions/manifest.js";
 
 const catalog = [
@@ -65,5 +65,14 @@ describe("listingDiff", () => {
     expect(lines).toContain('  provides: ["tools","flows"] -> ["tools"]');
     expect(lines).toContain("  readme: 3 chars -> 0 chars (rendered live from the repo)");
     expect(lines.some((l) => l.includes("tagline"))).toBe(false);
+  });
+});
+
+describe("suggestDisplayName", () => {
+  it("drops the scope and the ue-mcp prefix the package carries (#2158)", () => {
+    expect(suggestDisplayName("ue-mcp-tripo")).toBe("Tripo");
+    expect(suggestDisplayName("@acme/ue-mcp-voxel-tools")).toBe("Voxel Tools");
+    expect(suggestDisplayName("voxel-plugin-tools")).toBe("Voxel Plugin Tools");
+    expect(suggestDisplayName("ue-mcp")).toBe("Ue Mcp");
   });
 });
