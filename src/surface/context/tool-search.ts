@@ -176,13 +176,22 @@ export function searchToolGraph(tools: SearchableTool[], query: string, limit = 
       }
       // Two query words side by side in the name or description is a phrase
       // ("movement component"), far stronger than the two words apart.
+      // A wrapped Epic tool's description is the engine's own reference prose,
+      // which mentions neighbouring concepts freely ("Enum takes an enum"), so
+      // phrases found only there count once rather than up to the cap.
+      const isEpicGatewayAction = actionName.startsWith("epic_") && spec?.bridge === "epic_call_tool";
+      const namePairs = pairsOf(nameWords);
       let phraseHits = 0;
-      for (const p of [...pairsOf(nameWords), ...pairsOf(descWords)]) if (queryPairs.has(p)) phraseHits += PHRASE_HIT;
+      let descPhraseHits = 0;
+      for (const p of namePairs) if (queryPairs.has(p)) phraseHits += PHRASE_HIT;
+      for (const p of pairsOf(descWords)) if (queryPairs.has(p)) descPhraseHits += PHRASE_HIT;
       for (const p of queryPairs) {
         const joined = p.replace(" ", "");
-        if (nameWords.includes(joined) || descWords.includes(joined)) phraseHits += PHRASE_HIT;
+        if (nameWords.includes(joined)) phraseHits += PHRASE_HIT;
+        else if (descWords.includes(joined)) descPhraseHits += PHRASE_HIT;
       }
-      let score = nameHits + Math.min(textHits, TEXT_HIT_CAP) + Math.min(phraseHits, PHRASE_HIT_CAP);
+      if (isEpicGatewayAction) descPhraseHits = Math.min(descPhraseHits, PHRASE_HIT);
+      let score = nameHits + Math.min(textHits, TEXT_HIT_CAP) + Math.min(phraseHits + descPhraseHits, PHRASE_HIT_CAP);
       if (` ${[...wordsOf(tool.name), ...nameWords, ...descWords].join(" ")} `.includes(queryPhrase)) score += 3; // whole-query phrase bonus
       if ((readOnlyAsk && spec?.effect === "mutate") || (writeOnlyAsk && spec?.effect === "read")) score -= INTENT_PENALTY;
       if (score <= 0) continue;
@@ -191,7 +200,6 @@ export function searchToolGraph(tools: SearchableTool[], query: string, limit = 
       // add_instances / add_hismc_instances) - keep the best-scoring name.
       // Generated Epic actions are different tools multiplexed through one
       // gateway, so their action names remain their search identities.
-      const isEpicGatewayAction = actionName.startsWith("epic_") && spec?.bridge === "epic_call_tool";
       const key = `${tool.name}:${isEpicGatewayAction ? actionName : spec?.bridge ?? actionName}`;
       const existing = hitsByHandler.get(key);
       if (!existing || score > existing.score) {
@@ -203,17 +211,22 @@ export function searchToolGraph(tools: SearchableTool[], query: string, limit = 
   // First-party actions win ties with wrapped Epic tools, and each tool ranks at
   // most EPIC_HITS_PER_TOOL wrappers in score order. Further wrappers follow
   // every other hit, so they stay findable without crowding the default page.
+  // Across tools, wrappers take at most a quarter of the page ahead of the
+  // rest: a word Epic's catalog uses in many toolsets ("material") would
+  // otherwise fill it two wrappers per tool.
   const ranked = [...hitsByHandler.values()].sort(
     (a, b) => b.score - a.score || Number(a.epic) - Number(b.epic),
   );
+  const epicOnPage = Math.max(EPIC_HITS_PER_TOOL, Math.ceil(limit / 4));
   const primary: ToolSearchHit[] = [];
   const overflow: ToolSearchHit[] = [];
   const epicPerTool = new Map<string, number>();
+  let epicPrimary = 0;
   for (const { epic, ...hit } of ranked) {
     if (!epic) { primary.push(hit); continue; }
     const seen = epicPerTool.get(hit.tool) ?? 0;
     epicPerTool.set(hit.tool, seen + 1);
-    (seen < EPIC_HITS_PER_TOOL ? primary : overflow).push(hit);
+    if (seen < EPIC_HITS_PER_TOOL && epicPrimary < epicOnPage) { primary.push(hit); epicPrimary++; } else overflow.push(hit);
   }
   return [...primary, ...overflow].slice(0, limit);
 }
