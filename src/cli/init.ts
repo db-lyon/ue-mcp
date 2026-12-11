@@ -64,8 +64,8 @@ const list = (v: string | undefined): string[] | undefined =>
 /** The choices `init --yes` reads off its flags. Unset flags keep the project's current state. */
 export function choicesFromFlags(argv: string[], projectPath: string): InitChoices {
   const install = flagValue(argv, "--install");
-  if (install !== undefined && install !== "auto" && install !== "source" && install !== "binary") {
-    throw new Error(`--install must be auto, source or binary, not '${install}'`);
+  if (install !== undefined && install !== "auto" && install !== "source" && install !== "binary" && install !== "both") {
+    throw new Error(`--install must be auto, source, binary or both, not '${install}'`);
   }
   const context = flagValue(argv, "--context");
   if (context !== undefined && context !== "micro" && context !== "lean" && context !== "full") {
@@ -426,7 +426,7 @@ export const usage: CliUsage = {
     { name: "--json", description: "Run without prompts and print one JSON result" },
     { name: "--dry-run", description: "With --yes: print the plan, write nothing" },
     { name: "--clients", value: "<ids>", description: "MCP clients to configure, comma separated" },
-    { name: "--install", value: "<auto|source|binary>", description: "How the bridge is installed" },
+    { name: "--install", value: "<auto|source|binary|both>", description: "How the bridge is installed; both puts the source beside the prebuilt binaries" },
     { name: "--binaries", value: "<dir-or-url>", description: "Prebuilt bridge binaries to install" },
     { name: "--disable", value: "<categories>", description: "Tool categories to turn off, comma separated" },
     { name: "--context", value: "<micro|lean|full>", description: "Context strategy" },

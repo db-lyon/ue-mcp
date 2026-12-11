@@ -17,6 +17,13 @@ export const BRIDGE_PLUGIN_NAME = "UE_MCP_Bridge";
 
 export type InstallKind = "source" | "binary";
 
+/**
+ * How the bridge is installed, as a user chooses it: `both` is a binary
+ * install with the plugin source beside the binaries, so a project whose
+ * editor is built from source can rebuild the bridge with it.
+ */
+export type InstallMode = InstallKind | "both";
+
 export interface InstallMarker {
   kind: InstallKind;
   /** Engine major.minor the plugin was installed for, e.g. "5.7". */
@@ -25,6 +32,8 @@ export interface InstallMarker {
   platform: string | null;
   /** ue-mcp package version the plugin came from. */
   version: string | null;
+  /** A binary install that also holds the plugin source (install mode `both`). */
+  source?: boolean;
 }
 
 export function installMarkerPath(pluginDir: string): string {
@@ -36,7 +45,7 @@ export function readInstallMarker(pluginDir: string): InstallMarker | null {
     const raw = JSON.parse(fs.readFileSync(installMarkerPath(pluginDir), "utf-8")) as Record<string, unknown>;
     if (raw.kind !== "source" && raw.kind !== "binary") return null;
     const str = (v: unknown): string | null => (typeof v === "string" && v.length > 0 ? v : null);
-    return { kind: raw.kind, engine: str(raw.engine), platform: str(raw.platform), version: str(raw.version) };
+    return { kind: raw.kind, engine: str(raw.engine), platform: str(raw.platform), version: str(raw.version), ...(raw.kind === "binary" && raw.source === true ? { source: true } : {}) };
   } catch {
     return null;
   }
@@ -58,6 +67,13 @@ export function installKindOf(pluginDir: string): InstallKind | null {
   if (!fs.existsSync(path.join(pluginDir, `${BRIDGE_PLUGIN_NAME}.uplugin`))) return null;
   if (fs.existsSync(path.join(pluginDir, "Source"))) return "source";
   return fs.existsSync(path.join(pluginDir, "Binaries")) ? "binary" : null;
+}
+
+/** The install mode of the plugin in `pluginDir`: its kind, or `both` for binaries with their source beside them. */
+export function installModeOf(pluginDir: string): InstallMode | null {
+  const kind = installKindOf(pluginDir);
+  if (kind !== "binary") return kind;
+  return readInstallMarker(pluginDir)?.source && fs.existsSync(path.join(pluginDir, "Source")) ? "both" : "binary";
 }
 
 /** Unreal's name for the platform this process runs on. */
@@ -147,7 +163,7 @@ function scanForDescriptor(dir: string, name: string, depth: number): string | n
 }
 
 /** The installed bridge's version and kind, from its marker or descriptor; null when absent. */
-export function installedBridge(projectDir: string): { version: string; kind: InstallKind | null; pluginDir: string } | null {
+export function installedBridge(projectDir: string): { version: string; kind: InstallKind | null; mode: InstallMode | null; pluginDir: string } | null {
   const located = resolvePluginDir(projectDir);
   if (!located) return null;
   let version = readInstallMarker(located.dir)?.version ?? null;
@@ -159,5 +175,5 @@ export function installedBridge(projectDir: string): { version: string; kind: In
       version = null;
     }
   }
-  return version ? { version, kind: installKindOf(located.dir), pluginDir: located.dir } : null;
+  return version ? { version, kind: installKindOf(located.dir), mode: installModeOf(located.dir), pluginDir: located.dir } : null;
 }

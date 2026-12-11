@@ -3,7 +3,8 @@
  * What an installed binary bridge must look like for the editor to load it
  * without offering a rebuild: every editor module the descriptor lists has its
  * DLL, the module manifest names exactly those modules under one BuildId, no
- * Source tree, and nothing left active from another release.
+ * Source tree (unless the marker says the source is kept beside the binaries,
+ * install mode both), and nothing left active from another release.
  */
 import * as fs from "node:fs";
 import * as path from "node:path";
@@ -84,7 +85,9 @@ export function verifyBridgeTree(pluginDir: string, expect: TreeExpectation): st
     else if (marker.version !== expect.version) problems.push(`install marker names ${marker.version ?? "no version"}, not ${expect.version}`);
   }
 
-  if (active.some((f) => f.startsWith("Source/"))) problems.push("a Source tree is present, so the editor would offer to rebuild the bridge");
+  // Install mode both keeps the source beside the binaries on purpose, dated before them.
+  const sourceBeside = marker?.kind === "binary" && !!marker.source;
+  if (!sourceBeside && active.some((f) => f.startsWith("Source/"))) problems.push("a Source tree is present, so the editor would offer to rebuild the bridge");
 
   let modules: string[] = [];
   try {
@@ -123,7 +126,7 @@ export function verifyBridgeTree(pluginDir: string, expect: TreeExpectation): st
 
   if (expect.files) {
     const shipped = new Set(expect.files.map(rel));
-    const stale = active.filter((f) => !shipped.has(f));
+    const stale = active.filter((f) => !shipped.has(f) && !(sourceBeside && (f.startsWith("Source/") || f.startsWith("Intermediate/"))));
     if (stale.length) problems.push(`files from another release are still active: ${stale.sort().join(", ")}`);
     const missing = [...shipped].filter((f) => !active.includes(f));
     if (missing.length) problems.push(`files of this release are missing: ${missing.sort().join(", ")}`);
