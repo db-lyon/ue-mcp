@@ -40,4 +40,11 @@ private:
 	static TSharedPtr<FJsonValue> MeasureSectionLayers(const TSharedPtr<FJsonObject>& Params);
 	static TSharedPtr<FJsonValue> BuildGarmentProxySection(const TSharedPtr<FJsonObject>& Params);
 	static TSharedPtr<FJsonValue> RemoveSkeletalMeshSection(const TSharedPtr<FJsonObject>& Params);
+	// New meshes from parts of others, in SkeletalMeshHandlers_Parts.cpp (#2098, #2209, #2207).
+	static TSharedPtr<FJsonValue> CreateSkeletalMeshFromParts(const TSharedPtr<FJsonObject>& Params);
+	static TSharedPtr<FJsonValue> BakeStaticMeshToBone(const TSharedPtr<FJsonObject>& Params);
+	static TSharedPtr<FJsonValue> SplitSkeletalMesh(const TSharedPtr<FJsonObject>& Params);
+	// Fit finishing, in SkeletalMeshHandlers_Parts.cpp (#2206).
+	static TSharedPtr<FJsonValue> CopySkinWeightsFromReference(const TSharedPtr<FJsonObject>& Params);
+	static TSharedPtr<FJsonValue> WeldSkeletalMeshSeams(const TSharedPtr<FJsonObject>& Params);
 };

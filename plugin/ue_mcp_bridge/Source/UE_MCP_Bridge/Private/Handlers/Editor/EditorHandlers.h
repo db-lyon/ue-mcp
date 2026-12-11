@@ -208,6 +208,8 @@ private:
 	static TSharedPtr<FJsonValue> EndProfileRegion(const TSharedPtr<FJsonObject>& Params);
 	static TSharedPtr<FJsonValue> AddTraceBookmark(const TSharedPtr<FJsonObject>& Params);
 	static TSharedPtr<FJsonValue> GetFrameTiming(const TSharedPtr<FJsonObject>& Params);
+	// One frame's GPU passes as a tree, in EditorHandlers_GpuProfile.cpp (#2224).
+	static TSharedPtr<FJsonValue> ProfileGpu(const TSharedPtr<FJsonObject>& Params);
 	static TSharedPtr<FJsonValue> GetShaderCompileStatus(const TSharedPtr<FJsonObject>& Params);
 	static TSharedPtr<FJsonValue> TriggerHitch(const TSharedPtr<FJsonObject>& Params);
 	static TSharedPtr<FJsonValue> LaunchStandaloneGame(const TSharedPtr<FJsonObject>& Params);

@@ -121,6 +121,7 @@ UE 5.8 and later ship Epic's own MCP server (the ModelContextProtocol plugin, en
 
 - The wizard asks whether to keep **Start Epic's Unreal MCP server with the editor**. Unchecking it, or `--no-unreal-mcp-autostart`, writes `bAutoStartServer=False` to the `[/Script/ModelContextProtocol.ModelContextProtocolSettings]` section of your per-project user settings. `--unreal-mcp-autostart` writes `True`.
 - `--unreal-mcp-port=<port>` writes `ServerPortNumber` there instead, to move it. The ue-mcp bridge port for the project is refused.
+- On UE 5.9, the Unreal Canvas Bridge plugin serves its panel's tools from this server and starts it after engine init whatever `bAutoStartServer` says, on the configured port when that port is free. For a project that enables it, turning auto-start off also writes `bUseAnyFreeMCPPort=True` to `[/Script/UnrealCanvasBridge.UnrealCanvasBridgeSettings]` in the same file, so the server it starts takes a port the OS picks and the configured port stays free. The server keeps running for the Canvas panel; disable `UnrealCanvasBridge` in the `.uproject` to stop it altogether. `doctor` and `project(get_status)` say which of the two starts the server (`startedBy`).
 
 Every other line in that file is kept, and nothing is written when the setting already has that value. The editor reads it on start, so restart an editor that is open. `--json` reports the change as an `unreal-mcp` step, and `--dry-run` shows the server under `unrealMcp`.
 
