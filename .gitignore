@@ -105,6 +105,8 @@ venv/
 # Config (keep Config/ directory and non-user .ini files, ignore user-specific configs)
 **/Config/*User*.ini
 **/Config/*User*.ini.backup
+# The test project's per-user defaults are shared settings, not a user's.
+!tests/ue_mcp/Config/DefaultEditorPerProjectUserSettings.ini
 
 # Logs
 *.log
