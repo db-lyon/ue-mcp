@@ -1,6 +1,6 @@
 {
   "name": "ue-mcp",
-  "version": "1.4.16-beta.19",
+  "version": "1.4.16",
   "description": "Unreal Engine MCP server - 32 tools, 4337+ actions for AI-driven editor control",
   "type": "module",
   "main": "dist/index.js",
