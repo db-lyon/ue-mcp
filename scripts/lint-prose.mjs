@@ -210,6 +210,10 @@ export const RULES = [
       ]) {
         if (lower.includes(hedge)) return hedge;
       }
+      // A second, narrower range for some platforms beside the span (#2060). The plugin compiles
+      // from source on every platform, so the range is the same on all of them.
+      const split = /5\.\d\+?\s*(and later\s*|or later\s*|or newer\s*)?(on|for)\s+(macos|mac|linux)\b/.exec(lower);
+      if (split) return split[0];
       return null;
     },
   },
