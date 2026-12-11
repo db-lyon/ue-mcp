@@ -43,6 +43,7 @@ import {
 } from "./editor-loss.js";
 import { actionSpecOf, taskEffect } from "../surface/action-effects.js";
 import { EDITOR_OPERATION_TASKS } from "./editor-op-task.js";
+import { withScopedRuntimeParams } from "./runtime-params.js";
 import { deriveFlowInputs } from "./flow-inputs.js";
 import { withStepApproval } from "./step-approval.js";
 
@@ -250,11 +251,15 @@ async function runFlow(
   // emit carries this id so SSE subscribers can filter to a specific
   // run; the response includes it so callers can correlate.
   const runId = nextRunId();
-  const def = (config.flows as Record<string, { on_editor_loss?: EditorLossPolicy; editor_loss_timeout_seconds?: number }>)[flowName];
+  const def = (config.flows as Record<string, { on_editor_loss?: EditorLossPolicy; editor_loss_timeout_seconds?: number; options_scope?: string }>)[flowName];
   const policy: EditorLossPolicy = def?.on_editor_loss ?? "resume";
   const snapshot: SnapshotHolder = {};
   const guard = makeLossGuard(ctx, policy, def?.editor_loss_timeout_seconds, snapshot);
-  const guarded = guard ? guard.wrap(registry) : registry;
+  // Flat runtime params reach every step; each action gets only the keys it takes (#2227).
+  const scoped = (def?.options_scope ?? "flat") === "flat"
+    ? withScopedRuntimeParams(registry, flowParams, (ctx as FlowContext).getToolGraph?.() ?? ctx.session?.toolGraph)
+    : registry;
+  const guarded = guard ? guard.wrap(scoped) : scoped;
   const approved = ctx.flowStepApproval ? withStepApproval(guarded, ctx.flowStepApproval, runId, flowName) : guarded;
   const runner = makeRunner(approved, config, ctx, runId, flowName, snapshot, guard);
   try {

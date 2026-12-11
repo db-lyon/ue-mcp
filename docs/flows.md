@@ -169,7 +169,7 @@ Pass runtime `params` to override step options for one run:
 flow(action="run", flowName="beacon", params={ levelPath: "/Game/MyLevel" })
 ```
 
-With the default `options_scope: flat`, every step receives every param, and a step ignores keys it does not use.
+With the default `options_scope: flat`, every step receives every param. An action step receives only the params that action takes, so one param meant for a capture step does not stop a step that refuses it. A step's own `options` are not filtered, so a misspelled key there is still refused.
 
 ## Step references
 
