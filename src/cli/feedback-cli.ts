@@ -20,6 +20,8 @@ import {
 } from "../feedback/feedback-deferred.js";
 import { deleteFallbackReport } from "../feedback/feedback-fallback.js";
 import { stripWorkaroundLog, workaroundLogCount } from "../feedback/workaround-log.js";
+import { titleTooLong } from "../feedback/title-limit.js";
+import * as path from "node:path";
 import { selectProjectOrExit } from "./editor-flag.js";
 import { modeHelpLines, modeValueLines, runModeSubcommand } from "./mode-cli.js";
 import { submitFeedback } from "../feedback/github-app.js";
@@ -131,6 +133,11 @@ function renderEntry(entry: DeferredFeedback, header?: string): void {
     `  ${BOLD}log     ${RESET}${logged === 0 ? "no logged execute_python calls" : `${logged} logged execute_python call(s) ${DIM}(approve with --without-log to leave them out)${RESET}`}`,
   );
   console.log(`  ${BOLD}title   ${RESET}${entry.title}`);
+  const tooLong = titleTooLong(entry.title);
+  if (tooLong) {
+    warn(`${tooLong} It cannot be posted until it is shorter.`);
+    info(titleFixHint(entry.id));
+  }
   console.log("");
   console.log(`  ${BOLD}── BODY ─────────────────────────────────────${RESET}`);
   console.log(entry.body);
@@ -153,7 +160,13 @@ type ApproveOutcome =
   | { kind: "auth_required"; verification_uri: string; user_code: string }
   | { kind: "repo_unavailable"; repo: string; status: number; manualUrl: string }
   | { kind: "bot_unavailable"; message: string; manualUrl: string }
+  | { kind: "title_too_long"; message: string }
   | { kind: "error"; message: string };
+
+/** Where to shorten a saved report's title by hand. */
+function titleFixHint(id: string): string {
+  return `Edit the "title" field in ${path.join(getPendingDir(), `${id}.json`)}, then approve it again.`;
+}
 
 /** Where a deferred entry goes. Entries written before routing existed carry
  *  no repo and keep landing on the core tracker. */
@@ -163,6 +176,9 @@ function entryRepo(entry: DeferredFeedback): GitHubRepo {
 
 async function approveEntry(saved: DeferredFeedback, withoutLog = false): Promise<ApproveOutcome> {
   const entry = withoutLog ? { ...saved, body: stripWorkaroundLog(saved.body) } : saved;
+  // The signing service refuses a long title with a bare 422; say which field and by how much (#1995).
+  const tooLong = titleTooLong(entry.title);
+  if (tooLong) return { kind: "title_too_long", message: tooLong };
   const repo = entryRepo(entry);
   let result: Awaited<ReturnType<typeof submitFeedback>>;
   try {
@@ -211,6 +227,11 @@ async function cmdApprove(id: string, withoutLog: boolean): Promise<void> {
   if (withoutLog && logged > 0) info(`Leaving out the Session Workaround Log (${logged} call(s)).`);
   info(`Posting ${id} to ${repoSlug(entryRepo(entry))} as ${entry.author === "bot" ? "ue-mcp-feedback bot" : "your GitHub user"}...`);
   const outcome = await approveEntry(entry, withoutLog);
+  if (outcome.kind === "title_too_long") {
+    fail(`Not posted: ${outcome.message}`);
+    info(titleFixHint(id));
+    process.exit(1);
+  }
   if (outcome.kind === "error") {
     fail(`GitHub POST failed: ${outcome.message}`);
     info(`Entry left on disk; retry with: npx ue-mcp feedback approve ${id}`);
@@ -330,6 +351,12 @@ async function cmdReview(): Promise<void> {
         info(`This entry and any remaining are left on disk. Stopping.`);
         quit = true;
         break;
+      }
+      if (outcome.kind === "title_too_long") {
+        warn(`Not posted: ${outcome.message}`);
+        info(titleFixHint(entry.id));
+        skipped++;
+        continue;
       }
       // outcome.kind === "error"
       fail(`GitHub POST failed: ${outcome.message}`);
