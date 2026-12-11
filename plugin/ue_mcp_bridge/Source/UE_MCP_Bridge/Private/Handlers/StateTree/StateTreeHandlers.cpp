@@ -3030,30 +3030,35 @@ TSharedPtr<FJsonValue> FStateTreeHandlers::RemoveBinding(const TSharedPtr<FJsonO
 		return MCPError(TEXT("No bindings found on EditorData"));
 	}
 
-	// Read the bindings this is about to drop, so the inverse can name the
-	// source each one came from.
-	const FGuid TargetStructGuid = ParseGuid(TargetStructIdStr);
-	const FString TargetPathString = BindingPathString(TargetPath);
-	TArray<TSharedPtr<FJsonValue>> RemovedBindings;
-	FString FirstSourceStructId;
-	FString FirstSourcePath;
-	for (const FStateTreePropertyPathBinding& B : Bindings->GetBindings())
+	// #1906: what was removed is read from the binding list before and after
+	// the engine's own removal, never from a second matcher of ours. A string
+	// comparison of target paths disagreed with the engine's path equality
+	// (a renamed bound property, for one), and the call then answered
+	// alreadyRemoved with no inverse while the binding was gone.
+	struct FBindingSnapshot
 	{
-		if (B.GetTargetPath().GetStructID() != TargetStructGuid
-			|| BindingPathString(B.GetTargetPath()) != TargetPathString)
+		FString Key;
+		FString SourceStructId;
+		FString SourcePath;
+		FString TargetStructId;
+		FString TargetPath;
+	};
+	auto Snapshot = [Bindings]()
+	{
+		TArray<FBindingSnapshot> Out;
+		for (const auto& B : Bindings->GetBindings())
 		{
-			continue;
+			FBindingSnapshot S;
+			S.SourceStructId = GuidToString(B.GetSourcePath().GetStructID());
+			S.SourcePath = BindingPathString(B.GetSourcePath());
+			S.TargetStructId = GuidToString(B.GetTargetPath().GetStructID());
+			S.TargetPath = BindingPathString(B.GetTargetPath());
+			S.Key = S.SourceStructId + TEXT("|") + S.SourcePath + TEXT("|") + S.TargetStructId + TEXT("|") + S.TargetPath;
+			Out.Add(MoveTemp(S));
 		}
-		if (FirstSourceStructId.IsEmpty())
-		{
-			FirstSourceStructId = GuidToString(B.GetSourcePath().GetStructID());
-			FirstSourcePath = BindingPathString(B.GetSourcePath());
-		}
-		auto BObj = MakeShared<FJsonObject>();
-		BObj->SetStringField(TEXT("sourceStructId"), GuidToString(B.GetSourcePath().GetStructID()));
-		BObj->SetStringField(TEXT("sourcePath"), BindingPathString(B.GetSourcePath()));
-		RemovedBindings.Add(MakeShared<FJsonValueObject>(BObj));
-	}
+		return Out;
+	};
+	const TArray<FBindingSnapshot> Before = Snapshot();
 
 	EditorData->Modify();
 #if UE_MCP_HAS_STATETREE_GENERAL_PROPERTY_BINDING
@@ -3061,6 +3066,33 @@ TSharedPtr<FJsonValue> FStateTreeHandlers::RemoveBinding(const TSharedPtr<FJsonO
 #else
 	Bindings->RemovePropertyBindings(TargetPath);
 #endif
+
+	// The removal keeps the order of the bindings it leaves, so walking both
+	// lists together finds exactly the ones it dropped.
+	const TArray<FBindingSnapshot> After = Snapshot();
+	TArray<TSharedPtr<FJsonValue>> RemovedBindings;
+	FString FirstSourceStructId;
+	FString FirstSourcePath;
+	int32 AfterIndex = 0;
+	for (const FBindingSnapshot& S : Before)
+	{
+		if (After.IsValidIndex(AfterIndex) && After[AfterIndex].Key == S.Key)
+		{
+			++AfterIndex;
+			continue;
+		}
+		if (FirstSourceStructId.IsEmpty())
+		{
+			FirstSourceStructId = S.SourceStructId;
+			FirstSourcePath = S.SourcePath;
+		}
+		auto BObj = MakeShared<FJsonObject>();
+		BObj->SetStringField(TEXT("sourceStructId"), S.SourceStructId);
+		BObj->SetStringField(TEXT("sourcePath"), S.SourcePath);
+		BObj->SetStringField(TEXT("targetStructId"), S.TargetStructId);
+		BObj->SetStringField(TEXT("targetPath"), S.TargetPath);
+		RemovedBindings.Add(MakeShared<FJsonValueObject>(BObj));
+	}
 
 	auto Result = MCPSuccess();
 	Result->SetBoolField(TEXT("removed"), true);
