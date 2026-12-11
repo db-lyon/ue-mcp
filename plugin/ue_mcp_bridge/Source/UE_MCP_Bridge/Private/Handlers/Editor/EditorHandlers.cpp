@@ -3541,6 +3541,8 @@ TSharedPtr<FJsonValue> FEditorHandlers::SetViewportCamera(const TSharedPtr<FJson
 	const bool bHasOrthoZoom = HasParam(Params, TEXT("orthoZoom"));
 	HasParam(Params, TEXT("location"));
 	HasParam(Params, TEXT("rotation"));
+	HasParam(Params, TEXT("gameView"));
+	HasParam(Params, TEXT("showFlags"));
 
 	if (!GEditor)
 	{
