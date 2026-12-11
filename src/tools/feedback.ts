@@ -8,6 +8,7 @@ import { readUserAuth } from "../github/auth.js";
 import { getWorkarounds, clearWorkarounds, type WorkaroundScopeSource } from "./editor/workaround-tracker.js";
 import { scrubSecrets } from "../feedback/secret-scrub.js";
 import { privacyScrub } from "../feedback/privacy-scrub.js";
+import { titleTooLong } from "../feedback/title-limit.js";
 import { deferSubmission, deleteDeferred } from "../feedback/feedback-deferred.js";
 import {
   writeFallbackReport,
@@ -64,6 +65,8 @@ export function validateSubmission(
   if (t.length < 10) {
     return { code: "title_too_short", message: `Title must be at least 10 characters describing the specific tool gap (got ${t.length}).` };
   }
+  const tooLong = titleTooLong(t);
+  if (tooLong) return { code: "title_too_long", message: tooLong };
   if (PLACEHOLDER_TITLE_RE.test(t)) {
     return { code: "placeholder_title", message: `Title "${t}" is a placeholder. Titles must name a specific gap (e.g. "blueprint.set_class_default does not save asset").` };
   }
@@ -649,6 +652,25 @@ async function submitWithConfirmToken(ctx: ToolContext, token: string) {
     );
   }
 
+  // A report saved before submit checked the length would only be refused by the service (#1995).
+  const tooLong = titleTooLong(entry.title);
+  if (tooLong) {
+    return directive(
+      [
+        `[FEEDBACK NOT SUBMITTED - TITLE TOO LONG]`,
+        `${tooLong}`,
+        `The report is still saved (id ${entry.id}). Edit its "title" field in the saved`,
+        `.json, then hand the same token back, or file a new report with a shorter title.`,
+      ].join("\n"),
+      { submitted: false, code: "title_too_long", id: entry.id },
+      {
+        kind: "feedback.blocked",
+        requiredActions: ["shorten_saved_report_title"],
+        context: { code: "title_too_long" },
+      },
+    );
+  }
+
   const repo = parseRepoSlug(entry.repo ?? null) ?? CORE_REPO;
   const useBot = entry.author === "bot";
 
@@ -1188,7 +1210,7 @@ export const feedbackTool: ToolDef = categoryTool(
   {
     title: z
       .string()
-      .describe("Short title describing the tool gap (do not include project-specific details)."),
+      .describe("Short title describing the tool gap, 10 to 200 characters (do not include project-specific details)."),
     summary: z
       .string()
       .describe("What the user was trying to accomplish and why the native tool couldn't handle it."),
