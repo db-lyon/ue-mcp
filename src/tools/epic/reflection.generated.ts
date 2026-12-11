@@ -26,7 +26,7 @@ const S_epic_reset_properties__1 = {"properties":{"instance":{"type":"object","p
 const S_epic_search_subclasses = {"properties":{"base_class":{"type":"object","properties":{"refPath":{}}},"class_name":{"type":"string"}},"required":["base_class","class_name"]} as const;
 const S_epic_search_subclasses__1 = {"properties":{"baseClass":{"type":"object","properties":{"refPath":{}}},"className":{"type":"string"}},"required":["baseClass"]} as const;
 const S_epic_set_properties = {"properties":{"instance":{"type":"object","properties":{"refPath":{}}},"values":{"type":"string"}},"required":["instance","values"]} as const;
-const S_epic_set_properties__1 = {"properties":{"instance":{"type":"object","properties":{"refPath":{}}},"values":{"type":"string"}},"required":["instance","values"]} as const;
+const S_epic_set_properties__1 = {"properties":{"instance":{"type":"object","properties":{"refPath":{}}},"values":{"type":"string"},"bOverrideUnchangedValues":{"type":"boolean"}},"required":["instance","values"]} as const;
 
 /** 7 wrapped engine tools routed to the `reflection` category. */
 export const actions: Record<string, ActionSpec> = {
@@ -71,6 +71,7 @@ export const actions: Record<string, ActionSpec> = {
 export const schema: Record<string, z.ZodType> = {
   base_class: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("Represents a reference to a UObject or UClass."),
   baseClass: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("The class to search subclasses of."),
+  bOverrideUnchangedValues: z.boolean().optional().describe("Pass true so the instance keeps every value written, even one equal to the prefab's, when the prefab later changes it. A bare {\"refPath\": ...} keeps the whole…"),
   class_name: z.string().optional(),
   className: z.string().optional().describe("Optional case-insensitive substring filter on the class path."),
   instance: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("Represents a reference to a UObject or UClass."),

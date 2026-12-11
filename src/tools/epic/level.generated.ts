@@ -48,7 +48,7 @@ const S_epic_diff__level_toolset = {"properties":{"oldScenePath":{"type":"string
 const S_epic_edit_level_instance = {"properties":{"level_instance":{"type":"object","properties":{"refPath":{}}}},"required":["level_instance"]} as const;
 const S_epic_edit_level_instance__1 = {"properties":{"levelInstance":{"type":"object","properties":{"refPath":{}}}},"required":["levelInstance"]} as const;
 const S_epic_find_actors = {"properties":{"root":{"type":"object","properties":{"refPath":{}}},"name":{"type":"string"},"actor_type":{"type":"object","properties":{"refPath":{}}},"tag":{"type":"string"},"bounds":{"type":"object","properties":{"min":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"max":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"isValid":{"type":"boolean"}}},"collision_channels":{"type":"array","items":{"type":"string","enum":["ObjectTypeQuery1","ObjectTypeQuery2","ObjectTypeQuery3","ObjectTypeQuery4","ObjectTypeQuery5","ObjectTypeQuery6","ObjectTypeQuery7","ObjectTypeQuery8","ObjectTypeQuery9","ObjectTypeQuery10","ObjectTypeQuery11","ObjectTypeQuery12","ObjectTypeQuery13","ObjectTypeQuery14","ObjectTypeQuery15","ObjectTypeQuery16","ObjectTypeQuery17","ObjectTypeQuery18","ObjectTypeQuery19","ObjectTypeQuery20","ObjectTypeQuery21","ObjectTypeQuery22","ObjectTypeQuery23","ObjectTypeQuery24","ObjectTypeQuery25","ObjectTypeQuery26","ObjectTypeQuery27","ObjectTypeQuery28","ObjectTypeQuery29","ObjectTypeQuery30","ObjectTypeQuery31","ObjectTypeQuery32","ObjectTypeQuery33","ObjectTypeQuery34","ObjectTypeQuery35","ObjectTypeQuery36","ObjectTypeQuery37","ObjectTypeQuery38","ObjectTypeQuery39","ObjectTypeQuery40","ObjectTypeQuery41","ObjectTypeQuery42","ObjectTypeQuery43","ObjectTypeQuery44","ObjectTypeQuery45","ObjectTypeQuery46","ObjectTypeQuery47","ObjectTypeQuery48","ObjectTypeQuery49","ObjectTypeQuery50","ObjectTypeQuery51","ObjectTypeQuery52","ObjectTypeQuery53","ObjectTypeQuery54","ObjectTypeQuery55","ObjectTypeQuery56","ObjectTypeQuery57","ObjectTypeQuery58","ObjectTypeQuery59","ObjectTypeQuery60","ObjectTypeQuery61","ObjectTypeQuery62","ObjectTypeQuery63","ObjectTypeQuery64"]}}},"required":["name","tag","collision_channels"]} as const;
-const S_epic_find_actors__1 = {"properties":{"filter":{"type":"object","properties":{"root":{"type":"object","properties":{"refPath":{}}},"name":{"type":"string"},"actorType":{"type":"object","properties":{"refPath":{}}},"tag":{"type":"string"},"bounds":{"type":"object","properties":{"min":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"max":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"isValid":{"type":"boolean"}}},"collisionChannels":{"type":"array","items":{"type":"string","enum":["ObjectTypeQuery1","ObjectTypeQuery2","ObjectTypeQuery3","ObjectTypeQuery4","ObjectTypeQuery5","ObjectTypeQuery6"]}},"dataLayer":{"type":"string"}}}}} as const;
+const S_epic_find_actors__1 = {"properties":{"filter":{"type":"object","properties":{"root":{"type":"object","properties":{"refPath":{}}},"name":{"type":"string"},"actorType":{"type":"object","properties":{"refPath":{}}},"tag":{"type":"string"},"bounds":{"type":"object","properties":{"min":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"max":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"isValid":{"type":"boolean"}}},"collisionChannels":{"type":"array","items":{"type":"string","enum":["ObjectTypeQuery1","ObjectTypeQuery2","ObjectTypeQuery3","ObjectTypeQuery4","ObjectTypeQuery5","ObjectTypeQuery6"]}},"dataLayer":{"type":"string"},"levelPackage":{"type":"string"},"bLoadedOnly":{"type":"boolean"}}}}} as const;
 const S_epic_find_annotation = {"properties":{"id":{"type":"string"}},"required":["id"]} as const;
 const S_epic_gather_visible_annotations = {"properties":{}} as const;
 const S_epic_get_active_group = {"properties":{}} as const;
@@ -57,6 +57,7 @@ const S_epic_get_actor_bounds = {"properties":{"actor":{"type":"object","propert
 const S_epic_get_actor_bounds__1 = {"properties":{"actor":{"type":"object","properties":{"refPath":{}}}},"required":["actor"]} as const;
 const S_epic_get_actor_transform = {"properties":{"actor":{"type":"object","properties":{"refPath":{}}}},"required":["actor"]} as const;
 const S_epic_get_actor_transform__1 = {"properties":{"actor":{"type":"object","properties":{"refPath":{}}}},"required":["actor"]} as const;
+const S_epic_get_actors_for_actor_descs = {"properties":{"actorDescs":{"type":"array","items":{"type":"object","properties":{"guid":{"type":"string"},"instanceGuid":{"type":"string"},"parentInstanceGuid":{"type":"string"},"nativeClass":{"type":"object","properties":{"refPath":{}}},"class":{"type":"object","properties":{"refPath":{}}},"name":{"type":"string"},"label":{"type":"string"},"bounds":{"type":"object","properties":{"min":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"max":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"isValid":{"type":"boolean"}}},"runtimeGrid":{"type":"string"},"bIsSpatiallyLoaded":{"type":"boolean"},"bActorIsEditorOnly":{"type":"boolean"},"actorPackage":{"type":"string"},"actorPath":{"type":"string"},"folderPath":{"type":"string"},"dataLayerAssets":{"type":"array","items":{"type":"object","properties":{"refPath":{}}}}}}}},"required":["actorDescs"]} as const;
 const S_epic_get_actors_in_data_layer = {"properties":{"assetPath":{"type":"string"}},"required":["assetPath"]} as const;
 const S_epic_get_actors_in_folder = {"properties":{"folder_path":{"type":"string"},"recursive":{"type":"boolean"}},"required":["folder_path"]} as const;
 const S_epic_get_actors_in_folder__1 = {"properties":{"folderPath":{"type":"string"},"bRecursive":{"type":"boolean"},"levelInstance":{"type":"object","properties":{"guid":{"type":"string"},"instanceGuid":{"type":"string"},"parentInstanceGuid":{"type":"string"},"nativeClass":{"type":"object","properties":{"refPath":{}}},"class":{"type":"object","properties":{"refPath":{}}},"name":{"type":"string"},"label":{"type":"string"},"bounds":{"type":"object","properties":{"min":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"max":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"isValid":{"type":"boolean"}}},"runtimeGrid":{"type":"string"},"bIsSpatiallyLoaded":{"type":"boolean"},"bActorIsEditorOnly":{"type":"boolean"},"actorPackage":{"type":"string"},"actorPath":{"type":"string"},"folderPath":{"type":"string"},"dataLayerAssets":{"type":"array","items":{"type":"object","properties":{"refPath":{}}}}}}},"required":["folderPath"]} as const;
@@ -69,7 +70,7 @@ const S_epic_get_component_actor = {"properties":{"component":{"type":"object","
 const S_epic_get_component_actor__1 = {"properties":{"component":{"type":"object","properties":{"refPath":{}}}},"required":["component"]} as const;
 const S_epic_get_component_transform = {"properties":{"component":{"type":"object","properties":{"refPath":{}}}},"required":["component"]} as const;
 const S_epic_get_components = {"properties":{"actor":{"type":"object","properties":{"refPath":{}}},"component_type":{"type":"object","properties":{"refPath":{}}}},"required":["actor"]} as const;
-const S_epic_get_components__1 = {"properties":{"actor":{"type":"object","properties":{"refPath":{}}},"componentType":{"type":"object","properties":{"refPath":{}}}},"required":["actor"]} as const;
+const S_epic_get_components__1 = {"properties":{"actor":{"type":"object","properties":{"refPath":{}}},"componentType":{"type":"object","properties":{"refPath":{}}},"bIncludeEditorOnly":{"type":"boolean"}},"required":["actor"]} as const;
 const S_epic_get_current_level = {"properties":{}} as const;
 const S_epic_get_current_level__1 = {"properties":{}} as const;
 const S_epic_get_data_layers = {"properties":{}} as const;
@@ -77,13 +78,16 @@ const S_epic_get_folders = {"properties":{}} as const;
 const S_epic_get_folders__1 = {"properties":{"name":{"type":"string"}}} as const;
 const S_epic_get_label = {"properties":{"actor":{"type":"object","properties":{"refPath":{}}}},"required":["actor"]} as const;
 const S_epic_get_label__1 = {"properties":{"actor":{"type":"object","properties":{"refPath":{}}}},"required":["actor"]} as const;
+const S_epic_get_level_instance_level = {"properties":{"levelInstance":{"type":"object","properties":{"guid":{"type":"string"},"instanceGuid":{"type":"string"},"parentInstanceGuid":{"type":"string"},"nativeClass":{"type":"object","properties":{"refPath":{}}},"class":{"type":"object","properties":{"refPath":{}}},"name":{"type":"string"},"label":{"type":"string"},"bounds":{"type":"object","properties":{"min":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"max":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"isValid":{"type":"boolean"}}},"runtimeGrid":{"type":"string"},"bIsSpatiallyLoaded":{"type":"boolean"},"bActorIsEditorOnly":{"type":"boolean"},"actorPackage":{"type":"string"},"actorPath":{"type":"string"},"folderPath":{"type":"string"},"dataLayerAssets":{"type":"array","items":{"type":"object","properties":{"refPath":{}}}}}}},"required":["levelInstance"]} as const;
 const S_epic_get_parent_component = {"properties":{"component":{"type":"object","properties":{"refPath":{}}}},"required":["component"]} as const;
 const S_epic_get_parent_component__1 = {"properties":{"component":{"type":"object","properties":{"refPath":{}}}},"required":["component"]} as const;
 const S_epic_get_parent_level_instance = {"properties":{"actor":{"type":"object","properties":{"guid":{"type":"string"},"instanceGuid":{"type":"string"},"parentInstanceGuid":{"type":"string"},"nativeClass":{"type":"object","properties":{"refPath":{}}},"class":{"type":"object","properties":{"refPath":{}}},"name":{"type":"string"},"label":{"type":"string"},"bounds":{"type":"object","properties":{"min":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"max":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"isValid":{"type":"boolean"}}},"runtimeGrid":{"type":"string"},"bIsSpatiallyLoaded":{"type":"boolean"},"bActorIsEditorOnly":{"type":"boolean"},"actorPackage":{"type":"string"},"actorPath":{"type":"string"},"folderPath":{"type":"string"},"dataLayerAssets":{"type":"array","items":{"type":"object","properties":{"refPath":{}}}}}}},"required":["actor"]} as const;
 const S_epic_get_root_component = {"properties":{"actor":{"type":"object","properties":{"refPath":{}}}},"required":["actor"]} as const;
 const S_epic_get_root_component__1 = {"properties":{"actor":{"type":"object","properties":{"refPath":{}}}},"required":["actor"]} as const;
+const S_epic_get_selected_annotations = {"properties":{}} as const;
 const S_epic_get_tags = {"properties":{"actor":{"type":"object","properties":{"refPath":{}}}},"required":["actor"]} as const;
 const S_epic_get_tags__1 = {"properties":{"actor":{"type":"object","properties":{"refPath":{}}}},"required":["actor"]} as const;
+const S_epic_get_used_materials = {"properties":{"component":{"type":"object","properties":{"refPath":{}}}},"required":["component"]} as const;
 const S_epic_get_visible_groups = {"properties":{}} as const;
 const S_epic_has_tag = {"properties":{"actor":{"type":"object","properties":{"refPath":{}}},"tag":{"type":"string"}},"required":["actor","tag"]} as const;
 const S_epic_has_tag__1 = {"properties":{"actor":{"type":"object","properties":{"refPath":{}}},"tag":{"type":"string"}},"required":["actor","tag"]} as const;
@@ -94,7 +98,6 @@ const S_epic_is_overlay_visible = {"properties":{}} as const;
 const S_epic_isolate_annotation_group = {"properties":{"group":{"type":"integer"}},"required":["group"]} as const;
 const S_epic_isolate_group = {"properties":{"group":{"type":"integer"}},"required":["group"]} as const;
 const S_epic_list_annotations = {"properties":{}} as const;
-const S_epic_load_actors = {"properties":{"actors":{"type":"array","items":{"type":"object","properties":{"guid":{"type":"string"},"instanceGuid":{"type":"string"},"parentInstanceGuid":{"type":"string"},"nativeClass":{"type":"object","properties":{"refPath":{}}},"class":{"type":"object","properties":{"refPath":{}}},"name":{"type":"string"},"label":{"type":"string"},"bounds":{"type":"object","properties":{"min":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"max":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"isValid":{"type":"boolean"}}},"runtimeGrid":{"type":"string"},"bIsSpatiallyLoaded":{"type":"boolean"},"bActorIsEditorOnly":{"type":"boolean"},"actorPackage":{"type":"string"},"actorPath":{"type":"string"},"folderPath":{"type":"string"},"dataLayerAssets":{"type":"array","items":{"type":"object","properties":{"refPath":{}}}}}}}},"required":["actors"]} as const;
 const S_epic_load_level = {"properties":{"level_path":{"type":"string"}},"required":["level_path"]} as const;
 const S_epic_load_level__1 = {"properties":{"levelPath":{"type":"string"},"unsavedChangesPolicy":{"type":"string","enum":["Fail","Save","Discard"]}},"required":["levelPath"]} as const;
 const S_epic_load_level_instance = {"properties":{"levelInstance":{"type":"object","properties":{"refPath":{}}}},"required":["levelInstance"]} as const;
@@ -103,6 +106,7 @@ const S_epic_look_at__1 = {"properties":{"actor":{"type":"object","properties":{
 const S_epic_merge_actors = {"properties":{"actors":{"type":"array","items":{"type":"object","properties":{"refPath":{}}}},"output_path":{"type":"string"},"name":{"type":"string"},"destroy_source_actors":{"type":"boolean"}},"required":["actors","output_path","name"]} as const;
 const S_epic_merge_actors__1 = {"properties":{"actors":{"type":"array","items":{"type":"object","properties":{"refPath":{}}}},"outputPath":{"type":"string"},"name":{"type":"string"},"bDestroySourceActors":{"type":"boolean"}},"required":["actors","outputPath"]} as const;
 const S_epic_persist_annotations = {"properties":{}} as const;
+const S_epic_pin_actors = {"properties":{"inActorsToPin":{"type":"array","items":{"type":"string"}}},"required":["inActorsToPin"]} as const;
 const S_epic_place_annotation = {"properties":{"prompt":{"type":"string"},"transform":{"type":"object","properties":{"translation":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"rotation":{"type":"object","properties":{"pitch":{"type":"number"},"yaw":{"type":"number"},"roll":{"type":"number"}}},"scale3D":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}}}},"group":{"type":"integer"},"shape":{"type":"string","enum":["Cube","Sphere","Cylinder","Cone","Plane"]}},"required":["prompt","transform"]} as const;
 const S_epic_place_annotation__unreal_canvas_spatial_annotation_toolset = {"properties":{"prompt":{"type":"string"},"group":{"type":"integer"},"location":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"rotation":{"type":"object","properties":{"pitch":{"type":"number"},"yaw":{"type":"number"},"roll":{"type":"number"}}},"scale":{"type":"number"}},"required":["prompt"]} as const;
 const S_epic_remove_actors_from_data_layer = {"properties":{"actors":{"type":"array","items":{"type":"object","properties":{"refPath":{}}}},"assetPath":{"type":"string"}},"required":["actors","assetPath"]} as const;
@@ -123,6 +127,8 @@ const S_epic_replace_actors_with_asset = {"properties":{"actors":{"type":"array"
 const S_epic_replace_actors_with_class = {"properties":{"actors":{"type":"array","items":{"type":"object","properties":{"refPath":{}}}},"actorType":{"type":"object","properties":{"refPath":{}}}},"required":["actors","actorType"]} as const;
 const S_epic_save_actor = {"properties":{"actor":{"type":"object","properties":{"refPath":{}}}},"required":["actor"]} as const;
 const S_epic_save_actor__1 = {"properties":{"actor":{"type":"object","properties":{"refPath":{}}}},"required":["actor"]} as const;
+const S_epic_save_current_level = {"properties":{}} as const;
+const S_epic_select_annotations = {"properties":{"annotations":{"type":"array","items":{"type":"object","properties":{"refPath":{}}}}},"required":["annotations"]} as const;
 const S_epic_set_active_group = {"properties":{"group":{"type":"integer"}},"required":["group"]} as const;
 const S_epic_set_actor_folder = {"properties":{"actor":{"type":"object","properties":{"refPath":{}}},"folder_path":{"type":"string"}},"required":["actor","folder_path"]} as const;
 const S_epic_set_actor_folder__1 = {"properties":{"actor":{"type":"object","properties":{"refPath":{}}},"folderPath":{"type":"string"}},"required":["actor","folderPath"]} as const;
@@ -130,9 +136,15 @@ const S_epic_set_actor_hidden = {"properties":{"actor":{"type":"object","propert
 const S_epic_set_actor_transform = {"properties":{"actor":{"type":"object","properties":{"refPath":{}}},"xform":{"type":"object","properties":{"location":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"rotation":{"type":"object","properties":{"pitch":{"type":"number"},"yaw":{"type":"number"},"roll":{"type":"number"}}},"scale":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}}}},"worldspace":{"type":"boolean"}},"required":["actor","xform"]} as const;
 const S_epic_set_actor_transform__1 = {"properties":{"actor":{"type":"object","properties":{"refPath":{}}},"translation":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"rotation":{"type":"object","properties":{"pitch":{"type":"number"},"yaw":{"type":"number"},"roll":{"type":"number"}}},"scale":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"bWorldSpace":{"type":"boolean"}},"required":["actor"]} as const;
 const S_epic_set_annotated_actors_always_on_top = {"properties":{"bAlwaysOnTop":{"type":"boolean"}},"required":["bAlwaysOnTop"]} as const;
+const S_epic_set_annotation_depth_mode = {"properties":{"annotation":{"type":"object","properties":{"refPath":{}}},"depthMode":{"type":"string","enum":["DepthTested","AlwaysOnTop"]}},"required":["annotation","depthMode"]} as const;
+const S_epic_set_annotation_fill_opacity = {"properties":{"annotation":{"type":"object","properties":{"refPath":{}}},"fillOpacity":{"type":"number"}},"required":["annotation","fillOpacity"]} as const;
 const S_epic_set_annotation_group = {"properties":{"annotation":{"type":"object","properties":{"refPath":{}}},"group":{"type":"integer"}},"required":["annotation","group"]} as const;
+const S_epic_set_annotation_label_visible = {"properties":{"annotation":{"type":"object","properties":{"refPath":{}}},"bVisible":{"type":"boolean"}},"required":["annotation","bVisible"]} as const;
+const S_epic_set_annotation_mesh = {"properties":{"annotation":{"type":"object","properties":{"refPath":{}}},"mesh":{"type":"object","properties":{"refPath":{}}}},"required":["annotation","mesh"]} as const;
 const S_epic_set_annotation_prompt = {"properties":{"annotation":{"type":"object","properties":{"refPath":{}}},"prompt":{"type":"string"}},"required":["annotation","prompt"]} as const;
 const S_epic_set_annotation_shape = {"properties":{"annotation":{"type":"object","properties":{"refPath":{}}},"shape":{"type":"string","enum":["Cube","Sphere","Cylinder","Cone","Plane"]}},"required":["annotation","shape"]} as const;
+const S_epic_set_annotation_target = {"properties":{"annotation":{"type":"object","properties":{"refPath":{}}},"actor":{"type":"object","properties":{"refPath":{}}}},"required":["annotation","actor"]} as const;
+const S_epic_set_annotation_transform = {"properties":{"annotation":{"type":"object","properties":{"refPath":{}}},"transform":{"type":"object","properties":{"translation":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"rotation":{"type":"object","properties":{"pitch":{"type":"number"},"yaw":{"type":"number"},"roll":{"type":"number"}}},"scale3D":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}}}}},"required":["annotation","transform"]} as const;
 const S_epic_set_capture_stage = {"properties":{"stage":{"type":"string","enum":["PrePostProcess","PostTonemap","PostFinal"]}},"required":["stage"]} as const;
 const S_epic_set_component_transform = {"properties":{"component":{"type":"object","properties":{"refPath":{}}},"translation":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"rotation":{"type":"object","properties":{"pitch":{"type":"number"},"yaw":{"type":"number"},"roll":{"type":"number"}}},"scale":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"bWorldSpace":{"type":"boolean"}},"required":["component"]} as const;
 const S_epic_set_label = {"properties":{"actor":{"type":"object","properties":{"refPath":{}}},"label":{"type":"string"}},"required":["actor","label"]} as const;
@@ -147,13 +159,14 @@ const S_epic_set_visible_groups = {"properties":{"groups":{"type":"array","items
 const S_epic_should_persist_new_annotations = {"properties":{}} as const;
 const S_epic_show_all_annotation_groups = {"properties":{}} as const;
 const S_epic_show_all_groups = {"properties":{}} as const;
+const S_epic_sweep_world = {"properties":{"start":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"end":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"radius":{"type":"number"},"halfHeight":{"type":"number"},"actorsToIgnore":{"type":"array","items":{"type":"object","properties":{"refPath":{}}}},"collisionProfile":{"type":"string"}},"required":["start","end","radius"]} as const;
 const S_epic_trace_world = {"properties":{"start":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"end":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}}},"required":["start","end"]} as const;
-const S_epic_trace_world__1 = {"properties":{"start":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"end":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}}},"required":["start","end"]} as const;
-const S_epic_unload_actors = {"properties":{"actors":{"type":"array","items":{"type":"object","properties":{"guid":{"type":"string"},"instanceGuid":{"type":"string"},"parentInstanceGuid":{"type":"string"},"nativeClass":{"type":"object","properties":{"refPath":{}}},"class":{"type":"object","properties":{"refPath":{}}},"name":{"type":"string"},"label":{"type":"string"},"bounds":{"type":"object","properties":{"min":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"max":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"isValid":{"type":"boolean"}}},"runtimeGrid":{"type":"string"},"bIsSpatiallyLoaded":{"type":"boolean"},"bActorIsEditorOnly":{"type":"boolean"},"actorPackage":{"type":"string"},"actorPath":{"type":"string"},"folderPath":{"type":"string"},"dataLayerAssets":{"type":"array","items":{"type":"object","properties":{"refPath":{}}}}}}}},"required":["actors"]} as const;
+const S_epic_trace_world__1 = {"properties":{"start":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"end":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"actorsToIgnore":{"type":"array","items":{"type":"object","properties":{"refPath":{}}}},"collisionProfile":{"type":"string"}},"required":["start","end"]} as const;
 const S_epic_unload_level_instance = {"properties":{"levelInstance":{"type":"object","properties":{"refPath":{}}}},"required":["levelInstance"]} as const;
+const S_epic_unpin_actors = {"properties":{"inActorsToUnpin":{"type":"array","items":{"type":"string"}}},"required":["inActorsToUnpin"]} as const;
 const S_epic_update_annotation = {"properties":{"id":{"type":"string"},"prompt":{"type":"string"},"group":{"type":"integer"}},"required":["id"]} as const;
 
-/** 99 wrapped engine tools routed to the `level` category. */
+/** 112 wrapped engine tools routed to the `level` category. */
 export const actions: Record<string, ActionSpec> = {
   epic_add_actors_to_data_layer: {
     epicSchema: S_epic_add_actors_to_data_layer,
@@ -203,7 +216,7 @@ export const actions: Record<string, ActionSpec> = {
   epic_annotate_actor: {
     epicSchema: S_epic_annotate_actor,
     epicTool: { toolset: "UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem", name: "UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem.AnnotateActor", engines: ["5.9"] },
-    ...bp("mutate", "[Epic UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem] Annotate a scene actor, so its meshes are marked in the matte. Annotating it again replaces the prompt. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+    ...bp("mutate", "[Epic UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem] Annotate a scene actor, so its meshes are marked in the matte. Annotating it again replaces the prompt. The annotation is a hidden actor in the scene actor's level, so the scene actor stays unchanged and selectable. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_are_annotated_actors_always_on_top: {
     epicSchema: S_epic_are_annotated_actors_always_on_top,
@@ -295,6 +308,11 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "editor_toolset.toolsets.actor.ActorTools", name: "editor_toolset.toolsets.actor.ActorTools.get_actor_transform", engines: ["5.8"], successors: [{ toolset: "EditorToolset.ActorToolset", name: "EditorToolset.ActorToolset.GetActorTransform", engines: ["5.9"], schema: S_epic_get_actor_transform__1 }] },
     ...bp("read", "[Epic editor_toolset.toolsets.actor.ActorTools] Returns the position, rotation, and scale of an actor. On UE 5.9 it calls EditorToolset.ActorToolset.GetActorTransform.", "epic_call_tool"),
   },
+  epic_get_actors_for_actor_descs: {
+    epicSchema: S_epic_get_actors_for_actor_descs,
+    epicTool: { toolset: "UnrealEd.EditorActorSubsystem", name: "UnrealEd.EditorActorSubsystem.GetActorsForActorDescs", engines: ["5.9"] },
+    ...bp("read", "[Epic UnrealEd.EditorActorSubsystem] Finds the loaded actor of each actor descriptor in the editor world. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_get_actors_in_data_layer: {
     epicSchema: S_epic_get_actors_in_data_layer,
     epicTool: { toolset: "EditorToolset.LevelToolset", name: "EditorToolset.LevelToolset.GetActorsInDataLayer", engines: ["5.9"] },
@@ -308,7 +326,7 @@ export const actions: Record<string, ActionSpec> = {
   epic_get_annotations: {
     epicSchema: S_epic_get_annotations,
     epicTool: { toolset: "UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem", name: "UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem.GetAnnotations", engines: ["5.9"] },
-    ...bp("read", "[Epic UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem] List every annotation in the editor level, proxies and annotated actors alike. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+    ...bp("read", "[Epic UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem] List every annotation in the editor level, proxies and annotated actors alike, unresolved targets included. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_get_canonical_actor_state: {
     epicSchema: S_epic_get_canonical_actor_state,
@@ -360,6 +378,11 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "editor_toolset.toolsets.actor.ActorTools", name: "editor_toolset.toolsets.actor.ActorTools.get_label", engines: ["5.8"], successors: [{ toolset: "EditorToolset.ActorToolset", name: "EditorToolset.ActorToolset.GetLabel", engines: ["5.9"], schema: S_epic_get_label__1 }] },
     ...bp("read", "[Epic editor_toolset.toolsets.actor.ActorTools] Returns the actor's human friendly name as it appears in the editor. On UE 5.9 it calls EditorToolset.ActorToolset.GetLabel.", "epic_call_tool"),
   },
+  epic_get_level_instance_level: {
+    epicSchema: S_epic_get_level_instance_level,
+    epicTool: { toolset: "EditorToolset.LevelToolset", name: "EditorToolset.LevelToolset.GetLevelInstanceLevel", engines: ["5.9"] },
+    ...bp("read", "[Epic EditorToolset.LevelToolset] Returns the level a level instance places, loaded or not, without loading it. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_get_parent_component: {
     epicSchema: S_epic_get_parent_component,
     epicTool: { toolset: "editor_toolset.toolsets.actor.ActorTools", name: "editor_toolset.toolsets.actor.ActorTools.get_parent_component", engines: ["5.8"], successors: [{ toolset: "EditorToolset.ActorToolset", name: "EditorToolset.ActorToolset.GetParentComponent", engines: ["5.9"], schema: S_epic_get_parent_component__1 }] },
@@ -375,10 +398,20 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "editor_toolset.toolsets.actor.ActorTools", name: "editor_toolset.toolsets.actor.ActorTools.get_root_component", engines: ["5.8"], successors: [{ toolset: "EditorToolset.ActorToolset", name: "EditorToolset.ActorToolset.GetRootComponent", engines: ["5.9"], schema: S_epic_get_root_component__1 }] },
     ...bp("read", "[Epic editor_toolset.toolsets.actor.ActorTools] Returns the root component of an actor, if any. On UE 5.9 it calls EditorToolset.ActorToolset.GetRootComponent.", "epic_call_tool"),
   },
+  epic_get_selected_annotations: {
+    epicSchema: S_epic_get_selected_annotations,
+    epicTool: { toolset: "UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem", name: "UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem.GetSelectedAnnotations", engines: ["5.9"] },
+    ...bp("read", "[Epic UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem] Return the annotations of the selected actors, in selection order. A selected annotation actor gives its own annotation, and a selected scene actor gives the annotations that mark it. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_get_tags: {
     epicSchema: S_epic_get_tags,
     epicTool: { toolset: "editor_toolset.toolsets.actor.ActorTools", name: "editor_toolset.toolsets.actor.ActorTools.get_tags", engines: ["5.8"], successors: [{ toolset: "EditorToolset.ActorToolset", name: "EditorToolset.ActorToolset.GetTags", engines: ["5.9"], schema: S_epic_get_tags__1 }] },
     ...bp("read", "[Epic editor_toolset.toolsets.actor.ActorTools] Returns the list of tags on an actor. On UE 5.9 it calls EditorToolset.ActorToolset.GetTags.", "epic_call_tool"),
+  },
+  epic_get_used_materials: {
+    epicSchema: S_epic_get_used_materials,
+    epicTool: { toolset: "EditorToolset.ActorToolset", name: "EditorToolset.ActorToolset.GetUsedMaterials", engines: ["5.9"] },
+    ...bp("read", "[Epic EditorToolset.ActorToolset] Returns the materials a component draws with, including those its slots don't list, such as Nanite, landscape and overlay materials. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_get_visible_groups: {
     epicSchema: S_epic_get_visible_groups,
@@ -423,12 +456,7 @@ export const actions: Record<string, ActionSpec> = {
   epic_list_annotations: {
     epicSchema: S_epic_list_annotations,
     epicTool: { toolset: "UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationToolset", name: "UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationToolset.ListAnnotations", engines: ["5.9"] },
-    ...bp("read", "[Epic UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationToolset] Lists every 3D spatial annotation in the level, with its id, objectId, prompt, colour, colour group (1-8), world location and the actor it is bound to. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
-  },
-  epic_load_actors: {
-    epicSchema: S_epic_load_actors,
-    epicTool: { toolset: "EditorToolset.LevelToolset", name: "EditorToolset.LevelToolset.LoadActors", engines: ["5.9"] },
-    ...bp("mutate", "[Epic EditorToolset.LevelToolset] Loads the actors described by the given descriptors into the editor and returns them. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+    ...bp("read", "[Epic UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationToolset] Lists every 3D spatial annotation in the level, with its id, objectId, prompt, colour, colour group (1-8), world location, its own hidden actor and, for an annotated actor, the target locator and whether it resolved. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_load_level: {
     epicSchema: S_epic_load_level,
@@ -455,6 +483,11 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem", name: "UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem.PersistAnnotations", engines: ["5.9"] },
     ...bp("mutate", "[Epic UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem] Save every scratch annotation with the level from now on. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_pin_actors: {
+    epicSchema: S_epic_pin_actors,
+    epicTool: { toolset: "Engine.WorldPartitionBlueprintLibrary", name: "Engine.WorldPartitionBlueprintLibrary.PinActors", engines: ["5.9"] },
+    ...bp("mutate", "[Epic Engine.WorldPartitionBlueprintLibrary] Pins the actors with these GUIDs (FActorDesc.Guid) so the editor world's World Partition keeps them loaded until UnpinActors. Refused while play-in-editor runs. Raises once for every actor still unloaded afterwards. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_place_annotation: {
     epicSchema: S_epic_place_annotation,
     epicTool: { toolset: "UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem", name: "UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem.PlaceAnnotation", engines: ["5.9"] },
@@ -478,7 +511,7 @@ export const actions: Record<string, ActionSpec> = {
   epic_remove_annotation: {
     epicSchema: S_epic_remove_annotation,
     epicTool: { toolset: "UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem", name: "UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem.RemoveAnnotation", engines: ["5.9"] },
-    ...bp("mutate", "[Epic UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem] Remove an annotation. A proxy region is deleted; a scene actor stays and loses its matte marking. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+    ...bp("mutate", "[Epic UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem] Remove an annotation with its own actor. A scene actor it marked stays, and loses its matte marking. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_remove_annotation__unreal_canvas_spatial_annotation_toolset: {
     epicSchema: S_epic_remove_annotation__unreal_canvas_spatial_annotation_toolset,
@@ -488,12 +521,12 @@ export const actions: Record<string, ActionSpec> = {
   epic_remove_annotations_from_actors: {
     epicSchema: S_epic_remove_annotations_from_actors,
     epicTool: { toolset: "UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem", name: "UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem.RemoveAnnotationsFromActors", engines: ["5.9"] },
-    ...bp("mutate", "[Epic UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem] Remove every annotation the actors carry: the inverse of annotating them. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+    ...bp("mutate", "[Epic UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem] Remove the annotations of these annotation actors and the annotations that mark these scene actors: the inverse of annotating them. Scene actors are never deleted. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_remove_annotations_from_selection: {
     epicSchema: S_epic_remove_annotations_from_selection,
     epicTool: { toolset: "UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationToolset", name: "UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationToolset.RemoveAnnotationsFromSelection", engines: ["5.9"] },
-    ...bp("mutate", "[Epic UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationToolset] Deletes every annotation on the currently selected actors - the inverse of annotating a selection. A custom-placed one takes its proxy actor with it. Use RemoveAnnotation for an id. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+    ...bp("mutate", "[Epic UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationToolset] Deletes the selected annotations and every annotation of the currently selected actors - the inverse of annotating a selection. Selected scene actors stay. Use RemoveAnnotation for an id. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_remove_component: {
     epicSchema: S_epic_remove_component,
@@ -530,6 +563,16 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "editor_toolset.toolsets.scene.SceneTools", name: "editor_toolset.toolsets.scene.SceneTools.save_actor", engines: ["5.8"], successors: [{ toolset: "EditorToolset.LevelToolset", name: "EditorToolset.LevelToolset.SaveActor", engines: ["5.9"], schema: S_epic_save_actor__1 }] },
     ...bp("mutate", "[Epic editor_toolset.toolsets.scene.SceneTools] Saves the actor to disk. On UE 5.9 it calls EditorToolset.LevelToolset.SaveActor.", "epic_call_tool"),
   },
+  epic_save_current_level: {
+    epicSchema: S_epic_save_current_level,
+    epicTool: { toolset: "EditorToolset.LevelToolset", name: "EditorToolset.LevelToolset.SaveCurrentLevel", engines: ["5.9"] },
+    ...bp("mutate", "[Epic EditorToolset.LevelToolset] Saves the current level together with its unsaved external packages, such as One File Per Actor (OFPA) actors and entities stored as external files. The level must already have a path on disk. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_select_annotations: {
+    epicSchema: S_epic_select_annotations,
+    epicTool: { toolset: "UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem", name: "UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem.SelectAnnotations", engines: ["5.9"] },
+    ...bp("mutate", "[Epic UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem] Replace the editor selection with these annotations' own actors. An empty array clears the selection. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_set_active_group: {
     epicSchema: S_epic_set_active_group,
     epicTool: { toolset: "UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem", name: "UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem.SetActiveGroup", engines: ["5.9"] },
@@ -555,10 +598,30 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem", name: "UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem.SetAnnotatedActorsAlwaysOnTop", engines: ["5.9"] },
     ...bp("mutate", "[Epic UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem] For this editor session; Project Settings saves it. Proxies use their own DepthMode instead. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_set_annotation_depth_mode: {
+    epicSchema: S_epic_set_annotation_depth_mode,
+    epicTool: { toolset: "UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem", name: "UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem.SetAnnotationDepthMode", engines: ["5.9"] },
+    ...bp("mutate", "[Epic UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem] Draw a proxy region behind occluders or through them. Annotated scene actors are refused: they follow SetAnnotatedActorsAlwaysOnTop instead. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_set_annotation_fill_opacity: {
+    epicSchema: S_epic_set_annotation_fill_opacity,
+    epicTool: { toolset: "UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem", name: "UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem.SetAnnotationFillOpacity", engines: ["5.9"] },
+    ...bp("mutate", "[Epic UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem] Set how opaque the annotation's overlay fill is, from 0 (outline only) to 1. Annotated scene actors share one opacity per group: the first one in GetAnnotations order wins. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_set_annotation_group: {
     epicSchema: S_epic_set_annotation_group,
     epicTool: { toolset: "UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem", name: "UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem.SetAnnotationGroup", engines: ["5.9"] },
     ...bp("mutate", "[Epic UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem] Recolour an annotation into another group, 1-8. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_set_annotation_label_visible: {
+    epicSchema: S_epic_set_annotation_label_visible,
+    epicTool: { toolset: "UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem", name: "UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem.SetAnnotationLabelVisible", engines: ["5.9"] },
+    ...bp("mutate", "[Epic UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem] Show or hide this annotation's prompt label in the viewport. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_set_annotation_mesh: {
+    epicSchema: S_epic_set_annotation_mesh,
+    epicTool: { toolset: "UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem", name: "UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem.SetAnnotationMesh", engines: ["5.9"] },
+    ...bp("mutate", "[Epic UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem] Give a proxy region any static mesh as its shape. Annotations on scene actors are refused. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_set_annotation_prompt: {
     epicSchema: S_epic_set_annotation_prompt,
@@ -569,6 +632,16 @@ export const actions: Record<string, ActionSpec> = {
     epicSchema: S_epic_set_annotation_shape,
     epicTool: { toolset: "UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem", name: "UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem.SetAnnotationShape", engines: ["5.9"] },
     ...bp("mutate", "[Epic UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem] Change a proxy region's shape. An annotation on a scene actor takes the actor's own shape and is refused. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_set_annotation_target: {
+    epicSchema: S_epic_set_annotation_target,
+    epicTool: { toolset: "UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem", name: "UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem.SetAnnotationTarget", engines: ["5.9"] },
+    ...bp("mutate", "[Epic UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem] Point an annotation on a scene actor at another target. Proxy regions are refused. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_set_annotation_transform: {
+    epicSchema: S_epic_set_annotation_transform,
+    epicTool: { toolset: "UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem", name: "UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem.SetAnnotationTransform", engines: ["5.9"] },
+    ...bp("mutate", "[Epic UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem] Move a proxy region. Annotations on scene actors are refused: they follow their target. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_set_capture_stage: {
     epicSchema: S_epic_set_capture_stage,
@@ -593,7 +666,7 @@ export const actions: Record<string, ActionSpec> = {
   epic_set_overlay_visible: {
     epicSchema: S_epic_set_overlay_visible,
     epicTool: { toolset: "UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem", name: "UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem.SetOverlayVisible", engines: ["5.9"] },
-    ...bp("mutate", "[Epic UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem] Show or hide the viewport overlay. It turns on again when a level that had no annotations gets one. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+    ...bp("mutate", "[Epic UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem] Show or hide the viewport overlay. The editor turns it on by itself only once, the first time there is something to show. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_set_parent_component: {
     epicSchema: S_epic_set_parent_component,
@@ -630,20 +703,25 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem", name: "UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem.ShowAllGroups", engines: ["5.9"] },
     ...bp("mutate", "[Epic UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem] Show All Groups Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_sweep_world: {
+    epicSchema: S_epic_sweep_world,
+    epicTool: { toolset: "EditorToolset.LevelToolset", name: "EditorToolset.LevelToolset.SweepWorld", engines: ["5.9"] },
+    ...bp("read", "[Epic EditorToolset.LevelToolset] Sweeps an upright capsule through the world and returns the first blocking hit. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_trace_world: {
     epicSchema: S_epic_trace_world,
     epicTool: { toolset: "editor_toolset.toolsets.scene.SceneTools", name: "editor_toolset.toolsets.scene.SceneTools.trace_world", engines: ["5.8"], successors: [{ toolset: "EditorToolset.LevelToolset", name: "EditorToolset.LevelToolset.TraceWorld", engines: ["5.9"], schema: S_epic_trace_world__1 }] },
     ...bp("mutate", "[Epic editor_toolset.toolsets.scene.SceneTools] Traces a line through the world and returns the distance to the first hit. On UE 5.9 it calls EditorToolset.LevelToolset.TraceWorld.", "epic_call_tool"),
   },
-  epic_unload_actors: {
-    epicSchema: S_epic_unload_actors,
-    epicTool: { toolset: "EditorToolset.LevelToolset", name: "EditorToolset.LevelToolset.UnloadActors", engines: ["5.9"] },
-    ...bp("mutate", "[Epic EditorToolset.LevelToolset] Unloads previously loaded World Partition actors from the editor. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
-  },
   epic_unload_level_instance: {
     epicSchema: S_epic_unload_level_instance,
     epicTool: { toolset: "EditorToolset.LevelToolset", name: "EditorToolset.LevelToolset.UnloadLevelInstance", engines: ["5.9"] },
     ...bp("mutate", "[Epic EditorToolset.LevelToolset] Unloads a level instance's level. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_unpin_actors: {
+    epicSchema: S_epic_unpin_actors,
+    epicTool: { toolset: "Engine.WorldPartitionBlueprintLibrary", name: "Engine.WorldPartitionBlueprintLibrary.UnpinActors", engines: ["5.9"] },
+    ...bp("mutate", "[Epic Engine.WorldPartitionBlueprintLibrary] Unpins the actors with these GUIDs whoever pinned them, the Outliner included, so editor streaming may unload them again. Refused while play-in-editor runs. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_update_annotation: {
     epicSchema: S_epic_update_annotation,
@@ -656,9 +734,12 @@ export const actions: Record<string, ActionSpec> = {
 export const schema: Record<string, z.ZodType> = {
   actor: z.unknown().optional().describe("Represents a reference to a UObject or UClass."),
   actor_type: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("Represents a reference to a UObject or UClass."),
+  actorDescs: z.array(z.unknown()).optional().describe("Descriptors to resolve, matched by InstanceGuid, or by Guid when InstanceGuid is unset."),
   actors: z.array(z.unknown()).optional().describe("The actors to add."),
+  actorsToIgnore: z.array(z.unknown()).optional().describe("If set, the sweep passes through these actors."),
   actorType: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("The Actor class to instantiate."),
   annotation: z.union([z.string(), z.record(z.string(), z.unknown())]).optional(),
+  annotations: z.array(z.unknown()).optional(),
   asset_path: z.string().optional(),
   assetPath: z.string().optional().describe("The content path of the data layer asset (e.g. \"/Game/DataLayers/Audio\")."),
   bAllowSingletonDuplicate: z.boolean().optional().describe("Some actors (e.g. DirectionalLight) are singleton-by-convention. Set this to true to allow creating multiple instances of these actors."),
@@ -667,6 +748,7 @@ export const schema: Record<string, z.ZodType> = {
   bDestroySourceActors: z.boolean().optional().describe("If true, removes the source actors after merging."),
   bDiscard: z.boolean().optional().describe("If true, discards all changes without saving."),
   bHidden: z.boolean().optional().describe("True to hide the actor, false to unhide it."),
+  bIncludeEditorOnly: z.boolean().optional().describe("Whether to include editor-only components, such as sprites and arrows, which the cooker leaves out of the game."),
   bIsRuntime: z.boolean().optional().describe("If true, the layer affects runtime streaming (its actors can be loaded and unloaded during play). If false, it is editor-only."),
   bounds: z.record(z.string(), z.unknown()).optional(),
   bPersist: z.boolean().optional(),
@@ -677,20 +759,26 @@ export const schema: Record<string, z.ZodType> = {
   bWorldPartition: z.boolean().optional().describe("If true, the new level is a partitioned (World Partition) world. If false, a regular non-partitioned level."),
   bWorldSpace: z.boolean().optional().describe("True means the values are in world space. False means relative to parent. Has no effect on actors in blueprints, which only have a default relative transform."),
   collision_channels: z.array(z.unknown()).optional(),
+  collisionProfile: z.string().optional().describe("If set, the sweep collides as an object of this collision profile against simple collision. The profile must have collision queries enabled. If unset, the swee…"),
   component: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("Represents a reference to a UObject or UClass."),
   component_type: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("Represents a reference to a UObject or UClass."),
   componentType: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("The type of component to add."),
+  depthMode: z.string().optional(),
   destroy_source_actors: z.boolean().optional(),
   dimensions: z.record(z.string(), z.unknown()).optional().describe("The x, y, and z size of the cube. Defaults to (100, 100, 100)."),
   discard: z.boolean().optional(),
-  end: z.record(z.string(), z.unknown()).optional().describe("The end point of the trace in world space."),
+  end: z.record(z.string(), z.unknown()).optional().describe("The center of the capsule at the end of the sweep in world space. With End equal to Start and a CollisionProfile, the sweep tests whether the capsule fits at t…"),
+  fillOpacity: z.number().optional(),
   filter: z.record(z.string(), z.unknown()).optional().describe("The search criteria. Defaults to matching every actor in the level."),
   folder_path: z.string().optional(),
   folderPath: z.string().optional().describe("The folder path to delete (e.g. \"Lighting/Spotlights\")."),
   group: z.number().optional().describe("Colour group 1-8, or 0 for the active group."),
   groups: z.array(z.unknown()).optional().describe("At least one group, each 1-8. ShowAllGroups restores every group."),
+  halfHeight: z.number().optional().describe("The distance from the capsule's center to the tip of a cap, at least Radius. If unset, the sweep is a sphere."),
   height: z.number().optional().describe("The height of the cone. Defaults to 100."),
   id: z.string().optional().describe("The annotation's id, as returned by ListAnnotations."),
+  inActorsToPin: z.array(z.unknown()).optional(),
+  inActorsToUnpin: z.array(z.unknown()).optional(),
   label: z.string().optional().describe("The new name for the actor."),
   level_instance: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("Represents a reference to a UObject or UClass."),
   level_path: z.string().optional(),
@@ -699,6 +787,7 @@ export const schema: Record<string, z.ZodType> = {
   local_transform: z.record(z.string(), z.unknown()).optional().describe("Represents a 3D transformation with optional location, rotation, and scale. Unset fields mean \"identity\" when creating objects and \"don't change\" when modifyin…"),
   localTransform: z.record(z.string(), z.unknown()).optional().describe("The transform of the component relative to the actor."),
   location: z.record(z.string(), z.unknown()).optional().describe("World location in cm; omit to spawn in front of the camera."),
+  mesh: z.union([z.string(), z.record(z.string(), z.unknown())]).optional(),
   name: z.string().optional().describe("The name of the new component."),
   new_path: z.string().optional(),
   newActor: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("The actor whose state is the new side of the diff."),
@@ -713,7 +802,7 @@ export const schema: Record<string, z.ZodType> = {
   owner: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("Represents a reference to a UObject or UClass."),
   parent: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("Represents a reference to a UObject or UClass."),
   prompt: z.string().optional().describe("The edit instruction; empty tags the actor without one."),
-  radius: z.number().optional().describe("The radius of the cone base. Defaults to 50."),
+  radius: z.number().optional().describe("The radius of the capsule, greater than 0."),
   recursive: z.boolean().optional(),
   root: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("Represents a reference to a UObject or UClass."),
   rotation: z.record(z.string(), z.unknown()).optional().describe("The new rotation, or unset to keep the current one."),
@@ -721,7 +810,7 @@ export const schema: Record<string, z.ZodType> = {
   shape: z.string().optional().describe("The proxy's shape."),
   snap_to_ground: z.boolean().optional(),
   stage: z.string().optional().describe("Value display names: PrePostProcess = \"Pre Post-Process (linear HDR)\", PostFinal = \"Post Final (after FXAA/SMAA)\"."),
-  start: z.record(z.string(), z.unknown()).optional().describe("The start point of the trace in world space."),
+  start: z.record(z.string(), z.unknown()).optional().describe("The center of the capsule at the start of the sweep in world space."),
   tag: z.string().optional().describe("The Actor tag to add."),
   target: z.record(z.string(), z.unknown()).optional().describe("The world-space position to face."),
   transform: z.record(z.string(), z.unknown()).optional().describe("World transform. Scale 1 is a 100 cm shape."),

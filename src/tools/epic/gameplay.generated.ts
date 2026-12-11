@@ -27,7 +27,7 @@ const S_epic_add_tag = {"properties":{"tagName":{"type":"string"},"comment":{"ty
 const S_epic_add_tag_source = {"properties":{"sourceName":{"type":"string"},"tagRoot":{"type":"string"}},"required":["sourceName","tagRoot"]} as const;
 const S_epic_add_task = {"properties":{"parent":{"type":"object","properties":{"refPath":{}}},"taskClass":{"type":"object","properties":{"refPath":{}}},"index":{"type":"integer"}},"required":["parent","taskClass"]} as const;
 const S_epic_add_test = {"properties":{"option":{"type":"object","properties":{"refPath":{}}},"testClass":{"type":"object","properties":{"refPath":{}}},"index":{"type":"integer"}},"required":["option","testClass"]} as const;
-const S_epic_apply_input = {"properties":{"entries":{"type":"array","items":{"type":"object","properties":{"action":{"type":"object","properties":{"refPath":{}}},"key":{"type":"object","properties":{"keyName":{"type":"string"}}},"value":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}}}}},"durationSeconds":{"type":"number"}},"required":["entries","durationSeconds"]} as const;
+const S_epic_apply_input = {"properties":{"request":{"type":"object","properties":{"entries":{"type":"array","items":{"type":"object","properties":{"action":{"type":"object","properties":{"refPath":{}}},"key":{"type":"object","properties":{"keyName":{"type":"string"}}},"value":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}}}}},"durationSeconds":{"type":"number"},"world":{"type":"object","properties":{"refPath":{}}}}}},"required":["request"]} as const;
 const S_epic_create_behavior_tree = {"properties":{"folderPath":{"type":"object","properties":{"path":{"type":"string"}}},"assetName":{"type":"string"}},"required":["folderPath","assetName"]} as const;
 const S_epic_create_blackboard_data = {"properties":{"folderPath":{"type":"object","properties":{"path":{"type":"string"}}},"assetName":{"type":"string"}},"required":["folderPath","assetName"]} as const;
 const S_epic_create_environment_query = {"properties":{"folderPath":{"type":"object","properties":{"path":{"type":"string"}}},"assetName":{"type":"string"}},"required":["folderPath","assetName"]} as const;
@@ -71,7 +71,7 @@ const S_epic_get_tag_info = {"properties":{"tagName":{"type":"string"}},"require
 const S_epic_get_test_graph_nodes = {"properties":{"option":{"type":"object","properties":{"refPath":{}}}},"required":["option"]} as const;
 const S_epic_get_test_instance = {"properties":{"test":{"type":"object","properties":{"refPath":{}}}},"required":["test"]} as const;
 const S_epic_get_tile_info = {"properties":{"location":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"navData":{"type":"object","properties":{"refPath":{}}},"agentName":{"type":"string"},"world":{"type":"object","properties":{"refPath":{}}}},"required":["location","navData","agentName","world"]} as const;
-const S_epic_is_input_applied = {"properties":{"entries":{"type":"array","items":{"type":"object","properties":{"action":{"type":"object","properties":{"refPath":{}}},"key":{"type":"object","properties":{"keyName":{"type":"string"}}},"value":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}}}}}},"required":["entries"]} as const;
+const S_epic_is_input_applied = {"properties":{"request":{"type":"object","properties":{"entries":{"type":"array","items":{"type":"object","properties":{"action":{"type":"object","properties":{"refPath":{}}},"key":{"type":"object","properties":{"keyName":{"type":"string"}}},"value":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}}}}},"world":{"type":"object","properties":{"refPath":{}}}}}},"required":["request"]} as const;
 const S_epic_list_nav_agent_actors = {"properties":{"classFilter":{"type":"object","properties":{"refPath":{}}},"center":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"radius":{"type":"number"},"maxResults":{"type":"integer"},"world":{"type":"object","properties":{"refPath":{}}}},"required":["classFilter","center","radius","maxResults","world"]} as const;
 const S_epic_list_nav_areas = {"properties":{"world":{"type":"object","properties":{"refPath":{}}}},"required":["world"]} as const;
 const S_epic_list_nav_bounds_volumes = {"properties":{"world":{"type":"object","properties":{"refPath":{}}}},"required":["world"]} as const;
@@ -119,7 +119,7 @@ export const actions: Record<string, ActionSpec> = {
   epic_add_blackboard_key: {
     epicSchema: S_epic_add_blackboard_key,
     epicTool: { toolset: "AIModuleToolset.BehaviorTreeToolset", name: "AIModuleToolset.BehaviorTreeToolset.AddBlackboardKey", engines: ["5.9"] },
-    ...bp("mutate", "[Epic AIModuleToolset.BehaviorTreeToolset] Adds a key to the blackboard. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+    ...bp("mutate", "[Epic AIModuleToolset.BehaviorTreeToolset] Adds a key to the blackboard. Same as BlackboardEditingSubsystem.AddKey. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_add_body: {
     epicSchema: S_epic_add_body,
@@ -184,7 +184,7 @@ export const actions: Record<string, ActionSpec> = {
   epic_apply_input: {
     epicSchema: S_epic_apply_input,
     epicTool: { toolset: "InputToolset.InputToolset", name: "InputToolset.InputToolset.ApplyInput", engines: ["5.9"] },
-    ...bp("mutate", "[Epic InputToolset.InputToolset] Presses one or more actions/keys together, holds them for DurationSeconds, then releases them, completing once the release is done. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+    ...bp("mutate", "[Epic InputToolset.InputToolset] Presses one or more actions/keys together, holds them for DurationSeconds, then releases them, completing one tick after the release, or up to four while an Enhanced Input action still runs its triggers. Input goes straight into the player's input: no window focus is needed, the UI input mode does not block it, and UI bindings routed by the game viewport (e.g. CommonUI actions) never see it. PIE clients running in another process cannot be reached. An entry whose action or key another ApplyInput call on the same player still holds is refused until that call completes, since the first release would cut the other hold short. Example: {\"request\": {\"entries\": [{\"key\": {\"keyName\": \"SpaceBar\"}, \"value\": {\"x\": 1, \"y\": 0, \"z\": 0}}], \"durationSeconds\": 0.2}}. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_create_behavior_tree: {
     epicSchema: S_epic_create_behavior_tree,
@@ -274,7 +274,7 @@ export const actions: Record<string, ActionSpec> = {
   epic_get_body_shapes: {
     epicSchema: S_epic_get_body_shapes,
     epicTool: { toolset: "PhysicsToolsets.PhysicsAssetToolset", name: "PhysicsToolsets.PhysicsAssetToolset.GetBodyShapes", engines: ["5.8","5.9"] },
-    ...bp("read", "[Epic PhysicsToolsets.PhysicsAssetToolset] Returns all collision shapes assigned to a body.", "epic_call_tool"),
+    ...bp("read", "[Epic PhysicsToolsets.PhysicsAssetToolset] Returns all collision shapes assigned to a body, whatever their type. Spheres, capsules, boxes and tapered capsules come back fully described. Anything else comes back as Other with just its name and transform, so a body is never under-reported.", "epic_call_tool"),
   },
   epic_get_child_graph_nodes: {
     epicSchema: S_epic_get_child_graph_nodes,
@@ -519,7 +519,7 @@ export const actions: Record<string, ActionSpec> = {
   epic_remove_blackboard_key: {
     epicSchema: S_epic_remove_blackboard_key,
     epicTool: { toolset: "AIModuleToolset.BehaviorTreeToolset", name: "AIModuleToolset.BehaviorTreeToolset.RemoveBlackboardKey", engines: ["5.9"] },
-    ...bp("mutate", "[Epic AIModuleToolset.BehaviorTreeToolset] Removes a key from the blackboard. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+    ...bp("mutate", "[Epic AIModuleToolset.BehaviorTreeToolset] Removes one of the blackboard's own keys. Same as BlackboardEditingSubsystem.RemoveKey: raises for an inherited or unknown key and for the AI system's persistent SelfActor key while it adds one. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_remove_body: {
     epicSchema: S_epic_remove_body,
@@ -641,9 +641,7 @@ export const schema: Record<string, z.ZodType> = {
   costLimit: z.number().optional().describe("Abort the search above this cost; 0 means no limit."),
   decoratorClass: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("A concrete, placeable decorator class."),
   devComment: z.string().optional().describe("An optional developer comment describing the tag's purpose."),
-  durationSeconds: z.number().optional().describe("How long to hold before releasing, in seconds. Zero holds for a single real tick, as a discrete tap. Must not be negative."),
   end: z.record(z.string(), z.unknown()).optional().describe("Path end, world space."),
-  entries: z.array(z.unknown()).optional().describe("The actions/keys and values to hold. Each entry must set exactly one of Action or Key."),
   excludedAreaClasses: z.array(z.unknown()).optional().describe("Areas excluded from this query; pass [] for none."),
   extentX: z.number().optional().describe("Full extent along local X (cm). Must be greater than zero."),
   extentY: z.number().optional().describe("Full extent along local Y (cm). Must be greater than zero."),
@@ -653,8 +651,8 @@ export const schema: Record<string, z.ZodType> = {
   horizontalExtent: z.number().optional().describe("XY search extent in cm, applied to both axes; 0 or negative uses the navdata default."),
   index: z.number().optional().describe("Sibling position; -1 appends."),
   info: z.record(z.string(), z.unknown()).optional().describe("Constraint descriptor. Bone1Name and Bone2Name identify the constraint."),
-  keyName: z.string().optional().describe("Name for the new key."),
-  keyType: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("A concrete, placeable key-type class."),
+  keyName: z.string().optional().describe("Name for the new key. Raises when the name is taken by this blackboard, inherited from a parent, or declared by a derived blackboard."),
+  keyType: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("A concrete key-type class the Blackboard editor's key type picker offers; raises for one it hides (e.g. the deprecated NativeEnum, which is HideDropDown and no…"),
   length: z.number().optional().describe("Length of the cylindrical section (cm). Must be non-negative. Total capsule height = Length + 2 * Radius."),
   location: z.record(z.string(), z.unknown()).optional().describe("World-space location."),
   massScale: z.number().optional().describe("Multiplier applied to the computed mass. Must be greater than zero."),
@@ -681,6 +679,7 @@ export const schema: Record<string, z.ZodType> = {
   query: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("The query to modify."),
   queryDefinition: z.record(z.string(), z.unknown()).optional().describe("The query definition to describe."),
   radius: z.number().optional().describe("Radius of the capsule end-caps (cm). Must be greater than zero."),
+  request: z.record(z.string(), z.unknown()).optional().describe("The entries to hold (required), how long, and the World whose player gets them (optional)."),
   rotation: z.record(z.string(), z.unknown()).optional().describe("Orientation of the box in bone-local space."),
   selectorPropertyName: z.string().optional().describe("The name of the node's key-selector property (usually \"BlackboardKey\")."),
   serviceClass: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("A concrete, placeable service class."),

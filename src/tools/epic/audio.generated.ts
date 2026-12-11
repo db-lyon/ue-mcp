@@ -39,18 +39,20 @@ const S_epic_export_wav = {"properties":{"soundWave":{"type":"object","propertie
 const S_epic_find_all_connections = {"properties":{"builderName":{"type":"string"},"page":{"type":"string"}},"required":["builderName"]} as const;
 const S_epic_find_all_nodes = {"properties":{"builderName":{"type":"string"},"page":{"type":"string"}},"required":["builderName"]} as const;
 const S_epic_find_builder_interfaces = {"properties":{"builderName":{"type":"string"}},"required":["builderName"]} as const;
-const S_epic_find_data_types = {"properties":{"pattern":{"type":"string"}},"required":["pattern"]} as const;
 const S_epic_find_graph_input_defaults = {"properties":{"builderName":{"type":"string"},"page":{"type":"string"}},"required":["builderName"]} as const;
 const S_epic_find_graph_inputs = {"properties":{"builderName":{"type":"string"},"page":{"type":"string"}},"required":["builderName"]} as const;
+const S_epic_find_graph_member_data_types = {"properties":{"pattern":{"type":"string"}},"required":["pattern"]} as const;
 const S_epic_find_graph_outputs = {"properties":{"builderName":{"type":"string"}},"required":["builderName"]} as const;
 const S_epic_find_graph_pages = {"properties":{"builderName":{"type":"string"}},"required":["builderName"]} as const;
 const S_epic_find_graph_variables = {"properties":{"builderName":{"type":"string"},"page":{"type":"string"}},"required":["builderName"]} as const;
 const S_epic_find_interface_input_nodes = {"properties":{"builderName":{"type":"string"},"interfaceName":{"type":"string"}},"required":["builderName","interfaceName"]} as const;
 const S_epic_find_interface_output_nodes = {"properties":{"builderName":{"type":"string"},"interfaceName":{"type":"string"}},"required":["builderName","interfaceName"]} as const;
-const S_epic_find_interfaces = {"properties":{}} as const;
 const S_epic_find_meta_sound_assets = {"properties":{"pattern":{"type":"string"},"maxResults":{"type":"integer"},"firstResult":{"type":"integer"}},"required":["pattern"]} as const;
 const S_epic_find_node_classes = {"properties":{"pattern":{"type":"string"},"inputs":{"type":"array","items":{"type":"string"}},"outputs":{"type":"array","items":{"type":"string"}},"bIncludeNonAddable":{"type":"boolean"},"maxResults":{"type":"integer"},"firstResult":{"type":"integer"},"maxPerGroup":{"type":"integer"}},"required":["pattern","inputs","outputs"]} as const;
 const S_epic_find_registered_pages = {"properties":{}} as const;
+const S_epic_get_all_interfaces = {"properties":{}} as const;
+const S_epic_get_data_type_info = {"properties":{"dataTypeName":{"type":"string"}},"required":["dataTypeName"]} as const;
+const S_epic_get_interface_info = {"properties":{"interfaceName":{"type":"string"}},"required":["interfaceName"]} as const;
 const S_epic_import_file = {"properties":{"folderPath":{"type":"string"},"assetName":{"type":"string"},"sourceFile":{"type":"string"},"bReplaceExisting":{"type":"boolean"},"bSave":{"type":"boolean"}},"required":["folderPath","assetName","sourceFile"]} as const;
 const S_epic_layout_graph = {"properties":{"builderName":{"type":"string"},"page":{"type":"string"}},"required":["builderName"]} as const;
 const S_epic_remove_graph_page = {"properties":{"builderName":{"type":"string"},"page":{"type":"string"}},"required":["builderName","page"]} as const;
@@ -59,7 +61,7 @@ const S_epic_remove_nodes = {"properties":{"builderName":{"type":"string"},"node
 const S_epic_set_build_page = {"properties":{"builderName":{"type":"string"},"page":{"type":"string"}},"required":["builderName","page"]} as const;
 const S_epic_set_defaults = {"properties":{"builderName":{"type":"string"},"defaults":{"type":"array","items":{"type":"object","properties":{"node":{"type":"string"},"pin":{"type":"string"},"value":{"type":"string"},"page":{"type":"string"}}}}},"required":["builderName","defaults"]} as const;
 
-/** 44 wrapped engine tools routed to the `audio` category. */
+/** 46 wrapped engine tools routed to the `audio` category. */
 export const actions: Record<string, ActionSpec> = {
   epic_add_graph_inputs: {
     epicSchema: S_epic_add_graph_inputs,
@@ -186,11 +188,6 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "MetaSoundToolset.MetaSoundInspectionToolset", name: "MetaSoundToolset.MetaSoundInspectionToolset.FindBuilderInterfaces", engines: ["5.9"] },
     ...bp("read", "[Epic MetaSoundToolset.MetaSoundInspectionToolset] Interfaces declared on this builder. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
-  epic_find_data_types: {
-    epicSchema: S_epic_find_data_types,
-    epicTool: { toolset: "MetaSoundToolset.MetaSoundDiscoveryToolset", name: "MetaSoundToolset.MetaSoundDiscoveryToolset.FindDataTypes", engines: ["5.9"] },
-    ...bp("read", "[Epic MetaSoundToolset.MetaSoundDiscoveryToolset] Registered MetaSound data types matching Pattern, exact name first. TypeName is the spelling every data-type argument on this surface expects. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
-  },
   epic_find_graph_input_defaults: {
     epicSchema: S_epic_find_graph_input_defaults,
     epicTool: { toolset: "MetaSoundToolset.MetaSoundInspectionToolset", name: "MetaSoundToolset.MetaSoundInspectionToolset.FindGraphInputDefaults", engines: ["5.9"] },
@@ -200,6 +197,11 @@ export const actions: Record<string, ActionSpec> = {
     epicSchema: S_epic_find_graph_inputs,
     epicTool: { toolset: "MetaSoundToolset.MetaSoundInspectionToolset", name: "MetaSoundToolset.MetaSoundInspectionToolset.FindGraphInputs", engines: ["5.9"] },
     ...bp("read", "[Epic MetaSoundToolset.MetaSoundInspectionToolset] Graph inputs as Name / DataType, with the default set on Page. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_find_graph_member_data_types: {
+    epicSchema: S_epic_find_graph_member_data_types,
+    epicTool: { toolset: "MetaSoundToolset.MetaSoundDiscoveryToolset", name: "MetaSoundToolset.MetaSoundDiscoveryToolset.FindGraphMemberDataTypes", engines: ["5.9"] },
+    ...bp("read", "[Epic MetaSoundToolset.MetaSoundDiscoveryToolset] Lists the data types a graph input, output or variable can use, sorted by name. Array types are not listed. Check bHasArrayType instead. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_find_graph_outputs: {
     epicSchema: S_epic_find_graph_outputs,
@@ -226,11 +228,6 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "MetaSoundToolset.MetaSoundInspectionToolset", name: "MetaSoundToolset.MetaSoundInspectionToolset.FindInterfaceOutputNodes", engines: ["5.9"] },
     ...bp("read", "[Epic MetaSoundToolset.MetaSoundInspectionToolset] Ids of the output nodes an interface contributes on the build page; empty when undeclared. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
-  epic_find_interfaces: {
-    epicSchema: S_epic_find_interfaces,
-    epicTool: { toolset: "MetaSoundToolset.MetaSoundDiscoveryToolset", name: "MetaSoundToolset.MetaSoundDiscoveryToolset.FindInterfaces", engines: ["5.9"] },
-    ...bp("read", "[Epic MetaSoundToolset.MetaSoundDiscoveryToolset] Every registered MetaSound interface, at its highest registered version. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
-  },
   epic_find_meta_sound_assets: {
     epicSchema: S_epic_find_meta_sound_assets,
     epicTool: { toolset: "MetaSoundToolset.MetaSoundAuthoringToolset", name: "MetaSoundToolset.MetaSoundAuthoringToolset.FindMetaSoundAssets", engines: ["5.9"] },
@@ -246,6 +243,21 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "MetaSoundToolset.MetaSoundDiscoveryToolset", name: "MetaSoundToolset.MetaSoundDiscoveryToolset.FindRegisteredPages", engines: ["5.9"] },
     ...bp("read", "[Epic MetaSoundToolset.MetaSoundDiscoveryToolset] Page names the project declares, Default first -- the set AddGraphPage draws from. A name means the same page on every MetaSound. For the pages one asset carries, read Pages off a graph record. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_get_all_interfaces: {
+    epicSchema: S_epic_get_all_interfaces,
+    epicTool: { toolset: "MetaSoundToolset.MetaSoundDiscoveryToolset", name: "MetaSoundToolset.MetaSoundDiscoveryToolset.GetAllInterfaces", engines: ["5.9"] },
+    ...bp("read", "[Epic MetaSoundToolset.MetaSoundDiscoveryToolset] Returns every registered interface at its highest version, sorted by name. Deprecated interfaces are listed too. Their UClassOptions mark them not modifiable. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_data_type_info: {
+    epicSchema: S_epic_get_data_type_info,
+    epicTool: { toolset: "MetaSoundToolset.MetaSoundDiscoveryToolset", name: "MetaSoundToolset.MetaSoundDiscoveryToolset.GetDataTypeInfo", engines: ["5.9"] },
+    ...bp("read", "[Epic MetaSoundToolset.MetaSoundDiscoveryToolset] Returns one registered data type. Array types and types that only node pins use are accepted. Errors on an unknown name. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_interface_info: {
+    epicSchema: S_epic_get_interface_info,
+    epicTool: { toolset: "MetaSoundToolset.MetaSoundDiscoveryToolset", name: "MetaSoundToolset.MetaSoundDiscoveryToolset.GetInterfaceInfo", engines: ["5.9"] },
+    ...bp("read", "[Epic MetaSoundToolset.MetaSoundDiscoveryToolset] Returns the highest registered version of one interface: its inputs, outputs, description and per-class options. Errors on an unknown name. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_import_file: {
     epicSchema: S_epic_import_file,
     epicTool: { toolset: "EditorToolset.SoundWaveToolset", name: "EditorToolset.SoundWaveToolset.ImportFile", engines: ["5.9"] },
@@ -254,7 +266,7 @@ export const actions: Record<string, ActionSpec> = {
   epic_layout_graph: {
     epicSchema: S_epic_layout_graph,
     epicTool: { toolset: "MetaSoundToolset.MetaSoundAuthoringToolset", name: "MetaSoundToolset.MetaSoundAuthoringToolset.LayoutGraph", engines: ["5.9"] },
-    ...bp("mutate", "[Epic MetaSoundToolset.MetaSoundAuthoringToolset] Arranges the targeted page left to right by connection depth, discarding manual arrangement. Applied counts the nodes positioned, which is every node on the page, so zero with bOk set means the page held no nodes rather than that layout declined to run. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+    ...bp("mutate", "[Epic MetaSoundToolset.MetaSoundAuthoringToolset] Arranges the targeted page left to right by connection depth, discarding manual arrangement. Comment boxes keep their members: each box is laid out as one block and refit around them. Node sizes are estimated from the document, so a graph lays out the same with its editor open or closed. Undoable in one step when the builder is attached to an asset. Applied counts the nodes positioned, which is every node the editor draws, so zero with bOk set means the page held no such nodes rather than that layout declined to run. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_remove_graph_page: {
     epicSchema: S_epic_remove_graph_page,
@@ -297,6 +309,7 @@ export const schema: Record<string, z.ZodType> = {
   bSetAsBuildPage: z.boolean().optional().describe("Target the new page on success."),
   builderName: z.string().optional(),
   connections: z.array(z.unknown()).optional(),
+  dataTypeName: z.string().optional(),
   defaults: z.array(z.unknown()).optional(),
   filePath: z.string().optional().describe("The absolute path of the .wav file to write. Missing directories are created."),
   firstResult: z.number().optional().describe("How many to skip."),
