@@ -876,7 +876,7 @@ void FEditorHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 		MCPParam::Optional(TEXT("focusActorPath"), EType::String, TEXT("Full object path of the actor to frame. Wins over focusActorLabel")),
 		MCPParam::Optional(TEXT("focusDirection"), EType::Vec3, TEXT("Framing direction from the focus actor (default front and above)")),
 		MCPParam::Optional(TEXT("focusMargin"), EType::Number, TEXT("Positive bounds fill margin; higher pulls back (default 1.5)")),
-		MCPSharedParam::World().Describe(TEXT("World scope: editor (default) | pie")),
+		MCPSharedParam::World().Describe(TEXT("World scope: editor | pie (default pie while PIE runs, else editor)")),
 		PieInstanceParam(),
 		MCPParam::Optional(TEXT("width"), EType::Number, TEXT("Capture width in pixels (default 1280)")),
 		MCPParam::Optional(TEXT("height"), EType::Number, TEXT("Capture height in pixels (default 720)")),
@@ -5231,9 +5231,28 @@ TSharedPtr<FJsonValue> FEditorHandlers::CaptureScenePng(const TSharedPtr<FJsonOb
 		return MCPError(TEXT("Warm captures use normal camera streaming; omit fullyLoadTextures or set it to false"));
 	// #599: allow capturing the PIE world (not just the editor world) so a
 	// framed shot reflects the running game.
-	const FString WorldScope = OptionalString(Params, TEXT("world"), TEXT("editor"));
+	// #1863: with PIE running, an omitted world captured the editor world and
+	// said nothing, so what PIE had spawned was missing from a frame that looked
+	// complete. It now defaults to the PIE world, and an explicit editor capture
+	// during PIE says what it left out.
+	UWorld* const PlayWorld = GEditor ? GEditor->PlayWorld.Get() : nullptr;
+	const FString WorldScope = OptionalString(Params, TEXT("world"), PlayWorld ? TEXT("pie") : TEXT("editor"));
 	UWorld* World = ResolveWorldFromParams(Params, *WorldScope);
 	if (!World) return MCPWorldUnavailableError(WorldScope);
+	const FString WorldWarning = (PlayWorld && World != PlayWorld && World->WorldType != EWorldType::PIE)
+		? FString::Printf(TEXT("PIE is running (%s) and this captured the editor world, which does not show what the game spawned. Pass world=pie to capture the game."), *PlayWorld->GetName())
+		: FString();
+	auto AnnotateWorld = [World, &WorldWarning](TSharedPtr<FJsonValue> Response)
+	{
+		const TSharedPtr<FJsonObject>* Obj = nullptr;
+		if (Response.IsValid() && Response->TryGetObject(Obj) && Obj && (*Obj).IsValid() && (*Obj)->HasField(TEXT("success")))
+		{
+			(*Obj)->SetStringField(TEXT("capturedWorld"), World->WorldType == EWorldType::PIE ? TEXT("pie") : TEXT("editor"));
+			(*Obj)->SetStringField(TEXT("worldPath"), World->GetPathName());
+			if (!WorldWarning.IsEmpty()) (*Obj)->SetStringField(TEXT("worldWarning"), WorldWarning);
+		}
+		return Response;
+	};
 
 	// #966: both capture actions take both names. filename reaches this one
 	// as outputPath, renamed by the registry (#1057).
@@ -5320,8 +5339,8 @@ TSharedPtr<FJsonValue> FEditorHandlers::CaptureScenePng(const TSharedPtr<FJsonOb
 	if (Location.ContainsNaN() || Rotation.ContainsNaN()) return MCPError(TEXT("Capture camera location and rotation must be finite"));
 	if (WarmupFrames > 0)
 	{
-		return UEMCP::SceneCapture::StartWarmCapture(World, Location, Rotation, Width, Height, CaptureFov,
-			static_cast<int32>(WarmupFrames), WarmupTimeout, OutputPath, FocusMetadata);
+		return AnnotateWorld(UEMCP::SceneCapture::StartWarmCapture(World, Location, Rotation, Width, Height, CaptureFov,
+			static_cast<int32>(WarmupFrames), WarmupTimeout, OutputPath, FocusMetadata));
 	}
 
 	// #966: a capture must leave the level exactly as it found it. Sweep any
@@ -5444,7 +5463,7 @@ TSharedPtr<FJsonValue> FEditorHandlers::CaptureScenePng(const TSharedPtr<FJsonOb
 	Result->SetStringField(TEXT("rollbackNote"), bOverwrote
 		? TEXT("No bridge call deletes a file from disk, and this capture replaced a file that was already at that path. Neither the new file nor the one it overwrote can be restored. Capture to a fresh path when a flow may need to roll back.")
 		: TEXT("No bridge call deletes a file from disk, so the captured image cannot be removed again. The capture actor and render target were transient and are already gone."));
-	return MCPResult(Result);
+	return AnnotateWorld(MCPResult(Result));
 }
 
 // #455: enumerate UBlueprintFunctionLibrary subclasses. Filters by pattern
