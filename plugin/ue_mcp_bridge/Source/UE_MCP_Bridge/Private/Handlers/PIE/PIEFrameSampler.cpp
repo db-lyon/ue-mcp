@@ -26,6 +26,17 @@
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Subsystems/LocalPlayerSubsystem.h"
+#include "AIController.h"
+#include "BehaviorTree/BlackboardComponent.h"
+#include "BehaviorTree/Blackboard/BlackboardKeyType_Bool.h"
+#include "BehaviorTree/Blackboard/BlackboardKeyType_Class.h"
+#include "BehaviorTree/Blackboard/BlackboardKeyType_Enum.h"
+#include "BehaviorTree/Blackboard/BlackboardKeyType_Float.h"
+#include "BehaviorTree/Blackboard/BlackboardKeyType_Int.h"
+#include "BehaviorTree/Blackboard/BlackboardKeyType_NativeEnum.h"
+#include "BehaviorTree/Blackboard/BlackboardKeyType_Object.h"
+#include "BehaviorTree/Blackboard/BlackboardKeyType_Rotator.h"
+#include "BehaviorTree/Blackboard/BlackboardKeyType_Vector.h"
 
 namespace MCPPIE
 {
@@ -141,6 +152,54 @@ namespace MCPPIE
 
 	namespace
 	{
+		// One blackboard key as a number (#2080). Bool, int, float, enum and
+		// name-as-hash keys read as their value, an object or class key as 1
+		// when set, a vector or rotator key as the channel after a second dot.
+		bool MCPPieSampleBlackboardValue(AActor* Actor, const FString& Spec, double& OutValue, FString* OutWhy)
+		{
+			AAIController* AI = Cast<AAIController>(Actor);
+			if (!AI)
+			{
+				if (APawn* AsPawn = Cast<APawn>(Actor)) AI = Cast<AAIController>(AsPawn->GetController());
+			}
+			UBlackboardComponent* BB = AI ? AI->GetBlackboardComponent() : nullptr;
+			if (!BB)
+			{
+				if (OutWhy) *OutWhy = FString::Printf(TEXT("'%s' has no AI controller with a blackboard"), *Actor->GetActorLabel());
+				return false;
+			}
+			FString KeyName = Spec, Channel;
+			Spec.Split(TEXT("."), &KeyName, &Channel, ESearchCase::IgnoreCase, ESearchDir::FromEnd);
+			if (Channel.IsEmpty()) KeyName = Spec;
+			const FBlackboard::FKey KeyId = BB->GetKeyID(FName(*KeyName));
+			if (KeyId == FBlackboard::InvalidKey)
+			{
+				if (OutWhy) *OutWhy = FString::Printf(TEXT("the blackboard has no key '%s'"), *KeyName);
+				return false;
+			}
+			const TSubclassOf<UBlackboardKeyType> Type = BB->GetKeyType(KeyId);
+			const FName Name(*KeyName);
+			if (Type == UBlackboardKeyType_Bool::StaticClass()) { OutValue = BB->GetValueAsBool(Name) ? 1.0 : 0.0; return true; }
+			if (Type == UBlackboardKeyType_Int::StaticClass()) { OutValue = BB->GetValueAsInt(Name); return true; }
+			if (Type == UBlackboardKeyType_Float::StaticClass()) { OutValue = BB->GetValueAsFloat(Name); return true; }
+			if (Type == UBlackboardKeyType_Enum::StaticClass() || Type == UBlackboardKeyType_NativeEnum::StaticClass()) { OutValue = BB->GetValueAsEnum(Name); return true; }
+			if (Type == UBlackboardKeyType_Object::StaticClass()) { OutValue = BB->GetValueAsObject(Name) ? 1.0 : 0.0; return true; }
+			if (Type == UBlackboardKeyType_Class::StaticClass()) { OutValue = BB->GetValueAsClass(Name) ? 1.0 : 0.0; return true; }
+			if (Type == UBlackboardKeyType_Vector::StaticClass() || Type == UBlackboardKeyType_Rotator::StaticClass())
+			{
+				const bool bVec = Type == UBlackboardKeyType_Vector::StaticClass();
+				const FVector V = bVec ? BB->GetValueAsVector(Name) : BB->GetValueAsRotator(Name).Euler();
+				const FString C = Channel.ToLower();
+				if (C == TEXT("x") || C == TEXT("roll")) { OutValue = V.X; return true; }
+				if (C == TEXT("y") || C == TEXT("pitch")) { OutValue = V.Y; return true; }
+				if (C == TEXT("z") || C == TEXT("yaw")) { OutValue = V.Z; return true; }
+				if (OutWhy) *OutWhy = FString::Printf(TEXT("key '%s' is a %s: add .x, .y or .z (.roll, .pitch, .yaw for a rotator)"), *KeyName, bVec ? TEXT("vector") : TEXT("rotator"));
+				return false;
+			}
+			if (OutWhy) *OutWhy = FString::Printf(TEXT("key '%s' has a type that does not read as a number"), *KeyName);
+			return false;
+		}
+
 		// pie-studio#4 (ue-mcp#756): sample one channel of a named bone or socket
 		// transform per frame. ue-mcp's read_bone_transforms is a point-in-time
 		// read by design; a bounded frame range with timestamps is observation,
@@ -485,6 +544,25 @@ namespace MCPPIE
 				return false;
 			}
 			return ResolvePathToDouble(SubObj, PropPath, OutValue, OutWhy);
+		}
+		if (Path.StartsWith(TEXT("bb:")))
+		{
+			// "bb:<Actor>.<Key>[.X|.Y|.Z]" (#2080): a blackboard key on the AI
+			// controller of a level actor (or the actor itself when it is the
+			// controller), so an NPC's memory can be sampled beside its motion.
+			FString Head, Key;
+			if (!Path.RightChop(3).Split(TEXT("."), &Head, &Key) || Head.IsEmpty() || Key.IsEmpty())
+			{
+				if (OutWhy) *OutWhy = TEXT("expected bb:<Actor>.<Key>");
+				return false;
+			}
+			AActor* Actor = FindTrackedActor(PIEWorld, Head);
+			if (!Actor)
+			{
+				if (OutWhy) *OutWhy = FString::Printf(TEXT("no actor in the PIE world is named '%s'"), *Head);
+				return false;
+			}
+			return MCPPieSampleBlackboardValue(Actor, Key, OutValue, OutWhy);
 		}
 		if (Path.StartsWith(TEXT("bone:")) || Path.StartsWith(TEXT("bonecs:")))
 		{

@@ -31,7 +31,7 @@ export const pieTool: ToolDef = categoryTool(
     uat_run:              specBp("mutate", "Run a multiplayer acceptance scenario unattended: opens its map, starts PIE with its players, drives each step, judges it from the host and client logs, stops PIE and writes report.md and report.json. Poll uat_status.", "pie_uat_run"),
     uat_status:           specBp("read", "State of the current or last acceptance run: per-step results, verdict and report_dir.", "pie_uat_status"),
     uat_abort:            specBp("mutate", "End the acceptance run early; it stops PIE and reports what it reached.", "pie_uat_abort"),
-    record_arm:           specBp("mutate", "Arm the PIE recorder; it starts on BeginPIE and finalizes on EndPIE into Saved/MCPRecordings/<id>. Rolls back with record_disarm.", "pie_record_arm"),
+    record_arm:           specBp("mutate", "Arm the PIE recorder; it starts on BeginPIE and finalizes on EndPIE into Saved/MCPRecordings/<id>. track_values samples numbers each frame into the CSV: a pawn property path, <Actor>.<path>, sub:<Class>.<path>, bone:<Bone>.<channel>, or bb:<Actor>.<Key> for a blackboard key on an NPC's AI controller (.x/.y/.z for a vector key), so NPC memory can be read over time beside track_actors positions (#2080). Rolls back with record_disarm.", "pie_record_arm"),
     record_disarm:        specBp("mutate", "Cancel an armed recording.", "pie_record_disarm"),
     record_stop:          specBp("mutate", "Finalize the recording in flight.", "pie_record_stop"),
     record_status:        specBp("read", "Recorder state, id, frame, elapsed time and pie_active. While waiting_for_pawn: waiting_for (what is missing) and pie_worlds (each PIE world's pie_instance, net_mode, players and pawns).", "pie_record_status"),

@@ -17,6 +17,7 @@
 #include "Engine/LocalPlayer.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "Components/PrimitiveComponent.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/FileManager.h"
@@ -209,6 +210,7 @@ namespace MCPPIE
 			double Yaw = 0;
 			if (P->TryGetNumberField(TEXT("yaw"), Yaw)) Out.Yaw = Yaw;
 			P->TryGetBoolField(TEXT("face"), Out.bFace);
+			P->TryGetBoolField(TEXT("facePitch"), Out.bFacePitch);
 			if (P->TryGetStringField(TEXT("at"), Out.At) && !Out.At.IsEmpty())
 			{
 				return !P->HasField(TEXT("offset")) || StepActionPoint(P->TryGetField(TEXT("offset")), TEXT("offset"), Out.Offset, Err);
@@ -603,10 +605,27 @@ namespace MCPPIE
 			Err = FString::Printf(TEXT("place: %s fits nowhere within 360 units of %s"), *Pawn->GetName(), *Wanted.ToCompactString());
 			return false;
 		}
-		PC->SetControlRotation(Rotation);
+		// The pawn turns by yaw only; the view also pitches to look at the centre of the target's colliding
+		// bounds from the pawn's eye, so a first-person trace from the camera lands on a low or high target (#1927).
+		FRotator ControlRotation = Rotation;
+		if (Target && A.bFace && A.bFacePitch && !A.Yaw.IsSet())
+		{
+			FBox Bounds(ForceInit);
+			Target->ForEachComponent<UPrimitiveComponent>(false, [&Bounds](UPrimitiveComponent* Prim)
+			{
+				if (Prim->IsRegistered() && Prim->IsCollisionEnabled() && Prim->IsVisible())
+				{
+					Bounds += Prim->Bounds.GetBox();
+				}
+			});
+			const FVector Aim = Bounds.IsValid ? Bounds.GetCenter() : Target->GetActorLocation();
+			const FRotator Look = (Aim - Pawn->GetPawnViewLocation()).Rotation();
+			ControlRotation = FRotator(Look.Pitch, Look.Yaw, 0.0);
+		}
+		PC->SetControlRotation(ControlRotation);
 		if (OwnClientPC)
 		{
-			OwnClientPC->SetControlRotation(Rotation);
+			OwnClientPC->SetControlRotation(ControlRotation);
 			if (APawn* ClientPawn = OwnClientPC->GetPawn())
 			{
 				// The client's copy follows now instead of on the next correction.
@@ -618,10 +637,10 @@ namespace MCPPIE
 			// The owning client keeps its own facing and moves from it; it has to turn itself.
 			const FString Id = PIERemotePlayers::NewId(TEXT("uat"));
 			PIERemotePlayers::RememberId(Id, Remote);
-			Remote->SendFace(Id, Rotation);
-			Relayed.Add({ Id, A.Client, FString::Printf(TEXT("turning to yaw %.0f"), Rotation.Yaw) });
+			Remote->SendFace(Id, ControlRotation);
+			Relayed.Add({ Id, A.Client, FString::Printf(TEXT("turning to yaw %.0f pitch %.0f"), ControlRotation.Yaw, ControlRotation.Pitch) });
 		}
-		UE_LOG(LogMCPPIE, Log, TEXT("[PIE-ACT] placed %s at %s yaw %.0f"), *Pawn->GetName(), *Location.ToCompactString(), Rotation.Yaw);
+		UE_LOG(LogMCPPIE, Log, TEXT("[PIE-ACT] placed %s at %s yaw %.0f pitch %.0f"), *Pawn->GetName(), *Location.ToCompactString(), ControlRotation.Yaw, ControlRotation.Pitch);
 		LastTarget = FString::Printf(TEXT("%s in %s (%s)"), *Pawn->GetName(), *World->GetName(), *DescribePIENetMode(World));
 		return true;
 	}

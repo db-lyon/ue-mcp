@@ -285,7 +285,7 @@ void FPIEHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 	// Recording
 	Registry.RegisterHandler(TEXT("pie_record_arm"), &PieRecordArm, {
 		MCPParam::Optional(TEXT("actions"), EType::Array, TEXT("InputAction paths to record (default: every action bound on the pawn)")).Items(EType::String),
-		MCPParam::Optional(TEXT("track_values"), EType::Array, TEXT("Dotted value paths sampled each frame; sub:<Class>.<path> reads a subsystem, bone:/bonecs:<Bone>.<channel> a bone")).Items(EType::String),
+		MCPParam::Optional(TEXT("track_values"), EType::Array, TEXT("Dotted value paths sampled each frame; sub:<Class>.<path> reads a subsystem, bone:/bonecs:<Bone>.<channel> a bone, bb:<Actor>.<Key> a blackboard key on that actor's AI controller (.x/.y/.z for a vector)")).Items(EType::String),
 		MCPParam::Optional(TEXT("track_actors"), EType::Array, TEXT("Actor ids sampled for position, rotation and velocity")).Items(EType::String),
 		MCPParam::Optional(TEXT("axis_threshold"), EType::Number, TEXT("Axis change deadzone (default 0.15)")),
 		MCPParam::Optional(TEXT("sample_hz"), EType::Integer, TEXT("Sample rate (default 60)")).Min(1),

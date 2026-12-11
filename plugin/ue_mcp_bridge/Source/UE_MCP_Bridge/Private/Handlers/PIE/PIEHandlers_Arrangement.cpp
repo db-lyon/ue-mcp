@@ -24,6 +24,7 @@ void FPIEHandlers::RegisterArrangementHandlers(FMCPHandlerRegistry& Registry)
 		MCPParam::Optional(TEXT("region"), EType::String, TEXT("Play from frame 0 to this region's end and judge only the checks that start inside it")),
 		MCPParam::Optional(TEXT("from"), EType::Number, TEXT("The playhead: start playback at this frame; checks that start before it are skipped")).Min(0),
 		MCPParam::Optional(TEXT("loop"), EType::Boolean, TEXT("At the end go back to the loop start (from, else the region's start, else 0) and judge the checks there again, until arrangement_stop")),
+		MCPParam::Optional(TEXT("to"), EType::Number, TEXT("End the play, and a loop range, at this frame; checks that start at or after it are skipped")).Min(0),
 	}, MCPSpec::ContractExempt(TEXT("Loads the arrangement's level, starts PIE and plays it")));
 	Registry.RegisterHandler(TEXT("pie_arrangement_status"), &PieArrangementStatus, {
 		MCPParam::Required(TEXT("runId"), EType::String, RunIdDoc),
@@ -63,7 +64,8 @@ TSharedPtr<FJsonValue> FPIEHandlers::PieArrangementPlay(const TSharedPtr<FJsonOb
 	Cfg.RunId = RunId;
 	FString Error;
 	if (!CompileArrangement(*Arrangement, *Clips, OptionalString(Params, TEXT("region")), Cfg.Plan, Error)) return MCPError(Error);
-	if (!SetPlayhead(Cfg.Plan, OptionalNumber(Params, TEXT("from"), 0.0), OptionalBool(Params, TEXT("loop"), false), Error)) return MCPError(Error);
+	if (!SetPlayhead(Cfg.Plan, OptionalNumber(Params, TEXT("from"), 0.0), OptionalBool(Params, TEXT("loop"), false), Error,
+		OptionalNumber(Params, TEXT("to"), -1.0))) return MCPError(Error);
 	bool bStartedPIE = false;
 	if (!FPIEArrangementPlayer::Get().Play(Cfg, bStartedPIE, Error)) return MCPError(Error);
 	auto Result = MCPSuccess();

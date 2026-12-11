@@ -45,6 +45,8 @@ namespace MCPPIE
 		FString At;
 		FVector Offset = FVector(300, 0, 0);
 		bool bFace = true;
+		// With bFace, also pitch the view at the centre of the target's colliding bounds (#1927).
+		bool bFacePitch = true;
 		TOptional<double> Yaw;
 
 		bool UsesInputAction() const { return Kind == EKind::Tape || Kind == EKind::Hold || Kind == EKind::Inject; }

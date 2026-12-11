@@ -372,6 +372,13 @@ describe("the Hub service", () => {
     expect((await hub.stopPlay()).play.state).toBe("stopped");
     expect(hub.leaseView().lease).toBeNull();
     await expect(hub.play({ test: "door", from: -1 })).rejects.toThrow(/from is the playhead/);
+    await expect(hub.play({ test: "door", from: 30, to: 30 })).rejects.toThrow(/to is the frame the play ends at/);
+    const ranged = await hub.play({ test: "door", from: 10, to: 40, loop: true });
+    expect(ranged.play).toMatchObject({ from: 10, to: 40, loop: true });
+    expect(runner.played.at(-1)).toMatchObject({ from: 10, to: 40, loop: true });
+    runner.status_ = { runId: runner.played.at(-1)!.runId, state: "stopped", checks: [] };
+    await hub.stopPlay();
+    runner.played.pop();
     await expect(hub.play({ test: "nope" })).rejects.toThrow(/no arrangement nope/);
     expect(hub.runs().runs.filter((r) => r.runId === req.runId)).toEqual([]);
     await hub.tick();

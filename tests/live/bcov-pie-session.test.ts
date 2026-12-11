@@ -371,6 +371,30 @@ describe("multiplayer acceptance runs", () => {
     await waitForPie(false);
   }, 180_000);
 
+  it("a place step with face pitches the view at the target's bounds centre (#1927)", async () => {
+    await stopPie();
+    // 150 above the cube's centre and 300 in front of it: the view has to look down at it.
+    const run = {
+      name: "bcov_face_pitch", map: HOME, pie: { players: 1, net_mode: "listen", one_process: true }, join_timeout_s: 60,
+      steps: [{
+        name: "place",
+        do: [{ place: { at: CUBE, offset: { x: 300, y: 0, z: 150 }, face: true } }],
+        expect: [{ log: "host", pattern: "placed .* pitch -[1-9][0-9]", since: "run" }],
+        window_ms: 5000,
+      }],
+    };
+    await call("pie_uat_run", { scenario: run });
+    let status: Json = {};
+    for (let i = 0; i < 180; i++) {
+      status = (await call("pie_uat_status")).status as Json;
+      if (status.state === "finished") break;
+      await sleep(500);
+    }
+    expect(status.state).toBe("finished");
+    expect(status.verdict).toBe("PASS");
+    await waitForPie(false);
+  }, 180_000);
+
   it("uat_abort ends a run that is still going", async () => {
     await stopPie();
     await call("pie_uat_run", { scenario: scenario("bcov_abort", "never-logged-bcov-line", 60000) });
