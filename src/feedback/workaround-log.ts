@@ -1,3 +1,4 @@
+// @session independent: Pure text over a saved report body.
 /**
  * The "Session Workaround Log" section of a saved feedback body (#1997).
  *

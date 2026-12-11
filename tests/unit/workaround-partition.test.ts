@@ -159,7 +159,7 @@ describe("feedback(submit) and another session's calls (#1997)", () => {
     };
     const ctx = ctxFor("mcp-a", elicit);
     pushWorkaround({ code: "unreal.my_call()", timestamp: "t1" }, ctx);
-    pushWorkaround({ code: "unreal.other_agent_call('/Game/Secret/Asset')", timestamp: "t2" }, { ...ctx, leaseHolder: { id: "mcp-b", label: "b" } });
+    pushWorkaround({ code: "unreal.other_agent_call('/Game/Secret/Asset')", timestamp: "t2" }, { ...ctx, leaseHolder: { id: "mcp-b" } });
 
     await feedbackTool.actions.submit.handler!(ctx, { action: "submit", title, summary });
 
@@ -190,7 +190,7 @@ describe("feedback(submit) and another session's calls (#1997)", () => {
       // An instant decline is a client that never rendered the form: the report is saved.
       const ctx = ctxFor("mcp-a", async () => ({ action: "decline" }));
       pushWorkaround({ code: "unreal.my_call()", timestamp: "t1" }, ctx);
-      pushWorkaround({ code: "unreal.their_call()", timestamp: "t2" }, { ...ctx, leaseHolder: { id: "mcp-b", label: "b" } });
+      pushWorkaround({ code: "unreal.their_call()", timestamp: "t2" }, { ...ctx, leaseHolder: { id: "mcp-b" } });
 
       const r = (await feedbackTool.actions.submit.handler!(ctx, { action: "submit", title, summary })) as { result?: { code?: string } };
       expect(r.result?.code).toBe("form_not_presented");
