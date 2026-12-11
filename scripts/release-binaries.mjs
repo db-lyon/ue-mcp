@@ -12,16 +12,22 @@
  * each missing file and how to build and attach them.
  */
 import * as fs from "node:fs";
+import * as path from "node:path";
 import { pathToFileURL } from "node:url";
 
 /**
  * Every engine a release can ship a Win64 bridge for. `always` is required on
  * every release; `when-built` only once the binaries build includes it.
+ *
+ * `minBuildId` is the BuildId of the engine's .0 release. A preview's is lower,
+ * and the installer refuses a zip whose BuildId is not the user's engine's
+ * (#2072), so a zip built on a preview installs nowhere once users update.
+ * Hotfixes keep the .0 BuildId, which makes a floor the right test.
  */
 export const ENGINES = [
-  { version: "5.7", required: "always" },
-  { version: "5.8", required: "always" },
-  { version: "5.9", required: "when-built" },
+  { version: "5.7", required: "always", minBuildId: 47537391 },
+  { version: "5.8", required: "always", minBuildId: 55116800 },
+  { version: "5.9", required: "when-built", minBuildId: 61469031 },
 ];
 export const PLATFORM = "Win64";
 
@@ -36,8 +42,7 @@ export function requiredEngines(built = []) {
 
 /** The engine versions a manifest's assets were built for. */
 export function manifestEngines(manifest, platform = PLATFORM) {
-  const re = new RegExp(`-UE(\\d+\\.\\d+)-${platform}\\.zip$`);
-  return (manifest?.assets ?? []).map((a) => re.exec(a.file ?? "")?.[1]).filter(Boolean);
+  return (manifest?.assets ?? []).map((a) => zipEngine(a.file, platform)).filter(Boolean);
 }
 
 /** The BuildId a module manifest (`UnrealEditor.modules`) names, or null when it cannot be read. */
@@ -48,6 +53,64 @@ export function modulesBuildId(file) {
   } catch {
     return null;
   }
+}
+
+/**
+ * Why `buildId` cannot ship for engine `version`, or null when it can: below the
+ * engine's .0 release (a preview), or not a launcher changelist at all. An engine
+ * the table does not name has no floor.
+ */
+export function buildIdProblem(version, buildId) {
+  const floor = ENGINES.find((e) => e.version === version)?.minBuildId;
+  if (!floor) return null;
+  if (!/^\d+$/.test(String(buildId ?? ""))) {
+    return `UE ${version}: engine BuildId ${buildId ?? "unknown"} is not a launcher release; build the release binaries on the launcher's UE ${version}`;
+  }
+  if (Number(buildId) < floor) {
+    return `UE ${version}: engine BuildId ${buildId} is older than the ${version}.0 release (${floor}), so it is a preview; update UE ${version} in the Epic Games Launcher before building release binaries`;
+  }
+  return null;
+}
+
+/** The engine's Fab plugin folder, found where UE_MCP_Bridge.Build.cs looks for it, or null. */
+export function fabPluginDir(engineRoot) {
+  const plugins = path.join(engineRoot, "Engine", "Plugins");
+  const marketplace = path.join(plugins, "Marketplace");
+  const candidates = [path.join(plugins, "Fab")];
+  if (fs.existsSync(marketplace)) {
+    candidates.push(...fs.readdirSync(marketplace).map((d) => path.join(marketplace, d)));
+  }
+  return candidates.find((dir) =>
+    fs.existsSync(path.join(dir, "Fab.uplugin"))
+    && fs.existsSync(path.join(dir, "Source", "Fab", "Public", "Importers", "GenericAssetImporter.h"))) ?? null;
+}
+
+/**
+ * Why the binaries build must not use this engine for a release, as messages; empty when it can.
+ * Its BuildId must be at least the .0 release's. Its Fab plugin must be there, or the bridge
+ * compiles Fab's import and cache features out (#1894), and built for the same engine build, or
+ * the editor refuses to load it beside the bridge.
+ */
+export function engineProblems(engineRoot, version, platform = PLATFORM) {
+  const problems = [];
+  const engineId = modulesBuildId(path.join(engineRoot, "Engine", "Binaries", platform, "UnrealEditor.modules"));
+  const idProblem = buildIdProblem(version, engineId);
+  if (idProblem) problems.push(idProblem);
+  const fab = fabPluginDir(engineRoot);
+  if (!fab) {
+    problems.push(`UE ${version}: the Fab plugin is not installed, so the bridge would compile its Fab features out; install it from the Epic Games Launcher (Fab > Fab UE Plugin > Install to Engine) for UE ${version}`);
+  } else {
+    const fabId = modulesBuildId(path.join(fab, "Binaries", platform, "UnrealEditor.modules"));
+    if (fabId !== engineId) {
+      problems.push(`UE ${version}: the Fab plugin was built for engine BuildId ${fabId ?? "unknown"} and the engine is ${engineId ?? "unknown"}; update UE ${version} and the Fab UE Plugin in the Epic Games Launcher so they match`);
+    }
+  }
+  return problems;
+}
+
+/** The engine version a bridge zip's file name says it is for, or null. */
+export function zipEngine(file, platform = PLATFORM) {
+  return new RegExp(`-UE(\\d+\\.\\d+)-${platform}\\.zip$`).exec(file ?? "")?.[1] ?? null;
 }
 
 /**
@@ -100,6 +163,14 @@ function main() {
   const unrecorded = buildIds.filter(([, id]) => !id).map(([file]) => file);
   if (unrecorded.length) {
     console.warn(`::warning::${unrecorded.join(", ")} record no engine BuildId, so the manifest does not say which engine build each is for; rebuild them with npm run binaries:build`);
+  }
+  const tooOld = buildIds
+    .filter(([, id]) => id)
+    .map(([file, id]) => buildIdProblem(zipEngine(file), id))
+    .filter(Boolean);
+  if (tooOld.length) {
+    for (const p of tooOld) console.error(`::error::${p}`);
+    process.exit(1);
   }
   const engines = requiredEngines(built);
   const assets = fs.readFileSync(0, "utf8").split(/\r?\n/);
