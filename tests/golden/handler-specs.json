@@ -1,5 +1,5 @@
 {
-  "handlerCount": 1461,
+  "handlerCount": 1480,
   "handlers": {
     "acquire_lock": {
       "category": "lock",
@@ -2012,6 +2012,44 @@
           "type": "boolean",
           "required": false,
           "description": "Create the stage enabled (default true)"
+        }
+      ]
+    },
+    "add_niagara_user_parameter": {
+      "category": "niagara",
+      "params": [
+        {
+          "name": "systemPath",
+          "type": "string",
+          "required": true,
+          "description": "NiagaraSystem asset path",
+          "aliases": [
+            "assetPath"
+          ]
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": true,
+          "description": "Parameter name, with or without the User. prefix"
+        },
+        {
+          "name": "type",
+          "type": "string",
+          "required": false,
+          "description": "float (default) | int | bool | vector2 | vector | position | vector4 | color"
+        },
+        {
+          "name": "defaultValue",
+          "type": "any",
+          "required": false,
+          "description": "A number, a bool, [x,y,z(,w)], {x,y,z(,w)} or {r,g,b(,a)}; default zero (alpha 1)"
+        },
+        {
+          "name": "save",
+          "type": "boolean",
+          "required": false,
+          "description": "Save the system (default true)"
         }
       ]
     },
@@ -6003,6 +6041,74 @@
         }
       ]
     },
+    "asset_size_map": {
+      "category": "asset",
+      "params": [
+        {
+          "name": "assetPaths",
+          "type": "array",
+          "required": false,
+          "description": "Root packages or object paths to measure",
+          "items": "string"
+        },
+        {
+          "name": "directory",
+          "type": "string",
+          "required": false,
+          "description": "Measure every asset in this folder as its own root instead"
+        },
+        {
+          "name": "recursive",
+          "type": "boolean",
+          "required": false,
+          "description": "With directory, include subfolders (default true)"
+        },
+        {
+          "name": "includeSoft",
+          "type": "boolean",
+          "required": false,
+          "description": "Follow soft references too (default false, as the Size Map does)"
+        },
+        {
+          "name": "topN",
+          "type": "integer",
+          "required": false,
+          "description": "Heaviest packages and direct dependencies listed per root (default 20, at most 500)"
+        },
+        {
+          "name": "pathsTo",
+          "type": "array",
+          "required": false,
+          "description": "Packages to explain: the shortest dependency chain from each root to each, or null when it is not in the closure",
+          "items": "string"
+        },
+        {
+          "name": "directBreakdown",
+          "type": "boolean",
+          "required": false,
+          "description": "List each direct dependency with the size of its own closure (default true)"
+        },
+        {
+          "name": "maxPackages",
+          "type": "integer",
+          "required": false,
+          "description": "Stop a closure past this many packages (default 50000)"
+        }
+      ],
+      "choices": [
+        {
+          "mode": "exactlyOne",
+          "branches": [
+            [
+              "assetPaths"
+            ],
+            [
+              "directory"
+            ]
+          ]
+        }
+      ]
+    },
     "assign_rvt_to_landscape": {
       "category": "material",
       "params": [
@@ -9587,6 +9693,12 @@
               "description": "Accepted for shape compatibility; a camera has no scale, so it is not applied"
             }
           ]
+        },
+        {
+          "name": "bakeSkyLight",
+          "type": "boolean",
+          "required": false,
+          "description": "Bake Real Time Capture sky lights statically for this capture and restore them after. Default: only when no editor window is drawing (minimized), since only a main view refreshes them"
         },
         {
           "name": "focusActorLabel",
@@ -16791,6 +16903,13 @@
           "type": "string",
           "required": false,
           "description": "Full actor object path, the unambiguous selector; wins over actorLabel"
+        },
+        {
+          "name": "actorPaths",
+          "type": "array",
+          "required": false,
+          "description": "Several exact actor paths to delete in one call, such as the rollback of place_actors_batch",
+          "items": "string"
         }
       ]
     },
@@ -21493,6 +21612,18 @@
           "type": "boolean",
           "required": false,
           "description": "Include the engine's DescribeActiveTasks / DescribeActiveTrees dumps (default true)"
+        },
+        {
+          "name": "includeBlackboard",
+          "type": "boolean",
+          "required": false,
+          "description": "Include every blackboard key with its typed value (default true)"
+        },
+        {
+          "name": "includePawn",
+          "type": "boolean",
+          "required": false,
+          "description": "Include the controlled pawn's state: alive, possessed, health, moveStatus, focusActor, currentMontage (default true)"
         }
       ]
     },
@@ -21883,6 +22014,42 @@
           "type": "string",
           "required": true,
           "description": "Blueprint asset path to inspect"
+        }
+      ]
+    },
+    "get_geometry_cache_state": {
+      "category": "level",
+      "params": [
+        {
+          "name": "actorLabel",
+          "type": "string",
+          "required": false,
+          "description": "Actor editor label"
+        },
+        {
+          "name": "actorPath",
+          "type": "string",
+          "required": false,
+          "description": "Full actor object path"
+        },
+        {
+          "name": "componentName",
+          "type": "string",
+          "required": false,
+          "description": "GeometryCacheComponent to read when the actor has more than one"
+        }
+      ],
+      "choices": [
+        {
+          "mode": "exactlyOne",
+          "branches": [
+            [
+              "actorLabel"
+            ],
+            [
+              "actorPath"
+            ]
+          ]
         }
       ]
     },
@@ -25291,6 +25458,12 @@
             "interchange",
             "legacy"
           ]
+        },
+        {
+          "name": "keepLodBuildSettings",
+          "type": "boolean",
+          "required": false,
+          "description": "On a re-import over an existing mesh, put each LOD's build settings (recompute normals, remove degenerates, thresholds) back as they were before (default false)"
         },
         {
           "name": "save",
@@ -31087,6 +31260,23 @@
       ],
       "contractExempt": "pauses or resumes the running Insights trace"
     },
+    "pie_active_sounds": {
+      "category": "pie",
+      "params": [
+        {
+          "name": "pieInstance",
+          "type": "integer",
+          "required": false,
+          "description": "PIE world to read; default the active one"
+        },
+        {
+          "name": "includeDevice",
+          "type": "boolean",
+          "required": false,
+          "description": "Also read the PIE audio device's active sounds, with playback time and resolved volume (default true)"
+        }
+      ]
+    },
     "pie_anim_properties": {
       "category": "pie",
       "params": [
@@ -31752,6 +31942,73 @@
         }
       ],
       "contractExempt": "Writes a marker into the recording in flight"
+    },
+    "pie_montage": {
+      "category": "pie",
+      "params": [
+        {
+          "name": "actorLabel",
+          "type": "string",
+          "required": true,
+          "description": "Actor label or name in PIE"
+        },
+        {
+          "name": "componentName",
+          "type": "string",
+          "required": false,
+          "description": "SkeletalMeshComponent to drive; default the first one with an anim instance"
+        },
+        {
+          "name": "op",
+          "type": "string",
+          "required": false,
+          "description": "play | seek | pause | resume | stop | status (default status)",
+          "enum": [
+            "play",
+            "seek",
+            "pause",
+            "resume",
+            "stop",
+            "status"
+          ]
+        },
+        {
+          "name": "montagePath",
+          "type": "string",
+          "required": false,
+          "description": "AnimMontage asset; required for play, default the active montage otherwise"
+        },
+        {
+          "name": "position",
+          "type": "number",
+          "required": false,
+          "description": "play or seek: position in seconds to jump to"
+        },
+        {
+          "name": "section",
+          "type": "string",
+          "required": false,
+          "description": "play or seek: section to jump to"
+        },
+        {
+          "name": "rate",
+          "type": "number",
+          "required": false,
+          "description": "play: play rate (default 1); resume or seek: a new play rate"
+        },
+        {
+          "name": "pause",
+          "type": "boolean",
+          "required": false,
+          "description": "play or seek: pause at the position in the same call, so the pose is held exactly (default false)"
+        },
+        {
+          "name": "blendOutTime",
+          "type": "number",
+          "required": false,
+          "description": "stop: blend-out seconds (default the montage's own)"
+        }
+      ]
     },
     "pie_observe_arm": {
       "category": "pie",
@@ -33418,8 +33675,33 @@
             {
               "name": "staticMesh",
               "type": "string",
-              "required": true,
-              "description": "Static mesh asset path"
+              "required": false,
+              "description": "Static mesh asset path; give this or shape"
+            },
+            {
+              "name": "shape",
+              "type": "string",
+              "required": false,
+              "description": "Engine basic shape instead of staticMesh: Cube, Sphere, Cylinder, Cone or Plane"
+            },
+            {
+              "name": "material",
+              "type": "string",
+              "required": false,
+              "description": "Material for slot 0"
+            },
+            {
+              "name": "materials",
+              "type": "array",
+              "required": false,
+              "description": "Materials by slot; an empty string keeps that slot's mesh material",
+              "items": "string"
+            },
+            {
+              "name": "folder",
+              "type": "string",
+              "required": false,
+              "description": "World Outliner folder path, such as Blockout/Floor2"
             },
             {
               "name": "location",
@@ -34020,6 +34302,42 @@
         }
       ],
       "contractExempt": "purges loaded Python modules"
+    },
+    "pve_export": {
+      "category": "pcg",
+      "params": [
+        {
+          "name": "op",
+          "type": "string",
+          "required": false,
+          "description": "support | settings | execute | export (default) | state | cancel"
+        },
+        {
+          "name": "assetPath",
+          "type": "string",
+          "required": false,
+          "description": "Procedural Vegetation asset, or the graph inside it; every op but support needs it"
+        },
+        {
+          "name": "exportNode",
+          "type": "string",
+          "required": false,
+          "description": "One Export node by the name op=settings reports; empty exports every Export node"
+        },
+        {
+          "name": "save",
+          "type": "boolean",
+          "required": false,
+          "description": "Save the created assets (default false)"
+        },
+        {
+          "name": "overwriteExisting",
+          "type": "boolean",
+          "required": false,
+          "description": "Allow replacing existing assets where the node's Asset Replace Policy is Replace (default false)"
+        }
+      ],
+      "contractExempt": "runs the optional UE 5.9 Procedural Vegetation Editor plugin's export"
     },
     "query_components": {
       "category": "level",
@@ -35239,6 +35557,17 @@
         }
       ]
     },
+    "read_geometry_cache": {
+      "category": "asset",
+      "params": [
+        {
+          "name": "assetPath",
+          "type": "string",
+          "required": true,
+          "description": "GeometryCache asset path"
+        }
+      ]
+    },
     "read_ik_retargeter": {
       "category": "animation",
       "params": [
@@ -35693,6 +36022,44 @@
         }
       ]
     },
+    "read_niagara_curve_data_interfaces": {
+      "category": "niagara",
+      "params": [
+        {
+          "name": "systemPath",
+          "type": "string",
+          "required": true,
+          "description": "NiagaraSystem asset path",
+          "aliases": [
+            "assetPath"
+          ]
+        },
+        {
+          "name": "emitterName",
+          "type": "string",
+          "required": false,
+          "description": "Emitter handle name. Omit to address the emitter by emitterIndex"
+        },
+        {
+          "name": "nameContains",
+          "type": "string",
+          "required": false,
+          "description": "Case-insensitive substring over the data interface's object name, e.g. ColorFromCurve"
+        },
+        {
+          "name": "includeKeys",
+          "type": "boolean",
+          "required": false,
+          "description": "Return every key of every curve (default true)"
+        },
+        {
+          "name": "includeCompiled",
+          "type": "boolean",
+          "required": false,
+          "description": "Also list the compiled scripts' cached copies (default false)"
+        }
+      ]
+    },
     "read_niagara_sim_cache": {
       "category": "niagara",
       "params": [
@@ -35964,6 +36331,42 @@
           "type": "string",
           "required": true,
           "description": "ProceduralFoliageSpawner asset path"
+        }
+      ]
+    },
+    "read_render_target": {
+      "category": "asset",
+      "params": [
+        {
+          "name": "assetPath",
+          "type": "string",
+          "required": true,
+          "description": "TextureRenderTarget2D asset path, or the object path of a transient target"
+        },
+        {
+          "name": "rgbaChannels",
+          "type": "string",
+          "required": false,
+          "description": "Channels to report, letters from rgba (default rgba)"
+        },
+        {
+          "name": "region",
+          "type": "object",
+          "required": false,
+          "description": "Pixel rectangle {x, y, width, height} to read (default the whole target)"
+        },
+        {
+          "name": "stride",
+          "type": "integer",
+          "required": false,
+          "description": "Sample every Nth pixel in each axis for the stats, 1-1024 (default 1)"
+        },
+        {
+          "name": "points",
+          "type": "array",
+          "required": false,
+          "description": "Pixels [{x, y}] whose exact values to return",
+          "items": "object"
         }
       ]
     },
@@ -38760,6 +39163,32 @@
         }
       ]
     },
+    "remove_niagara_user_parameter": {
+      "category": "niagara",
+      "params": [
+        {
+          "name": "systemPath",
+          "type": "string",
+          "required": true,
+          "description": "NiagaraSystem asset path",
+          "aliases": [
+            "assetPath"
+          ]
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": true,
+          "description": "Parameter name, with or without the User. prefix"
+        },
+        {
+          "name": "save",
+          "type": "boolean",
+          "required": false,
+          "description": "Save the system (default true)"
+        }
+      ]
+    },
     "remove_pcg_node": {
       "category": "pcg",
       "params": [
@@ -40733,6 +41162,56 @@
               "actorPaths"
             ]
           ]
+        }
+      ]
+    },
+    "replace_widget_class": {
+      "category": "widget",
+      "params": [
+        {
+          "name": "assetPath",
+          "type": "string",
+          "required": true,
+          "description": "Widget Blueprint or Editor Utility asset path, e.g. /Game/UI/WBP_Example (#798)",
+          "aliases": [
+            "path"
+          ]
+        },
+        {
+          "name": "widgetName",
+          "type": "string",
+          "required": true,
+          "description": "Name of a widget inside the tree (#798)"
+        },
+        {
+          "name": "newClass",
+          "type": "string",
+          "required": true,
+          "description": "Widget class to become: alias (button), class name or path, or a Blueprint widget class path"
+        },
+        {
+          "name": "copyProperties",
+          "type": "string",
+          "required": false,
+          "description": "nonStyle (default) copies the shared layout and behaviour properties and keeps the new class's style defaults; all copies style too; none copies nothing",
+          "enum": [
+            "nonStyle",
+            "all",
+            "none"
+          ]
+        },
+        {
+          "name": "dryRun",
+          "type": "boolean",
+          "required": false,
+          "description": "Report what would be kept, copied and lost without changing the asset (default false)",
+          "default": false
+        },
+        {
+          "name": "save",
+          "type": "boolean",
+          "required": false,
+          "description": "Save the Widget Blueprint after a clean compile (default false)"
         }
       ]
     },
@@ -43508,6 +43987,54 @@
         }
       ]
     },
+    "set_actor_tick": {
+      "category": "level",
+      "params": [
+        {
+          "name": "actorLabel",
+          "type": "string",
+          "required": false,
+          "description": "Actor editor label"
+        },
+        {
+          "name": "actorPath",
+          "type": "string",
+          "required": false,
+          "description": "Full actor object path"
+        },
+        {
+          "name": "startWithTickEnabled",
+          "type": "boolean",
+          "required": false,
+          "description": "Whether this placed actor starts play with tick on"
+        },
+        {
+          "name": "tickInterval",
+          "type": "number",
+          "required": false,
+          "description": "Seconds between ticks, 0 for every frame"
+        },
+        {
+          "name": "includeComponents",
+          "type": "boolean",
+          "required": false,
+          "description": "Apply the same settings to every component that can tick (default false)"
+        }
+      ],
+      "choices": [
+        {
+          "mode": "exactlyOne",
+          "branches": [
+            [
+              "actorLabel"
+            ],
+            [
+              "actorPath"
+            ]
+          ]
+        }
+      ]
+    },
     "set_actor_tick_settings": {
       "category": "blueprint",
       "params": [
@@ -45310,14 +45837,38 @@
         {
           "name": "expressionIndex",
           "type": "number",
-          "required": true,
+          "required": false,
           "description": "Node position in the graph's expression list, as list_expressions reports it"
+        },
+        {
+          "name": "nodeDescription",
+          "type": "string",
+          "required": false,
+          "description": "Find the Custom node by its Description instead of expressionIndex; must match exactly one Custom node (#2150)"
         },
         {
           "name": "code",
           "type": "string",
           "required": false,
           "description": "HLSL code body (#617)"
+        },
+        {
+          "name": "codeFile",
+          "type": "string",
+          "required": false,
+          "description": "Read the HLSL code from this file instead of code: an absolute path or one relative to the project folder (#2150)"
+        },
+        {
+          "name": "stripLeadingCommentLines",
+          "type": "boolean",
+          "required": false,
+          "description": "With codeFile, drop the file's leading // comment lines (default false)"
+        },
+        {
+          "name": "headerLine",
+          "type": "string",
+          "required": false,
+          "description": "With codeFile, a line written above the file's code, such as // Source: M_Sky.hlsl"
         },
         {
           "name": "inputs",
@@ -45373,6 +45924,66 @@
             ],
             [
               "functionPath"
+            ]
+          ]
+        },
+        {
+          "mode": "exactlyOne",
+          "branches": [
+            [
+              "expressionIndex"
+            ],
+            [
+              "nodeDescription"
+            ]
+          ]
+        }
+      ]
+    },
+    "set_custom_primitive_data": {
+      "category": "level",
+      "params": [
+        {
+          "name": "actorLabel",
+          "type": "string",
+          "required": false,
+          "description": "Actor editor label"
+        },
+        {
+          "name": "actorPath",
+          "type": "string",
+          "required": false,
+          "description": "Full actor object path"
+        },
+        {
+          "name": "componentName",
+          "type": "string",
+          "required": false,
+          "description": "Primitive component to write; default the actor's root primitive"
+        },
+        {
+          "name": "index",
+          "type": "integer",
+          "required": true,
+          "description": "First Custom Primitive Data slot to write, 0 to 255"
+        },
+        {
+          "name": "values",
+          "type": "array",
+          "required": true,
+          "description": "Floats written from index on; one element writes one slot",
+          "items": "number"
+        }
+      ],
+      "choices": [
+        {
+          "mode": "exactlyOne",
+          "branches": [
+            [
+              "actorLabel"
+            ],
+            [
+              "actorPath"
             ]
           ]
         }
@@ -45610,6 +46221,26 @@
           "required": false,
           "description": "Exact actor editor labels",
           "items": "string"
+        },
+        {
+          "name": "actorPaths",
+          "type": "array",
+          "required": false,
+          "description": "Exact actor object paths",
+          "items": "string"
+        },
+        {
+          "name": "tags",
+          "type": "array",
+          "required": false,
+          "description": "Actors carrying any of these actor tags",
+          "items": "string"
+        },
+        {
+          "name": "tagPrefix",
+          "type": "string",
+          "required": false,
+          "description": "Actors carrying a tag that starts with this text (case-sensitive)"
         },
         {
           "name": "all",
@@ -46123,6 +46754,95 @@
         }
       ],
       "contractExempt": "toggles game view on a live level viewport"
+    },
+    "set_geometry_cache_component": {
+      "category": "level",
+      "params": [
+        {
+          "name": "actorLabel",
+          "type": "string",
+          "required": false,
+          "description": "Actor editor label"
+        },
+        {
+          "name": "actorPath",
+          "type": "string",
+          "required": false,
+          "description": "Full actor object path"
+        },
+        {
+          "name": "componentName",
+          "type": "string",
+          "required": false,
+          "description": "GeometryCacheComponent to set when the actor has more than one"
+        },
+        {
+          "name": "geometryCachePath",
+          "type": "string",
+          "required": true,
+          "description": "GeometryCache asset, or none to clear it"
+        },
+        {
+          "name": "looping",
+          "type": "boolean",
+          "required": false,
+          "description": "Loop playback"
+        },
+        {
+          "name": "playbackSpeed",
+          "type": "number",
+          "required": false,
+          "description": "Playback speed multiplier"
+        },
+        {
+          "name": "startTimeOffset",
+          "type": "number",
+          "required": false,
+          "description": "Seconds into the cache playback starts from"
+        },
+        {
+          "name": "playing",
+          "type": "boolean",
+          "required": false,
+          "description": "Start (true) or stop (false) playback"
+        }
+      ],
+      "choices": [
+        {
+          "mode": "exactlyOne",
+          "branches": [
+            [
+              "actorLabel"
+            ],
+            [
+              "actorPath"
+            ]
+          ]
+        }
+      ]
+    },
+    "set_geometry_cache_materials": {
+      "category": "asset",
+      "params": [
+        {
+          "name": "assetPath",
+          "type": "string",
+          "required": true,
+          "description": "GeometryCache asset path"
+        },
+        {
+          "name": "materials",
+          "type": "any",
+          "required": true,
+          "description": "Material paths by slot index ([path, null, path]) or an object of slot name or index to material path"
+        },
+        {
+          "name": "save",
+          "type": "boolean",
+          "required": false,
+          "description": "Save the asset (default true)"
+        }
+      ]
     },
     "set_hlod_setup_layers": {
       "category": "level",
@@ -47948,6 +48668,62 @@
         }
       ]
     },
+    "set_niagara_curve_data_interface": {
+      "category": "niagara",
+      "params": [
+        {
+          "name": "systemPath",
+          "type": "string",
+          "required": true,
+          "description": "NiagaraSystem asset path",
+          "aliases": [
+            "assetPath"
+          ]
+        },
+        {
+          "name": "emitterName",
+          "type": "string",
+          "required": false,
+          "description": "Emitter handle name. Omit to address the emitter by emitterIndex"
+        },
+        {
+          "name": "dataInterfacePath",
+          "type": "string",
+          "required": false,
+          "description": "Exact object path of the data interface, as read_niagara_curve_data_interfaces lists it"
+        },
+        {
+          "name": "nameContains",
+          "type": "string",
+          "required": false,
+          "description": "Case-insensitive substring over the data interface's object name; must match one source data interface unless all=true"
+        },
+        {
+          "name": "curves",
+          "type": "object",
+          "required": true,
+          "description": "Curve name or channel (r g b a, x y z w, value) to [{time, value, interp: linear|constant|cubic}]; each listed curve's keys are replaced"
+        },
+        {
+          "name": "all",
+          "type": "boolean",
+          "required": false,
+          "description": "Write every source data interface that matches (default false)"
+        },
+        {
+          "name": "compile",
+          "type": "boolean",
+          "required": false,
+          "description": "Recompile the system so the change renders (default true)"
+        },
+        {
+          "name": "save",
+          "type": "boolean",
+          "required": false,
+          "description": "Save the system (default true)"
+        }
+      ]
+    },
     "set_niagara_custom_hlsl": {
       "category": "niagara",
       "params": [
@@ -48149,6 +48925,75 @@
           "type": "string",
           "required": false,
           "description": "ParticleSpawn|ParticleUpdate|EmitterSpawn|EmitterUpdate|all (default all)"
+        }
+      ]
+    },
+    "set_niagara_module_input_link": {
+      "category": "niagara",
+      "params": [
+        {
+          "name": "systemPath",
+          "type": "string",
+          "required": true,
+          "description": "NiagaraSystem asset path",
+          "aliases": [
+            "assetPath"
+          ]
+        },
+        {
+          "name": "stackContext",
+          "type": "string",
+          "required": true,
+          "description": "ParticleSpawn|ParticleUpdate|EmitterSpawn|EmitterUpdate"
+        },
+        {
+          "name": "moduleName",
+          "type": "string",
+          "required": true,
+          "description": "Name of the module function call node"
+        },
+        {
+          "name": "inputName",
+          "type": "string",
+          "required": true,
+          "description": "Module input pin name"
+        },
+        {
+          "name": "linkTo",
+          "type": "string",
+          "required": false,
+          "description": "Parameter to read the input from, e.g. User.Tint or Particles.NormalizedAge"
+        },
+        {
+          "name": "hlslExpression",
+          "type": "string",
+          "required": false,
+          "description": "Inline HLSL expression whose value the input takes, e.g. Particles.NormalizedAge * 2"
+        },
+        {
+          "name": "emitterName",
+          "type": "string",
+          "required": false,
+          "description": "Emitter handle name. Omit to address the emitter by emitterIndex"
+        },
+        {
+          "name": "emitterIndex",
+          "type": "number",
+          "required": false,
+          "description": "Emitter handle index, used when emitterName is omitted"
+        }
+      ],
+      "choices": [
+        {
+          "mode": "exactlyOne",
+          "branches": [
+            [
+              "linkTo"
+            ],
+            [
+              "hlslExpression"
+            ]
+          ]
         }
       ]
     },
@@ -49540,8 +50385,14 @@
           "name": "playerMappableKeySettings",
           "type": "object",
           "required": false,
-          "description": "Per-mapping reflected settings fields; null clears the override subobject",
+          "description": "Reflected settings fields, including a settingsClass subclass's own; null clears a per-mapping override subobject",
           "nullable": true
+        },
+        {
+          "name": "settingsClass",
+          "type": "string",
+          "required": false,
+          "description": "UPlayerMappableKeySettings subclass to instance, by class path (/Script/Module.Class, a Blueprint's _C path) or name; a different class replaces the subobject, keeping the fields both share"
         },
         {
           "name": "dryRun",
@@ -50500,6 +51351,62 @@
           "required": true,
           "description": "Slot assignments: [{slotName? | slotIndex?, materialPath}]",
           "items": "object"
+        }
+      ]
+    },
+    "set_skeletal_mesh_build_settings": {
+      "category": "asset",
+      "params": [
+        {
+          "name": "assetPath",
+          "type": "string",
+          "required": true,
+          "description": "SkeletalMesh asset path"
+        },
+        {
+          "name": "settings",
+          "type": "object",
+          "required": false,
+          "description": "Build settings to write by FSkeletalMeshBuildSettings name, with or without the b prefix: bRecomputeNormals, bRecomputeTangents, bUseMikkTSpace, bComputeWeightedNormals, bRemoveDegenerates, thresholdPosition and the rest read_skeletal_mesh_build_settings lists"
+        },
+        {
+          "name": "lodSettings",
+          "type": "array",
+          "required": false,
+          "description": "Per-LOD settings instead: [{lodIndex, settings}]; not with settings",
+          "items": "object"
+        },
+        {
+          "name": "lodIndex",
+          "type": "integer",
+          "required": false,
+          "description": "LOD to target (default 0); not with allLods"
+        },
+        {
+          "name": "allLods",
+          "type": "boolean",
+          "required": false,
+          "description": "Target every LOD instead of one; not with lodIndex"
+        },
+        {
+          "name": "save",
+          "type": "boolean",
+          "required": false,
+          "description": "Save the mesh (default true)",
+          "default": true
+        }
+      ],
+      "choices": [
+        {
+          "mode": "exactlyOne",
+          "branches": [
+            [
+              "settings"
+            ],
+            [
+              "lodSettings"
+            ]
+          ]
         }
       ]
     },
@@ -53164,6 +54071,32 @@
         }
       ]
     },
+    "soundcue_set_node_properties": {
+      "category": "audio",
+      "params": [
+        {
+          "name": "cuePath",
+          "type": "string",
+          "required": true,
+          "description": "SoundCue asset path",
+          "aliases": [
+            "assetPath"
+          ]
+        },
+        {
+          "name": "nodeId",
+          "type": "string",
+          "required": true,
+          "description": "Node to edit, by the nodeId soundcue_get_graph reports"
+        },
+        {
+          "name": "properties",
+          "type": "object",
+          "required": true,
+          "description": "Fields to set, as {field: value}; dotted names reach into structs, and UE export text is accepted"
+        }
+      ]
+    },
     "source_control_add": {
       "category": "source_control",
       "params": [
@@ -54872,10 +55805,19 @@
           "description": "Rotation about the bone's origin, in space's axes (degrees)"
         },
         {
+          "name": "scaleFactor",
+          "type": "vec3",
+          "required": false,
+          "description": "Scale about the bone's origin along space's axes, a number for uniform or {x,y,z}; applied before rotation and translation. Requires moveBone=false",
+          "orTypes": [
+            "number"
+          ]
+        },
+        {
           "name": "space",
           "type": "string",
           "required": false,
-          "description": "Axes of translation and rotation: the bone's bind-pose frame (default) or the mesh's component space",
+          "description": "Axes of translation, rotation and scale: the bone's bind-pose frame (default) or the mesh's component space",
           "enum": [
             "bone",
             "component"
@@ -54886,6 +55828,12 @@
           "type": "boolean",
           "required": false,
           "description": "Move the bone's reference pose with its vertices (default true); false moves only the vertices"
+        },
+        {
+          "name": "allVertices",
+          "type": "boolean",
+          "required": false,
+          "description": "Move every vertex of the selected LODs at full weight, whatever it is skinned to (default false)"
         },
         {
           "name": "lods",
@@ -54918,6 +55866,9 @@
             ],
             [
               "rotation"
+            ],
+            [
+              "scaleFactor"
             ]
           ]
         }
@@ -55811,6 +56762,9 @@
     "acquire_lock": {
       "serverInternal": "the server's asset locks (src/dispatch/locking.ts) and asset(lock, unlock, unlock_all)"
     },
+    "add_niagara_user_parameter": {
+      "timeoutSeconds": 300
+    },
     "add_widget": {
       "timeoutSeconds": 120
     },
@@ -55840,6 +56794,9 @@
     },
     "apply_mesh_simplify": {
       "timeoutSeconds": 300
+    },
+    "asset_size_map": {
+      "timeoutSeconds": 600
     },
     "audit_asset_hygiene": {
       "timeoutSeconds": 300
@@ -56151,6 +57108,9 @@
     "remove_components_by_class": {
       "timeoutSeconds": 300
     },
+    "remove_niagara_user_parameter": {
+      "timeoutSeconds": 300
+    },
     "remove_skeletal_mesh_section": {
       "timeoutSeconds": 600
     },
@@ -56230,6 +57190,12 @@
       "timeoutSeconds": 300
     },
     "set_mesh_simple_collision": {
+      "timeoutSeconds": 300
+    },
+    "set_niagara_curve_data_interface": {
+      "timeoutSeconds": 300
+    },
+    "set_skeletal_mesh_build_settings": {
       "timeoutSeconds": 300
     },
     "simulate_procedural_foliage": {

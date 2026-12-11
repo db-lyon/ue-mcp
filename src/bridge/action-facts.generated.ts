@@ -27,6 +27,9 @@ export const ACTION_FACTS: Readonly<Record<string, ActionFacts>> = {
   "acquire_lock": {
     "serverInternal": "the server's asset locks (src/dispatch/locking.ts) and asset(lock, unlock, unlock_all)"
   },
+  "add_niagara_user_parameter": {
+    "timeoutSeconds": 300
+  },
   "add_widget": {
     "timeoutSeconds": 120
   },
@@ -56,6 +59,9 @@ export const ACTION_FACTS: Readonly<Record<string, ActionFacts>> = {
   },
   "apply_mesh_simplify": {
     "timeoutSeconds": 300
+  },
+  "asset_size_map": {
+    "timeoutSeconds": 600
   },
   "audit_asset_hygiene": {
     "timeoutSeconds": 300
@@ -367,6 +373,9 @@ export const ACTION_FACTS: Readonly<Record<string, ActionFacts>> = {
   "remove_components_by_class": {
     "timeoutSeconds": 300
   },
+  "remove_niagara_user_parameter": {
+    "timeoutSeconds": 300
+  },
   "remove_skeletal_mesh_section": {
     "timeoutSeconds": 600
   },
@@ -446,6 +455,12 @@ export const ACTION_FACTS: Readonly<Record<string, ActionFacts>> = {
     "timeoutSeconds": 300
   },
   "set_mesh_simple_collision": {
+    "timeoutSeconds": 300
+  },
+  "set_niagara_curve_data_interface": {
+    "timeoutSeconds": 300
+  },
+  "set_skeletal_mesh_build_settings": {
     "timeoutSeconds": 300
   },
   "simulate_procedural_foliage": {

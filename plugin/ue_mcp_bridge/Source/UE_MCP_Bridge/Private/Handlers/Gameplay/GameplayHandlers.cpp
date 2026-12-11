@@ -341,7 +341,8 @@ void FGameplayHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 		MCPParam::Optional(TEXT("displayName"), EType::String, TEXT("Display name written onto UPlayerMappableKeySettings")),
 		MCPParam::Optional(TEXT("displayCategory"), EType::String, TEXT("Display category (Movement, Combat, ...) written onto UPlayerMappableKeySettings")),
 		MCPParam::Optional(TEXT("settingBehavior"), EType::String, TEXT("Per-mapping behavior: InheritSettingsFromAction, OverrideSettings or IgnoreSettings")).Enum({ TEXT("InheritSettingsFromAction"), TEXT("OverrideSettings"), TEXT("IgnoreSettings") }),
-		MCPParam::Optional(TEXT("playerMappableKeySettings"), EType::Object, TEXT("Per-mapping reflected settings fields; null clears the override subobject")).Nullable(),
+		MCPParam::Optional(TEXT("playerMappableKeySettings"), EType::Object, TEXT("Reflected settings fields, including a settingsClass subclass's own; null clears a per-mapping override subobject")).Nullable(),
+		MCPParam::Optional(TEXT("settingsClass"), EType::String, TEXT("UPlayerMappableKeySettings subclass to instance, by class path (/Script/Module.Class, a Blueprint's _C path) or name; a different class replaces the subobject, keeping the fields both share")),
 		MCPSharedParam::DryRun().Describe(TEXT("Validate and report proposed settings without changing the asset (default false)")),
 		SaveFlag(),
 	}, MCPSpec::ExactlyOne({ { TEXT("inputActionPath") }, { TEXT("imcPath"), TEXT("mappingIndex") } }));
@@ -444,6 +445,8 @@ void FGameplayHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 		LivePie(),
 		MCPParam::Optional(TEXT("includeAuxNodes"), EType::Boolean, TEXT("Include the decorators and services currently active (default true)")),
 		MCPParam::Optional(TEXT("includeDebugStrings"), EType::Boolean, TEXT("Include the engine's DescribeActiveTasks / DescribeActiveTrees dumps (default true)")),
+		MCPParam::Optional(TEXT("includeBlackboard"), EType::Boolean, TEXT("Include every blackboard key with its typed value (default true)")),
+		MCPParam::Optional(TEXT("includePawn"), EType::Boolean, TEXT("Include the controlled pawn's state: alive, possessed, health, moveStatus, focusActor, currentMontage (default true)")),
 	});
 	Registry.RegisterHandler(TEXT("get_live_blackboard"), &GetLiveBlackboard, {
 		LiveActorLabel(),

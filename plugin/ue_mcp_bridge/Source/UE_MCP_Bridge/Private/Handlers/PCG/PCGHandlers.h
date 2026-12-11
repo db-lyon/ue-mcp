@@ -71,6 +71,7 @@ private:
 	static TSharedPtr<FJsonValue> GetComponentParameters(const TSharedPtr<FJsonObject>& Params);
 	static TSharedPtr<FJsonValue> SetComponentParameters(const TSharedPtr<FJsonObject>& Params);
 	static TSharedPtr<FJsonValue> SetComponentGraph(const TSharedPtr<FJsonObject>& Params);
+	static TSharedPtr<FJsonValue> PveExport(const TSharedPtr<FJsonObject>& Params);
 
 	static void ExportSubgraphSettings(const class UPCGSettings* Settings, const TSharedPtr<FJsonObject>& Node);
 	static bool ImportSubgraphSettings(class UPCGSettings* Settings, const TSharedPtr<FJsonObject>& Node, FString& Error);

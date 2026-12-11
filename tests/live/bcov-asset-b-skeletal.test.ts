@@ -302,4 +302,38 @@ describe("transform_skinned_part", () => {
     expect(restored.bindPose.location.z).toBeCloseTo(before.bindPose.location.z, 2);
     expect(restored.componentSpace!.center.z).toBeCloseTo(before.componentSpace!.center.z, 2);
   }, 240_000);
+
+  it("bakes a scale about the bone into the vertices, leaving the bone, and refuses a scale that would move the bone (#2208)", async () => {
+    const weighted = await partBones();
+    const target = weighted.find((b) => b.parentName !== "") ?? weighted[0];
+    type Box = { center: Vec; extent: Vec };
+    const box = (b: PartBounds): Box => (b as unknown as { componentSpace: Box }).componentSpace;
+    const before = await bone(target.boneName);
+
+    const refused = await callBridge(bridge, "transform_skinned_part", { assetPath: PART_MESH, boneName: target.boneName, scaleFactor: 2 });
+    expect(succeeded(refused)).toBe(false);
+    expect(JSON.stringify(refused.result ?? refused.error)).toContain("moveBone=false");
+
+    const scaled = await call("transform_skinned_part", {
+      assetPath: PART_MESH, boneName: target.boneName, scaleFactor: { x: 1, y: 1, z: 2 }, space: "component", moveBone: false, allVertices: true,
+    });
+    expect(scaled.updated).toBe(true);
+    expect(scaled.allVertices).toBe(true);
+    const lod0 = (scaled.lods as PartLod[])[0];
+    expect(lod0.verticesMoved).toBeGreaterThan(0);
+    expect(lod0.maxRenderPositionErrorCm).toBeLessThan(0.01);
+    expect(lod0.maxRenderNormalChangeDegrees).toBeLessThan(1);
+    expect(scaled.rollback).toBeUndefined();
+
+    const after = await bone(target.boneName);
+    expect(after.bindPose.location.z).toBeCloseTo(before.bindPose.location.z, 3);
+    // Every vertex scaled by 2 along z about the bone's origin, so the part's height doubles.
+    expect(box(after).extent.z).toBeCloseTo(box(before).extent.z * 2, 1);
+    expect(box(after).extent.x).toBeCloseTo(box(before).extent.x, 1);
+
+    await call("transform_skinned_part", {
+      assetPath: PART_MESH, boneName: target.boneName, scaleFactor: { x: 1, y: 1, z: 0.5 }, space: "component", moveBone: false, allVertices: true,
+    });
+    expect(box(await bone(target.boneName)).extent.z).toBeCloseTo(box(before).extent.z, 1);
+  }, 240_000);
 });

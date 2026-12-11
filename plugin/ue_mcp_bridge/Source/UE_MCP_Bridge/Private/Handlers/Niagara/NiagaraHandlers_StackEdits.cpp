@@ -972,6 +972,208 @@ TSharedPtr<FJsonValue> FNiagaraHandlers::SetDynamicInput(const TSharedPtr<FJsonO
 #endif
 }
 
+// #2044: a module input linked to a parameter (User.Tint, Particles.NormalizedAge)
+// or driven by an inline HLSL expression, the two other value modes the stack's
+// input dropdown offers beside a local value and a dynamic input.
+TSharedPtr<FJsonValue> FNiagaraHandlers::SetModuleInputLink(const TSharedPtr<FJsonObject>& Params)
+{
+	FString SystemPath, StackContext, ModuleName, InputName;
+	if (auto Err = RequireString(Params, TEXT("systemPath"), SystemPath)) return Err;
+	if (auto Err = RequireString(Params, TEXT("stackContext"), StackContext)) return Err;
+	if (auto Err = RequireString(Params, TEXT("moduleName"), ModuleName)) return Err;
+	if (auto Err = RequireString(Params, TEXT("inputName"), InputName)) return Err;
+	const FString EmitterName = OptionalString(Params, TEXT("emitterName"), TEXT(""));
+	const int32 EmitterIndex = OptionalInt(Params, TEXT("emitterIndex"), 0);
+	const FString LinkTo = OptionalString(Params, TEXT("linkTo")).TrimStartAndEnd();
+	const FString Expression = OptionalString(Params, TEXT("hlslExpression"));
+
+#if !UE_MCP_HAS_5_5_API
+	(void)EmitterIndex; (void)LinkTo; (void)Expression;
+	return MCPUnsupportedEngineError(TEXT("Niagara module input editing"), TEXT("5.5"),
+		TEXT("The NiagaraEditor stack API it reads and writes through is not exported in 5.4. On 5.4, edit the emitter stack in the Niagara editor."));
+#else
+	if (LinkTo.IsEmpty() == Expression.TrimStartAndEnd().IsEmpty())
+	{
+		return MCPError(TEXT("Pass exactly one of linkTo (a parameter such as User.Tint or Particles.NormalizedAge) or hlslExpression (an inline expression such as 'Particles.NormalizedAge * 2')."));
+	}
+	if (MCPIsProtectedAssetPath(SystemPath)) return MCPProtectedPathError(SystemPath);
+
+	REQUIRE_ASSET(UNiagaraSystem, System, SystemPath);
+
+	UNiagaraEmitter* Emitter = nullptr;
+	FGuid Version;
+	FString ResolveError;
+	FVersionedNiagaraEmitterData* Data = MCPNiagara::ResolveEmitter(System, EmitterName, EmitterIndex, Emitter, Version, ResolveError);
+	if (!Data) return MCPError(ResolveError);
+
+	MCPNiagara::FStackSlot Slot;
+	if (!MCPNiagara::ResolveStackContext(Data, StackContext, Slot) || !Slot.Script)
+	{
+		return MCPError(FString::Printf(TEXT("Unknown stackContext '%s'. Valid values: %s."), *StackContext, MCPNiagara::ValidStackContexts()));
+	}
+	UNiagaraGraph* Graph = MCPNiagara::GraphOfScript(Slot.Script);
+	if (!Graph) return MCPError(FString::Printf(TEXT("The %s script has no editor graph."), *Slot.Context));
+
+	TArray<FString> SeenModules;
+	UNiagaraNodeFunctionCall* FC = NiaAdvFindModule(Graph, ModuleName, SeenModules);
+	if (!FC)
+	{
+		return MCPError(FString::Printf(TEXT("No module named '%s' in the %s stack. Modules present: [%s]."),
+			*ModuleName, *Slot.Context, SeenModules.Num() ? *FString::Join(SeenModules, TEXT(", ")) : TEXT("none")));
+	}
+
+	FCompileConstantResolver Resolver(FVersionedNiagaraEmitter(Emitter, Version), Slot.Usage);
+	TArray<FNiagaraVariable> InputVars;
+	FNiagaraStackGraphUtilities::GetStackFunctionInputs(
+		*FC, InputVars, Resolver, FNiagaraStackGraphUtilities::ENiagaraGetStackFunctionInputPinsOptions::ModuleInputsOnly, false);
+	auto LeafOf = [](const FString& N)
+	{
+		FString Head, Leaf;
+		return N.Split(TEXT("."), &Head, &Leaf, ESearchCase::IgnoreCase, ESearchDir::FromEnd) ? Leaf : N;
+	};
+	const FNiagaraVariable* Found = InputVars.FindByPredicate([&](const FNiagaraVariable& V)
+	{
+		const FString N = V.GetName().ToString();
+		return N.Equals(InputName, ESearchCase::IgnoreCase) || LeafOf(N).Equals(InputName, ESearchCase::IgnoreCase);
+	});
+	if (!Found)
+	{
+		TArray<FString> Names;
+		for (const FNiagaraVariable& V : InputVars) Names.Add(LeafOf(V.GetName().ToString()));
+		return MCPError(FString::Printf(TEXT("Module '%s' has no input named '%s'. Its inputs are: [%s]."),
+			*ModuleName, *InputName, Names.Num() ? *FString::Join(Names, TEXT(", ")) : TEXT("none")));
+	}
+
+	const FString FullInputName = Found->GetName().ToString();
+	const FName Aliased = NiaAdvAliasedHandle(FullInputName, *FC);
+	const FNiagaraTypeDefinition InputType = Found->GetType();
+
+	// A link to a user parameter the system does not expose would compile to
+	// the type's zero; say so rather than wiring a dead name.
+	if (!LinkTo.IsEmpty() && LinkTo.StartsWith(TEXT("User."), ESearchCase::IgnoreCase))
+	{
+		TArray<FNiagaraVariable> UserVars;
+		System->GetExposedParameters().GetParameters(UserVars);
+		const FNiagaraVariable* User = UserVars.FindByPredicate([&](const FNiagaraVariable& V) { return V.GetName().ToString().Equals(LinkTo, ESearchCase::IgnoreCase); });
+		if (!User)
+		{
+			TArray<FString> Names;
+			for (const FNiagaraVariable& V : UserVars) Names.Add(V.GetName().ToString());
+			return MCPError(FString::Printf(TEXT("The system exposes no user parameter '%s'. User parameters: [%s]. Add one with niagara(add_user_parameter)."),
+				*LinkTo, *FString::Join(Names, TEXT(", "))));
+		}
+		if (User->GetType() != InputType)
+		{
+			return MCPError(FString::Printf(TEXT("'%s' is %s but input '%s' takes %s."), *LinkTo, *User->GetType().GetName(), *FullInputName, *InputType.GetName()));
+		}
+	}
+
+	FString PreviousKind = TEXT("none");
+	if (UEdGraphPin* Existing = NiaAdvFindOverridePin(Graph, Aliased))
+	{
+		PreviousKind = Existing->LinkedTo.Num() > 0 ? TEXT("wired") : TEXT("localValue");
+	}
+
+	Graph->Modify();
+	FC->Modify();
+	UEdGraphPin& OverridePin = FNiagaraStackGraphUtilities::GetOrCreateStackFunctionInputOverridePin(
+		*FC, FNiagaraParameterHandle(Aliased), InputType, FGuid(), FGuid());
+
+	int32 ReplacedNodes = 0;
+	if (OverridePin.LinkedTo.Num() > 0)
+	{
+		UEdGraphNode* Old = OverridePin.LinkedTo[0] ? OverridePin.LinkedTo[0]->GetOwningNode() : nullptr;
+		OverridePin.BreakAllPinLinks(true);
+		if (Old)
+		{
+			TSet<UEdGraphNode*> Doomed;
+			NiaAdvCollectExclusiveUpstream(Old, Doomed);
+			for (UEdGraphNode* Node : Doomed) { Graph->RemoveNode(Node); ++ReplacedNodes; }
+			Graph->RemoveNode(Old);
+			++ReplacedNodes;
+		}
+	}
+
+	FString Mode;
+	if (!LinkTo.IsEmpty())
+	{
+		Mode = TEXT("linkedParameter");
+		const FNiagaraVariableBase Linked(InputType, FName(*LinkTo));
+		TSet<FNiagaraVariableBase> Known;
+		Known.Add(Linked);
+		FNiagaraStackGraphUtilities::SetLinkedParameterValueForFunctionInput(OverridePin, Linked, Known);
+		if (OverridePin.LinkedTo.Num() == 0)
+		{
+			return MCPError(FString::Printf(TEXT("Niagara did not link '%s' to '%s'."), *FullInputName, *LinkTo));
+		}
+	}
+	else
+	{
+		// What FNiagaraStackGraphUtilities::SetCustomExpressionForFunctionInput
+		// does; that function and the node's InitAsCustomHlslDynamicInput are not
+		// exported, so the node is set up through its public reflected members.
+		Mode = TEXT("customHlsl");
+		FGraphNodeCreator<UNiagaraNodeCustomHlsl> Creator(*Graph);
+		UNiagaraNodeCustomHlsl* Hlsl = Creator.CreateNode(false);
+		Hlsl->ScriptUsage = ENiagaraScriptUsage::DynamicInput;
+		Hlsl->Signature.Name = TEXT("CustomHLSL");
+		Hlsl->Signature.Inputs.Add(FNiagaraVariable(FNiagaraTypeDefinition::GetParameterMapDef(), TEXT("Map")));
+		Hlsl->Signature.Outputs.Add(FNiagaraVariable(InputType, TEXT("CustomHLSLOutput")));
+		if (FStrProperty* Prop = NiaAdvHlslProperty(Hlsl)) Prop->SetPropertyValue_InContainer(Hlsl, Expression);
+		Hlsl->NodePosX = FC->NodePosX - 300;
+		Hlsl->NodePosY = FC->NodePosY;
+		Creator.Finalize();
+
+		UEdGraphNode* OverrideNode = OverridePin.GetOwningNode();
+		UEdGraphPin* OverrideMapIn = NiaAdvMapPin(OverrideNode, EGPD_Input);
+		UEdGraphPin* HlslMapIn = NiaAdvMapPin(Hlsl, EGPD_Input);
+		UEdGraphPin* HlslOut = nullptr;
+		for (UEdGraphPin* Pin : Hlsl->Pins)
+		{
+			if (Pin && Pin->Direction == EGPD_Output && !NiaAdvIsParameterMapPin(Pin)) { HlslOut = Pin; break; }
+		}
+		if (!HlslMapIn || !HlslOut)
+		{
+			Graph->RemoveNode(Hlsl);
+			return MCPError(TEXT("The expression node was created without its map input or value output pin."));
+		}
+		if (OverrideMapIn && OverrideMapIn->LinkedTo.Num() > 0) HlslMapIn->MakeLinkTo(OverrideMapIn->LinkedTo[0]);
+		HlslOut->MakeLinkTo(&OverridePin);
+	}
+
+	FC->MarkNodeRequiresSynchronization(TEXT("MCP_SetModuleInputLink"), true);
+	FString SaveError;
+	const bool bSaved = NiaAdvFinalize(System, Emitter, Graph, SaveError);
+
+	TSharedPtr<FJsonObject> Res = MCPSuccess();
+	if (PreviousKind == TEXT("none")) MCPSetCreated(Res); else MCPSetUpdated(Res);
+	MCPNoteSaveOutcome(Res, SystemPath, bSaved, SaveError);
+	NiaAdvEchoAddress(Res, SystemPath, EmitterName, EmitterIndex, Emitter);
+	Res->SetStringField(TEXT("stackContext"), Slot.Context);
+	Res->SetStringField(TEXT("moduleName"), FC->GetFunctionName());
+	Res->SetStringField(TEXT("inputName"), FullInputName);
+	Res->SetStringField(TEXT("inputType"), InputType.GetName());
+	Res->SetStringField(TEXT("mode"), Mode);
+	if (!LinkTo.IsEmpty()) Res->SetStringField(TEXT("linkTo"), LinkTo);
+	else Res->SetStringField(TEXT("hlslExpression"), Expression);
+	Res->SetStringField(TEXT("previousKind"), PreviousKind);
+	if (ReplacedNodes > 0) Res->SetNumberField(TEXT("replacedNodes"), ReplacedNodes);
+	if (TSharedPtr<FJsonObject> Described = NiaAdvDescribeOverride(Graph, &OverridePin, 0)) Res->SetObjectField(TEXT("override"), Described);
+
+	TSharedPtr<FJsonObject> RbPayload = NiaAdvAddressPayload(SystemPath, EmitterName, EmitterIndex);
+	RbPayload->SetStringField(TEXT("stackContext"), Slot.Context);
+	RbPayload->SetStringField(TEXT("moduleName"), FC->GetFunctionName());
+	RbPayload->SetStringField(TEXT("inputName"), FullInputName);
+	MCPSetRollback(Res, TEXT("remove_niagara_dynamic_input"), RbPayload);
+	if (PreviousKind != TEXT("none"))
+	{
+		Res->SetBoolField(TEXT("rollbackRestoresModuleDefaultOnly"), true);
+		Res->SetStringField(TEXT("rollbackNote"), TEXT("Rollback removes this override and restores the module's own default, not the value or wiring the input carried before."));
+	}
+	return MCPResult(Res);
+#endif
+}
+
 TSharedPtr<FJsonValue> FNiagaraHandlers::RemoveDynamicInput(const TSharedPtr<FJsonObject>& Params)
 {
 	FString SystemPath, StackContext, ModuleName, InputName;

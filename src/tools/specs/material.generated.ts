@@ -2453,14 +2453,38 @@ export const handlerSpecs: HandlerSpecs = {
       {
         "name": "expressionIndex",
         "type": "number",
-        "required": true,
+        "required": false,
         "description": "Node position in the graph's expression list, as list_expressions reports it"
+      },
+      {
+        "name": "nodeDescription",
+        "type": "string",
+        "required": false,
+        "description": "Find the Custom node by its Description instead of expressionIndex; must match exactly one Custom node (#2150)"
       },
       {
         "name": "code",
         "type": "string",
         "required": false,
         "description": "HLSL code body (#617)"
+      },
+      {
+        "name": "codeFile",
+        "type": "string",
+        "required": false,
+        "description": "Read the HLSL code from this file instead of code: an absolute path or one relative to the project folder (#2150)"
+      },
+      {
+        "name": "stripLeadingCommentLines",
+        "type": "boolean",
+        "required": false,
+        "description": "With codeFile, drop the file's leading // comment lines (default false)"
+      },
+      {
+        "name": "headerLine",
+        "type": "string",
+        "required": false,
+        "description": "With codeFile, a line written above the file's code, such as // Source: M_Sky.hlsl"
       },
       {
         "name": "inputs",
@@ -2516,6 +2540,17 @@ export const handlerSpecs: HandlerSpecs = {
           ],
           [
             "functionPath"
+          ]
+        ]
+      },
+      {
+        "mode": "exactlyOne",
+        "branches": [
+          [
+            "expressionIndex"
+          ],
+          [
+            "nodeDescription"
           ]
         ]
       }
@@ -3147,6 +3182,7 @@ export const schema: Record<string, z.ZodType> = {
   classes: z.array(z.string()).optional().describe("Expression classes to include, full or short names"),
   clearExisting: z.boolean().optional().describe("Delete every existing expression before building (#946)"),
   code: z.string().optional().describe("HLSL code body (#617)"),
+  codeFile: z.string().optional().describe("Read the HLSL code from this file instead of code: an absolute path or one relative to the project folder (#2150)"),
   color: z.object({ r: z.number(), g: z.number(), b: z.number(), a: z.number().optional() }).optional().describe("A colour or vector value, instead of value (set_expression_value, set_material_parameter). Base colour {r, g, b, a?}; a channel left out is 1 (set_material_base_color)"),
   colour: z.object({ r: z.number(), g: z.number(), b: z.number(), a: z.number().optional() }).optional().describe("Alias for color"),
   componentName: z.string().optional().describe("Primitive component whose material slot to read (default: the first with material slots)"),
@@ -3169,6 +3205,7 @@ export const schema: Record<string, z.ZodType> = {
   expressionType: z.string().optional().describe("Expression type, e.g. Constant3Vector, FunctionInput, FunctionOutput, If (add_expression_in_function). Expression type: Constant, TextureSample, Multiply, Lerp, ScalarParameter, etc. (add_material_expression). New material expression class or short name (insert_expression_between)"),
   functionPath: z.string().optional().describe("MaterialFunction asset path (#463) (add_expression_in_function, connect_expressions_in_function, list_expressions_in_function). MaterialFunction asset path, instead of materialPath (#1138) (delete_material_expression, set_custom_expression, set_expression_value)"),
   group: z.string().optional().describe("Parameter Group, on a parameter node (#318)"),
+  headerLine: z.string().optional().describe("With codeFile, a line written above the file's code, such as // Source: M_Sky.hlsl"),
   height: z.number().optional().describe("Image height in pixels (default 256)"),
   id: z.string().optional().describe("Re-add a removed parameter under its old id, as remove_collection_parameter's rollback does"),
   includeFilePaths: z.array(z.string()).optional().describe("Include files as virtual shader paths; replaces the list (#1948)"),
@@ -3198,6 +3235,7 @@ export const schema: Record<string, z.ZodType> = {
   name: z.string().optional().describe("Node name: inputName on a FunctionInput, outputName on a FunctionOutput, the node description otherwise. connect_expressions_in_function accepts it as a reference (add_expression_in_function). Node description (add_material_expression). Name of a new material to create and build (build_material). Material asset name (create_material, create_material_designer, create_material_simple). MaterialFunction asset name (create_material_function). Material instance asset name (create_material_instance). RuntimeVirtualTexture asset name, with no '/' or '.' (create_runtime_virtual_texture)"),
   newName: z.string().optional().describe("Rename the parameter; its id is kept, so CollectionParameter nodes stay bound"),
   newParentPath: z.string().optional().describe("New parent material or material instance path"),
+  nodeDescription: z.string().optional().describe("Find the Custom node by its Description instead of expressionIndex; must match exactly one Custom node (#2150)"),
   nodes: z.array(z.object({ name: z.string().describe("Your name for the node; connections refer to it, and it becomes the node description"), class: z.string().describe("Expression class: Multiply, LinearInterpolate, ScalarParameter, TextureSampleParameter2D, MaterialExpressionSine and so on"), posX: z.number().optional().describe("Graph X position"), posY: z.number().optional().describe("Graph Y position"), parameterName: z.string().optional().describe("Parameter name on a parameter node"), group: z.string().optional().describe("Parameter group"), sortPriority: z.number().optional().describe("Sort priority within the group"), defaultValue: z.unknown().optional().describe("ScalarParameter number, or VectorParameter colour {r,g,b,a} or [r,g,b,a]"), value: z.unknown().optional().describe("Constant number, Constant2Vector {x,y}, Constant3Vector/Constant4Vector colour"), channels: z.record(z.string(), z.unknown()).optional().describe("ComponentMask channels {r,g,b,a} as booleans"), texturePath: z.string().optional().describe("Texture on a TextureSample, TextureSampleParameter2D or TextureObject node"), properties: z.record(z.string(), z.unknown()).optional().describe("Any other UPROPERTY on the node by name, e.g. {SamplerType: 'Masks', ConstA: 1}"), code: z.string().optional().describe("Custom node HLSL body"), inputs: z.array(z.unknown()).optional().describe("Custom node input names, which connections can name as toInput"), outputType: z.string().optional().describe("Custom node return type: float1 | float2 | float3 | float4 | materialAttributes"), description: z.string().optional().describe("Custom node title"), additionalOutputs: z.array(z.unknown()).optional().describe("Custom node extra outputs: names, or {name, type}; connections can name them as fromOutput"), additionalDefines: z.array(z.unknown()).optional().describe("Custom node defines: {name, value} or 'NAME=VALUE'"), includeFilePaths: z.array(z.unknown()).optional().describe("Custom node include files, as virtual shader paths") })).optional().describe("Nodes to create. Every node is created or none is"),
   objectPath: z.string().optional().describe("Full object path of the layer, as read_material_designer reports it (remove_material_designer_layer). Full object path of the component, as read_material_designer reports it (set_material_designer_value)"),
   onConflict: z.string().optional().describe("When the asset already exists: skip (default) returns it untouched | error refuses; it never overwrites"),
@@ -3243,6 +3281,7 @@ export const schema: Record<string, z.ZodType> = {
   stage: z.string().optional().describe("Stage of the addressed layer: base | mask | index"),
   stencilCompare: z.string().optional().describe("Post-process stencil compare, e.g. Equal, Less, GreaterEqual (MSC_ prefix optional)"),
   stencilRefValue: z.number().int().optional().describe("Post-process stencil reference value, 0-255"),
+  stripLeadingCommentLines: z.boolean().optional().describe("With codeFile, drop the file's leading // comment lines (default false)"),
   targetExpression: z.string().optional().describe("Expression the wire enters (name, or index inside a MaterialFunction) (connect_expressions_in_function, connect_material_expressions). Target expression name; pass this or property (insert_expression_between)"),
   targetInput: z.string().optional().describe("Input of the target expression, by name or index (default: its first input) (connect_expressions_in_function, connect_material_expressions). Target input name or index; default first input (insert_expression_between)"),
   textureParameters: z.union([z.boolean(), z.record(z.string(), z.unknown())]).optional().describe("true makes every sample a TextureSampleParameter2D named after its key; an object {key: parameterName} names them"),

@@ -429,6 +429,12 @@ export const handlerSpecs: HandlerSpecs = {
         ]
       },
       {
+        "name": "bakeSkyLight",
+        "type": "boolean",
+        "required": false,
+        "description": "Bake Real Time Capture sky lights statically for this capture and restore them after. Default: only when no editor window is drawing (minimized), since only a main view refreshes them"
+      },
+      {
         "name": "focusActorLabel",
         "type": "string",
         "required": false,
@@ -4847,6 +4853,7 @@ export const schema: Record<string, z.ZodType> = {
   assetPath: z.string().optional().describe("Alias for sequencePath (add_sequence_section, get_sequence_binding_components, get_sequence_channel_keys, play_sequence, rebind_possessable, remove_sequence_section, render_sequence_frames, resolve_sequence_bindings, scrub_sequence, set_sequence_channel_keys, set_sequence_display_rate, set_sequence_keyframes, set_sequence_playback_range). Level Sequence asset path (add_sequence_track, get_sequence_info). Alias for objectPath (describe_object, get_property, set_property). Asset to open in its editor (open_asset). One exact package or object path to validate (validate_assets)"),
   assetPaths: z.array(z.string()).optional().describe("Exact package or object paths to validate"),
   assetRegistryTimeoutSeconds: z.number().optional().describe("start only: how long to wait for that scan (default 180)"),
+  bakeSkyLight: z.boolean().optional().describe("Bake Real Time Capture sky lights statically for this capture and restore them after. Default: only when no editor window is drawing (minimized), since only a main view refreshes them"),
   bindingGuid: z.string().optional().describe("Report only this binding (get_sequence_binding_components, resolve_sequence_bindings). Look in this binding's tracks instead of the root tracks (get_sequence_channel_keys, remove_sequence_section, set_sequence_channel_keys). The possessable to retarget. Pass this or bindingName (rebind_possessable)"),
   bindingName: z.string().optional().describe("Report only the binding with this name (get_sequence_binding_components, resolve_sequence_bindings). Look in the binding with this name (get_sequence_channel_keys, remove_sequence_section, set_sequence_channel_keys). The possessable's name, when it is unique (rebind_possessable)"),
   blendTime: z.number().optional().describe("Seconds to blend from the current view (default 0, a cut)"),

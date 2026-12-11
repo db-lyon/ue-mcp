@@ -1648,7 +1648,9 @@ TSharedPtr<FJsonValue> FLevelHandlers::PlaceActorsBatch(const TSharedPtr<FJsonOb
 		return Mesh;
 	};
 
-	int32 Spawned = 0, FailedMesh = 0, FailedSpawn = 0;
+	TMap<FString, UMaterialInterface*> MaterialCache;
+	int32 Spawned = 0, FailedMesh = 0, FailedSpawn = 0, FailedMaterial = 0;
+	TArray<TSharedPtr<FJsonValue>> SpawnedPaths;
 	TArray<TSharedPtr<FJsonValue>> Labels;
 	TArray<TSharedPtr<FJsonValue>> Errors;
 	// Attached after every spawn, so a parent may come later in the same batch (#1263).
@@ -1664,6 +1666,27 @@ TSharedPtr<FJsonValue> FLevelHandlers::PlaceActorsBatch(const TSharedPtr<FJsonOb
 
 		FString MeshPath;
 		Row->TryGetStringField(TEXT("staticMesh"), MeshPath);
+		// #2223: shape names an engine basic shape, so a blockout needs no mesh paths.
+		FString Shape;
+		if (Row->TryGetStringField(TEXT("shape"), Shape) && !Shape.IsEmpty())
+		{
+			static const TCHAR* Shapes[] = { TEXT("Cube"), TEXT("Sphere"), TEXT("Cylinder"), TEXT("Cone"), TEXT("Plane") };
+			FString Matched;
+			for (const TCHAR* Known : Shapes) if (Shape.Equals(Known, ESearchCase::IgnoreCase)) Matched = Known;
+			if (Matched.IsEmpty() || !MeshPath.IsEmpty())
+			{
+				FailedMesh++;
+				TSharedPtr<FJsonObject> Err = MakeShared<FJsonObject>();
+				Err->SetNumberField(TEXT("index"), i);
+				Err->SetStringField(TEXT("shape"), Shape);
+				Err->SetStringField(TEXT("reason"), Matched.IsEmpty()
+					? TEXT("unknown_shape: use Cube, Sphere, Cylinder, Cone or Plane")
+					: TEXT("shape_and_static_mesh: give one of shape or staticMesh"));
+				Errors.Add(MakeShared<FJsonValueObject>(Err));
+				continue;
+			}
+			MeshPath = FString::Printf(TEXT("/Engine/BasicShapes/%s.%s"), *Matched, *Matched);
+		}
 		UStaticMesh* Mesh = ResolveMesh(MeshPath);
 		if (!Mesh)
 		{
@@ -1672,6 +1695,35 @@ TSharedPtr<FJsonValue> FLevelHandlers::PlaceActorsBatch(const TSharedPtr<FJsonOb
 			Err->SetNumberField(TEXT("index"), i);
 			Err->SetStringField(TEXT("staticMesh"), MeshPath);
 			Err->SetStringField(TEXT("reason"), TEXT("static_mesh_not_found"));
+			Errors.Add(MakeShared<FJsonValueObject>(Err));
+			continue;
+		}
+		// Materials resolve before the spawn, so a bad path leaves no half-made actor.
+		TArray<UMaterialInterface*> RowMaterials;
+		FString MaterialPath;
+		TArray<FString> MaterialPaths;
+		if (Row->TryGetStringField(TEXT("material"), MaterialPath) && !MaterialPath.IsEmpty()) MaterialPaths.Add(MaterialPath);
+		const TArray<TSharedPtr<FJsonValue>>* MaterialValues = nullptr;
+		if (Row->TryGetArrayField(TEXT("materials"), MaterialValues) && MaterialValues)
+		{
+			for (const TSharedPtr<FJsonValue>& V : *MaterialValues) { FString P; MaterialPaths.Add(V.IsValid() && V->TryGetString(P) ? P : FString()); }
+		}
+		FString BadMaterial;
+		for (const FString& Path : MaterialPaths)
+		{
+			if (Path.IsEmpty()) { RowMaterials.Add(nullptr); continue; }
+			UMaterialInterface** Cached = MaterialCache.Find(Path);
+			UMaterialInterface* Material = Cached ? *Cached : MaterialCache.Add(Path, LoadObject<UMaterialInterface>(nullptr, *Path));
+			if (!Material) { BadMaterial = Path; break; }
+			RowMaterials.Add(Material);
+		}
+		if (!BadMaterial.IsEmpty())
+		{
+			FailedMaterial++;
+			TSharedPtr<FJsonObject> Err = MakeShared<FJsonObject>();
+			Err->SetNumberField(TEXT("index"), i);
+			Err->SetStringField(TEXT("material"), BadMaterial);
+			Err->SetStringField(TEXT("reason"), TEXT("material_not_found"));
 			Errors.Add(MakeShared<FJsonValueObject>(Err));
 			continue;
 		}
@@ -1698,6 +1750,10 @@ TSharedPtr<FJsonValue> FLevelHandlers::PlaceActorsBatch(const TSharedPtr<FJsonOb
 		{
 			SMC->SetStaticMesh(Mesh);
 			SMC->SetWorldScale3D(Scale);
+			for (int32 Slot = 0; Slot < RowMaterials.Num(); ++Slot)
+			{
+				if (RowMaterials[Slot]) SMC->SetMaterial(Slot, RowMaterials[Slot]);
+			}
 		}
 
 		FString Label;
@@ -1705,6 +1761,12 @@ TSharedPtr<FJsonValue> FLevelHandlers::PlaceActorsBatch(const TSharedPtr<FJsonOb
 		{
 			SMA->SetActorLabel(Label);
 		}
+		FString Folder;
+		if (Row->TryGetStringField(TEXT("folder"), Folder) && !Folder.IsEmpty())
+		{
+			SMA->SetFolderPath(FName(*Folder));
+		}
+		SpawnedPaths.Add(MakeShared<FJsonValueString>(SMA->GetPathName()));
 		const TArray<TSharedPtr<FJsonValue>>* TagValues = nullptr;
 		if (Row->TryGetArrayField(TEXT("tags"), TagValues) && TagValues)
 		{
@@ -1796,7 +1858,9 @@ TSharedPtr<FJsonValue> FLevelHandlers::PlaceActorsBatch(const TSharedPtr<FJsonOb
 	Result->SetNumberField(TEXT("spawned"), Spawned);
 	Result->SetNumberField(TEXT("failedMesh"), FailedMesh);
 	Result->SetNumberField(TEXT("failedSpawn"), FailedSpawn);
+	Result->SetNumberField(TEXT("failedMaterial"), FailedMaterial);
 	Result->SetArrayField(TEXT("labels"), Labels);
+	Result->SetArrayField(TEXT("actorPaths"), SpawnedPaths);
 	if (Attachments.Num() > 0)
 	{
 		Result->SetNumberField(TEXT("attached"), Attached);
@@ -1804,8 +1868,16 @@ TSharedPtr<FJsonValue> FLevelHandlers::PlaceActorsBatch(const TSharedPtr<FJsonOb
 		Result->SetArrayField(TEXT("attachments"), Attachments);
 	}
 	if (Errors.Num() > 0) Result->SetArrayField(TEXT("errors"), Errors);
-	Result->SetBoolField(TEXT("rollbackPossible"), false);
-	Result->SetStringField(TEXT("rollbackNote"),
-		TEXT("Undoing this means deleting the actors it spawned, and level(delete_actor) takes one actor path per call while level(delete_actors) takes filters rather than a path list. Deleting by the labels these actors carry would reach any namesake as well, so no inverse is named. labels[] is the list to delete one at a time."));
+	// #2223: the spawned actors are deleted by their exact paths, so no namesake is touched.
+	if (SpawnedPaths.Num() > 0)
+	{
+		TSharedPtr<FJsonObject> Payload = MakeShared<FJsonObject>();
+		Payload->SetArrayField(TEXT("actorPaths"), SpawnedPaths);
+		MCPSetRollback(Result, TEXT("delete_actor"), Payload);
+	}
+	else
+	{
+		MCPSetNoRollback(Result, TEXT("Nothing was spawned."));
+	}
 	return MCPResult(Result);
 }

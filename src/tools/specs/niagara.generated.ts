@@ -182,6 +182,44 @@ export const handlerSpecs: HandlerSpecs = {
       }
     ]
   },
+  "add_niagara_user_parameter": {
+    "category": "niagara",
+    "params": [
+      {
+        "name": "systemPath",
+        "type": "string",
+        "required": true,
+        "description": "NiagaraSystem asset path",
+        "aliases": [
+          "assetPath"
+        ]
+      },
+      {
+        "name": "name",
+        "type": "string",
+        "required": true,
+        "description": "Parameter name, with or without the User. prefix"
+      },
+      {
+        "name": "type",
+        "type": "string",
+        "required": false,
+        "description": "float (default) | int | bool | vector2 | vector | position | vector4 | color"
+      },
+      {
+        "name": "defaultValue",
+        "type": "any",
+        "required": false,
+        "description": "A number, a bool, [x,y,z(,w)], {x,y,z(,w)} or {r,g,b(,a)}; default zero (alpha 1)"
+      },
+      {
+        "name": "save",
+        "type": "boolean",
+        "required": false,
+        "description": "Save the system (default true)"
+      }
+    ]
+  },
   "capture_niagara_sim_cache": {
     "category": "niagara",
     "params": [
@@ -913,6 +951,44 @@ export const handlerSpecs: HandlerSpecs = {
       }
     ]
   },
+  "read_niagara_curve_data_interfaces": {
+    "category": "niagara",
+    "params": [
+      {
+        "name": "systemPath",
+        "type": "string",
+        "required": true,
+        "description": "NiagaraSystem asset path",
+        "aliases": [
+          "assetPath"
+        ]
+      },
+      {
+        "name": "emitterName",
+        "type": "string",
+        "required": false,
+        "description": "Emitter handle name. Omit to address the emitter by emitterIndex"
+      },
+      {
+        "name": "nameContains",
+        "type": "string",
+        "required": false,
+        "description": "Case-insensitive substring over the data interface's object name, e.g. ColorFromCurve"
+      },
+      {
+        "name": "includeKeys",
+        "type": "boolean",
+        "required": false,
+        "description": "Return every key of every curve (default true)"
+      },
+      {
+        "name": "includeCompiled",
+        "type": "boolean",
+        "required": false,
+        "description": "Also list the compiled scripts' cached copies (default false)"
+      }
+    ]
+  },
   "read_niagara_sim_cache": {
     "category": "niagara",
     "params": [
@@ -1159,6 +1235,32 @@ export const handlerSpecs: HandlerSpecs = {
       }
     ]
   },
+  "remove_niagara_user_parameter": {
+    "category": "niagara",
+    "params": [
+      {
+        "name": "systemPath",
+        "type": "string",
+        "required": true,
+        "description": "NiagaraSystem asset path",
+        "aliases": [
+          "assetPath"
+        ]
+      },
+      {
+        "name": "name",
+        "type": "string",
+        "required": true,
+        "description": "Parameter name, with or without the User. prefix"
+      },
+      {
+        "name": "save",
+        "type": "boolean",
+        "required": false,
+        "description": "Save the system (default true)"
+      }
+    ]
+  },
   "set_emitter_property": {
     "category": "niagara",
     "params": [
@@ -1188,6 +1290,62 @@ export const handlerSpecs: HandlerSpecs = {
         "type": "any",
         "required": true,
         "description": "New value, as a string"
+      }
+    ]
+  },
+  "set_niagara_curve_data_interface": {
+    "category": "niagara",
+    "params": [
+      {
+        "name": "systemPath",
+        "type": "string",
+        "required": true,
+        "description": "NiagaraSystem asset path",
+        "aliases": [
+          "assetPath"
+        ]
+      },
+      {
+        "name": "emitterName",
+        "type": "string",
+        "required": false,
+        "description": "Emitter handle name. Omit to address the emitter by emitterIndex"
+      },
+      {
+        "name": "dataInterfacePath",
+        "type": "string",
+        "required": false,
+        "description": "Exact object path of the data interface, as read_niagara_curve_data_interfaces lists it"
+      },
+      {
+        "name": "nameContains",
+        "type": "string",
+        "required": false,
+        "description": "Case-insensitive substring over the data interface's object name; must match one source data interface unless all=true"
+      },
+      {
+        "name": "curves",
+        "type": "object",
+        "required": true,
+        "description": "Curve name or channel (r g b a, x y z w, value) to [{time, value, interp: linear|constant|cubic}]; each listed curve's keys are replaced"
+      },
+      {
+        "name": "all",
+        "type": "boolean",
+        "required": false,
+        "description": "Write every source data interface that matches (default false)"
+      },
+      {
+        "name": "compile",
+        "type": "boolean",
+        "required": false,
+        "description": "Recompile the system so the change renders (default true)"
+      },
+      {
+        "name": "save",
+        "type": "boolean",
+        "required": false,
+        "description": "Save the system (default true)"
       }
     ]
   },
@@ -1392,6 +1550,75 @@ export const handlerSpecs: HandlerSpecs = {
         "type": "string",
         "required": false,
         "description": "ParticleSpawn|ParticleUpdate|EmitterSpawn|EmitterUpdate|all (default all)"
+      }
+    ]
+  },
+  "set_niagara_module_input_link": {
+    "category": "niagara",
+    "params": [
+      {
+        "name": "systemPath",
+        "type": "string",
+        "required": true,
+        "description": "NiagaraSystem asset path",
+        "aliases": [
+          "assetPath"
+        ]
+      },
+      {
+        "name": "stackContext",
+        "type": "string",
+        "required": true,
+        "description": "ParticleSpawn|ParticleUpdate|EmitterSpawn|EmitterUpdate"
+      },
+      {
+        "name": "moduleName",
+        "type": "string",
+        "required": true,
+        "description": "Name of the module function call node"
+      },
+      {
+        "name": "inputName",
+        "type": "string",
+        "required": true,
+        "description": "Module input pin name"
+      },
+      {
+        "name": "linkTo",
+        "type": "string",
+        "required": false,
+        "description": "Parameter to read the input from, e.g. User.Tint or Particles.NormalizedAge"
+      },
+      {
+        "name": "hlslExpression",
+        "type": "string",
+        "required": false,
+        "description": "Inline HLSL expression whose value the input takes, e.g. Particles.NormalizedAge * 2"
+      },
+      {
+        "name": "emitterName",
+        "type": "string",
+        "required": false,
+        "description": "Emitter handle name. Omit to address the emitter by emitterIndex"
+      },
+      {
+        "name": "emitterIndex",
+        "type": "number",
+        "required": false,
+        "description": "Emitter handle index, used when emitterName is omitted"
+      }
+    ],
+    "choices": [
+      {
+        "mode": "exactlyOne",
+        "branches": [
+          [
+            "linkTo"
+          ],
+          [
+            "hlslExpression"
+          ]
+        ]
       }
     ]
   },
@@ -1684,15 +1911,20 @@ export const schema: Record<string, z.ZodType> = {
   actorLabel: z.string().optional().describe("Editor label of the actor holding the NiagaraComponent; a label naming several actors is refused"),
   actorPath: z.string().optional().describe("Full actor object path, the unambiguous selector; wins over actorLabel"),
   advanceSimulation: z.boolean().optional().describe("Advance one tick before the first frame too (default false)"),
-  assetPath: z.string().optional().describe("Alias for systemPath (add_emitter_renderer, add_emitter_to_system, add_niagara_event_handler, add_niagara_module, add_niagara_simulation_stage, compile_niagara_system, get_niagara_compiled_hlsl, inspect_data_interface, list_emitter_renderers, list_emitters_in_system, list_niagara_dynamic_inputs, list_niagara_module_inputs, list_niagara_static_switches, list_niagara_system_parameters, remove_emitter_from_system, remove_emitter_renderer, remove_niagara_dynamic_input, remove_niagara_event_handler, remove_niagara_module, remove_niagara_simulation_stage, set_emitter_property, set_niagara_dynamic_input, set_niagara_module_enabled, set_niagara_module_input, set_niagara_static_switch, set_renderer_property, spawn_niagara_actor, spawn_niagara_at_location, validate_niagara_system). NiagaraEmitter asset path, or a NiagaraSystem asset path to read one of its emitters (get_emitter_info). NiagaraSystem asset path (get_niagara_info)"),
+  all: z.boolean().optional().describe("Write every source data interface that matches (default false)"),
+  assetPath: z.string().optional().describe("Alias for systemPath (add_emitter_renderer, add_emitter_to_system, add_niagara_event_handler, add_niagara_module, add_niagara_simulation_stage, add_niagara_user_parameter, compile_niagara_system, get_niagara_compiled_hlsl, inspect_data_interface, list_emitter_renderers, list_emitters_in_system, list_niagara_dynamic_inputs, list_niagara_module_inputs, list_niagara_static_switches, list_niagara_system_parameters, read_niagara_curve_data_interfaces, remove_emitter_from_system, remove_emitter_renderer, remove_niagara_dynamic_input, remove_niagara_event_handler, remove_niagara_module, remove_niagara_simulation_stage, remove_niagara_user_parameter, set_emitter_property, set_niagara_curve_data_interface, set_niagara_dynamic_input, set_niagara_module_enabled, set_niagara_module_input, set_niagara_module_input_link, set_niagara_static_switch, set_renderer_property, spawn_niagara_actor, spawn_niagara_at_location, validate_niagara_system). NiagaraEmitter asset path, or a NiagaraSystem asset path to read one of its emitters (get_emitter_info). NiagaraSystem asset path (get_niagara_info)"),
   attributeCaptureMode: z.string().optional().describe("All (default) | RenderingOnly | ExplicitAttributes"),
   attributes: z.array(z.string()).optional().describe("Attribute names to read. Bare (Position) or qualified (Particles.Position). Omit to list the layout only"),
   autoDestroy: z.boolean().optional().describe("Destroy the spawned host actor once the system finishes (default false)"),
+  compile: z.boolean().optional().describe("Recompile the system so the change renders (default true)"),
   componentName: z.string().optional().describe("NiagaraComponent instance name when the actor holds several (default: the first)"),
   cursor: z.string().optional().describe("Resume a paged read: pass back the 'nextCursor' from the previous page, unmodified"),
+  curves: z.record(z.string(), z.unknown()).optional().describe("Curve name or channel (r g b a, x y z w, value) to [{time, value, interp: linear|constant|cubic}]; each listed curve's keys are replaced"),
+  dataInterfacePath: z.string().optional().describe("Exact object path of the data interface, as read_niagara_curve_data_interfaces lists it"),
+  defaultValue: z.unknown().optional().describe("A number, a bool, [x,y,z(,w)], {x,y,z(,w)} or {r,g,b(,a)}; default zero (alpha 1)"),
   dynamicInputScript: z.string().optional().describe("The dynamic-input NiagaraScript to wire in"),
   emitterIndex: z.number().optional().describe("Emitter handle index, used when emitterName is omitted"),
-  emitterName: z.string().optional().describe("Emitter handle name. Omit to address the emitter by emitterIndex (add_emitter_renderer, add_niagara_event_handler, add_niagara_module, add_niagara_simulation_stage, get_emitter_info, get_niagara_compiled_hlsl, get_niagara_custom_hlsl, list_emitter_renderers, list_niagara_dynamic_inputs, list_niagara_module_inputs, list_niagara_static_switches, remove_emitter_from_system, remove_emitter_renderer, remove_niagara_dynamic_input, remove_niagara_event_handler, remove_niagara_module, remove_niagara_simulation_stage, set_niagara_custom_hlsl, set_niagara_dynamic_input, set_niagara_module_enabled, set_niagara_module_input, set_niagara_static_switch, set_renderer_property). Emitter to read (default: the only emitter; required when there are several) (read_niagara_sim_cache). Emitter handle name (default: the first emitter) (set_emitter_property)"),
+  emitterName: z.string().optional().describe("Emitter handle name. Omit to address the emitter by emitterIndex (add_emitter_renderer, add_niagara_event_handler, add_niagara_module, add_niagara_simulation_stage, get_emitter_info, get_niagara_compiled_hlsl, get_niagara_custom_hlsl, list_emitter_renderers, list_niagara_dynamic_inputs, list_niagara_module_inputs, list_niagara_static_switches, read_niagara_curve_data_interfaces, remove_emitter_from_system, remove_emitter_renderer, remove_niagara_dynamic_input, remove_niagara_event_handler, remove_niagara_module, remove_niagara_simulation_stage, set_niagara_curve_data_interface, set_niagara_custom_hlsl, set_niagara_dynamic_input, set_niagara_module_enabled, set_niagara_module_input, set_niagara_module_input_link, set_niagara_static_switch, set_renderer_property). Emitter to read (default: the only emitter; required when there are several) (read_niagara_sim_cache). Emitter handle name (default: the first emitter) (set_emitter_property)"),
   emitterPath: z.string().optional().describe("NiagaraEmitter asset to add"),
   emitters: z.array(z.object({ path: z.string().describe("NiagaraEmitter asset path, e.g. /Game/VFX/E_Fire") })).optional().describe("Emitters to add; one that does not load is skipped"),
   enabled: z.boolean().optional().describe("Create the stage enabled (default true) (add_niagara_simulation_stage). The state to set (set_niagara_module_enabled)"),
@@ -1702,16 +1934,21 @@ export const schema: Record<string, z.ZodType> = {
   frameIndex: z.number().int().optional().describe("Frame to read (default 0)"),
   frames: z.number().int().optional().describe("Frames to record, 1..120 (default 1). Every frame after the first advances the simulation by tickDelta"),
   hlsl: z.string().optional().describe("Body of the module's CustomHLSL node; its pins are parsed from it (create_niagara_module_from_hlsl). The new HLSL body (set_niagara_custom_hlsl)"),
+  hlslExpression: z.string().optional().describe("Inline HLSL expression whose value the input takes, e.g. Particles.NormalizedAge * 2"),
+  includeCompiled: z.boolean().optional().describe("Also list the compiled scripts' cached copies (default false)"),
   includeGpuShaders: z.boolean().optional().describe("Also wait for GPU shader compilation to finish (default false)"),
+  includeKeys: z.boolean().optional().describe("Return every key of every curve (default true)"),
   inherit: z.boolean().optional().describe("Make a child that tracks templatePath instead of a copy (default false)"),
   inputName: z.string().optional().describe("Module input pin name"),
   inputs: z.array(z.object({ name: z.string().describe("Pin name"), type: z.string().optional().describe("HLSL type (default float)") })).optional().describe("Requested inputs, counted back as requestedInputs; the pins come from the HLSL body (create_niagara_module_from_hlsl). Inputs declared on a pass-through CustomHLSL node (create_scratch_module)"),
   label: z.string().optional().describe("Editor label. Also the idempotency key: an existing actor with this label is reported rather than duplicated"),
   limit: z.number().int().optional().describe("Rows to return on this page (default 200, max 2000) (list_niagara_modules, list_niagara_systems). Values returned per attribute (default 16); min/max/avg always cover every instance (read_niagara_sim_cache)"),
+  linkTo: z.string().optional().describe("Parameter to read the input from, e.g. User.Tint or Particles.NormalizedAge"),
   location: z.object({ x: z.number(), y: z.number(), z: z.number() }).optional().describe("World location {x,y,z} (default origin)"),
-  moduleName: z.string().optional().describe("Only this module (default: every module) (list_niagara_dynamic_inputs, list_niagara_module_inputs, list_niagara_static_switches). Name of the module function call node (remove_niagara_dynamic_input, remove_niagara_module, set_niagara_dynamic_input, set_niagara_module_enabled, set_niagara_module_input, set_niagara_static_switch)"),
+  moduleName: z.string().optional().describe("Only this module (default: every module) (list_niagara_dynamic_inputs, list_niagara_module_inputs, list_niagara_static_switches). Name of the module function call node (remove_niagara_dynamic_input, remove_niagara_module, set_niagara_dynamic_input, set_niagara_module_enabled, set_niagara_module_input, set_niagara_module_input_link, set_niagara_static_switch)"),
   moduleScript: z.string().optional().describe("Stock module script path, e.g. /Niagara/Modules/Emitter/SpawnRate"),
-  name: z.string().optional().describe("Emitter asset name (create_niagara_emitter). Module script asset name (create_niagara_module_from_hlsl, create_scratch_module). System asset name (create_niagara_system, create_niagara_system_from_spec)"),
+  name: z.string().optional().describe("Parameter name, with or without the User. prefix (add_niagara_user_parameter, remove_niagara_user_parameter). Emitter asset name (create_niagara_emitter). Module script asset name (create_niagara_module_from_hlsl, create_scratch_module). System asset name (create_niagara_system, create_niagara_system_from_spec)"),
+  nameContains: z.string().optional().describe("Case-insensitive substring over the data interface's object name, e.g. ColorFromCurve (read_niagara_curve_data_interfaces). Case-insensitive substring over the data interface's object name; must match one source data interface unless all=true (set_niagara_curve_data_interface)"),
   nodeIndex: z.number().int().optional().describe("Only this CustomHLSL node (default: every one in the graph) (get_niagara_custom_hlsl). Which CustomHLSL node when the graph has several (default 0) (set_niagara_custom_hlsl)"),
   onConflict: z.string().optional().describe("When the asset already exists: skip (default) returns it untouched | error refuses; it never overwrites"),
   outputs: z.array(z.object({ name: z.string().describe("Pin name"), type: z.string().optional().describe("HLSL type (default float)") })).optional().describe("Requested outputs, counted back as requestedOutputs; the pins come from the HLSL body (create_niagara_module_from_hlsl). Outputs declared on a pass-through CustomHLSL node (create_scratch_module)"),
@@ -1725,20 +1962,22 @@ export const schema: Record<string, z.ZodType> = {
   rendererIndex: z.number().int().optional().describe("Index of the renderer on the emitter (remove_emitter_renderer). Index of the renderer on the emitter (default 0) (set_renderer_property)"),
   rendererType: z.string().optional().describe("sprite|mesh|ribbon or full class name"),
   rotation: z.object({ pitch: z.number(), yaw: z.number(), roll: z.number() }).optional().describe("World rotation {pitch,yaw,roll}"),
+  save: z.boolean().optional().describe("Save the system (default true)"),
   scaleX: z.number().optional().describe("X scale of the spawned host actor (default 1)"),
   scaleY: z.number().optional().describe("Y scale of the spawned host actor (default 1)"),
   scaleZ: z.number().optional().describe("Z scale of the spawned host actor (default 1)"),
   scriptPath: z.string().optional().describe("NiagaraScript asset holding the CustomHLSL node"),
   simCachePath: z.string().optional().describe("simCachePath from capture_niagara_sim_cache, or a NiagaraSimCache asset path"),
   sourceEmitterId: z.string().optional().describe("Id of the emitter whose events this handler listens to (default: this emitter)"),
-  stackContext: z.string().optional().describe("ParticleSpawn|ParticleUpdate|EmitterSpawn|EmitterUpdate (add_niagara_module, remove_niagara_dynamic_input, remove_niagara_module, set_niagara_dynamic_input, set_niagara_module_enabled). Stack of the addressed system graph: ParticleSpawn|ParticleUpdate|EmitterSpawn|EmitterUpdate (default ParticleUpdate) (get_niagara_custom_hlsl, set_niagara_custom_hlsl). ParticleSpawn|ParticleUpdate|EmitterSpawn|EmitterUpdate|all (default all) (list_niagara_dynamic_inputs, list_niagara_module_inputs, list_niagara_static_switches, set_niagara_module_input, set_niagara_static_switch)"),
+  stackContext: z.string().optional().describe("ParticleSpawn|ParticleUpdate|EmitterSpawn|EmitterUpdate (add_niagara_module, remove_niagara_dynamic_input, remove_niagara_module, set_niagara_dynamic_input, set_niagara_module_enabled, set_niagara_module_input_link). Stack of the addressed system graph: ParticleSpawn|ParticleUpdate|EmitterSpawn|EmitterUpdate (default ParticleUpdate) (get_niagara_custom_hlsl, set_niagara_custom_hlsl). ParticleSpawn|ParticleUpdate|EmitterSpawn|EmitterUpdate|all (default all) (list_niagara_dynamic_inputs, list_niagara_module_inputs, list_niagara_static_switches, set_niagara_module_input, set_niagara_static_switch)"),
   stageName: z.string().optional().describe("Simulation stage name"),
   summarize: z.boolean().optional().describe("Include per-component min/max/avg (default true)"),
   switchName: z.string().optional().describe("Static switch input name"),
-  systemPath: z.string().optional().describe("NiagaraSystem asset path (add_emitter_renderer, add_emitter_to_system, add_niagara_event_handler, add_niagara_module, add_niagara_simulation_stage, compile_niagara_system, get_niagara_compiled_hlsl, inspect_data_interface, list_emitter_renderers, list_emitters_in_system, list_niagara_dynamic_inputs, list_niagara_module_inputs, list_niagara_static_switches, list_niagara_system_parameters, remove_emitter_from_system, remove_emitter_renderer, remove_niagara_dynamic_input, remove_niagara_event_handler, remove_niagara_module, remove_niagara_simulation_stage, set_emitter_property, set_niagara_dynamic_input, set_niagara_module_enabled, set_niagara_module_input, set_niagara_static_switch, set_renderer_property, spawn_niagara_actor, spawn_niagara_at_location, validate_niagara_system). NiagaraSystem whose emitter to read, picked by emitterName or emitterIndex (get_emitter_info). NiagaraSystem whose emitter stack holds the CustomHLSL node (get_niagara_custom_hlsl, set_niagara_custom_hlsl). Alias for assetPath (get_niagara_info)"),
+  systemPath: z.string().optional().describe("NiagaraSystem asset path (add_emitter_renderer, add_emitter_to_system, add_niagara_event_handler, add_niagara_module, add_niagara_simulation_stage, add_niagara_user_parameter, compile_niagara_system, get_niagara_compiled_hlsl, inspect_data_interface, list_emitter_renderers, list_emitters_in_system, list_niagara_dynamic_inputs, list_niagara_module_inputs, list_niagara_static_switches, list_niagara_system_parameters, read_niagara_curve_data_interfaces, remove_emitter_from_system, remove_emitter_renderer, remove_niagara_dynamic_input, remove_niagara_event_handler, remove_niagara_module, remove_niagara_simulation_stage, remove_niagara_user_parameter, set_emitter_property, set_niagara_curve_data_interface, set_niagara_dynamic_input, set_niagara_module_enabled, set_niagara_module_input, set_niagara_module_input_link, set_niagara_static_switch, set_renderer_property, spawn_niagara_actor, spawn_niagara_at_location, validate_niagara_system). NiagaraSystem whose emitter to read, picked by emitterName or emitterIndex (get_emitter_info). NiagaraSystem whose emitter stack holds the CustomHLSL node (get_niagara_custom_hlsl, set_niagara_custom_hlsl). Alias for assetPath (get_niagara_info)"),
   targetIndex: z.number().int().optional().describe("Stack insert position; -1 (default) appends"),
   templatePath: z.string().optional().describe("Emitter asset to copy as the starting point (default: the empty emitter with the standard modules and a sprite renderer)"),
   tickDelta: z.number().optional().describe("Seconds per advanced tick (default 1/60)"),
+  type: z.string().optional().describe("float (default) | int | bool | vector2 | vector | position | vector4 | color"),
   value: z.unknown().optional().describe("New value, as a string (set_emitter_property). A scalar, [x,y,z], {x,y,z[,w]} or {r,g,b[,a]} (alpha defaults to 1); a gapped object, an empty array or a non-finite number is refused (set_niagara_module_input). The value of a float, int or bool parameter (set_niagara_parameter). Switch value, as a string (set_niagara_static_switch). New value: a bool, number or string, an asset path for an object property, or JSON for a struct, enum, name or array (set_renderer_property)"),
   valueX: z.number().optional().describe("X component of a vector parameter"),
   valueY: z.number().optional().describe("Y component of a vector parameter"),

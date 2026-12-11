@@ -48,6 +48,8 @@ namespace MCPPIE
 		// With bFace, also pitch the view at the centre of the target's colliding bounds (#1927).
 		bool bFacePitch = true;
 		TOptional<double> Yaw;
+		// Capture: the composited game viewport, UMG and Slate included (#1934).
+		bool bIncludeUI = false;
 
 		bool UsesInputAction() const { return Kind == EKind::Tape || Kind == EKind::Hold || Kind == EKind::Inject; }
 	};

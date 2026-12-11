@@ -158,6 +158,10 @@ private:
 	static TSharedPtr<FJsonValue> BatchTranslate(const TSharedPtr<FJsonObject>& Params);
 	// #264: explicit per-instance batch spawn (mesh+transform per actor)
 	static TSharedPtr<FJsonValue> PlaceActorsBatch(const TSharedPtr<FJsonObject>& Params);
+	static TSharedPtr<FJsonValue> SetGeometryCache(const TSharedPtr<FJsonObject>& Params);
+	static TSharedPtr<FJsonValue> GetGeometryCacheState(const TSharedPtr<FJsonObject>& Params);
+	static TSharedPtr<FJsonValue> SetCustomPrimitiveData(const TSharedPtr<FJsonObject>& Params);
+	static TSharedPtr<FJsonValue> SetActorTick(const TSharedPtr<FJsonObject>& Params);
 	// #420: raycast + #419 snap-to-floor (spatial level operations)
 	static TSharedPtr<FJsonValue> ShapeTrace(const TSharedPtr<FJsonObject>& Params);
 	static TSharedPtr<FJsonValue> LineTrace(const TSharedPtr<FJsonObject>& Params);

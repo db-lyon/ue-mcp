@@ -140,6 +140,8 @@ namespace MCPPIE
 		double ValueZ = 0.0;
 		int32 DurationMs = 0;
 		FString CaptureName;
+		// capture: include the composited UMG/Slate layer (include_ui, #1934).
+		bool bCaptureIncludeUI = false;
 		FString Command;
 		FString Label;
 		TArray<FVector> TapeValues;

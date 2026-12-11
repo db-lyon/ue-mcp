@@ -304,6 +304,45 @@ describe("level batch placement and deletion", () => {
     expect(((await details(child)).location as Vec).x).toBeCloseTo(200, 0);
   }, 120_000);
 
+  it("place_actors_batch spawns basic shapes with a material and folder, hides them by tag, and rolls back by path (#2223)", async () => {
+    const floor1 = `${PREFIX}ShapeFloor1`;
+    const floor2 = `${PREFIX}ShapeFloor2`;
+    const out = await call("place_actors_batch", {
+      actors: [
+        { shape: "Cylinder", label: floor1, location: { x: 0, y: 26500, z: 0 }, material: GRID_MATERIAL, folder: "BCov/Blockout/F1", tags: ["Floor_1"] },
+        { shape: "cone", label: floor2, location: { x: 200, y: 26500, z: 300 }, scale: { x: 2, y: 2, z: 1 }, folder: "BCov/Blockout/F2", tags: ["Floor_2"] },
+        { shape: "Pyramid", label: `${PREFIX}ShapeBad` },
+        { shape: "Cube", label: `${PREFIX}ShapeBadMat`, material: "/Game/NoSuch/M_Missing.M_Missing" },
+      ],
+    });
+    expect(out.spawned).toBe(2);
+    expect(out.failedMesh).toBe(1);
+    expect(out.failedMaterial).toBe(1);
+    expect((out.actorPaths as string[]).length).toBe(2);
+    expect((await meshComponent(floor1)).materials as string[]).toEqual(expect.arrayContaining([expect.stringContaining("WorldGridMaterial")]));
+    expect(String((await meshComponent(floor2)).staticMesh ?? JSON.stringify(await meshComponent(floor2)))).toContain("Cone");
+    expect((await details(floor1)).folderPath).toBe("BCov/Blockout/F1");
+    expect((await details(floor2)).folderPath).toBe("BCov/Blockout/F2");
+
+    // Preview floor 1: hide every floor above it by tag prefix.
+    const hidden = await call("set_editor_visibility", { hidden: true, tagPrefix: "Floor_2" });
+    expect(hidden.affected).toEqual([floor2]);
+    let listed = await call("get_world_outliner", { nameFilter: `${PREFIX}ShapeFloor`, editorHidden: true });
+    expect((listed.actors as Json[]).map((a) => a.label)).toEqual([floor2]);
+    const shown = hidden.rollback as { method: string; payload: Json };
+    await call(shown.method, shown.payload);
+    listed = await call("get_world_outliner", { nameFilter: `${PREFIX}ShapeFloor`, editorHidden: true });
+    expect((listed.actors as Json[]).length).toBe(0);
+    const byTags = await call("set_editor_visibility", { hidden: true, tags: ["Floor_1", "Floor_2"] });
+    expect(byTags.changed).toBe(2);
+    await call("set_editor_visibility", { hidden: false, tags: ["Floor_1", "Floor_2"] });
+
+    const undo = out.rollback as { method: string; payload: Json };
+    expect(undo.method).toBe("delete_actor");
+    await call(undo.method, undo.payload);
+    expect(succeeded(await callBridge(bridge, "get_actor_details", { actorLabel: floor1 }))).toBe(false);
+  }, 120_000);
+
   it("spawn_grid places a grid get_actors_by_class finds, and delete_actors removes it", async () => {
     const prefix = `${PREFIX}Grid`;
     const out = await call("spawn_grid", { staticMesh: CUBE, min: { x: 0, y: 27000, z: 0 }, max: { x: 300, y: 27300, z: 0 }, countX: 2, countY: 2, labelPrefix: prefix });
