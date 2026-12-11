@@ -161,6 +161,51 @@ describe("on_editor_loss", () => {
     expect(Date.now() - started).toBeLessThan(1000);
   });
 
+  it("never waits after the flow stopped the editor itself, even before a custom task (#2221)", async () => {
+    const bridge = new StubBridge();
+    bridge.returnAfterMs = -1;
+    const guard = new EditorLossGuard(bridge, {
+      policy: "resume",
+      timeoutMs: 60_000,
+      isReadOnly: () => false,
+      // A project task has no action spec, so it counts as needing the editor.
+      needsEditor: (name) => name !== "editor.stop_editor",
+      stopsEditor: (name) => name === "editor.stop_editor",
+    });
+    const { registry } = registryOf([
+      (b) => { b.drop("stopped"); return { success: true }; },
+      () => ({ success: true, data: { built: true } }),
+    ], bridge);
+    await runStep(guard, registry, "editor.stop_editor");
+    const started = Date.now();
+    const built = await runStep(guard, registry, "project.my_ubt_build");
+    expect(built).toEqual({ success: true, data: { built: true } });
+    expect(Date.now() - started).toBeLessThan(1000);
+  });
+
+  it("waits again once the editor the flow stopped has come back and dropped", async () => {
+    const bridge = new StubBridge();
+    const guard = new EditorLossGuard(bridge, {
+      policy: "resume",
+      timeoutMs: 200,
+      isReadOnly: () => false,
+      stopsEditor: (name) => name === "editor.stop_editor",
+    });
+    const { registry } = registryOf([
+      (b) => { b.drop("stopped"); return { success: true }; },
+      (b) => {
+        b.isConnected = true;
+        for (const l of (b as unknown as { listeners: Set<(c: { connected: boolean }) => void> }).listeners) l({ connected: true });
+        return { success: true };
+      },
+      (b) => ({ success: b.isConnected }),
+    ], bridge);
+    await runStep(guard, registry, "editor.stop_editor");
+    await runStep(guard, registry, "editor.start_editor");
+    bridge.drop("crashed");
+    expect((await runStep(guard, registry, "level.place_actor")).success).toBe(true);
+  });
+
   it("a rollback step that hits a drop waits and runs once more", async () => {
     const bridge = new StubBridge();
     const guard = guardFor(bridge, "fail");

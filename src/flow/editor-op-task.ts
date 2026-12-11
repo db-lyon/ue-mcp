@@ -21,6 +21,9 @@ const STEPS: Record<EditorOperation, string[]> = {
   rebuild: ["editor.stop_editor", "project.build", "editor.start_editor"],
 };
 
+/** Tasks that stop the editor on purpose, after which its absence is no loss (#2221). */
+export const EDITOR_STOP_TASKS: ReadonlySet<string> = new Set(["editor.stop_editor"]);
+
 /** Task names of the operations above, which manage the editor rather than call it. */
 export const EDITOR_OPERATION_TASKS: ReadonlySet<string> = new Set(Object.keys(STEPS).map((op) => `editor.${op}`));
 

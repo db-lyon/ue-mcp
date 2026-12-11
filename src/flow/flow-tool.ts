@@ -42,7 +42,7 @@ import {
   type EditorLossReport,
 } from "./editor-loss.js";
 import { actionSpecOf, taskEffect } from "../surface/action-effects.js";
-import { EDITOR_OPERATION_TASKS } from "./editor-op-task.js";
+import { EDITOR_OPERATION_TASKS, EDITOR_STOP_TASKS } from "./editor-op-task.js";
 import { deriveFlowInputs } from "./flow-inputs.js";
 import { withStepApproval } from "./step-approval.js";
 
@@ -289,6 +289,7 @@ function makeLossGuard(
     timeoutMs: timeoutSeconds ? timeoutSeconds * 1000 : DEFAULT_EDITOR_LOSS_TIMEOUT_MS,
     isReadOnly: (taskName) => taskEffect(taskName, graph).effect === "read",
     needsEditor: (taskName) => !actionSpecOf(taskName, graph)?.offline && !EDITOR_OPERATION_TASKS.has(taskName),
+    stopsEditor: (taskName) => EDITOR_STOP_TASKS.has(taskName),
     // Filesystem only, and only while the editor is away, so it never holds stale copies.
     restoreWhileDown: () => {
       if (!snapshot.current) return false;
