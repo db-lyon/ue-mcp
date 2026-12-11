@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { validateSubmission } from "../../src/tools/feedback.js";
+import { FEEDBACK_TITLE_MAX } from "../../src/feedback/title-limit.js";
 
 const realPy = "import unreal\nfoo = unreal.do_thing()";
 const realSummary =
@@ -31,6 +32,16 @@ describe("validateSubmission", () => {
   it("rejects short titles", () => {
     const r = validateSubmission("bp bug", realSummary, realPy, undefined, 1);
     expect(r?.code).toBe("title_too_short");
+  });
+
+  it("rejects a title the signing service would refuse, naming the length and the limit (#1995)", () => {
+    const long = `blueprint.set_class_default does not save the asset ${"and more detail ".repeat(12)}`.trim();
+    expect(long.length).toBeGreaterThan(FEEDBACK_TITLE_MAX);
+    const r = validateSubmission(long, realSummary, realPy, undefined, 1);
+    expect(r?.code).toBe("title_too_long");
+    expect(r?.message).toContain(`at most ${FEEDBACK_TITLE_MAX}`);
+    expect(r?.message).toContain(`got ${long.length}`);
+    expect(validateSubmission(long.slice(0, FEEDBACK_TITLE_MAX), realSummary, realPy, undefined, 1)).toBeNull();
   });
 
   it("rejects meta/apology submissions", () => {
