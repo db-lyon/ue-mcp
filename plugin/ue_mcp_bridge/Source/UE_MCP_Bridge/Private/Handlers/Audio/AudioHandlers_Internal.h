@@ -154,4 +154,40 @@ namespace MCPAudio
 			}
 		}
 	}
+
+	/** Keep a node's per-input float arrays (a Mixer's or Concatenator's
+	 *  InputVolume, a Random's Weights) one entry per input slot, new entries at
+	 *  1.0 (#2272). Returns how many arrays were resized. */
+	inline int32 SyncPerInputArrays(USoundNode* Node)
+	{
+		if (!Node) return 0;
+		int32 Resized = 0;
+		for (const TCHAR* Name : { TEXT("InputVolume"), TEXT("Weights") })
+		{
+			FArrayProperty* Prop = FindFProperty<FArrayProperty>(Node->GetClass(), Name);
+			if (!Prop || !Prop->Inner->IsA<FFloatProperty>()) continue;
+			FScriptArrayHelper Helper(Prop, Prop->ContainerPtrToValuePtr<void>(Node));
+			const int32 Want = Node->ChildNodes.Num();
+			if (Helper.Num() == Want) continue;
+			Node->Modify();
+			const int32 Had = Helper.Num();
+			Helper.Resize(Want);
+			for (int32 i = Had; i < Want; ++i) *reinterpret_cast<float*>(Helper.GetRawPtr(i)) = 1.0f;
+			++Resized;
+		}
+		return Resized;
+	}
+
+	/** Friendly or class name to the soundcue_add_node keyword: wave_player,
+	 *  WavePlayer and SoundNodeWavePlayer all name the same node (#2272). */
+	inline FString NormalizeCueNodeType(const FString& In)
+	{
+		FString T = In.TrimStartAndEnd();
+		if (T.StartsWith(TEXT("USoundNode"))) T.RightChopInline(10);
+		else if (T.StartsWith(TEXT("SoundNode"))) T.RightChopInline(9);
+		T.ReplaceInline(TEXT("_"), TEXT(""));
+		T.ToLowerInline();
+		if (T == TEXT("waveplayer") || T == TEXT("wave")) return TEXT("wave_player");
+		return T;
+	}
 }
