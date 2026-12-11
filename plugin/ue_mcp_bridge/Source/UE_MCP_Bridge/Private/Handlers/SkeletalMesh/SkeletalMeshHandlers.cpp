@@ -847,12 +847,14 @@ void FSkeletalMeshHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 		MCPParam::Required(TEXT("boneName"), EType::String, TEXT("Bone to move; every vertex skinned to it or to a bone below it moves by its weight")),
 		MCPParam::Optional(TEXT("translation"), EType::Vec3, TEXT("Offset in space's axes (cm)")),
 		MCPParam::Optional(TEXT("rotation"), EType::Rotator, TEXT("Rotation about the bone's origin, in space's axes (degrees)")),
-		MCPParam::Optional(TEXT("space"), EType::String, TEXT("Axes of translation and rotation: the bone's bind-pose frame (default) or the mesh's component space")).Enum({ TEXT("bone"), TEXT("component") }),
+		MCPParam::Optional(TEXT("scaleFactor"), EType::Vec3, TEXT("Scale about the bone's origin along space's axes, a number for uniform or {x,y,z}; applied before rotation and translation. Requires moveBone=false")).Or(EType::Number),
+		MCPParam::Optional(TEXT("space"), EType::String, TEXT("Axes of translation, rotation and scale: the bone's bind-pose frame (default) or the mesh's component space")).Enum({ TEXT("bone"), TEXT("component") }),
 		MCPParam::Optional(TEXT("moveBone"), EType::Boolean, TEXT("Move the bone's reference pose with its vertices (default true); false moves only the vertices")),
+		MCPParam::Optional(TEXT("allVertices"), EType::Boolean, TEXT("Move every vertex of the selected LODs at full weight, whatever it is skinned to (default false)")),
 		MCPParam::Optional(TEXT("lods"), EType::Array, TEXT("LOD indices whose source vertices move (default every LOD); generated LODs follow their base LOD")).Items(EType::Integer),
 		MCPSharedParam::DryRun().Describe(TEXT("Validate every LOD and report what would move without writing anything")),
 		MCPParam::Optional(TEXT("save"), EType::Boolean, TEXT("Save the mesh after the rebuild (default true)")).Default(true),
-	}, MCPSpec::AtLeastOne({ { TEXT("translation") }, { TEXT("rotation") } }));
+	}, MCPSpec::AtLeastOne({ { TEXT("translation") }, { TEXT("rotation") }, { TEXT("scaleFactor") } }));
 	Registry.RegisterHandlerWithTimeout(TEXT("generate_skeletal_mesh_lods"), &GenerateSkeletalMeshLods, 600.0f, {
 		MCPParam::Optional(TEXT("assetPath"), EType::String, TEXT("One SkeletalMesh")),
 		MCPParam::Optional(TEXT("assetPaths"), EType::Array, TEXT("SkeletalMeshes, at most 500")).Items(EType::String),
