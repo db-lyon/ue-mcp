@@ -141,7 +141,8 @@ void SMCPPIEStudioPanel::RegisterTab()
 		}))
 		.SetDisplayName(FText::FromString(TEXT("PIE Studio")))
 		.SetTooltipText(FText::FromString(TEXT("PIE Studio: record, replay, observe")))
-		.SetGroup(WorkspaceMenu::GetMenuStructure().GetToolsCategory());
+		// Kept out of the general Tools list: Tools > UE-MCP > PIE Studio opens it (RegisterToolbarButton).
+		.SetMenuType(ETabSpawnerMenuType::Hidden);
 }
 
 void SMCPPIEStudioPanel::UnregisterTab()
@@ -159,6 +160,17 @@ TSharedPtr<FExtender> SMCPPIEStudioPanel::ToolbarExtender;
 void SMCPPIEStudioPanel::RegisterToolbarButton()
 {
 	RegisterPIEStudioStyle();
+
+	// Every ue-mcp tool sits in one Tools section, "UEMCP" labelled UE-MCP, which other ue-mcp editor plugins
+	// add their own entries to, rather than scattered through the general Tools list.
+	UToolMenu* Tools = UToolMenus::Get()->ExtendMenu("LevelEditor.MainMenu.Tools");
+	FToolMenuSection& ToolsSection = Tools->FindOrAddSection("UEMCP", FText::FromString(TEXT("UE-MCP")));
+	ToolsSection.AddMenuEntry(
+		"OpenMCPPIEStudio",
+		FText::FromString(TEXT("PIE Studio")),
+		FText::FromString(TEXT("PIE Studio: record, replay, observe")),
+		FSlateIcon(),
+		FUIAction(FExecuteAction::CreateStatic(&SMCPPIEStudioPanel::OpenTab)));
 
 	UToolMenu* ToolBar = UToolMenus::Get()->ExtendMenu("LevelEditor.LevelEditorToolBar.PlayToolBar");
 	FToolMenuSection& Section = ToolBar->FindOrAddSection("MCPPIEStudio");
@@ -305,6 +317,10 @@ void SMCPPIEStudioPanel::RegisterToolbarButton()
 
 void SMCPPIEStudioPanel::UnregisterToolbarButton()
 {
+	if (UToolMenus* Menus = UToolMenus::TryGet())
+	{
+		Menus->RemoveEntry("LevelEditor.MainMenu.Tools", "UEMCP", "OpenMCPPIEStudio");
+	}
 	UnregisterPIEStudioStyle();
 }
 
