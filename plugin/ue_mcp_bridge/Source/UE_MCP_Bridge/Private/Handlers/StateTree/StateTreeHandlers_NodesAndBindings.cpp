@@ -50,7 +50,9 @@
 #include "Dom/JsonObject.h"
 #include "Dom/JsonValue.h"
 #include "MCPEngineCompat.h"
+#if UE_MCP_HAS_STRING_OUTPUT_DEVICE_HEADER
 #include "Misc/StringOutputDevice.h"
+#endif
 #include "UObject/UnrealType.h"
 
 #include "StateTree.h"

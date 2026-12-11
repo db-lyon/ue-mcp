@@ -35,7 +35,12 @@ public class UE_MCP_BridgeMVVM : ModuleRules
 		// that tells the handlers the plugin is unavailable.
 		bool bMVVMPresent = System.IO.File.Exists(System.IO.Path.Combine(
 			EngineDirectory, "Plugins", "Runtime", "ModelViewViewModel", "Source", "ModelViewViewModelEditor", "Public", "MVVMEditorSubsystem.h"));
-		if (bMVVMPresent && Target.bBuildEditor)
+		// UE 5.4's viewmodel editor API differs from what this module is written
+		// against (SetDestinationPathForBinding takes three arguments, and there is
+		// no GetDefaultViewModelName or CreateDefaultResolver), so on 5.4 it builds
+		// as the stub too. Viewmodel authoring answers "unavailable" there.
+		bool bEngineHasCurrentMVVMApi = Target.Version.MajorVersion > 5 || (Target.Version.MajorVersion == 5 && Target.Version.MinorVersion >= 5);
+		if (bMVVMPresent && Target.bBuildEditor && bEngineHasCurrentMVVMApi)
 		{
 			PrivateDependencyModuleNames.AddRange(new string[]
 			{

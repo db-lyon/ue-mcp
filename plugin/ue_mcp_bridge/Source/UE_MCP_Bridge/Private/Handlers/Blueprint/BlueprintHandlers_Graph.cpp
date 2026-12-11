@@ -46,6 +46,11 @@
 #include "K2Node_CallDelegate.h"
 #include "K2Node_BaseMCDelegate.h"
 #include "K2Node_ConstructObjectFromClass.h"
+#include "K2Node_StructOperation.h"
+#include "AnimGraphNode_LinkedAnimGraph.h"
+#include "AnimGraphNode_LinkedAnimLayer.h"
+#include "Animation/AnimInstance.h"
+#include "Animation/AnimLayerInterface.h"
 #include "UObject/UnrealType.h"
 #include "UObject/Package.h"
 #include "UObject/TopLevelAssetPath.h"
@@ -75,6 +80,52 @@
 namespace
 {
 	constexpr int32 DefaultSafeReadGraphLimit = 128;
+
+	/** #1914: the nodeParams keys add_node applies to this node's class. Keep in step
+	 *  with the special cases in AddNode; a key outside this list is reported as not
+	 *  read instead of being dropped without a word. */
+	TArray<FString> AddNodeParamsNotRead(const UEdGraphNode* Node, const TSharedPtr<FJsonObject>& NodeParams)
+	{
+		TArray<FString> NotRead;
+		if (!Node || !NodeParams.IsValid()) return NotRead;
+		TArray<const TCHAR*> Known;
+		const FString ClassName = Node->GetClass()->GetName();
+		if (Node->IsA<UK2Node_CallFunction>())
+			Known.Append({ TEXT("functionName"), TEXT("memberName"), TEXT("targetClass"), TEXT("memberParent"), TEXT("className"), TEXT("FunctionReference") });
+		if (Node->IsA<UK2Node_Event>())
+			Known.Append({ TEXT("eventName"), TEXT("memberName"), TEXT("eventClass"), TEXT("memberParent"), TEXT("EventReference") });
+		if (Node->IsA<UK2Node_VariableGet>())
+			Known.Append({ TEXT("variableName"), TEXT("VariableReference"), TEXT("ownerClass") });
+		if (Node->IsA<UK2Node_VariableSet>())
+			Known.Append({ TEXT("variableName"), TEXT("VariableReference") });
+		if (Node->IsA<UK2Node_DynamicCast>())
+			Known.Append({ TEXT("targetClass"), TEXT("TargetType") });
+		if (Node->IsA<UK2Node_BaseMCDelegate>())
+			Known.Append({ TEXT("delegateName"), TEXT("functionName"), TEXT("memberName"), TEXT("ownerClass"), TEXT("targetClass"), TEXT("memberParent"), TEXT("DelegateReference") });
+		if (ClassName == TEXT("K2Node_EnhancedInputAction"))
+			Known.Append({ TEXT("inputAction"), TEXT("InputAction") });
+		if (Node->IsA<UK2Node_Timeline>())
+			Known.Add(TEXT("timelineName"));
+		if (Node->IsA<UK2Node_ComponentBoundEvent>())
+			Known.Append({ TEXT("componentName"), TEXT("delegateName"), TEXT("eventName") });
+		if (ClassName == TEXT("K2Node_GetSubsystem") || ClassName == TEXT("K2Node_GetSubsystemFromPC"))
+			Known.Append({ TEXT("customClass"), TEXT("CustomClass"), TEXT("subsystemClass") });
+		if (Node->IsA<UK2Node_StructOperation>())
+			Known.Append({ TEXT("structType"), TEXT("struct") });
+		if (Node->IsA<UAnimGraphNode_LinkedAnimLayer>())
+			Known.Append({ TEXT("interface"), TEXT("layer"), TEXT("layerName"), TEXT("instanceClass") });
+		else if (Node->IsA<UAnimGraphNode_LinkedAnimGraph>())
+			Known.Append({ TEXT("instanceClass"), TEXT("animBlueprint") });
+
+		for (const auto& Pair : NodeParams->Values)
+		{
+			const FString Key(*Pair.Key);
+			const bool bKnown = Known.ContainsByPredicate([&Key](const TCHAR* K) { return Key.Equals(K, ESearchCase::IgnoreCase); });
+			if (!bKnown) NotRead.Add(Key);
+		}
+		NotRead.Sort();
+		return NotRead;
+	}
 }
 
 
@@ -735,6 +786,124 @@ TSharedPtr<FJsonValue> FBlueprintHandlers::AddNode(const TSharedPtr<FJsonObject>
 		}
 	}
 
+	// #1914: a struct node (Make Struct, Break Struct, Set Members in Struct) takes its
+	// pins from StructType, which has to be set before AllocateDefaultPins. Without it
+	// the node was created with no pins and the call answered success.
+	if (UK2Node_StructOperation* StructNode = Cast<UK2Node_StructOperation>(NewNode))
+	{
+		FString StructSpec;
+		if (NodeParams && !(*NodeParams)->TryGetStringField(TEXT("structType"), StructSpec))
+			(*NodeParams)->TryGetStringField(TEXT("struct"), StructSpec);
+		{
+			if (StructSpec.IsEmpty())
+			{
+				NewNode->MarkAsGarbage();
+				return MCPError(FString::Printf(TEXT(
+					"%s needs nodeParams.structType, the struct whose members become its pins (a path such as "
+					"/Script/CoreUObject.Vector or /Game/S_MyStruct.S_MyStruct, or a short name such as Vector)."),
+					*NewNode->GetClass()->GetName()));
+			}
+			FString StructError;
+			UScriptStruct* Struct = MCPResolveScriptStruct(StructSpec, &StructError, /*bTryAddedF*/ true);
+			if (!Struct)
+			{
+				NewNode->MarkAsGarbage();
+				return MCPError(FString::Printf(TEXT("nodeParams.structType: struct '%s' not found.%s%s"),
+					*StructSpec, StructError.IsEmpty() ? TEXT("") : TEXT(" "), *StructError));
+			}
+			StructNode->StructType = Struct;
+		}
+	}
+
+	// #1914: a Linked Anim Graph's input pose pins come from the target class's AnimGraph,
+	// and a Linked Anim Layer's from its interface's layer, so both are set before the pins
+	// are allocated, as the editor's own spawner does. Setting InstanceClass afterwards
+	// grows no pins. FunctionReference is protected, so it is reached by reflection.
+	if (NodeParams && NewNode->IsA<UAnimGraphNode_LinkedAnimGraphBase>())
+	{
+		auto ResolveAnimClass = [](const FString& Spec, UClass* Base) -> UClass*
+		{
+			if (Spec.IsEmpty()) return nullptr;
+			UClass* Found = nullptr;
+			if (UBlueprint* BP = Cast<UBlueprint>(MCPLoadAssetObject(Spec)))
+			{
+				Found = BP->GeneratedClass;
+			}
+			if (!Found) Found = MCPResolveClass(Spec);
+			return (Found && Found->IsChildOf(Base)) ? Found : nullptr;
+		};
+		FMemberReference* FunctionRef = nullptr;
+		if (FStructProperty* RefProp = CastField<FStructProperty>(NewNode->GetClass()->FindPropertyByName(TEXT("FunctionReference"))))
+		{
+			FunctionRef = RefProp->ContainerPtrToValuePtr<FMemberReference>(NewNode);
+		}
+		auto FunctionGuid = [](UClass* Class, FName Name)
+		{
+			FGuid Guid;
+			FBlueprintEditorUtils::GetFunctionGuidFromClassByFieldName(FBlueprintEditorUtils::GetMostUpToDateClass(Class), Name, Guid);
+			return Guid;
+		};
+
+		if (UAnimGraphNode_LinkedAnimLayer* LayerNode = Cast<UAnimGraphNode_LinkedAnimLayer>(NewNode))
+		{
+			FString InterfaceSpec, LayerName, InstanceSpec;
+			(*NodeParams)->TryGetStringField(TEXT("interface"), InterfaceSpec);
+			if (!(*NodeParams)->TryGetStringField(TEXT("layer"), LayerName))
+				(*NodeParams)->TryGetStringField(TEXT("layerName"), LayerName);
+			(*NodeParams)->TryGetStringField(TEXT("instanceClass"), InstanceSpec);
+			UClass* Interface = nullptr;
+			if (!InterfaceSpec.IsEmpty())
+			{
+				Interface = ResolveAnimClass(InterfaceSpec, UAnimLayerInterface::StaticClass());
+				if (!Interface)
+				{
+					NewNode->MarkAsGarbage();
+					return MCPError(FString::Printf(TEXT("nodeParams.interface: '%s' is not an animation layer interface (pass the interface Blueprint's path)."), *InterfaceSpec));
+				}
+				LayerNode->Node.Interface = Interface;
+			}
+			if (!InstanceSpec.IsEmpty())
+			{
+				UClass* Instance = ResolveAnimClass(InstanceSpec, UAnimInstance::StaticClass());
+				if (!Instance)
+				{
+					NewNode->MarkAsGarbage();
+					return MCPError(FString::Printf(TEXT("nodeParams.instanceClass: '%s' is not an Animation Blueprint or anim instance class."), *InstanceSpec));
+				}
+				LayerNode->Node.InstanceClass = Instance;
+			}
+			if (!LayerName.IsEmpty())
+			{
+				LayerNode->Node.Layer = FName(*LayerName);
+				if (FunctionRef)
+				{
+					if (Interface) FunctionRef->SetExternalMember(FName(*LayerName), Interface, FunctionGuid(Interface, FName(*LayerName)));
+					else FunctionRef->SetSelfMember(FName(*LayerName));
+				}
+			}
+		}
+		else if (UAnimGraphNode_LinkedAnimGraph* GraphNode = Cast<UAnimGraphNode_LinkedAnimGraph>(NewNode))
+		{
+			FString InstanceSpec;
+			if (!(*NodeParams)->TryGetStringField(TEXT("instanceClass"), InstanceSpec))
+				(*NodeParams)->TryGetStringField(TEXT("animBlueprint"), InstanceSpec);
+			if (!InstanceSpec.IsEmpty())
+			{
+				UClass* Instance = ResolveAnimClass(InstanceSpec, UAnimInstance::StaticClass());
+				if (!Instance)
+				{
+					NewNode->MarkAsGarbage();
+					return MCPError(FString::Printf(TEXT("nodeParams.instanceClass: '%s' is not an Animation Blueprint or anim instance class."), *InstanceSpec));
+				}
+				GraphNode->Node.InstanceClass = Instance;
+				if (FunctionRef)
+				{
+					FunctionRef->SetExternalMember(UEdGraphSchema_K2::GN_AnimGraph, Instance, FunctionGuid(Instance, UEdGraphSchema_K2::GN_AnimGraph));
+				}
+			}
+		}
+	}
+
 	// #201/#231: K2Node_ConstructObjectFromClass-derived nodes (SpawnActorFromClass,
 	// ConstructObject, AddComponent, etc.) assert in PostPlacedNewNode if the
 	// owning graph has not been Modify()'d first - the assert lives in
@@ -816,6 +985,23 @@ TSharedPtr<FJsonValue> FBlueprintHandlers::AddNode(const TSharedPtr<FJsonObject>
 		PinsArray.Add(MakeShared<FJsonValueObject>(PinObj));
 	}
 	Result->SetArrayField(TEXT("pins"), PinsArray);
+
+	// #1914: name the nodeParams keys this node class does not take. They were
+	// not applied, and set_node_property is the way to set any other property.
+	if (NodeParams)
+	{
+		const TArray<FString> NotRead = AddNodeParamsNotRead(NewNode, *NodeParams);
+		if (NotRead.Num() > 0)
+		{
+			TArray<TSharedPtr<FJsonValue>> NotReadJson;
+			for (const FString& Key : NotRead) NotReadJson.Add(MakeShared<FJsonValueString>(Key));
+			Result->SetArrayField(TEXT("nodeParamsNotRead"), NotReadJson);
+			Result->SetStringField(TEXT("nodeParamsNote"), FString::Printf(TEXT(
+				"%s does not take nodeParams %s, so they were not applied. Set another node property with "
+				"blueprint(set_node_property) after add_node."),
+				*NewNode->GetClass()->GetName(), *FString::Join(NotRead, TEXT(", "))));
+		}
+	}
 
 	// Rollback: delete the node we just created by guid.
 	// Note: add_node has no natural key, so we cannot short-circuit on replay.
@@ -3191,6 +3377,7 @@ TSharedPtr<FJsonValue> FBlueprintHandlers::ConnectPinsBatch(const TSharedPtr<FJs
 
 	int32 Connected = 0, Existed = 0, Failed = 0, BrokenLinks = 0;
 	TArray<TSharedPtr<FJsonValue>> Detail;
+	TArray<TSharedPtr<FJsonObject>> Inverses;
 	for (const TSharedPtr<FJsonValue>& Entry : *ConnectionsArray)
 	{
 		const TSharedPtr<FJsonObject> Obj = Entry->AsObject();
@@ -3242,6 +3429,16 @@ TSharedPtr<FJsonValue> FBlueprintHandlers::ConnectPinsBatch(const TSharedPtr<FJs
 		{
 			EntryResult->SetStringField(TEXT("status"), TEXT("connected"));
 			Connected++;
+			// #2067: disconnect_pins breaks exactly this wire, as connect_pins returns.
+			TSharedPtr<FJsonObject> Payload = MakeShared<FJsonObject>();
+			Payload->SetStringField(TEXT("path"), AssetPath);
+			Payload->SetStringField(TEXT("graphName"), GraphName);
+			Payload->SetStringField(TEXT("nodeId"), Src->NodeGuid.ToString());
+			Payload->SetStringField(TEXT("pinName"), SrcPin);
+			Payload->SetStringField(TEXT("linkedNodeId"), Tgt->NodeGuid.ToString());
+			Payload->SetStringField(TEXT("linkedPinName"), TgtPin);
+			MCPSetRollback(EntryResult, TEXT("disconnect_pins"), Payload);
+			Inverses.Add(Payload);
 			TArray<TSharedPtr<FJsonValue>> Severed = MCPPinLinksSevered(Src, SrcSelf, SrcBefore);
 			Severed.Append(MCPPinLinksSevered(Tgt, TgtSelf, TgtBefore));
 			if (Severed.Num() > 0)
@@ -3281,13 +3478,32 @@ TSharedPtr<FJsonValue> FBlueprintHandlers::ConnectPinsBatch(const TSharedPtr<FJs
 	Result->SetArrayField(TEXT("results"), Detail);
 	Result->SetBoolField(TEXT("unchanged"), Connected == 0);
 
-	// Same hole as connect_pins: nothing in the Blueprint surface breaks a pin
-	// link, so a batch of wirings has no inverse call either.
-	Result->SetBoolField(TEXT("rollbackPossible"), false);
-	Result->SetStringField(TEXT("rollbackNote"), TEXT(
-		"No action breaks a Blueprint pin link, so these connections have no inverse call. delete_node is not it: it "
-		"would remove nodes this call only wired up. The per-connection results say which links were newly made, "
-		"which is what a manual undo would have to break."));
+	// #2067: blueprint(disconnect_pins) breaks one wire, so each new connection
+	// carries its own inverse in results[], and a batch that made one wire
+	// returns that inverse as its rollback.
+	const FString SeveredNote = BrokenLinks > 0
+		? FString::Printf(TEXT(" The %d link(s) these connections severed are named in each result's brokenLinks; feed each back through connect_pins to re-make it."), BrokenLinks)
+		: FString();
+	if (Inverses.Num() == 1)
+	{
+		MCPSetRollback(Result, TEXT("disconnect_pins"), Inverses[0]);
+		if (BrokenLinks > 0)
+		{
+			Result->SetBoolField(TEXT("rollbackLossy"), true);
+			Result->SetStringField(TEXT("rollbackNote"), TEXT("disconnect_pins removes the wire this call made.") + SeveredNote);
+		}
+	}
+	else if (Inverses.Num() == 0)
+	{
+		MCPSetNoRollback(Result, TEXT("No connection was made, so there is nothing to break."));
+	}
+	else
+	{
+		MCPSetNoRollback(Result, FString::Printf(TEXT(
+			"%d connections were made, and blueprint(disconnect_pins) breaks one wire per call. Each results[] entry with "
+			"status connected carries its own disconnect_pins rollback; call those to undo the batch.%s"),
+			Inverses.Num(), *SeveredNote));
+	}
 	return MCPResult(Result);
 }
 

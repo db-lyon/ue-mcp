@@ -1,5 +1,6 @@
 #include "EditorHandlers.h"
 #include "HandlerUtils.h"
+#include "HandlerEngineVersion.h"
 #include "ShaderCompiler.h"
 #include "MaterialShared.h"
 #include "Materials/MaterialInterface.h"
@@ -18,7 +19,7 @@ TSharedPtr<FJsonValue> FEditorHandlers::GetShaderCompileStatus(const TSharedPtr<
 		for (TObjectIterator<UMaterialInterface> It; It; ++It)
 		{
 			const UMaterialInterface* Material = *It;
-			const FMaterialResource* Resource = Material->GetMaterialResource(GMaxRHIShaderPlatform);
+			const FMaterialResource* Resource = Material->GetMaterialResource(UE_MCP_MATERIAL_RESOURCE_ARG);
 			if (!Resource || PendingMaterials.Contains(Resource) || Resource->IsCompilationFinished()) continue;
 			PendingMaterials.Add(Resource);
 		}

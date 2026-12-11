@@ -19,7 +19,7 @@
 #include "UObject/UObjectIterator.h"
 #include "Algo/Reverse.h"
 #include "HandlerPropertyText.h"
-#if UE_MCP_HAS_5_5_API
+#if UE_MCP_HAS_STRING_OUTPUT_DEVICE_HEADER
 #include "Misc/StringOutputDevice.h"
 #else
 // 5.4 still declares FStringOutputDevice alongside FString.

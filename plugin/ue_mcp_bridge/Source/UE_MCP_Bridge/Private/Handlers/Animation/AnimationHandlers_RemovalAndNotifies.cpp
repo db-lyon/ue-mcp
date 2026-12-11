@@ -130,10 +130,10 @@ TSharedPtr<FJsonValue> FAnimationHandlers::SetStateMachineEntry(const TSharedPtr
 			TEXT("Recreate it with animation(create_state_machine)."), *SMName));
 	}
 
-#if UE_MCP_HAS_5_5_API
+#if UE_MCP_HAS_ANIM_STATE_ENTRY_OUTPUT_PIN
 	UEdGraphPin* EntryPin = Entry->GetOutputPin();
 #else
-	// 5.4's UAnimStateEntryNode has no GetOutputPin(); the entry node allocates
+	// UAnimStateEntryNode has no GetOutputPin() before 5.7; the entry node allocates
 	// exactly one output pin, which is the same pin that accessor returns.
 	UEdGraphPin* EntryPin = nullptr;
 	for (UEdGraphPin* Pin : Entry->Pins)

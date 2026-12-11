@@ -390,7 +390,7 @@ namespace MCPPIE
 		for (const FClipTrack& T : Take.Input) if (const UInputAction* A = LoadObject<UInputAction>(nullptr, *T.Action)) Arm(A);
 		if (Armed.Num() == 0 && PlayerInput)
 		{
-			for (TObjectIterator<UInputAction> It; It; ++It) if (*It && PlayerInput->FindActionInstanceData(*It)) Arm(*It);
+			for (TObjectIterator<UInputAction> It; It; ++It) if (PlayerInput->FindActionInstanceData(*It)) Arm(*It);
 		}
 		UE_LOG(LogMCPPIE, Log, TEXT("[PIE-HUB] punched in at frame %.1f, recording %d actions"), Timeline.Position, Armed.Num());
 	}

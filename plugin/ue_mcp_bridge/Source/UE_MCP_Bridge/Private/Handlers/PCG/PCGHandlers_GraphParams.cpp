@@ -7,7 +7,8 @@
 #include "HandlerJsonProperty.h"
 #include "Elements/PCGUserParameterGet.h"
 #include "ScopedTransaction.h"
-#include "StructUtils/PropertyBag.h"
+#include "MCPEngineCompat.h"
+#include "HandlerEngineVersion.h"
 
 namespace
 {
@@ -178,7 +179,15 @@ TSharedPtr<FJsonValue> FPCGHandlers::SetGraphParameters(const TSharedPtr<FJsonOb
 			const UPropertyBag* BagStruct = Bag.GetPropertyBagStruct();
 			const FPropertyBagPropertyDesc* Desc = BagStruct ? BagStruct->FindPropertyDescByName(Entry.Name) : nullptr;
 			const bool bRetype = Entry.bHasType && (!Desc || Desc->ValueType != Entry.Type.Type || Desc->ValueTypeObject != Entry.Type.TypeObject);
-			if (bRetype) Bag.AddProperty(Entry.Name, Entry.Type.Type, Entry.Type.TypeObject, /*bOverwrite*/ true);
+			if (bRetype)
+			{
+#if UE_MCP_HAS_PROPERTY_BAG_ADD_OVERWRITE
+				Bag.AddProperty(Entry.Name, Entry.Type.Type, Entry.Type.TypeObject, /*bOverwrite*/ true);
+#else
+				// Older AddProperty replaces an existing property of the same name and takes a non-const type object.
+				Bag.AddProperty(Entry.Name, Entry.Type.Type, const_cast<UObject*>(Entry.Type.TypeObject));
+#endif
+			}
 			if (!Entry.Default.IsValid()) continue;
 			BagStruct = Bag.GetPropertyBagStruct();
 			Desc = BagStruct ? BagStruct->FindPropertyDescByName(Entry.Name) : nullptr;
@@ -208,7 +217,14 @@ TSharedPtr<FJsonValue> FPCGHandlers::SetGraphParameters(const TSharedPtr<FJsonOb
 	FScopedTransaction Transaction(NSLOCTEXT("UEMCPBridge", "SetPCGGraphParameters", "Set PCG Graph Parameters"));
 	Graph->Modify();
 	TArray<FString> Unused;
+	#if UE_MCP_HAS_PCG_UPDATE_USER_PARAMETERS
 	Graph->UpdateUserParametersStruct([&Apply, &Unused](FInstancedPropertyBag& Bag) { Apply(Bag, Unused); });
+#else
+	if (FInstancedPropertyBag* LiveBag = Graph->GetMutableUserParametersStruct_Unsafe())
+	{
+		Apply(*LiveBag, Unused);
+	}
+#endif
 	Graph->PostEditChange();
 	Graph->MarkPackageDirty();
 	FString SaveError;
