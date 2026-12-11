@@ -2,7 +2,8 @@
 /**
  * blueprint(add_node) applies the nodeParams that decide a node's pins before the
  * pins are made, and names the keys it did not apply (#1914): Make/Break Struct
- * from structType, a Linked Anim Graph from instanceClass.
+ * from structType, a Linked Anim Graph from instanceClass. Also the inverse
+ * connect_pins_batch returns for a wire it made (#2067).
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { callBridge, disconnectBridge, getBridge, TEST_PREFIX, type TestResult } from "../setup.js";
@@ -65,6 +66,25 @@ describe("add_node nodeParams", () => {
     expect(added.nodeParamsNotRead).toEqual(["bogusKey1914", "structType"]);
     expect(String(added.nodeParamsNote)).toContain("set_node_property");
   }, 60_000);
+
+  it("connect_pins_batch returns disconnect_pins as the inverse of the wire it made (#2067)", async () => {
+    const event = await call("add_node", { assetPath: BP, graphName: "EventGraph", nodeClass: "CustomEvent", nodeParams: { eventName: "Evt2067" }, deferCompile: true });
+    const branch = await call("add_node", { assetPath: BP, graphName: "EventGraph", nodeClass: "Branch", deferCompile: true });
+    const batch = await call("connect_pins_batch", {
+      assetPath: BP, graphName: "EventGraph",
+      connections: [{ sourceNode: event.nodeId, sourcePin: "then", targetNode: branch.nodeId, targetPin: "execute" }],
+    });
+    expect(batch.connected).toBe(1);
+    const rollback = batch.rollback as { method: string; payload: Json };
+    expect(rollback?.method).toBe("disconnect_pins");
+
+    const undone = await call(rollback.method, rollback.payload);
+    expect(undone.brokenLinkCount).toBe(1);
+    const edges = await call("get_blueprint_connections", { assetPath: BP, graphName: "EventGraph", kind: "exec" });
+    const strip = (s: unknown) => String(s ?? "").replace(/[^0-9a-f]/gi, "").toLowerCase();
+    const stillLinked = ((edges.connections as Json[]) ?? []).some((e) => strip(e.fromNodeId) === strip(event.nodeId) && strip(e.toNodeId) === strip(branch.nodeId));
+    expect(stillLinked).toBe(false);
+  }, 120_000);
 
   it("a Linked Anim Graph given instanceClass grows the target's input pose pin", async () => {
     await call("create_anim_blueprint", { name: "ABP_LinkTarget", skeletonPath: SKELETON, packagePath: DIR });

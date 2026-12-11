@@ -3377,6 +3377,7 @@ TSharedPtr<FJsonValue> FBlueprintHandlers::ConnectPinsBatch(const TSharedPtr<FJs
 
 	int32 Connected = 0, Existed = 0, Failed = 0, BrokenLinks = 0;
 	TArray<TSharedPtr<FJsonValue>> Detail;
+	TArray<TSharedPtr<FJsonObject>> Inverses;
 	for (const TSharedPtr<FJsonValue>& Entry : *ConnectionsArray)
 	{
 		const TSharedPtr<FJsonObject> Obj = Entry->AsObject();
@@ -3428,6 +3429,16 @@ TSharedPtr<FJsonValue> FBlueprintHandlers::ConnectPinsBatch(const TSharedPtr<FJs
 		{
 			EntryResult->SetStringField(TEXT("status"), TEXT("connected"));
 			Connected++;
+			// #2067: disconnect_pins breaks exactly this wire, as connect_pins returns.
+			TSharedPtr<FJsonObject> Payload = MakeShared<FJsonObject>();
+			Payload->SetStringField(TEXT("path"), AssetPath);
+			Payload->SetStringField(TEXT("graphName"), GraphName);
+			Payload->SetStringField(TEXT("nodeId"), Src->NodeGuid.ToString());
+			Payload->SetStringField(TEXT("pinName"), SrcPin);
+			Payload->SetStringField(TEXT("linkedNodeId"), Tgt->NodeGuid.ToString());
+			Payload->SetStringField(TEXT("linkedPinName"), TgtPin);
+			MCPSetRollback(EntryResult, TEXT("disconnect_pins"), Payload);
+			Inverses.Add(Payload);
 			TArray<TSharedPtr<FJsonValue>> Severed = MCPPinLinksSevered(Src, SrcSelf, SrcBefore);
 			Severed.Append(MCPPinLinksSevered(Tgt, TgtSelf, TgtBefore));
 			if (Severed.Num() > 0)
@@ -3467,13 +3478,32 @@ TSharedPtr<FJsonValue> FBlueprintHandlers::ConnectPinsBatch(const TSharedPtr<FJs
 	Result->SetArrayField(TEXT("results"), Detail);
 	Result->SetBoolField(TEXT("unchanged"), Connected == 0);
 
-	// Same hole as connect_pins: nothing in the Blueprint surface breaks a pin
-	// link, so a batch of wirings has no inverse call either.
-	Result->SetBoolField(TEXT("rollbackPossible"), false);
-	Result->SetStringField(TEXT("rollbackNote"), TEXT(
-		"No action breaks a Blueprint pin link, so these connections have no inverse call. delete_node is not it: it "
-		"would remove nodes this call only wired up. The per-connection results say which links were newly made, "
-		"which is what a manual undo would have to break."));
+	// #2067: blueprint(disconnect_pins) breaks one wire, so each new connection
+	// carries its own inverse in results[], and a batch that made one wire
+	// returns that inverse as its rollback.
+	const FString SeveredNote = BrokenLinks > 0
+		? FString::Printf(TEXT(" The %d link(s) these connections severed are named in each result's brokenLinks; feed each back through connect_pins to re-make it."), BrokenLinks)
+		: FString();
+	if (Inverses.Num() == 1)
+	{
+		MCPSetRollback(Result, TEXT("disconnect_pins"), Inverses[0]);
+		if (BrokenLinks > 0)
+		{
+			Result->SetBoolField(TEXT("rollbackLossy"), true);
+			Result->SetStringField(TEXT("rollbackNote"), TEXT("disconnect_pins removes the wire this call made.") + SeveredNote);
+		}
+	}
+	else if (Inverses.Num() == 0)
+	{
+		MCPSetNoRollback(Result, TEXT("No connection was made, so there is nothing to break."));
+	}
+	else
+	{
+		MCPSetNoRollback(Result, FString::Printf(TEXT(
+			"%d connections were made, and blueprint(disconnect_pins) breaks one wire per call. Each results[] entry with "
+			"status connected carries its own disconnect_pins rollback; call those to undo the batch.%s"),
+			Inverses.Num(), *SeveredNote));
+	}
 	return MCPResult(Result);
 }
 
