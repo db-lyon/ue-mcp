@@ -1,4 +1,5 @@
 #include "MaterialHandlers.h"
+#include "HandlerEngineVersion.h"
 #include "UE_MCP_BridgeModule.h"
 #include "HandlerRegistry.h"
 #include "HandlerUtils.h"
@@ -4895,7 +4896,16 @@ TSharedPtr<FJsonValue> FMaterialHandlers::SetCustomExpression(const TSharedPtr<F
 			Custom->AdditionalOutputs = SavedOutputs;
 			Custom->AdditionalDefines = SavedDefines;
 			Custom->IncludeFilePaths = SavedIncludes;
+#if UE_MCP_HAS_CUSTOM_EXPRESSION_REBUILD_OUTPUTS
 			Custom->RebuildOutputs();
+#else
+			// Before the export, RebuildOutputs cannot be linked; its PostEditChangeProperty rebuilds the outputs when AdditionalOutputs changes.
+			{
+				FProperty* OutputsProp = UMaterialExpressionCustom::StaticClass()->FindPropertyByName(TEXT("AdditionalOutputs"));
+				FPropertyChangedEvent OutputsChanged(OutputsProp, EPropertyChangeType::ValueSet);
+				Custom->PostEditChangeProperty(OutputsChanged);
+			}
+#endif
 			return MCPError(FString::Printf(TEXT("%s. The node's additional outputs, defines and includes are as they were."), *SpecError));
 		}
 		bOutputsChanged = !SameJson(PreviousOutputs, DescribeOutputs(Custom));

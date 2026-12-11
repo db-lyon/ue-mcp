@@ -10,6 +10,7 @@
 #include "LocalizationHandlers.h"
 #include "HandlerRegistry.h"
 #include "HandlerUtils.h"
+#include "HandlerEngineVersion.h"
 #include "HandlerDeferred.h"
 #include "Handlers/Widget/WidgetGuidMap.h"
 #include "Blueprint/WidgetTree.h"
@@ -889,7 +890,11 @@ TSharedPtr<FJsonValue> FLocalizationHandlers::SetTextLocalization(const TSharedP
 				return MCPError(FString::Printf(TEXT("String table %s has no entry '%s'."), *TableId, *TableKey));
 			}
 		}
+#if UE_MCP_HAS_STRINGTABLE_TEXTKEY_API
 		Updated = FText::FromStringTable(ResolvedId, FTextKey(TableKey));
+#else
+		Updated = FText::FromStringTable(ResolvedId, TableKey);
+#endif
 	}
 	else
 	{

@@ -1,6 +1,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "HandlerRegistry.h"
+#include "HandlerEngineVersion.h"
 #include "Handlers/Material/MaterialHandlers.h"
 #include "Materials/Material.h"
 #include "Materials/MaterialExpressionAdd.h"
@@ -31,7 +32,9 @@ bool FMaterialSurgeryTest::RunTest(const FString& Parameters)
 	Material->GetExpressionCollection().AddExpression(Set);
 	Target->A.Connect(2, Source);
 	Make->BaseColor.Connect(2, Source);
+#if UE_MCP_HAS_SET_MATERIAL_ATTRIBUTES_CONNECT
 	Set->ConnectInputAttribute(MP_BaseColor, Source, 2);
+#endif
 	Material->GetExpressionInputForProperty(MP_BaseColor)->Connect(2, Source);
 	Material->GetExpressionInputForProperty(MP_MaterialAttributes)->Connect(0, Make);
 	FMCPHandlerRegistry Registry;

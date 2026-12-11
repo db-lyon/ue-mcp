@@ -4,6 +4,7 @@
 #include "Components/ActorComponent.h"
 #include "DiffUtils.h"
 #include "UObject/UnrealType.h"
+#include "HandlerEngineVersion.h"
 
 /**
  * DiffUtils::CompareUnrelatedStructs, with the one thing the engine's version lacks:
@@ -28,6 +29,26 @@
  */
 namespace MCPCkDiffCompare
 {
+	inline int32 PropertyElementSize(const FProperty* Property)
+	{
+#if UE_MCP_HAS_PROPERTY_GET_ELEMENT_SIZE
+		return Property->GetElementSize();
+#else
+		return Property->ElementSize;
+#endif
+	}
+
+	/** Records a subobject's relative differences under RootPath. Without the engine's path join,
+	 *  the whole subobject is reported as one difference at RootPath. */
+	inline void AddUnder(const FPropertySoftPath& RootPath, const TArray<FPropertySoftPath>& Relative, TArray<FPropertySoftPath>& Out)
+	{
+#if UE_MCP_HAS_PROPERTY_SOFT_PATH_JOIN
+		for (const FPropertySoftPath& Path : Relative) Out.Add(FPropertySoftPath(RootPath, Path));
+#else
+		if (Relative.Num() > 0) Out.Add(RootPath);
+#endif
+	}
+
 	struct FObjectPair
 	{
 		const UObject* A = nullptr;
@@ -62,7 +83,7 @@ namespace MCPCkDiffCompare
 		}
 		if (const TArray<FPropertySoftPath>* Known = Walk.Done.Find(Pair))
 		{
-			for (const FPropertySoftPath& Relative : *Known) Out.Add(FPropertySoftPath(RootPath, Relative));
+			AddUnder(RootPath, *Known, Out);
 			return;
 		}
 
@@ -77,7 +98,7 @@ namespace MCPCkDiffCompare
 		}
 		Walk.Stack.Pop();
 
-		for (const FPropertySoftPath& Path : Relative) Out.Add(FPropertySoftPath(RootPath, Path));
+		AddUnder(RootPath, Relative, Out);
 		// A walk that was cut short by a pair further up is complete only from where it was entered, so it is not reused.
 		if (Walk.CyclesCut == CutBefore) Walk.Done.Add(Pair, MoveTemp(Relative));
 	}
@@ -102,7 +123,7 @@ namespace MCPCkDiffCompare
 			// A static array: the container already offset to the first element, so each element is offset from there.
 			for (int32 I = 0; I < AProperty->ArrayDim; ++I)
 			{
-				const int32 Offset = AProperty->GetElementSize() * I;
+				const int32 Offset = PropertyElementSize(AProperty) * I;
 				Identical(Walk, AProperty, BProperty, static_cast<const uint8*>(AValue) + Offset, static_cast<const uint8*>(BValue) + Offset,
 					FPropertySoftPath(RootPath, I), false, Out);
 			}

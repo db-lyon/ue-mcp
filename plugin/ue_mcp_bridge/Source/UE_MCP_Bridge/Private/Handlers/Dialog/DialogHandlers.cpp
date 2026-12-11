@@ -37,6 +37,7 @@
 #include "UE_MCP_BridgeModule.h"
 #include "HandlerRegistry.h"
 #include "HandlerUtils.h"
+#include "HandlerEngineVersion.h"
 #include "HandlerDialogWidgets.h"
 #include "Misc/CoreDelegates.h"
 #include "Misc/ScopeExit.h"
@@ -2292,7 +2293,11 @@ namespace MCPDialogFields
 	static void CommitText(const TSharedRef<SWidget>& Editable, const FString& Text)
 	{
 		SEditableText& Edit = static_cast<SEditableText&>(Editable.Get());
+#if UE_MCP_HAS_SEDITABLETEXT_SET_EDITABLE_TEXT
 		Edit.SetEditableText(FText::FromString(Text));
+#else
+		Edit.SetText(FText::FromString(Text));
+#endif
 		const FKeyEvent Enter(EKeys::Enter, FModifierKeysState(), 0, false, 0, 0);
 		Editable->OnKeyDown(Editable->GetTickSpaceGeometry(), Enter);
 	}

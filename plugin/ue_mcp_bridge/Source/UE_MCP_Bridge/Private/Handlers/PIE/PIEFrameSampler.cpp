@@ -1,5 +1,6 @@
 #include "Handlers/PIE/PIEFrameSampler.h"
 #include "Handlers/PIE/PIELog.h"
+#include "HandlerEngineVersion.h"
 #include "Engine/World.h"
 #include "Engine/LocalPlayer.h"
 #include "EnhancedInputComponent.h"
@@ -186,6 +187,19 @@ namespace MCPPIE
 			return false;
 		}
 
+		// GetSubsystemArrayCopy where the engine has it; otherwise copy the array GetSubsystemArray returns.
+		template <typename TSubsystem, typename TOuter>
+		TArray<TSubsystem*> MCPSubsystemArrayCopy(TOuter* Outer)
+		{
+#if UE_MCP_HAS_SUBSYSTEM_ARRAY_COPY
+			return Outer->template GetSubsystemArrayCopy<TSubsystem>();
+#else
+			TArray<TSubsystem*> Copy;
+			Copy.Append(Outer->template GetSubsystemArray<TSubsystem>());
+			return Copy;
+#endif
+		}
+
 		// Resolve a subsystem in the PIE world by short (or "U"-prefixed) class
 		// name, so tracked paths of the form "sub:MyGameSubsystem.Phase" can be
 		// sampled per frame (item 2b).
@@ -205,7 +219,7 @@ namespace MCPPIE
 			};
 			if (UGameInstance* GI = World->GetGameInstance())
 			{
-				for (UGameInstanceSubsystem* S : GI->GetSubsystemArrayCopy<UGameInstanceSubsystem>())
+				for (UGameInstanceSubsystem* S : MCPSubsystemArrayCopy<UGameInstanceSubsystem>(GI))
 				{
 					if (Match(S)) return S;
 				}
@@ -214,13 +228,13 @@ namespace MCPPIE
 				if (LocalPlayers.IsValidIndex(ClientIndex) && LocalPlayers[ClientIndex])
 				{
 					for (ULocalPlayerSubsystem* S :
-						LocalPlayers[ClientIndex]->GetSubsystemArrayCopy<ULocalPlayerSubsystem>())
+						MCPSubsystemArrayCopy<ULocalPlayerSubsystem>(LocalPlayers[ClientIndex]))
 					{
 						if (Match(S)) return S;
 					}
 				}
 			}
-			for (UWorldSubsystem* S : World->GetSubsystemArrayCopy<UWorldSubsystem>())
+			for (UWorldSubsystem* S : MCPSubsystemArrayCopy<UWorldSubsystem>(World))
 			{
 				if (Match(S)) return S;
 			}

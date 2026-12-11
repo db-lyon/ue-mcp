@@ -330,10 +330,10 @@ TSharedPtr<FJsonValue> FEditorHandlers::ValidateAssets(const TSharedPtr<FJsonObj
 	Result->SetNumberField(TEXT("skipped"), ValidationResults.NumSkipped);
 	Result->SetNumberField(TEXT("warnings"), ValidationResults.NumWarnings);
 	Result->SetNumberField(TEXT("unableToValidate"), ValidationResults.NumUnableToValidate);
-#if UE_MCP_HAS_5_5_API
+#if UE_MCP_HAS_VALIDATE_EXTERNAL_OBJECT_COUNT
 	Result->SetNumberField(TEXT("externalObjects"), ValidationResults.NumExternalObjects);
 #else
-	// 5.4 does not count external objects separately, and reporting a zero it
+	// Before 5.7 the engine does not count external objects separately, and reporting a zero it
 	// never measured would read as "none found" rather than "not measured".
 #endif
 	Result->SetBoolField(TEXT("assetLimitReached"), ValidationResults.bAssetLimitReached);

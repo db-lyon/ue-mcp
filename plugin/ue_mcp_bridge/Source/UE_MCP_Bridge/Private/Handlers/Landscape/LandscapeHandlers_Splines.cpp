@@ -22,6 +22,7 @@
 #include "LandscapeHandlers.h"
 #include "HandlerRegistry.h"
 #include "HandlerUtils.h"
+#include "HandlerEngineVersion.h"
 
 #include "Editor.h"
 #include "EngineUtils.h"
@@ -41,6 +42,19 @@
 #include "Engine/StaticMesh.h"
 #include "Materials/MaterialInterface.h"
 #include "UObject/UnrealType.h"
+
+// The splines component that owns a point or segment. GetOuterSafe() where the
+// engine has it; before that, the outer cast (null once the element was deleted).
+template <typename SplineElementType>
+static ULandscapeSplinesComponent* MCPSplineOwnerComponent(SplineElementType* Element)
+{
+#if UE_MCP_HAS_LANDSCAPE_SPLINE_GET_OUTER_SAFE
+	return Element ? Element->GetOuterSafe() : nullptr;
+#else
+	return Element ? Cast<ULandscapeSplinesComponent>(Element->GetOuter()) : nullptr;
+#endif
+}
+
 
 namespace
 {
@@ -139,7 +153,7 @@ namespace
 	TSharedPtr<FJsonObject> MCPLspDescribePoint(ULandscapeSplineControlPoint* Point)
 	{
 		TSharedPtr<FJsonObject> Obj = MakeShared<FJsonObject>();
-		ULandscapeSplinesComponent* Comp = Point ? Point->GetOuterSafe() : nullptr;
+		ULandscapeSplinesComponent* Comp = Point ? MCPSplineOwnerComponent(Point) : nullptr;
 		if (!Comp) return Obj;
 		Obj->SetStringField(TEXT("name"), Point->GetName());
 		Obj->SetStringField(TEXT("path"), Point->GetPathName());
@@ -197,7 +211,7 @@ namespace
 	TSharedPtr<FJsonObject> MCPLspDescribeSegment(ULandscapeSplineSegment* Segment)
 	{
 		TSharedPtr<FJsonObject> Obj = MakeShared<FJsonObject>();
-		ULandscapeSplinesComponent* Comp = Segment ? Segment->GetOuterSafe() : nullptr;
+		ULandscapeSplinesComponent* Comp = Segment ? MCPSplineOwnerComponent(Segment) : nullptr;
 		if (!Comp) return Obj;
 		Obj->SetStringField(TEXT("name"), Segment->GetName());
 		Obj->SetStringField(TEXT("path"), Segment->GetPathName());
@@ -352,7 +366,7 @@ namespace
 	/** A point's settable fields, in the form create and update take them. */
 	TSharedPtr<FJsonObject> MCPLspPointFieldsPayload(ULandscapeSplineControlPoint* Point)
 	{
-		ULandscapeSplinesComponent* Comp = Point->GetOuterSafe();
+		ULandscapeSplinesComponent* Comp = MCPSplineOwnerComponent(Point);
 		TSharedPtr<FJsonObject> Payload = MakeShared<FJsonObject>();
 		Payload->SetObjectField(TEXT("location"), MCPVec3ToJsonObject(MCPLspToWorld(Comp, Point->Location)));
 		Payload->SetObjectField(TEXT("rotation"), MCPRotatorToJsonObject(MCPLspRotToWorld(Comp, Point->Rotation)));
@@ -528,8 +542,8 @@ namespace
 			End->ConnectedSegments.Remove(FLandscapeSplineConnection(Segment, 1));
 		}
 		Comp->GetSegments().Remove(Segment);
-		if (Start && Start->GetOuterSafe()) Start->UpdateSplinePoints();
-		if (End && End != Start && End->GetOuterSafe()) End->UpdateSplinePoints();
+		if (Start && MCPSplineOwnerComponent(Start)) Start->UpdateSplinePoints();
+		if (End && End != Start && MCPSplineOwnerComponent(End)) End->UpdateSplinePoints();
 	}
 
 	/** Resolve the splines component a new point goes into.
@@ -803,7 +817,7 @@ TSharedPtr<FJsonValue> FLandscapeSplineHandlers::UpdatePoint(const TSharedPtr<FJ
 	TSharedPtr<FJsonValue> Err;
 	ULandscapeSplineControlPoint* Point = MCPLspFindPoint(World, Token, TEXT("controlPoint"), Err);
 	if (!Point) return Err;
-	ULandscapeSplinesComponent* Comp = Point->GetOuterSafe();
+	ULandscapeSplinesComponent* Comp = MCPSplineOwnerComponent(Point);
 
 	const TSharedPtr<FJsonObject> Before = MCPLspPointFieldsPayload(Point);
 	const FVector PreviousLocation = Point->Location;
@@ -868,7 +882,7 @@ TSharedPtr<FJsonValue> FLandscapeSplineHandlers::DeletePoint(const TSharedPtr<FJ
 		Result->SetStringField(TEXT("controlPoint"), Token);
 		return MCPResult(Result);
 	}
-	ULandscapeSplinesComponent* Comp = Point->GetOuterSafe();
+	ULandscapeSplinesComponent* Comp = MCPSplineOwnerComponent(Point);
 	const FString PointName = Point->GetName();
 	const FString PointPath = Point->GetPathName();
 	AActor* Owner = Comp->GetOwner();
@@ -892,7 +906,7 @@ TSharedPtr<FJsonValue> FLandscapeSplineHandlers::DeletePoint(const TSharedPtr<FJ
 		{
 			OtherEnd->Modify();
 			OtherEnd->ConnectedSegments.Remove(FLandscapeSplineConnection(Segment, 1 - Connection.End));
-			if (OtherEnd->GetOuterSafe()) OtherEnd->UpdateSplinePoints();
+			if (MCPSplineOwnerComponent(OtherEnd)) OtherEnd->UpdateSplinePoints();
 		}
 		Comp->GetSegments().Remove(Segment);
 	}
@@ -940,11 +954,11 @@ TSharedPtr<FJsonValue> FLandscapeSplineHandlers::ConnectPoints(const TSharedPtr<
 	ULandscapeSplineControlPoint* End = MCPLspFindPoint(World, EndToken, TEXT("endPoint"), Err);
 	if (!End) return Err;
 	if (Start == End) return MCPError(TEXT("startPoint and endPoint are the same control point"));
-	ULandscapeSplinesComponent* Comp = Start->GetOuterSafe();
-	if (Comp != End->GetOuterSafe())
+	ULandscapeSplinesComponent* Comp = MCPSplineOwnerComponent(Start);
+	if (Comp != MCPSplineOwnerComponent(End))
 	{
 		return MCPError(FString::Printf(TEXT("The two points belong to different spline owners (%s and %s); a segment can only join points in one owner"),
-			*GetNameSafe(Comp ? Comp->GetOwner() : nullptr), *GetNameSafe(End->GetOuterSafe() ? End->GetOuterSafe()->GetOwner() : nullptr)));
+			*GetNameSafe(Comp ? Comp->GetOwner() : nullptr), *GetNameSafe(MCPSplineOwnerComponent(End) ? MCPSplineOwnerComponent(End)->GetOwner() : nullptr)));
 	}
 
 	for (const FLandscapeSplineConnection& Connection : Start->ConnectedSegments)
@@ -1030,7 +1044,7 @@ TSharedPtr<FJsonValue> FLandscapeSplineHandlers::UpdateSegment(const TSharedPtr<
 	TSharedPtr<FJsonValue> Err;
 	ULandscapeSplineSegment* Segment = MCPLspFindSegment(World, Token, Err);
 	if (!Segment) return Err;
-	ULandscapeSplinesComponent* Comp = Segment->GetOuterSafe();
+	ULandscapeSplinesComponent* Comp = MCPSplineOwnerComponent(Segment);
 	const TSharedPtr<FJsonObject> Before = MCPLspSegmentFieldsPayload(Segment);
 
 	FScopedTransaction Transaction(NSLOCTEXT("UEMCP", "LandscapeSplineUpdateSegment", "Edit Landscape Spline Segment"));
@@ -1077,7 +1091,7 @@ TSharedPtr<FJsonValue> FLandscapeSplineHandlers::SetSegmentMeshes(const TSharedP
 	{
 		return MCPError(TEXT("Pass meshes, collisionProfile or castShadow; nothing to change"));
 	}
-	ULandscapeSplinesComponent* Comp = Segment->GetOuterSafe();
+	ULandscapeSplinesComponent* Comp = MCPSplineOwnerComponent(Segment);
 	const TSharedPtr<FJsonObject> Before = MCPLspMeshFieldsPayload(Segment);
 
 	FScopedTransaction Transaction(NSLOCTEXT("UEMCP", "LandscapeSplineSegmentMeshes", "Set Landscape Spline Segment Meshes"));
@@ -1129,7 +1143,7 @@ TSharedPtr<FJsonValue> FLandscapeSplineHandlers::DeleteSegment(const TSharedPtr<
 		Result->SetStringField(TEXT("segment"), Token);
 		return MCPResult(Result);
 	}
-	ULandscapeSplinesComponent* Comp = Segment->GetOuterSafe();
+	ULandscapeSplinesComponent* Comp = MCPSplineOwnerComponent(Segment);
 	const ULandscapeSplineControlPoint* Start = Segment->Connections[0].ControlPoint;
 	const ULandscapeSplineControlPoint* End = Segment->Connections[1].ControlPoint;
 
