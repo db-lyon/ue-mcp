@@ -88,7 +88,8 @@ describe("update --apply-only on a source bridge with the editor down", () => {
     expect(r.code, r.stdout + r.stderr).toBe(0);
     expect(plain(r.stdout)).toContain(`Bridge ${PACKAGE_VERSION} source deployed and built`);
     expect(engine.calls()).toHaveLength(1);
-    expect(engine.calls()[0]).toMatch(/^SrcBuildsEditor /);
+    // The project has no Source, so it is Blueprint-only: the engine's editor target builds its plugins (#1353).
+    expect(engine.calls()[0]).toMatch(/^UnrealEditor /);
     expect(engine.calls()[0]).toContain("-NoHotReloadFromIDE");
     expect(fs.existsSync(pendingBuildFile(uproject))).toBe(false);
   });

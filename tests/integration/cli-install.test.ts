@@ -564,6 +564,9 @@ describe.concurrent("project commands", () => {
     it("runs the engine build script for the editor target and propagates its exit", async () => {
       covers("cli.build");
       const uproject = sb.makeProject("BuildGame");
+      // A C++ project, so it builds its own editor target; a Blueprint-only one builds UnrealEditor (#1353).
+      fs.mkdirSync(path.join(path.dirname(uproject), "Source"), { recursive: true });
+      fs.writeFileSync(path.join(path.dirname(uproject), "Source", "BuildGameEditor.Target.cs"), "");
       // One engine per concurrent build: two cmd appends to one log race on Windows.
       const engine = fakeEngine("BuildEngine");
       const failing = fakeEngine("FailingEngine");
