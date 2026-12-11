@@ -35,6 +35,8 @@ import { findLiveInstanceRecord, isPidAlive, lockfileIsFromThisLaunch, readBridg
 import { oneLine } from "./dialog-guard.js";
 import { findModuleOwners, type ModuleOwner } from "./module-owner.js";
 import { prepareBridgeForLaunch } from "./bridge-update.js";
+import { buildProject } from "./editor-build.js";
+import { buildProjectIfOwed, markProjectBuilt } from "./project-build-owed.js";
 import type { ProgressDisplay, ProgressFn } from "../core/progress.js";
 import { findUProject } from "../config/uproject-path.js";
 import { ENV_VARS, resolveSetting } from "../core/env.js";
@@ -718,11 +720,18 @@ export async function startEditor(
   const built = bridgeReady.built
     ? { bridgeBuilt: bridgeReady.built }
     : bridgeReady.buildFailed ? { bridgeBuildFailed: bridgeReady.buildFailed } : {};
-  const builtNote = bridgeReady.built
+  let builtNote = bridgeReady.built
     ? `Built the bridge ${bridgeReady.built.version} first. `
     : bridgeReady.buildFailed
       ? `The bridge ${bridgeReady.buildFailed.version} did not build (${bridgeReady.buildFailed.message}), so the editor opened on the previous build, where actions added since answer Unknown method until it builds. `
       : "";
+
+  // The project's own C++ and its plugins: Unreal opens an out-of-date build
+  // rather than rebuilding it, and an unattended editor cannot offer to.
+  if (bridgeReady.built) markProjectBuilt(project.projectPath);
+  const projectBuild = bridgeReady.built ? { ok: true as const } : await buildProjectIfOwed(project.projectPath, (p) => buildProject(p));
+  if (!projectBuild.ok) return { success: false, message: `Not launching: ${projectBuild.message}` };
+  if (projectBuild.note) builtNote += projectBuild.note;
 
   try {
     // Recorded before the spawn so the wait can tell the lockfile this editor
