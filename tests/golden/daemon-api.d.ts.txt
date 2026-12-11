@@ -1210,6 +1210,7 @@ export interface MachineProject {
         bridge: {
             version: string;
             kind: "source" | "binary" | null;
+            mode?: "source" | "binary" | "both" | null;
         } | null;
         config: boolean;
     };
