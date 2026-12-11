@@ -714,6 +714,11 @@
         },
         {
           "suite": "live",
+          "file": "tests/live/checkpoints.test.ts",
+          "test": "restores a material that gained expressions, moves its instance to the restored one, and later edits work"
+        },
+        {
+          "suite": "live",
           "file": "tests/live/material-niagara-font.test.ts",
           "test": "delete_orphans lists the unreachable nodes on a dry run and deletes exactly those"
         }
@@ -3553,6 +3558,11 @@
           "suite": "live",
           "file": "tests/live/checkpoints.test.ts",
           "test": "checkpoint_prepare_restore and checkpoint_finish_restore put a package back and reload it in place"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/checkpoints.test.ts",
+          "test": "restores a material that gained expressions, moves its instance to the restored one, and later edits work"
         }
       ]
     },
@@ -3594,6 +3604,11 @@
           "suite": "live",
           "file": "tests/live/checkpoints.test.ts",
           "test": "checkpoint_prepare_restore refuses during PIE"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/checkpoints.test.ts",
+          "test": "restores a material that gained expressions, moves its instance to the restored one, and later edits work"
         }
       ]
     },
@@ -6251,6 +6266,11 @@
         },
         {
           "suite": "live",
+          "file": "tests/live/checkpoints.test.ts",
+          "test": "restores a material that gained expressions, moves its instance to the restored one, and later edits work"
+        },
+        {
+          "suite": "live",
           "file": "tests/live/dialog-form.test.ts",
           "test": "reports only its answers as buttons, its rows as a table, and saves only the rows left ticked"
         },
@@ -6307,6 +6327,11 @@
           "suite": "live",
           "file": "tests/live/bcov-material-instance.test.ts",
           "test": "create_material_instance makes an instance of the parent"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/checkpoints.test.ts",
+          "test": "restores a material that gained expressions, moves its instance to the restored one, and later edits work"
         }
       ]
     },
@@ -15044,6 +15069,11 @@
         },
         {
           "suite": "live",
+          "file": "tests/live/checkpoints.test.ts",
+          "test": "restores a material that gained expressions, moves its instance to the restored one, and later edits work"
+        },
+        {
+          "suite": "live",
           "file": "tests/live/material-authoring-chain.test.ts",
           "test": "an input that keeps its name keeps its wire, and a dropped one is reported"
         },
@@ -20615,6 +20645,11 @@
           "suite": "live",
           "file": "tests/live/bcov-material-instance.test.ts",
           "test": "set_material_instance_parent reparents the instance"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/checkpoints.test.ts",
+          "test": "restores a material that gained expressions, moves its instance to the restored one, and later edits work"
         }
       ]
     },
@@ -21614,6 +21649,11 @@
           "suite": "live",
           "file": "tests/live/bcov-material-instance.test.ts",
           "test": "recompile_material with recompileChildren reaches the instance"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/checkpoints.test.ts",
+          "test": "restores a material that gained expressions, moves its instance to the restored one, and later edits work"
         },
         {
           "suite": "live",
@@ -24088,6 +24128,11 @@
         },
         {
           "suite": "live",
+          "file": "tests/live/checkpoints.test.ts",
+          "test": "restores a material that gained expressions, moves its instance to the restored one, and later edits work"
+        },
+        {
+          "suite": "live",
           "file": "tests/live/dialog-form.test.ts",
           "test": "reports only its answers as buttons, its rows as a table, and saves only the rows left ticked"
         },
@@ -26144,6 +26189,11 @@
           "suite": "live",
           "file": "tests/live/bcov-material-instance.test.ts",
           "test": "set_material_instance_parent reparents the instance"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/checkpoints.test.ts",
+          "test": "restores a material that gained expressions, moves its instance to the restored one, and later edits work"
         }
       ]
     },
