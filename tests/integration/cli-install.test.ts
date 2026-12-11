@@ -190,7 +190,7 @@ describe("init --json", () => {
     expect(missing.code).toBe(2);
     expect(JSON.parse(missing.stdout)).toEqual({ ok: false, error: expect.stringContaining("No .uproject found") });
     expect(badFlag.code).toBe(2);
-    expect(JSON.parse(badFlag.stdout)).toEqual({ ok: false, error: "--install must be auto, source or binary, not 'teleport'" });
+    expect(JSON.parse(badFlag.stdout)).toEqual({ ok: false, error: "--install must be auto, source, binary or both, not 'teleport'" });
   });
 });
 
