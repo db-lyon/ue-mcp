@@ -360,11 +360,18 @@ namespace MCPPIE
 
 		// A tape plays one entry per 1/SampleHz of world time, so the run is
 		// resampled at that rate rather than taken one entry per frame (#1657).
-		auto ResampleRun = [this, &ValueAt](const FString& ActionName, int32 First, int32 Last, TArray<FVector>& OutValues)
+		//
+		// The replay feeds a frame the entry nearest its time from the step's start, rounding, and the run's last
+		// row has to be one of those entries. Counting the entries by flooring the run's length dropped that row
+		// whenever it fell past the middle of its grid step, which frames of irregular length make common: the
+		// input ended a frame early on replay and a walking character was left one frame of travel short (#2132). The count is taken from the same delay and rounding the
+		// replay uses.
+		auto ResampleRun = [this, &ValueAt, BaseTime](const FString& ActionName, int32 First, int32 Last, int32 DelayMs, TArray<FVector>& OutValues)
 		{
 			const int32 Hz = FMath::Max(1, Pending.SampleHz);
 			const double T0 = Rows[First].Time;
-			const int32 Count = FMath::FloorToInt((Rows[Last].Time - T0) * Hz + 1e-6) + 1;
+			const double LastMs = (Rows[Last].Time - BaseTime) * 1000.0 - DelayMs;
+			const int32 Count = TapeEntryNearest(LastMs, Hz) + 1;
 			int32 Cursor = First;
 			for (int32 k = 0; k < Count; ++k)
 			{
@@ -434,7 +441,7 @@ namespace MCPPIE
 						S.Type = EStepType::InputTape;
 						S.Action = A.Path;
 						S.DelayMs = static_cast<int32>(FMath::RoundToInt((Rows[RunStart].Time - BaseTime) * 1000.0));
-						ResampleRun(A.Name, RunStart, RunEnd, S.TapeValues);
+						ResampleRun(A.Name, RunStart, RunEnd, S.DelayMs, S.TapeValues);
 						Out.Steps.Add(S);
 						RunStart = Idx;
 					}
@@ -445,7 +452,7 @@ namespace MCPPIE
 				S.Type = EStepType::InputTape;
 				S.Action = A.Path;
 				S.DelayMs = static_cast<int32>(FMath::RoundToInt((Rows[RunStart].Time - BaseTime) * 1000.0));
-				ResampleRun(A.Name, RunStart, RunEnd, S.TapeValues);
+				ResampleRun(A.Name, RunStart, RunEnd, S.DelayMs, S.TapeValues);
 				Out.Steps.Add(S);
 			}
 		}
