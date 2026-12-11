@@ -1,7 +1,7 @@
 // @session per-session: Every category tool is cloned per session and dispatches against the addressed editor.
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { resolveConfigPath, findIniFiles, parseIni, buildTagTree } from "../../codeintel/ue-ini.js";
+import { resolveConfigPath, findIniFiles, parseIniDocument, buildTagTree } from "../../codeintel/ue-ini.js";
 import { specBp } from "../specs/project.generated.js";
 import { specBp as blueprintSpecBp } from "../specs/blueprint.generated.js";
 import type { ActionSpec, ToolContext } from "../../surface/tool-types.js";
@@ -60,13 +60,13 @@ export const configActions: Record<string, ActionSpec> = {
         configName: "e.g. 'Engine', 'Game'",
       },
     },
-    description: "Read INI config.",
+    description: "Read one INI config file as written. A key written once is a string. An array key (repeated +Key= lines, or any +, -, ., ! operator) is a list of its values in file order with this file's operations applied, and arrayEntries keeps its lines with their operators. For the value the editor ends up with across the whole config hierarchy, use resolve_setting.",
     handler: async (ctx, p) => {
       ctx.project.ensureLoaded();
       const filePath = resolveConfigPath(ctx.project.configDir!, p.configName as string);
       if (!fs.existsSync(filePath)) throw new Error(`Config file not found: ${filePath}`);
-      const sections = parseIni(fs.readFileSync(filePath, "utf-8"));
-      return { path: filePath, configName: p.configName, sectionCount: Object.keys(sections).length, sections };
+      const { sections, arrayEntries } = parseIniDocument(fs.readFileSync(filePath, "utf-8"));
+      return { path: filePath, configName: p.configName, sectionCount: Object.keys(sections).length, sections, arrayEntries };
     },
   },
   resolve_setting: {
