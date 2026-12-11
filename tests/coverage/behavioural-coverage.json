@@ -17626,6 +17626,16 @@
         },
         {
           "suite": "live",
+          "file": "tests/live/hub-person-input.test.ts",
+          "test": "move the player when no clip drives it"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/hub-person-input.test.ts",
+          "test": "stay out while a clip on the player covers the playhead"
+        },
+        {
+          "suite": "live",
           "file": "tests/live/playtest-mode.test.ts",
           "test": "refuses arrangement_play and clip_record_start without starting a run"
         }
@@ -17661,6 +17671,16 @@
           "suite": "live",
           "file": "tests/live/hub-arrangement-player.test.ts",
           "test": "stops a play on request and fails what had not settled"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/hub-person-input.test.ts",
+          "test": "move the player when no clip drives it"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/hub-person-input.test.ts",
+          "test": "stay out while a clip on the player covers the playhead"
         }
       ]
     },
@@ -17679,6 +17699,16 @@
           "suite": "live",
           "file": "tests/live/hub-arrangement-player.test.ts",
           "test": "stops a play on request and fails what had not settled"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/hub-person-input.test.ts",
+          "test": "move the player when no clip drives it"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/hub-person-input.test.ts",
+          "test": "stay out while a clip on the player covers the playhead"
         }
       ]
     },
@@ -17875,6 +17905,16 @@
           "suite": "live",
           "file": "tests/live/hub-arrangement-player.test.ts",
           "test": "stops a play on request and fails what had not settled"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/hub-person-input.test.ts",
+          "test": "move the player when no clip drives it"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/hub-person-input.test.ts",
+          "test": "stay out while a clip on the player covers the playhead"
         },
         {
           "suite": "live",
@@ -18796,6 +18836,16 @@
       "registeredIn": "PIEHandlers.cpp",
       "status": "covered",
       "tests": [
+        {
+          "suite": "live",
+          "file": "tests/live/hub-person-input.test.ts",
+          "test": "move the player when no clip drives it"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/hub-person-input.test.ts",
+          "test": "stay out while a clip on the player covers the playhead"
+        },
         {
           "suite": "live",
           "file": "tests/live/pie-client-ui-navigation.test.ts",
