@@ -153,6 +153,16 @@ The package holds no GitHub credential. Bot reports are posted to a hosted signi
 
 With neither feedback variable set, the client tries `https://feedback.ue-mcp.com`, then `https://plugins.ue-mcp.com/api/feedback` only when the first does not answer at all (DNS, TLS, timeout, or a gateway page). Any answer from the service is final, so a report is never filed twice.
 
+### Your posted reports
+
+A bot report does not show who filed it, so every report this machine posts, from `feedback(submit)` or `feedback approve`, is also written to `~/.ue-mcp/feedback-history.jsonl`: the title, tracker, issue number and link, who it was posted as, the project and the time.
+
+```bash
+npx ue-mcp feedback list --posted    # every posted report, with its issue's state and reply count
+```
+
+The state and reply count are read from GitHub's public API when you run it, and show as `?` when it cannot be reached. When you submit a report whose title is close to one already posted from this machine, the answer names the earlier issue under `similar_posted`, so you can add to it instead of filing the same gap twice.
+
 ### Authorizing as your GitHub user
 
 ```bash
