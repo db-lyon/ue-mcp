@@ -22,7 +22,12 @@
 #include "HandlerUtils.h"
 
 #include "AIController.h"
+#include "Animation/AnimInstance.h"
+#include "Animation/AnimMontage.h"
 #include "BrainComponent.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "GameFramework/Pawn.h"
+#include "Navigation/PathFollowingComponent.h"
 #include "BehaviorTree/BehaviorTree.h"
 #include "BehaviorTree/BehaviorTreeComponent.h"
 #include "BehaviorTree/BehaviorTreeTypes.h"
@@ -603,6 +608,85 @@ namespace
 		}
 		return Row;
 	}
+
+	/** A reflected numeric property whose name says health, on the pawn or one
+	 *  of its components: the game-agnostic way to say "this pawn is dead". */
+	bool MCPBTLiveFindHealth(const UObject* Object, FString& OutWhere, double& OutValue)
+	{
+		for (TFieldIterator<FNumericProperty> It(Object->GetClass()); It; ++It)
+		{
+			const FString Name = It->GetName();
+			if (!Name.Equals(TEXT("Health"), ESearchCase::IgnoreCase) && !Name.Equals(TEXT("CurrentHealth"), ESearchCase::IgnoreCase)
+				&& !Name.Equals(TEXT("HP"), ESearchCase::IgnoreCase)) continue;
+			const void* Value = It->ContainerPtrToValuePtr<void>(Object);
+			OutValue = It->IsFloatingPoint() ? It->GetFloatingPointPropertyValue(Value) : (double)It->GetSignedIntPropertyValue(Value);
+			OutWhere = FString::Printf(TEXT("%s.%s"), *Object->GetName(), *Name);
+			return true;
+		}
+		return false;
+	}
+
+	/** #1900: the controlled pawn's state, so a tree stopped on purpose (dead,
+	 *  unpossessed, torn off) reads differently from a stalled one. */
+	TSharedPtr<FJsonValue> MCPBTLiveDescribePawn(const FMCPBTLiveTarget& Target)
+	{
+		APawn* Pawn = Target.AIController ? Target.AIController->GetPawn() : nullptr;
+		if (!Pawn) Pawn = Cast<APawn>(Target.Actor);
+		if (!Pawn) Pawn = Cast<APawn>(Target.BrainOwner);
+		if (!Pawn) return MakeShared<FJsonValueNull>();
+		auto Out = MakeShared<FJsonObject>();
+		Out->SetStringField(TEXT("label"), Pawn->GetActorLabel());
+		Out->SetStringField(TEXT("class"), Pawn->GetClass()->GetName());
+		Out->SetObjectField(TEXT("location"), MCPVec3ToJsonObject(Pawn->GetActorLocation()));
+		Out->SetObjectField(TEXT("velocity"), MCPVec3ToJsonObject(Pawn->GetVelocity()));
+		const bool bPendingKill = !IsValid(Pawn) || Pawn->IsActorBeingDestroyed();
+		Out->SetBoolField(TEXT("pendingKill"), bPendingKill);
+		Out->SetBoolField(TEXT("tornOff"), Pawn->GetTearOff());
+		Out->SetBoolField(TEXT("hidden"), Pawn->IsHidden());
+		AController* Controller = Pawn->GetController();
+		Out->SetBoolField(TEXT("possessed"), Controller != nullptr);
+		Out->SetStringField(TEXT("controllerClass"), Controller ? Controller->GetClass()->GetName() : TEXT(""));
+		FString HealthWhere;
+		double Health = 0.0;
+		bool bHasHealth = MCPBTLiveFindHealth(Pawn, HealthWhere, Health);
+		if (!bHasHealth)
+		{
+			for (UActorComponent* Component : Pawn->GetComponents())
+			{
+				if (Component && MCPBTLiveFindHealth(Component, HealthWhere, Health)) { bHasHealth = true; break; }
+			}
+		}
+		if (bHasHealth)
+		{
+			Out->SetNumberField(TEXT("health"), Health);
+			Out->SetStringField(TEXT("healthProperty"), HealthWhere);
+		}
+		// Alive is judged from what any game exposes: not being destroyed, not
+		// torn off, and a health property above zero when there is one.
+		Out->SetBoolField(TEXT("alive"), !bPendingKill && !Pawn->GetTearOff() && (!bHasHealth || Health > 0.0));
+		if (Target.AIController)
+		{
+			const EPathFollowingStatus::Type Status = Target.AIController->GetMoveStatus();
+			const TCHAR* StatusName = Status == EPathFollowingStatus::Idle ? TEXT("Idle")
+				: Status == EPathFollowingStatus::Waiting ? TEXT("Waiting")
+				: Status == EPathFollowingStatus::Paused ? TEXT("Paused")
+				: Status == EPathFollowingStatus::Moving ? TEXT("Moving") : TEXT("Unknown");
+			Out->SetStringField(TEXT("moveStatus"), StatusName);
+			AActor* Focus = Target.AIController->GetFocusActor();
+			Out->SetStringField(TEXT("focusActor"), Focus ? Focus->GetActorLabel() : TEXT(""));
+		}
+		TArray<USkeletalMeshComponent*> Meshes;
+		Pawn->GetComponents(Meshes);
+		for (USkeletalMeshComponent* Mesh : Meshes)
+		{
+			UAnimInstance* Anim = Mesh ? Mesh->GetAnimInstance() : nullptr;
+			if (!Anim) continue;
+			UAnimMontage* Montage = Anim->GetCurrentActiveMontage();
+			Out->SetStringField(TEXT("currentMontage"), Montage ? Montage->GetPathName() : TEXT(""));
+			break;
+		}
+		return MakeShared<FJsonValueObject>(Out);
+	}
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -616,6 +700,8 @@ TSharedPtr<FJsonValue> FGameplayHandlers::GetBtRuntime(const TSharedPtr<FJsonObj
 	// Read before the target lookup can fail (#1057).
 	const bool bIncludeAuxNodes = OptionalBool(Params, TEXT("includeAuxNodes"), true);
 	const bool bIncludeDebugStrings = OptionalBool(Params, TEXT("includeDebugStrings"), true);
+	const bool bIncludeBlackboard = OptionalBool(Params, TEXT("includeBlackboard"), true);
+	const bool bIncludePawn = OptionalBool(Params, TEXT("includePawn"), true);
 
 	FMCPBTLiveTarget Target;
 	TSharedPtr<FJsonValue> Err;
@@ -629,6 +715,30 @@ TSharedPtr<FJsonValue> FGameplayHandlers::GetBtRuntime(const TSharedPtr<FJsonObj
 	const bool bRunning = Comp->IsRunning();
 	Result->SetBoolField(TEXT("running"), bRunning);
 	Result->SetBoolField(TEXT("paused"), Comp->IsPaused());
+	Result->SetBoolField(TEXT("tickEnabled"), Comp->IsComponentTickEnabled());
+
+	// #1900: the blackboard and the pawn in the same read, so a stopped tree on a
+	// dead or unpossessed pawn is told apart from a stalled one in one call.
+	if (bIncludeBlackboard)
+	{
+		if (UBlackboardComponent* BB = Target.Blackboard)
+		{
+			TArray<TSharedPtr<FJsonValue>> Rows;
+			for (int32 Index = 0; Index < BB->GetNumKeys(); ++Index)
+			{
+				Rows.Add(MakeShared<FJsonValueObject>(MCPBTLiveDescribeKey(*BB, FBlackboard::FKey(Index), EBlackboardDescription::DetailedKeyWithValue)));
+			}
+			Result->SetArrayField(TEXT("blackboard"), Rows);
+		}
+		else
+		{
+			Result->SetField(TEXT("blackboard"), MakeShared<FJsonValueNull>());
+		}
+	}
+	if (bIncludePawn)
+	{
+		Result->SetField(TEXT("pawn"), MCPBTLiveDescribePawn(Target));
+	}
 	Result->SetBoolField(TEXT("treeHasBeenStarted"), Comp->TreeHasBeenStarted());
 	Result->SetBoolField(TEXT("instanceStackEmpty"), Comp->IsInstanceStackEmpty());
 	Result->SetBoolField(TEXT("restartPending"), Comp->IsRestartPending());

@@ -445,6 +445,8 @@ void FGameplayHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 		LivePie(),
 		MCPParam::Optional(TEXT("includeAuxNodes"), EType::Boolean, TEXT("Include the decorators and services currently active (default true)")),
 		MCPParam::Optional(TEXT("includeDebugStrings"), EType::Boolean, TEXT("Include the engine's DescribeActiveTasks / DescribeActiveTrees dumps (default true)")),
+		MCPParam::Optional(TEXT("includeBlackboard"), EType::Boolean, TEXT("Include every blackboard key with its typed value (default true)")),
+		MCPParam::Optional(TEXT("includePawn"), EType::Boolean, TEXT("Include the controlled pawn's state: alive, possessed, health, moveStatus, focusActor, currentMontage (default true)")),
 	});
 	Registry.RegisterHandler(TEXT("get_live_blackboard"), &GetLiveBlackboard, {
 		LiveActorLabel(),
