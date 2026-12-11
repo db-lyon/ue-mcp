@@ -4059,7 +4059,7 @@ export const handlerSpecs: HandlerSpecs = {
         "name": "keyframes",
         "type": "array",
         "required": true,
-        "description": "Keys to add, as [{seconds, value, interpolation?}]",
+        "description": "Keys to add, as [{seconds | frame | tick, value, interpolation?}]; frame is read at the display rate. A key with no time is refused",
         "items": "object"
       },
       {
@@ -4660,7 +4660,7 @@ export const schema: Record<string, z.ZodType> = {
   jobIndex: z.number().int().optional().describe("Queue index of the job to delete, when jobName is not given"),
   jobName: z.string().optional().describe("Job name, unique in the queue (default the sequence name) (mrq_create_job). Name of the job to delete (mrq_delete_job). List the files under this job's output folder (mrq_list_outputs)"),
   jobNames: z.array(z.string()).optional().describe("Jobs to render (default every enabled job in the queue)"),
-  keyframes: z.array(z.record(z.string(), z.unknown())).optional().describe("Keys as [{seconds | frame | tick, value, interpolation?}]; frame is a display frame, value a number or boolean (set_sequence_channel_keys). Keys to add, as [{seconds, value, interpolation?}] (set_sequence_keyframes)"),
+  keyframes: z.array(z.record(z.string(), z.unknown())).optional().describe("Keys as [{seconds | frame | tick, value, interpolation?}]; frame is a display frame, value a number or boolean (set_sequence_channel_keys). Keys to add, as [{seconds | frame | tick, value, interpolation?}]; frame is read at the display rate. A key with no time is refused (set_sequence_keyframes)"),
   kwargs: z.record(z.string(), z.unknown()).optional().describe("Keyword arguments for the entryPoint call"),
   label: z.string().optional().describe("Alias for description"),
   lastN: z.number().int().optional().describe("Alias for maxLines"),

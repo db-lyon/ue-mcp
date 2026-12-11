@@ -217,7 +217,7 @@ static FPoseSearchClipFlags ParsePoseSearchClipFlags(const TSharedPtr<FJsonObjec
 	return Flags;
 }
 
-#if UE_MCP_HAS_POSESEARCH_DATABASE_ASSET_API
+#if UE_MCP_HAS_POSESEARCH_UNIFIED_ASSET
 static void ApplyPoseSearchClipFlags(FPoseSearchDatabaseAnimationAsset& Entry, const FPoseSearchClipFlags& Flags)
 {
 	if (Flags.bEnabled.IsSet()) Entry.bEnabled = Flags.bEnabled.GetValue();
@@ -236,7 +236,7 @@ static bool AddPoseSearchAnimationAsset(UPoseSearchDatabase* Database, UObject* 
 		return false;
 	}
 
-#if UE_MCP_HAS_POSESEARCH_DATABASE_ASSET_API
+#if UE_MCP_HAS_POSESEARCH_UNIFIED_ASSET
 	// UE 5.7+ unified every clip type into FPoseSearchDatabaseAnimationAsset,
 	// which holds any UObject anim asset directly.
 	FPoseSearchDatabaseAnimationAsset Entry;
@@ -271,7 +271,12 @@ static bool AddPoseSearchAnimationAsset(UPoseSearchDatabase* Database, UObject* 
 		OutError = FString::Printf(TEXT("Animation asset type not supported by PoseSearch: %s"), *AnimAsset->GetClass()->GetName());
 		return false;
 	}
+	// Before 5.7 only the clip is added; the per-clip flags are not applied.
+#if UE_MCP_HAS_POSESEARCH_DATABASE_ASSET_API
+	Database->AddAnimationAsset(MoveTemp(NewEntry));
+#else
 	Database->AnimationAssets.Add(MoveTemp(NewEntry));
+#endif
 	return true;
 #endif
 }

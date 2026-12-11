@@ -4,6 +4,7 @@
 #include "Dom/JsonValue.h"
 #include "Dom/JsonObject.h"
 #include "HandlerUtils.h"
+#include "HandlerEngineVersion.h"
 #include "Misc/App.h"
 #include "RHI.h"
 #include "MaterialShared.h"
@@ -62,7 +63,7 @@ namespace MCPMaterialCompile
 		FOutcome Out;
 		if (!Material || !FApp::CanEverRender()) return Out;
 		Material->EnsureIsComplete();
-		FMaterialResource* Resource = Material->GetMaterialResource(GMaxRHIShaderPlatform);
+		FMaterialResource* Resource = Material->GetMaterialResource(UE_MCP_MATERIAL_RESOURCE_ARG);
 		if (!Resource) return Out;
 		Resource->FinishCompilation();
 		Out.Errors = Resource->GetCompileErrors();
@@ -86,7 +87,7 @@ namespace MCPMaterialCompile
 		TArray<UMaterialInstance*> Children;
 		for (TObjectIterator<UMaterialInstance> It; It && Material; ++It)
 		{
-			if (*It && It->bHasStaticPermutationResource && It->IsChildOf(Material)) Children.Add(*It);
+			if (It->bHasStaticPermutationResource && It->IsChildOf(Material)) Children.Add(*It);
 		}
 		return Children;
 	}
@@ -123,7 +124,7 @@ namespace MCPMaterialCompile
 	inline TSharedPtr<FJsonObject> DescribeShaderState(UMaterial* Material, bool bChildrenCompiled)
 	{
 		TSharedPtr<FJsonObject> State = MakeShared<FJsonObject>();
-		const FMaterialResource* Resource = Material ? Material->GetMaterialResource(GMaxRHIShaderPlatform) : nullptr;
+		const FMaterialResource* Resource = Material ? Material->GetMaterialResource(UE_MCP_MATERIAL_RESOURCE_ARG) : nullptr;
 		const bool bFinished = Resource && Resource->IsCompilationFinished();
 		State->SetBoolField(TEXT("compiling"), Resource && !bFinished);
 		if (bFinished)
@@ -144,7 +145,7 @@ namespace MCPMaterialCompile
 		TArray<TSharedPtr<FJsonValue>> Fallbacks;
 		for (UMaterialInstance* Instance : Children)
 		{
-			if (!HasShaderMap(Instance->GetMaterialResource(GMaxRHIShaderPlatform)))
+			if (!HasShaderMap(Instance->GetMaterialResource(UE_MCP_MATERIAL_RESOURCE_ARG)))
 			{
 				Fallbacks.Add(MakeShared<FJsonValueString>(Instance->GetPathName()));
 			}
@@ -170,7 +171,7 @@ namespace MCPMaterialCompile
 			// An instance draws with its own shader map only when it overrides a static parameter.
 			TSharedPtr<FJsonObject> State = MakeShared<FJsonObject>();
 			State->SetBoolField(TEXT("staticPermutation"), Instance->bHasStaticPermutationResource);
-			State->SetBoolField(TEXT("validShaderMap"), HasShaderMap(Instance->GetMaterialResource(GMaxRHIShaderPlatform)));
+			State->SetBoolField(TEXT("validShaderMap"), HasShaderMap(Instance->GetMaterialResource(UE_MCP_MATERIAL_RESOURCE_ARG)));
 			Result->SetObjectField(TEXT("shaderState"), State);
 		}
 		if (!Outcome.bChecked)

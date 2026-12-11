@@ -3,6 +3,8 @@
 // actors in a disposable world, never the open project or map.
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "HandlerEngineVersion.h"
+
 #include "HandlerRegistry.h"
 #include "HandlerUtils.h"
 #include "Handlers/PCG/PCGHandlers.h"
@@ -31,7 +33,7 @@
 #include "Engine/SimpleConstructionScript.h"
 #include "Engine/SCS_Node.h"
 #include "Kismet2/KismetEditorUtilities.h"
-#include "StructUtils/PropertyBag.h"
+#include "MCPEngineCompat.h"
 
 namespace PCGHandlerTests
 {
@@ -271,10 +273,14 @@ bool FMCPPCGImportWarningsTest::RunTest(const FString& Parameters)
 	Child->AddUserParameters({FPropertyBagPropertyDesc(TEXT("Preserved"), EPropertyBagPropertyType::Bool)});
 	FString SaveError;
 	if (!TestTrue(TEXT("child graph saves"), SaveAssetPackageChecked(Child, SaveError))) return false;
+	// UPCGAddTagSettings is not exported from the PCG module before 5.6, so referencing its
+	// StaticClass() fails to link there; look the class up by path instead.
+	UClass* AddTagClass = FindObject<UClass>(nullptr, TEXT("/Script/PCG.PCGAddTagSettings"));
+	if (!TestNotNull(TEXT("PCGAddTagSettings class found"), AddTagClass)) return false;
 	UPCGSubgraphSettings* FromSettings = nullptr;
-	UPCGAddTagSettings* ToSettings = nullptr;
+	UPCGSettings* ToSettings = nullptr;
 	UPCGNode* From = Graph->AddNodeOfType(FromSettings);
-	UPCGNode* To = Graph->AddNodeOfType(ToSettings);
+	UPCGNode* To = Graph->AddNodeOfType(AddTagClass, ToSettings);
 	if (!TestTrue(TEXT("two nodes added"), From && To)) return false;
 	FromSettings->SetSubgraph(Child);
 	From->UpdateAfterSettingsChangeDuringCreation();
@@ -469,6 +475,7 @@ bool FMCPPCGPinLabelsTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+#if UE_MCP_HAS_PCG_ADD_COMPONENTS_TO_MANAGED_RESOURCES
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(
 	FMCPPCGSpawnedOutputTest,
 	"UE.MCP.PCG.Volume.SpawnedComponentsInOutput",
@@ -520,6 +527,7 @@ bool FMCPPCGSpawnedOutputTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("an empty data list beside spawned content carries a note"), Row->HasField(TEXT("note")));
 	return true;
 }
+#endif // UE_MCP_HAS_PCG_ADD_COMPONENTS_TO_MANAGED_RESOURCES
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(
 	FMCPPCGComponentParametersTest,

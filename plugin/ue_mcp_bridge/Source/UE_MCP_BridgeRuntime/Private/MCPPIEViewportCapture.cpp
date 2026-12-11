@@ -4,6 +4,7 @@
 #include "SceneView.h"
 #include "RenderGraphUtils.h"
 #include "RHIGPUReadback.h"
+#include "DynamicRHI.h"
 #include "ImageUtils.h"
 #include "IImageWrapper.h"
 #include "IImageWrapperModule.h"
@@ -191,7 +192,10 @@ void FPIEViewportCapture::ProcessReadbacks_RenderThread(FRHICommandListImmediate
 	// flight, picking them up on a later frame.
 	if (bDrainAll && InFlight.Num() > 0)
 	{
-		RHICmdList.SubmitAndBlockUntilGPUIdle();
+		// What SubmitAndBlockUntilGPUIdle() does from 5.5 (and BlockUntilGPUIdle() on 5.4),
+		// spelled out so this runtime module needs no engine-version gate.
+		RHICmdList.ImmediateFlush(EImmediateFlushType::FlushRHIThread);
+		GDynamicRHI->RHIBlockUntilGPUIdle();
 	}
 
 	for (int32 i = 0; i < InFlight.Num(); )

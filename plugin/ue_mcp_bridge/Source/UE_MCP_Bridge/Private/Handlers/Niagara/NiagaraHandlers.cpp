@@ -61,10 +61,10 @@ namespace
 		return NewObject<UFactory>(GetTransientPackage(), FactoryClass);
 	}
 
-#if !UE_MCP_HAS_5_5_API
+#if !UE_MCP_HAS_NIAGARA_COMPONENT_VARIABLE_GETTERS
 	/** One user parameter off a component's override store.
 	 *
-	 *  5.5 added the UNiagaraComponent::GetVariable* getters. On 5.4 only the
+	 *  5.7 added the UNiagaraComponent::GetVariable* getters. Before it only the
 	 *  setters exist, so the previous value is read straight out of the store
 	 *  those setters write into. CopyParameterData is used rather than a raw
 	 *  offset read because it is the call that converts a stored LWC struct
@@ -964,7 +964,7 @@ TSharedPtr<FJsonValue> FNiagaraHandlers::SetNiagaraParameter(const TSharedPtr<FJ
 			return MCPError(TEXT("Missing 'value' parameter for float type"));
 		}
 		bool bIsValid = false;
-#if UE_MCP_HAS_5_5_API
+#if UE_MCP_HAS_NIAGARA_COMPONENT_VARIABLE_GETTERS
 		const float PreviousFloat = NiagaraComp->GetVariableFloat(ParamFName, bIsValid);
 #else
 		float PreviousFloatRead = 0.f;
@@ -990,7 +990,7 @@ TSharedPtr<FJsonValue> FNiagaraHandlers::SetNiagaraParameter(const TSharedPtr<FJ
 		TryGetNumberParam(Params, TEXT("valueZ"), VZ);
 		FVector VecValue(VX, VY, VZ);
 		bool bIsValid = false;
-#if UE_MCP_HAS_5_5_API
+#if UE_MCP_HAS_NIAGARA_COMPONENT_VARIABLE_GETTERS
 		const FVector PreviousVec = NiagaraComp->GetVariableVec3(ParamFName, bIsValid);
 #else
 		FVector3f PreviousVecRead(0.f);
@@ -1018,7 +1018,7 @@ TSharedPtr<FJsonValue> FNiagaraHandlers::SetNiagaraParameter(const TSharedPtr<FJ
 	{
 		bool bValue = OptionalBool(Params, TEXT("value"), false);
 		bool bIsValid = false;
-#if UE_MCP_HAS_5_5_API
+#if UE_MCP_HAS_NIAGARA_COMPONENT_VARIABLE_GETTERS
 		const bool bPreviousBool = NiagaraComp->GetVariableBool(ParamFName, bIsValid);
 #else
 		FNiagaraBool PreviousBoolRead;
@@ -1040,7 +1040,7 @@ TSharedPtr<FJsonValue> FNiagaraHandlers::SetNiagaraParameter(const TSharedPtr<FJ
 	{
 		double IntValue = OptionalNumber(Params, TEXT("value"), 0.0);
 		bool bIsValid = false;
-#if UE_MCP_HAS_5_5_API
+#if UE_MCP_HAS_NIAGARA_COMPONENT_VARIABLE_GETTERS
 		const int32 PreviousInt = NiagaraComp->GetVariableInt(ParamFName, bIsValid);
 #else
 		int32 PreviousIntRead = 0;
