@@ -23,7 +23,7 @@ import { readDeployedBridgeApiVersion } from "./bridge-api.js";
 import { readNativeModulesState, syncNativeModule, undeployNativeModule } from "./native-deploy.js";
 import { readPluginsList, writePluginsList, type PluginEntry } from "./plugins-list.js";
 import { conflictMessages, installSkillSet, listSkills, removeSkillSet, syncPluginSkills } from "./skills.js";
-import { PROJECT_SKILLS_DIR, pluginSkillsRoot } from "./skill-file.js";
+import { pluginSkillsRoot, projectSkillsDir } from "./skill-file.js";
 import { registryBase } from "./registry-catalog.js";
 import { isSuperseded, supersededByName, supersededMessage } from "./superseded.js";
 import { ProjectContext } from "../config/project.js";
@@ -363,7 +363,7 @@ async function installPackage(
     const r = installSkillSet(proj.projectDir, name, skillsRoot, installedVersion(pkgDir));
     for (const line of conflictMessages(r)) log.note(`WARNING: ${line}`);
     const skills = [...r.installed, ...r.unchanged];
-    if (skills.length > 0) log.note(`skills: ${skills.join(", ")} (in ${PROJECT_SKILLS_DIR}/)`);
+    if (skills.length > 0) log.note(`skills: ${skills.join(", ")} (in ${projectSkillsDir(proj.projectDir)}/)`);
   }
   return { name, manifest, version: installedVersion(pkgDir) ?? version ?? "?", nativeDeployed };
 }

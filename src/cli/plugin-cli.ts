@@ -229,6 +229,7 @@ function cmdCheckSkills(args: string[]): void {
   }
   note(`${result.checked.length} skill(s) ok. Installed as:`);
   for (const skill of result.checked) console.log(`  ${skill} -> .claude/skills/${installedSkillName(pkgName, skill)}`);
+  note("A project that sets skills.dir in ue-mcp.yml installs them there instead of .claude/skills.");
 }
 
 function cmdCreate(args: string[]): void {
