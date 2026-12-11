@@ -3323,6 +3323,12 @@ export const handlerSpecs: HandlerSpecs = {
         "description": "Case-insensitive substring over the component instance name"
       },
       {
+        "name": "componentTag",
+        "type": "string",
+        "required": false,
+        "description": "Component must carry this tag in ComponentTags"
+      },
+      {
         "name": "actorLabelPrefix",
         "type": "string",
         "required": false,
@@ -6965,6 +6971,7 @@ export const schema: Record<string, z.ZodType> = {
   componentNameA: z.string().optional().describe("Component on actor A; omitted selects its root"),
   componentNameB: z.string().optional().describe("Component on actor B; omitted selects its root"),
   componentNameContains: z.string().optional().describe("Case-insensitive substring over the component instance name"),
+  componentTag: z.string().optional().describe("Component must carry this tag in ComponentTags"),
   coordinateSpace: z.string().optional().describe("world (default) | local: whether points are relative to the actor location"),
   copySourceProperties: z.boolean().optional().describe("When the asset is a Blueprint sharing a native parent with a replaced actor, copy that actor's property values (default true)"),
   count: z.number().int().optional().describe("Number of placements spread evenly over the spline"),

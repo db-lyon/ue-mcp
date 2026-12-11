@@ -845,6 +845,7 @@ void FLevelHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 		MCPParam::Optional(TEXT("actorClass"), EType::String, TEXT("Owning actor class, resolved as a class or matched as a substring")),
 		SpecMatchSubclasses,
 		MCPParam::Optional(TEXT("componentNameContains"), EType::String, TEXT("Case-insensitive substring over the component instance name")),
+		MCPParam::Optional(TEXT("componentTag"), EType::String, TEXT("Component must carry this tag in ComponentTags")),
 		MCPParam::Optional(TEXT("actorLabelPrefix"), EType::String, TEXT("Case-sensitive prefix over the actor's editor label")),
 		MCPParam::Optional(TEXT("actorLabelContains"), EType::String, TEXT("Case-insensitive substring over the actor's editor label")),
 		MCPParam::Optional(TEXT("actorTag"), EType::String, TEXT("Actor must carry this tag")),
