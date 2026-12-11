@@ -21,8 +21,9 @@ const EPIC_BP_OBJECT = `${EPIC_BP}.BP_BCov_Project_Epic`;
  * src/tools/epic/blueprint.generated.ts records for epic_add_variable and epic_list_variables).
  */
 const BLUEPRINT_TOOLS = {
-  "5.8": { toolset: "editor_toolset.toolsets.blueprint.BlueprintTools", add: "add_variable", list: "list_variables", typeArg: "type_name" },
-  "5.9": { toolset: "BlueprintToolsets.BlueprintToolset", add: "AddVariable", list: "ListVariables", typeArg: "typeName" },
+  "5.8": { toolset: "editor_toolset.toolsets.blueprint.BlueprintTools", add: "add_variable", list: "list_variables", nameArg: "name", typeArg: "type_name" },
+  // UE 5.9.0 renamed AddVariable's name argument to variableName; the 5.9 previews took name.
+  "5.9": { toolset: "BlueprintToolsets.BlueprintToolset", add: "AddVariable", list: "ListVariables", nameArg: "variableName", typeArg: "typeName" },
 } as const;
 const CONFIG_FILE = "BCovProjectProbe.ini";
 const CONFIG_SECTION = "/Script/BCovProject.ProbeSettings";
@@ -274,7 +275,7 @@ describe("Epic toolsets", () => {
     const added = await call("epic_call_tool", {
       toolset: tools.toolset,
       tool: tools.add,
-      input: { blueprint: { refPath: EPIC_BP_OBJECT }, name: "BCovEpicCount", [tools.typeArg]: "int" },
+      input: { blueprint: { refPath: EPIC_BP_OBJECT }, [tools.nameArg]: "BCovEpicCount", [tools.typeArg]: "int" },
     });
     expect(added.tool).toBe(tools.add);
 
