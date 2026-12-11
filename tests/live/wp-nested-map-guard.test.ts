@@ -11,7 +11,6 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { callBridge, disconnectBridge, getBridge, TEST_PREFIX, type TestResult } from "../setup.js";
 import type { EditorBridge } from "../../src/bridge/bridge.js";
 
-const HOME = "/Game/MCP_Home";
 const DIR = `${TEST_PREFIX}/WpNestedGuard`;
 const OUTER = `${DIR}/L_Outer`;
 const INNER = `${OUTER}/L_Inner`;
@@ -29,7 +28,7 @@ async function call(method: string, params: Json = {}): Promise<Json> {
 }
 
 async function cleanup(): Promise<void> {
-  await callBridge(bridge, "load_level", { levelPath: HOME, discardUnsaved: true });
+  await callBridge(bridge, "demo_go_home", { discardUnsaved: true });
   for (const p of [INNER, OUTER]) await callBridge(bridge, "delete_asset", { assetPath: p, force: true });
 }
 
@@ -49,7 +48,8 @@ describe("create_new_level and nested World Partition maps", () => {
   it("refuses a map inside an existing map's path, and the editor stays up", async () => {
     await call("create_new_level", { levelPath: OUTER, worldPartition: true, discardUnsaved: true });
     await call("save_level");
-    await call("load_level", { levelPath: HOME, discardUnsaved: true });
+    await call("demo_go_home", { discardUnsaved: true });
+    const home = (await call("get_current_level", {})).mapPackagePath;
 
     const nested = await callBridge(bridge, "create_new_level", { levelPath: INNER, worldPartition: true, discardUnsaved: true });
     expect(body(nested).success).toBe(false);
@@ -57,7 +57,7 @@ describe("create_new_level and nested World Partition maps", () => {
     expect(String(body(nested).error ?? nested.error)).toContain("Nothing was created");
 
     // Still connected, still on the home level, and the inner map does not exist.
-    expect((await call("get_current_level", {})).mapPackagePath).toBe(HOME);
+    expect((await call("get_current_level", {})).mapPackagePath).toBe(home);
     expect(succeeded(await callBridge(bridge, "read_asset", { assetPath: INNER }))).toBe(false);
   }, 300_000);
 
@@ -65,7 +65,7 @@ describe("create_new_level and nested World Partition maps", () => {
     await cleanup();
     await call("create_new_level", { levelPath: INNER, worldPartition: true, discardUnsaved: true });
     await call("save_level");
-    await call("load_level", { levelPath: HOME, discardUnsaved: true });
+    await call("demo_go_home", { discardUnsaved: true });
 
     const outer = await callBridge(bridge, "create_new_level", { levelPath: OUTER, worldPartition: true, discardUnsaved: true });
     expect(body(outer).success).toBe(false);
