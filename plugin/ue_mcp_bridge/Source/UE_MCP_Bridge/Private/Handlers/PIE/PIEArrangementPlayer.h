@@ -96,6 +96,8 @@ namespace MCPPIE
 		bool bStartedPIE = false;
 		bool bClockStarted = false;
 		bool bPaused = false;
+		/** The replay input lock is this run's: held only while a lane drives the editor's own player. */
+		bool bInputLocked = false;
 		double LastGameSeconds = 0.0;
 		int32 SteadyFrames = 0;
 
