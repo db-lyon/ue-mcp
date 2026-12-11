@@ -27,7 +27,7 @@ import { pathToFileURL } from "node:url";
 export const ENGINES = [
   { version: "5.7", required: "always", minBuildId: 47537391 },
   { version: "5.8", required: "always", minBuildId: 55116800 },
-  { version: "5.9", required: "when-built", minBuildId: 61469031 },
+  { version: "5.9", required: "always", minBuildId: 61469031 },
 ];
 export const PLATFORM = "Win64";
 

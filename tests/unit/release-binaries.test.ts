@@ -32,23 +32,24 @@ function manifestFile(version: string, engines: string[]): string {
 
 describe("release binaries gate", () => {
   it("requires a Win64 bridge for each promised engine and the manifest", () => {
-    expect(REQUIRED_ENGINES).toEqual(["5.7", "5.8"]);
+    expect(REQUIRED_ENGINES).toEqual(["5.7", "5.8", "5.9"]);
     expect(requiredBinaries("1.4.0-beta.3")).toEqual([
       "UE_MCP_Bridge-1.4.0-beta.3-UE5.7-Win64.zip",
       "UE_MCP_Bridge-1.4.0-beta.3-UE5.8-Win64.zip",
+      "UE_MCP_Bridge-1.4.0-beta.3-UE5.9-Win64.zip",
       "UE_MCP_Bridge-1.4.0-beta.3-manifest.json",
     ]);
   });
 
-  it("lists every engine once, and requires 5.9 only once it is built", () => {
+  it("lists every engine once, and requires 5.9 on every release", () => {
     const versions = ENGINES.map((e) => e.version);
     expect(new Set(versions).size).toBe(versions.length);
     for (const e of ENGINES) expect(["always", "when-built"]).toContain(e.required);
-    expect(requiredEngines()).toEqual(["5.7", "5.8"]);
-    expect(requiredEngines(["5.8"])).toEqual(["5.7", "5.8"]);
+    expect(requiredEngines()).toEqual(["5.7", "5.8", "5.9"]);
+    expect(requiredEngines(["5.8"])).toEqual(["5.7", "5.8", "5.9"]);
     expect(requiredEngines(["5.7", "5.8", "5.9"])).toEqual(["5.7", "5.8", "5.9"]);
     // An engine the table does not name is never required.
-    expect(requiredEngines(["5.6"])).toEqual(["5.7", "5.8"]);
+    expect(requiredEngines(["5.6"])).toEqual(["5.7", "5.8", "5.9"]);
   });
 
   it("reads the build set off a manifest", () => {
@@ -61,7 +62,7 @@ describe("release binaries gate", () => {
     expect(missingBinaries("1.4.0-beta.2", ["ue-mcp.tar.gz"])).toEqual(requiredBinaries("1.4.0-beta.2"));
     expect(missingBinaries("1.4.0-beta.3", [...requiredBinaries("1.4.0-beta.3"), "ue-mcp.tar.gz"])).toEqual([]);
     // Another version's binaries do not count.
-    expect(missingBinaries("1.4.0-beta.3", requiredBinaries("1.4.0-beta.1"))).toHaveLength(3);
+    expect(missingBinaries("1.4.0-beta.3", requiredBinaries("1.4.0-beta.1"))).toHaveLength(4);
   });
 
   it("says how to fix it", () => {
@@ -79,18 +80,15 @@ describe("release binaries gate", () => {
     expect(good.status).toBe(0);
   });
 
-  it("requires the 5.9 zip at publish when the manifest says 5.9 was built", () => {
-    const today = requiredBinaries("1.5.0");
-    // Today's release: no 5.9 in the build set, so none is required.
-    expect(run("1.5.0", today, ["--manifest", manifestFile("1.5.0", ["5.7", "5.8"])]).status).toBe(0);
-    // A missing manifest file does not invent a requirement.
-    expect(run("1.5.0", today, ["--manifest", path.join(os.tmpdir(), "absent-manifest.json")]).status).toBe(0);
-    const built = manifestFile("1.5.0", ["5.7", "5.8", "5.9"]);
-    const bad = run("1.5.0", today, ["--manifest", built]);
-    expect(bad.status).toBe(1);
-    expect(bad.stderr).toContain("UE_MCP_Bridge-1.5.0-UE5.9-Win64.zip");
-    const good = run("1.5.0", [...today, "UE_MCP_Bridge-1.5.0-UE5.9-Win64.zip"], ["--manifest", built]);
-    expect(good.status).toBe(0);
+  it("requires the 5.9 zip at publish whatever the manifest says was built", () => {
+    const all = requiredBinaries("1.5.0");
+    const without59 = all.filter((f) => !f.includes("-UE5.9-"));
+    for (const manifest of [manifestFile("1.5.0", ["5.7", "5.8"]), path.join(os.tmpdir(), "absent-manifest.json")]) {
+      const bad = run("1.5.0", without59, ["--manifest", manifest]);
+      expect(bad.status).toBe(1);
+      expect(bad.stderr).toContain("UE_MCP_Bridge-1.5.0-UE5.9-Win64.zip");
+    }
+    expect(run("1.5.0", all, ["--manifest", manifestFile("1.5.0", ["5.7", "5.8", "5.9"])]).status).toBe(0);
   });
 
   it("refuses a preview engine's BuildId at publish", () => {
