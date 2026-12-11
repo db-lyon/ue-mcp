@@ -166,6 +166,40 @@ describe("feedback routing", () => {
     expect(d.note).toContain("descriptive tags");
   });
 
+  it("does not match a plugin on stop words or generic engine nouns from its name and tags (#2181)", async () => {
+    const tripo: RegistryPlugin = {
+      slug: "tripo",
+      name: "Tripo Connector",
+      packageName: "ue-mcp-tripo",
+      repoUrl: "https://github.com/db-lyon/ue-mcp-tripo",
+      repoPrivate: false,
+      tagline: "Text and image to 3D models in Unreal.",
+      category: "asset",
+      tags: ["text-to-3d", "image-to-3d", "skeletal-mesh", "rigging"],
+      status: "published",
+    };
+    const d = await routeFeedback({
+      title: "No way to retarget an animation to a skeletal mesh",
+      summary: "Retargeting needs the skeletal mesh and its 3d model bounds; the mesh import worked, then the retarget had to go to Python.",
+      catalog: [...CATALOG, tripo],
+      tools: ALL_TOOLS,
+      installed: [],
+    });
+    expect(d.target).toBe("core");
+    expect(d.suggestions.map((s) => s.slug)).not.toContain("tripo");
+
+    const named = await routeFeedback({
+      title: "Tripo generation returns an empty mesh",
+      summary: "The Tripo task finishes but the imported asset has no geometry.",
+      catalog: [...CATALOG, tripo],
+      tools: ALL_TOOLS,
+      installed: [],
+    });
+    expect(named.target).toBe("plugin");
+    expect(named.candidate?.slug).toBe("tripo");
+    expect(named.candidate?.reasons.join(" ")).not.toMatch(/'(to|mesh|skeletal|3d)'/);
+  });
+
   it("routes on the plugin's own name in the title even without call syntax", async () => {
     const d = await routeFeedback({
       title: "PIE record button does not arm the input recorder",
