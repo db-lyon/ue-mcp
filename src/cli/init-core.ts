@@ -21,11 +21,14 @@ import { EngineBuildMismatchError, projectEngineBuildId } from "../editor/engine
 import {
   defaultPluginDir,
   installKindOf,
+  installModeOf,
   readInstallMarker,
   resolvePluginDir,
   unrealPlatform,
   type InstallKind,
+  type InstallMode,
 } from "../editor/install-marker.js";
+import { installModesFor, removeSourceBeside, setSourceBeside, switchToSource } from "../editor/install-mode.js";
 import { detectToolchain, inspectInstall, installWarning, DEFAULT_PROBE_HOOKS, type ProbeHooks } from "../editor/install-check.js";
 import {
   coreSkillsInstalled,
@@ -77,7 +80,7 @@ import {
 } from "../integrations/epic/project-status.js";
 import { packageVersion } from "../core/package-root.js";
 import { warn as logWarn } from "../core/log.js";
-import { resolveSetting } from "../core/env.js";
+import { readEnv, resolveSetting } from "../core/env.js";
 import { editDisableEntries, isScopeOff, parseDisableEntry, readCategoryState } from "../surface/category-state.js";
 import { readUserAuthSync } from "../github/auth.js";
 
@@ -136,8 +139,12 @@ export interface InitChoices {
    * true; false removes every block init wrote.
    */
   agentGuides?: boolean;
-  /** auto picks binary when there is no toolchain and keeps whatever is installed. */
-  install?: "auto" | InstallKind;
+  /**
+   * auto picks binary when there is no toolchain and keeps whatever is
+   * installed. both is binary with the plugin source beside it. A mode other
+   * than the installed one switches the install to it.
+   */
+  install?: "auto" | InstallMode;
   /** Where prebuilt binaries come from; see resolveBinarySource. */
   binaries?: string | null;
   /** Pin client configs to this package version instead of @latest. */
@@ -212,8 +219,16 @@ export interface InitPlan {
   isReInit: boolean;
   install: {
     kind: InstallKind;
+    /** The install mode this plan leaves: kind, or both for binaries with their source beside them. */
+    mode: InstallMode;
     /** What is installed now, or null. */
     existing: InstallKind | null;
+    /** The installed mode, or null. */
+    existingMode: InstallMode | null;
+    /** The modes this project's engine can have: source always, binary and both where prebuilt binaries exist. */
+    modes: InstallMode[];
+    /** True when the installed mode is changed to another. */
+    switching: boolean;
     pluginDir: string;
     /** Installed plugin version, when one is present. */
     installedVersion: string | null;
@@ -301,39 +316,43 @@ export function plan(choices: InitChoices, hooks: ProbeHooks = DEFAULT_PROBE_HOO
   const located = resolvePluginDir(projectDir);
   const pluginDir = located?.dir ?? defaultPluginDir(projectDir);
   const existing = located ? installKindOf(located.dir) : null;
+  const existingMode = located ? installModeOf(located.dir) : null;
   const installedVersion = located ? readUpluginVersion(located.dir) : null;
   const toolchain = detectToolchain(hooks);
+  const engine = projectEngineVersion(project);
+  // Binaries named with --binaries (or UE_MCP_BINARIES) can be for any engine; the published ones start at one.
+  const ownBinaries = !!(choices.binaries ?? readEnv("binaries"));
+  const modes: InstallMode[] = ownBinaries ? ["binary", "source", "both"] : installModesFor(engine);
   const wanted = choices.install ?? "auto";
-  let kind: InstallKind;
+  let mode: InstallMode;
   let reason: string;
-  if (wanted === "source" && existing === "binary") {
-    kind = "binary";
-    reason = "a binary install is present and source is never written over it";
-    blockers.push("--install=source over an existing binary install; remove the plugin first to switch");
-  } else if (wanted !== "auto") {
-    kind = wanted;
-    reason = `requested with --install=${wanted}`;
-  } else if (existing) {
-    kind = existing;
-    reason = `adopting the existing ${existing} install`;
+  if (wanted !== "auto") {
+    mode = wanted;
+    reason = existingMode && existingMode !== wanted ? `switching from ${existingMode} with --install=${wanted}` : `requested with --install=${wanted}`;
+    if (!modes.includes(wanted)) blockers.push(`--install=${wanted}: there are no prebuilt bridge binaries for UE ${engine ?? "(unknown engine)"}; use --install=source`);
+  } else if (existingMode) {
+    mode = existingMode;
+    reason = `adopting the existing ${existingMode} install`;
   } else if (toolchain.present) {
-    kind = "source";
+    mode = "source";
     reason = `C++ toolchain found (${toolchain.name})`;
   } else {
-    kind = "binary";
+    mode = "binary";
     reason = "no C++ toolchain on this machine, so prebuilt binaries";
   }
+  const kind: InstallKind = mode === "source" ? "source" : "binary";
+  const switching = existingMode !== null && existingMode !== mode;
 
   const version = packageVersion();
   const marker = located ? readInstallMarker(located.dir) : null;
-  const engine = projectEngineVersion(project);
   const platform = unrealPlatform();
   let writes: boolean;
   let binarySource: string | undefined;
   if (kind === "source") {
-    writes = existing !== "binary";
+    // Over a binary install, the switch removes the binaries before the source is written.
+    writes = true;
   } else {
-    // A binary install is current when it matches this version, engine and platform.
+    // A binary install is current when it matches this version, engine and platform; adding or removing the source beside it is not a reinstall.
     writes = !(existing === "binary" && installedVersion === version
       && (!marker || ((marker.engine ?? engine) === engine && (marker.platform ?? platform) === platform)));
     if (writes) {
@@ -430,7 +449,11 @@ export function plan(choices: InitChoices, hooks: ProbeHooks = DEFAULT_PROBE_HOO
     isReInit,
     install: {
       kind,
+      mode,
       existing,
+      existingMode,
+      modes,
+      switching,
       pluginDir,
       installedVersion,
       reason,
@@ -629,11 +652,12 @@ export function writeProjectConfig(
  * prebuilt binaries when it has no bridge so nothing has to compile before
  * the editor opens. Null when it already has a bridge and ue-mcp.yml.
  */
-export async function ensureSetUp(uproject: string): Promise<InitResult | null> {
+export async function ensureSetUp(uproject: string, mode?: InstallMode): Promise<InitResult | null> {
   const projectDir = path.dirname(path.resolve(uproject));
-  const hasBridge = resolvePluginDir(projectDir) !== null;
-  if (hasBridge && fs.existsSync(projectConfigPath(projectDir))) return null;
-  return apply(plan({ project: uproject, pin: true, install: hasBridge ? "auto" : "binary" }));
+  const located = resolvePluginDir(projectDir);
+  // A bridge installed another way than `mode` asks is switched to it.
+  if (located && fs.existsSync(projectConfigPath(projectDir)) && (!mode || installModeOf(located.dir) === mode)) return null;
+  return apply(plan({ project: uproject, pin: true, install: mode ?? (located ? "auto" : "binary") }));
 }
 
 /** Make the changes a plan describes. Never throws; a failed step ends the run with ok=false. */
@@ -652,6 +676,11 @@ export async function apply(p: InitPlan): Promise<InitResult> {
   try {
     // 1. The plugin tree.
     let fellBack = false;
+    // A switch from binaries to source removes them first, so the deploy below writes source into a tree with none.
+    if (p.install.kind === "source" && p.install.existing === "binary") {
+      switchToSource(p.install.pluginDir);
+      steps.push({ id: "plugin-mode", status: "changed", target: p.install.pluginDir, detail: `removed the prebuilt binaries to switch from ${p.install.existingMode} to source` });
+    }
     if (p.install.kind === "binary" && p.install.writes) {
       const engine = p.project.engine!;
       const platform = unrealPlatform();
@@ -670,6 +699,16 @@ export async function apply(p: InitPlan): Promise<InitResult> {
           target: p.install.pluginDir,
           detail: `deployed bridge plugin source, because the prebuilt binaries are for engine build ${e.binaryBuildId} and this engine is build ${e.engineBuildId}; the next editor start through ue-mcp builds it`,
         });
+      }
+    }
+    // The source beside the binaries (both), added or taken away.
+    if (p.install.kind === "binary" && !fellBack) {
+      if (p.install.mode === "both") {
+        setSourceBeside(p.install.pluginDir);
+        if (p.install.existingMode !== "both") steps.push({ id: "plugin-mode", status: "changed", target: p.install.pluginDir, detail: "put the bridge source beside the prebuilt binaries" });
+      } else if (installModeOf(p.install.pluginDir) === "both") {
+        removeSourceBeside(p.install.pluginDir);
+        steps.push({ id: "plugin-mode", status: "changed", target: p.install.pluginDir, detail: "removed the bridge source from beside the prebuilt binaries" });
       }
     }
     const deployed = deploy(project);

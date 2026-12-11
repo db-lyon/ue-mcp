@@ -70,7 +70,7 @@ npx ue-mcp init --yes --json --project=C:/Games/MyGame/MyGame.uproject --clients
 |---|---|
 | `--project=<path>` | The `.uproject` or its directory. Default: the one in the current directory. |
 | `--clients=<ids>` | `claude-code`, `claude-code-global`, `claude-desktop`, `cursor`, `vscode`, `gemini`, `codex` (`~/.codex/config.toml`), `codex-project` (`.codex/config.toml`). Unset keeps the clients already configured, or on a fresh project every detected project-scoped one, plus every client whose config holds an Unreal MCP entry. |
-| `--install=auto\|source\|binary` | `auto` (default) adopts what is installed, else source with a toolchain and binaries without. |
+| `--install=auto\|source\|binary\|both` | `auto` (default) adopts what is installed, else source with a toolchain and binaries without. `both` installs the prebuilt binaries with the plugin source beside them, for an editor you build from source. Naming another mode than the installed one switches the install to it. |
 | `--binaries=<dir\|zip\|url>` | Where prebuilt binaries come from. Also `UE_MCP_BINARIES`. Default is the GitHub release for the version. |
 | `--disable=<categories>` | Tool categories to turn off. |
 | `--context=micro\|lean\|full` | Context strategy. |

@@ -201,7 +201,7 @@ function describe(uproject: string, source: "recent" | "added", lastOpened: stri
     editor: { running: pids.length > 0, pids },
     ueMcp: {
       setUp: !!bridge,
-      bridge: bridge ? { version: bridge.version, kind: bridge.kind } : null,
+      bridge: bridge ? { version: bridge.version, kind: bridge.kind, mode: bridge.mode } : null,
       config: fs.existsSync(path.join(dir, "ue-mcp.yml")),
     },
     extensions,

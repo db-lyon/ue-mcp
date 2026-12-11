@@ -46,6 +46,7 @@ import {
   type BinaryTarget,
 } from "./bridge-binaries.js";
 import { deploy, deployPluginTree } from "./deployer.js";
+import { setSourceBeside } from "./install-mode.js";
 import { projectEngineVersion } from "./engine-root.js";
 import { EngineBuildMismatchError, buildIdsDiffer, inspectEngineMatch, pluginBuildId, projectEngineBuildId } from "./engine-build-id.js";
 import { detectToolchain } from "./install-check.js";
@@ -599,8 +600,11 @@ async function applyUpdateNow(uprojectPath: string, options: ApplyOptions): Prom
           return result;
         }
         const expect = (asideFiles: string[]) => verify(pluginDir, { version, platform: t.platform, files: staged.files, asideFiles });
+        // Install mode both: the new binaries get this release's source beside them again.
+        const sourceBeside = !!marker?.source;
         if (!options.editorRunning) {
           swapInStaged(staged, pluginDir, t, (files) => verify(pluginDir, { version, platform: t.platform, files, asideFiles: [], checkMarker: false }));
+          if (sourceBeside) setSourceBeside(pluginDir);
           result.state = "applied";
         } else if ((options.platform ?? process.platform) === "win32") {
           // Files move one by one here, so the marker travels in the tree, written from the staged descriptor.
@@ -610,6 +614,7 @@ async function applyUpdateNow(uprojectPath: string, options: ApplyOptions): Prom
           // Files the new release dropped, the retired Python bridge's among them (#1273), go aside with the rest.
           const oldFiles = swapInPlace(staged.staging, pluginDir, { verify: (aside) => expect([...earlier, ...aside]) });
           writePendingUpdate(pluginDir, { version, state: "swapped", oldFiles: [...earlier, ...oldFiles], at: new Date().toISOString() });
+          if (sourceBeside) setSourceBeside(pluginDir);
           result.state = "applied";
         } else {
           writeMarkerFromTree(staged.staging, t);
