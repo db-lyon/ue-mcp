@@ -279,7 +279,14 @@ void FMaterialHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 	});
 	Registry.RegisterHandler(TEXT("set_material_domain"), &SetMaterialDomain, {
 		SpecAssetPath(TEXT("Material asset path")),
-		MCPParam::Required(TEXT("materialDomain"), EType::String, TEXT("Material domain: Surface, DeferredDecal, LightFunction, Volume, PostProcess, UI, RuntimeVirtualTexture")).Alias(TEXT("domain")),
+		MCPParam::Optional(TEXT("materialDomain"), EType::String, TEXT("Material domain: Surface, DeferredDecal, LightFunction, Volume, PostProcess, UI, RuntimeVirtualTexture. Required unless a post-process setting is given")).Alias(TEXT("domain")),
+		MCPParam::Optional(TEXT("blendableLocation"), EType::String, TEXT("Post-process: where the material applies, e.g. SceneColorBeforeDOF, SceneColorAfterTonemapping (BL_ prefix optional)")),
+		MCPParam::Optional(TEXT("blendablePriority"), EType::Integer, TEXT("Post-process: order among materials at the same location")),
+		MCPParam::Optional(TEXT("isBlendable"), EType::Boolean, TEXT("Post-process: blend with other post-process volumes")),
+		MCPParam::Optional(TEXT("blendableOutputAlpha"), EType::Boolean, TEXT("Post-process: output alpha")),
+		MCPParam::Optional(TEXT("enableStencilTest"), EType::Boolean, TEXT("Post-process: run only where the custom stencil passes")),
+		MCPParam::Optional(TEXT("stencilCompare"), EType::String, TEXT("Post-process stencil compare, e.g. Equal, Less, GreaterEqual (MSC_ prefix optional)")),
+		MCPParam::Optional(TEXT("stencilRefValue"), EType::Integer, TEXT("Post-process stencil reference value, 0-255")),
 	});
 	Registry.RegisterHandler(TEXT("set_material_base_color"), &SetMaterialBaseColor, {
 		SpecAssetPath(TEXT("Material asset path")),
@@ -1657,6 +1664,8 @@ TSharedPtr<FJsonValue> FMaterialHandlers::CreateMaterial(const TSharedPtr<FJsonO
 	return MCPResult(Result);
 }
 
+namespace { TSharedPtr<FJsonObject> MCPPostProcessSettingsJson(const UMaterial* Material); }
+
 TSharedPtr<FJsonValue> FMaterialHandlers::ReadMaterial(const TSharedPtr<FJsonObject>& Params)
 {
 	FString AssetPath;
@@ -1696,6 +1705,11 @@ TSharedPtr<FJsonValue> FMaterialHandlers::ReadMaterial(const TSharedPtr<FJsonObj
 	Result->SetStringField(TEXT("shadingModel"), ShadingModelToString(Material->GetShadingModels().GetFirstShadingModel()));
 	Result->SetStringField(TEXT("blendMode"), StaticEnum<EBlendMode>()->GetNameStringByValue((int64)Material->BlendMode));
 	Result->SetBoolField(TEXT("twoSided"), Material->IsTwoSided());
+	Result->SetStringField(TEXT("materialDomain"), StaticEnum<EMaterialDomain>()->GetNameStringByValue(Material->MaterialDomain).Replace(TEXT("MD_"), TEXT("")));
+	if (Material->MaterialDomain == MD_PostProcess)
+	{
+		Result->SetObjectField(TEXT("postProcess"), MCPPostProcessSettingsJson(Material));
+	}
 
 	// Expressions list with details
 	const TMap<UMaterialExpression*, int32> IndexByExpression = MaterialExpressionIndexMap(Material->GetExpressions());
@@ -1849,18 +1863,173 @@ TSharedPtr<FJsonValue> FMaterialHandlers::SetMaterialShadingModel(const TSharedP
 // #299/#356: native setter for UMaterial.MaterialDomain. Required to build
 // PostProcess / UI / DeferredDecal / Volume / LightFunction materials without
 // dropping out to execute_python -> MaterialEditingLibrary.
+namespace
+{
+	/** The post-process settings set_material_domain takes, by parameter and UMaterial property (#1949). */
+	struct FMCPPostProcessField { const TCHAR* Param; const TCHAR* Property; };
+	const FMCPPostProcessField MCPPostProcessFields[] = {
+		{ TEXT("blendableLocation"), TEXT("BlendableLocation") },
+		{ TEXT("blendablePriority"), TEXT("BlendablePriority") },
+		{ TEXT("isBlendable"), TEXT("bIsBlendable") },
+		{ TEXT("blendableOutputAlpha"), TEXT("BlendableOutputAlpha") },
+		{ TEXT("enableStencilTest"), TEXT("bEnableStencilTest") },
+		{ TEXT("stencilCompare"), TEXT("StencilCompare") },
+		{ TEXT("stencilRefValue"), TEXT("StencilRefValue") },
+	};
+
+	/** A post-process field's current value as JSON: enums by name, bools, numbers. */
+	TSharedPtr<FJsonValue> MCPPostProcessFieldValue(const UMaterial* Material, const FProperty* Prop)
+	{
+		const void* Value = Prop->ContainerPtrToValuePtr<void>(Material);
+		if (const FBoolProperty* Bool = CastField<FBoolProperty>(Prop)) return MakeShared<FJsonValueBoolean>(Bool->GetPropertyValue(Value));
+		if (const FByteProperty* Byte = CastField<FByteProperty>(Prop))
+		{
+			const uint8 Raw = Byte->GetPropertyValue(Value);
+			if (Byte->Enum) return MakeShared<FJsonValueString>(Byte->Enum->GetNameStringByValue(Raw));
+			return MakeShared<FJsonValueNumber>(Raw);
+		}
+		if (const FEnumProperty* Enum = CastField<FEnumProperty>(Prop))
+		{
+			return MakeShared<FJsonValueString>(Enum->GetEnum()->GetNameStringByValue(Enum->GetUnderlyingProperty()->GetSignedIntPropertyValue(Value)));
+		}
+		if (const FNumericProperty* Num = CastField<FNumericProperty>(Prop)) return MakeShared<FJsonValueNumber>(static_cast<double>(Num->GetSignedIntPropertyValue(Value)));
+		FString Text;
+		Prop->ExportTextItem_Direct(Text, Value, nullptr, nullptr, PPF_None);
+		return MakeShared<FJsonValueString>(Text);
+	}
+
+	TSharedPtr<FJsonObject> MCPPostProcessSettingsJson(const UMaterial* Material)
+	{
+		TSharedPtr<FJsonObject> Out = MakeShared<FJsonObject>();
+		for (const FMCPPostProcessField& Field : MCPPostProcessFields)
+		{
+			if (const FProperty* Prop = UMaterial::StaticClass()->FindPropertyByName(Field.Property))
+			{
+				Out->SetField(Field.Param, MCPPostProcessFieldValue(Material, Prop));
+			}
+		}
+		return Out;
+	}
+
+	/** Write the post-process fields Params names. Enums take the name with or without its prefix. Fails before any write. */
+	bool MCPApplyPostProcessFields(UMaterial* Material, const TSharedPtr<FJsonObject>& Params, TArray<FString>& OutChanged, FString& OutError)
+	{
+		TArray<TPair<FProperty*, FString>> Writes;
+		for (const FMCPPostProcessField& Field : MCPPostProcessFields)
+		{
+			const TSharedPtr<FJsonValue> Raw = TryGetParam(Params, Field.Param);
+			if (!Raw.IsValid() || Raw->IsNull()) continue;
+			FProperty* Prop = UMaterial::StaticClass()->FindPropertyByName(Field.Property);
+			if (!Prop) { OutError = FString::Printf(TEXT("This engine's UMaterial has no %s"), Field.Property); return false; }
+			FString Text;
+			if (Raw->Type == EJson::Boolean) Text = Raw->AsBool() ? TEXT("True") : TEXT("False");
+			else if (Raw->Type == EJson::Number) Text = FString::Printf(TEXT("%d"), static_cast<int32>(Raw->AsNumber()));
+			else Text = Raw->AsString();
+			UEnum* Enum = nullptr;
+			if (const FByteProperty* Byte = CastField<FByteProperty>(Prop)) Enum = Byte->Enum;
+			else if (const FEnumProperty* EnumProp = CastField<FEnumProperty>(Prop)) Enum = EnumProp->GetEnum();
+			if (Enum)
+			{
+				int64 Value = Enum->GetValueByNameString(Text);
+				if (Value == INDEX_NONE)
+				{
+					// BL_SceneColorBeforeDOF or SceneColorBeforeDOF; MSC_Less or Less.
+					for (int32 i = 0; i < Enum->NumEnums() - 1; ++i)
+					{
+						const FString Short = Enum->GetNameStringByIndex(i);
+						int32 Underscore = INDEX_NONE;
+						if (Short.FindChar(TEXT('_'), Underscore) && Short.Mid(Underscore + 1).Equals(Text, ESearchCase::IgnoreCase)) { Value = Enum->GetValueByIndex(i); break; }
+					}
+				}
+				if (Value == INDEX_NONE)
+				{
+					TArray<FString> Names;
+					for (int32 i = 0; i < Enum->NumEnums() - 1; ++i) Names.Add(Enum->GetNameStringByIndex(i));
+					OutError = FString::Printf(TEXT("%s '%s' is not one of %s"), Field.Param, *Text, *FString::Join(Names, TEXT(", ")));
+					return false;
+				}
+				Text = Enum->GetNameStringByValue(Value);
+			}
+			else if (Field.Param == FString(TEXT("stencilRefValue")) && (Raw->Type != EJson::Number || Raw->AsNumber() < 0 || Raw->AsNumber() > 255))
+			{
+				OutError = TEXT("stencilRefValue must be an integer 0-255");
+				return false;
+			}
+			Writes.Add({ Prop, Text });
+			OutChanged.Add(Field.Param);
+		}
+		for (const TPair<FProperty*, FString>& Write : Writes)
+		{
+			Write.Key->ImportText_InContainer(*Write.Value, Material, Material, PPF_None);
+		}
+		return true;
+	}
+}
+
 TSharedPtr<FJsonValue> FMaterialHandlers::SetMaterialDomain(const TSharedPtr<FJsonObject>& Params)
 {
 	FString AssetPath;
 	if (auto Err = RequireString(Params, TEXT("assetPath"), AssetPath)) return Err;
 
-	FString DomainStr;
-	if (auto Err = RequireString(Params, TEXT("materialDomain"), DomainStr)) return Err;
-
 	UMaterial* Material = LoadMaterialFromPath(AssetPath);
 	if (!Material)
 	{
 		return MCPError(FString::Printf(TEXT("Failed to load material at '%s'"), *AssetPath));
+	}
+
+	// #1949: the post-process settings ride along; with only those, the domain is left as it is.
+	bool bAnyPostProcess = false;
+	for (const FMCPPostProcessField& Field : MCPPostProcessFields) bAnyPostProcess |= HasParam(Params, Field.Param);
+	FString DomainStr;
+	if (!bAnyPostProcess || HasParam(Params, TEXT("materialDomain")))
+	{
+		if (auto Err = RequireString(Params, TEXT("materialDomain"), DomainStr)) return Err;
+	}
+	if (bAnyPostProcess)
+	{
+		const TSharedPtr<FJsonObject> Before = MCPPostProcessSettingsJson(Material);
+		const EMaterialDomain BeforeDomain = Material->MaterialDomain;
+		TArray<FString> Changed;
+		FString Error;
+		Material->PreEditChange(nullptr);
+		if (!DomainStr.IsEmpty())
+		{
+			const UEnum* DomainEnum = StaticEnum<EMaterialDomain>();
+			int64 Value = DomainEnum->GetValueByNameString(DomainStr);
+			if (Value == INDEX_NONE) Value = DomainEnum->GetValueByNameString(TEXT("MD_") + DomainStr);
+			if (Value == INDEX_NONE)
+			{
+				Material->PostEditChange();
+				return MCPError(FString::Printf(TEXT("Unknown material domain: '%s'. Use Surface, DeferredDecal, LightFunction, Volume, PostProcess, UI, or RuntimeVirtualTexture."), *DomainStr));
+			}
+			Material->MaterialDomain = static_cast<EMaterialDomain>(Value);
+		}
+		const bool bOk = MCPApplyPostProcessFields(Material, Params, Changed, Error);
+		Material->PostEditChange();
+		if (!bOk)
+		{
+			Material->MaterialDomain = BeforeDomain;
+			return MCPError(Error);
+		}
+		Material->MarkPackageDirty();
+		auto Result = MCPSuccess();
+		MCPSetUpdated(Result);
+		Result->SetStringField(TEXT("path"), Material->GetPathName());
+		Result->SetStringField(TEXT("materialDomain"), StaticEnum<EMaterialDomain>()->GetNameStringByValue(Material->MaterialDomain).Replace(TEXT("MD_"), TEXT("")));
+		Result->SetObjectField(TEXT("postProcess"), MCPPostProcessSettingsJson(Material));
+		TArray<TSharedPtr<FJsonValue>> ChangedJson;
+		for (const FString& C : Changed) ChangedJson.Add(MakeShared<FJsonValueString>(C));
+		Result->SetArrayField(TEXT("changed"), ChangedJson);
+		if (Material->MaterialDomain != MD_PostProcess)
+		{
+			Result->SetStringField(TEXT("note"), TEXT("These settings take effect only in the PostProcess domain."));
+		}
+		TSharedPtr<FJsonObject> Payload = MakeShared<FJsonObject>();
+		Payload->SetStringField(TEXT("assetPath"), Material->GetPathName());
+		Payload->SetStringField(TEXT("materialDomain"), StaticEnum<EMaterialDomain>()->GetNameStringByValue(BeforeDomain).Replace(TEXT("MD_"), TEXT("")));
+		for (const auto& Pair : Before->Values) Payload->SetField(Pair.Key, Pair.Value);
+		MCPSetRollback(Result, TEXT("set_material_domain"), Payload);
+		return MCPResult(Result);
 	}
 
 	const FString N = DomainStr;

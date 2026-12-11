@@ -712,6 +712,12 @@ void FGameplayHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 		MCPParam::Optional(TEXT("properties"), EType::Object, TEXT("UPROPERTY writes on the new node, as a map of property path to value")),
 		MCPParam::Optional(TEXT("blackboardKeys"), EType::Object, TEXT("Map of FBlackboardKeySelector property to blackboard key name, e.g. {BlackboardKey: 'TargetActor'}; resolved against the tree's blackboard")),
 	});
+	Registry.RegisterHandler(TEXT("build_behavior_tree"), &BuildBehaviorTree, {
+		BTAssetPath(TEXT("BehaviorTree asset path; created when missing")),
+		MCPParam::Optional(TEXT("blackboard"), EType::Object, TEXT("{path, keys: [{name, type?, baseClass?, enumType?}]}: the blackboard is created when missing, keys it lacks are added, and the tree is bound to it")),
+		MCPParam::Required(TEXT("tree"), EType::Object, TEXT("The root composite: {class, name?, decorators?: [{class, name?, keys?, properties?}], services?: [...], properties?, keys?: {selector property: key name}, children?: [nodes of the same shape]}")),
+		MCPParam::Optional(TEXT("onConflict"), EType::String, TEXT("replace (default): remove what is under the root first | fail: refuse a tree that already has nodes")),
+	});
 	Registry.RegisterHandler(TEXT("move_bt_node"), &MoveBTNode, {
 		BTAssetPath(TEXT("BehaviorTree asset path")),
 		MCPParam::Required(TEXT("node"), EType::String, TEXT("Node to move: a guid, a runtime address, or a unique node name")).Alias(TEXT("nodePath")),

@@ -126,4 +126,52 @@ bool FViewportCameraProjectionTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+/** Game view and show flags (#2224): written together, refused whole on an unknown flag, and put back by the rollback. */
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FViewportCameraShowFlagsTest,
+	"UE.MCP.Editor.ViewportCamera.GameViewAndShowFlags",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FViewportCameraShowFlagsTest::RunTest(const FString& Parameters)
+{
+	if (!GEditor || GEditor->GetLevelViewportClients().Num() == 0)
+	{
+		AddInfo(TEXT("Skipped: no level editor viewport client is available in this editor session."));
+		return true;
+	}
+	FMCPHandlerRegistry Registry;
+	FEditorHandlers::RegisterHandlers(Registry);
+	FLevelEditorViewportClient* Client = GCurrentLevelEditingViewportClient
+		? GCurrentLevelEditingViewportClient : GEditor->GetLevelViewportClients()[0];
+	const bool bOriginalGameView = Client->IsInGameView();
+	const int32 FogIndex = FEngineShowFlags::FindIndexByName(TEXT("Fog"));
+	if (!TestTrue(TEXT("Fog is a show flag"), FogIndex != INDEX_NONE)) return false;
+	const bool bOriginalFog = Client->EngineShowFlags.GetSingleFlag(static_cast<uint32>(FogIndex));
+
+	TSharedPtr<FJsonObject> Bad = MakeShared<FJsonObject>();
+	Bad->SetBoolField(TEXT("gameView"), !bOriginalGameView);
+	TSharedPtr<FJsonObject> BadFlags = MakeShared<FJsonObject>();
+	BadFlags->SetBoolField(TEXT("NotAShowFlag"), false);
+	Bad->SetObjectField(TEXT("showFlags"), BadFlags);
+	TestTrue(TEXT("an unknown show flag is refused"), IsFailure(Registry.ExecuteHandler(TEXT("set_viewport_camera"), Bad)));
+	TestEqual(TEXT("and the game view is untouched"), Client->IsInGameView(), bOriginalGameView);
+
+	TSharedPtr<FJsonObject> Params = MakeShared<FJsonObject>();
+	Params->SetBoolField(TEXT("gameView"), !bOriginalGameView);
+	TSharedPtr<FJsonObject> Flags = MakeShared<FJsonObject>();
+	Flags->SetBoolField(TEXT("Fog"), !bOriginalFog);
+	Params->SetObjectField(TEXT("showFlags"), Flags);
+	const TSharedPtr<FJsonValue> Response = Registry.ExecuteHandler(TEXT("set_viewport_camera"), Params);
+	if (!TestFalse(TEXT("the write succeeds"), IsFailure(Response))) return false;
+	TestEqual(TEXT("game view is switched"), Client->IsInGameView(), !bOriginalGameView);
+	TestEqual(TEXT("Fog is switched"), Client->EngineShowFlags.GetSingleFlag(static_cast<uint32>(FogIndex)), !bOriginalFog);
+
+	const TSharedPtr<FJsonObject> Rollback = Response->AsObject()->GetObjectField(TEXT("rollback"));
+	TestFalse(TEXT("the rollback succeeds"), IsFailure(Registry.ExecuteHandler(TEXT("set_viewport_camera"), Rollback->GetObjectField(TEXT("payload")))));
+	TestEqual(TEXT("rollback restores game view"), Client->IsInGameView(), bOriginalGameView);
+	TestEqual(TEXT("rollback restores Fog"), Client->EngineShowFlags.GetSingleFlag(static_cast<uint32>(FogIndex)), bOriginalFog);
+	Client->Invalidate();
+	return true;
+}
+
 #endif

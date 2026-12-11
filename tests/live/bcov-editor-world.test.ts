@@ -236,3 +236,25 @@ describe("unsaved state and validation", () => {
     expect(Number(mapCheck.total)).toBeGreaterThan(0);
   }, 180_000);
 });
+
+describe("execute_command batch (#2224)", () => {
+  it("runs several commands in order, answers each one's console output, and stops at a failure", async () => {
+    // set_cvars captures the value this test started from, and its rollback puts it back at the end.
+    const restore = (await call("set_cvars", { cvars: { "r.ScreenPercentage": 50 } })).rollback as Json;
+    const batch = await call("execute_command", { commands: ["r.ScreenPercentage 77", "r.ScreenPercentage"] });
+    expect(batch.ran).toBe(2);
+    expect(batch.failed).toBe(0);
+    const rows = batch.results as Json[];
+    expect(rows.map((r) => r.command)).toEqual(["r.ScreenPercentage 77", "r.ScreenPercentage"]);
+    expect(String(rows[1].output)).toContain("77");
+
+    const stopped = await call("execute_command", { commands: ["r.ScreenPercentage 80", "open /Game/Nowhere", "r.ScreenPercentage 90"] });
+    expect(stopped.ran).toBe(2);
+    expect(stopped.failed).toBe(1);
+    expect((stopped.results as Json[])[1].success).toBe(false);
+    const after = await call("execute_command", { command: "r.ScreenPercentage" });
+    expect(String(after.output)).toContain("80");
+
+    await call(String(restore.method), restore.payload as Json);
+  }, 120_000);
+});

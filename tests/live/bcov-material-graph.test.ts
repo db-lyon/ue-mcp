@@ -102,6 +102,25 @@ describe("material settings", () => {
     expect(String(back.value)).toContain("Surface");
   }, 120_000);
 
+  it("set_material_domain takes the post-process blendable and stencil settings in one change (#1949)", async () => {
+    const set = await call("set_material_domain", {
+      assetPath: M_PROPS, materialDomain: "PostProcess", blendableLocation: "SceneColorBeforeDOF", blendablePriority: 3,
+      enableStencilTest: true, stencilCompare: "Equal", stencilRefValue: 7,
+    });
+    expect(set.changed).toEqual(expect.arrayContaining(["blendableLocation", "stencilRefValue"]));
+    const { raw } = await readMaterial(M_PROPS);
+    expect(raw.materialDomain).toBe("PostProcess");
+    const pp = raw.postProcess as Record<string, unknown>;
+    expect(String(pp.blendableLocation)).toContain("SceneColorBeforeDOF");
+    expect(pp.blendablePriority).toBe(3);
+    expect(pp.enableStencilTest).toBe(true);
+    expect(String(pp.stencilCompare)).toContain("Equal");
+    expect(pp.stencilRefValue).toBe(7);
+    const bad = await callBridge(bridge, "set_material_domain", { assetPath: M_PROPS, stencilCompare: "Sometimes" });
+    expect(JSON.stringify(bad.result ?? bad.error)).toContain("Sometimes");
+    await call("set_material_domain", { assetPath: M_PROPS, materialDomain: "Surface" });
+  }, 120_000);
+
   it("create_material_simple wires constants into BaseColor, Roughness and Metallic", async () => {
     await call("create_material_simple", {
       name: "M_BCov_Simple", packagePath: DIR, baseColor: { r: 0.1, g: 0.2, b: 0.3 }, roughness: 0.6, metallic: 1,
