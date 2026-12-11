@@ -799,7 +799,8 @@ namespace MCPPIE
 					: static_cast<uint64>(NextStepIndex);
 				const FString Safe = SanitizeCaptureName(S.CaptureName);
 				const FString FullPath = Dir / FString::Printf(TEXT("%s_frame%05llu.png"), *Safe, FrameIdx);
-				FScreenshotRequest::RequestScreenshot(FullPath, /*bShowUI*/false, /*bAddFilenameSuffix*/false);
+				// include_ui (#1934): the game viewport's composited output, UMG and Slate included.
+				FScreenshotRequest::RequestScreenshot(FullPath, /*bShowUI*/S.bCaptureIncludeUI, /*bAddFilenameSuffix*/false);
 				Sampler.QueueMarker(FString::Printf(TEXT("capture:%s:%s"), *Safe, *FullPath));
 				UE_LOG(LogMCPPIE, Log, TEXT("[PIE-REP] capture requested: %s"), *FullPath);
 				break;

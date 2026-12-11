@@ -10,6 +10,14 @@
 #include "MCPPIERemoteControl.h"
 #include "MCPPIEViewportCapture.h"
 #include "SceneViewExtension.h"
+#include "Handlers/Editor/HandlerSlateCapture.h"
+#include "Framework/Application/SlateApplication.h"
+#include "IImageWrapper.h"
+#include "IImageWrapperModule.h"
+#include "Misc/FileHelper.h"
+#include "Modules/ModuleManager.h"
+#include "RenderingThread.h"
+#include "Widgets/SViewport.h"
 #include "Dom/JsonValue.h"
 #include "Editor.h"
 #include "Engine/Engine.h"
@@ -224,13 +232,26 @@ namespace MCPPIE
 		{
 			Out.Kind = FStepAction::EKind::Capture;
 			Out.Verb = TEXT("capture");
+			const TSharedPtr<FJsonObject>* CaptureObject = nullptr;
 			if (Capture->Type == EJson::String)
 			{
 				Out.Command = FPaths::MakeValidFileName(Capture->AsString());
 			}
+			else if (Capture->TryGetObject(CaptureObject) && CaptureObject)
+			{
+				// {name, include_ui} (#1934): include_ui captures the composited viewport, HUD and widgets included.
+				FString Name;
+				if ((*CaptureObject)->TryGetStringField(TEXT("name"), Name)) Out.Command = FPaths::MakeValidFileName(Name);
+				(*CaptureObject)->TryGetBoolField(TEXT("include_ui"), Out.bIncludeUI);
+				if (Out.bIncludeUI && Out.Client > 0)
+				{
+					Err = TEXT("capture include_ui works on the run's own player only: a remote client draws its UI in another process. Leave client off.");
+					return false;
+				}
+			}
 			else if (Capture->Type != EJson::Boolean || !Capture->AsBool())
 			{
-				Err = TEXT("capture takes a label (string) or true");
+				Err = TEXT("capture takes a label (string), true, or {name, include_ui}");
 				return false;
 			}
 			return true;
@@ -476,6 +497,47 @@ namespace MCPPIE
 	}
 
 	/** Saves a player's view into the captures folder; the caller checks it was written. */
+	/** A synchronous Slate readback of a game viewport widget, UMG included, written as a JPEG. */
+	static bool PIEStepCaptureViewportWidget(UGameViewportClient* Viewport, const FString& Path, FString& Err)
+	{
+		TSharedPtr<SViewport> Widget = Viewport ? Viewport->GetGameViewportWidget() : nullptr;
+		if (!Widget.IsValid() || !FSlateApplication::IsInitialized())
+		{
+			Err = TEXT("capture include_ui: the host player's viewport is not a Slate widget, so its UI cannot be read back");
+			return false;
+		}
+		TArray<FColor>& Sink = MCPSlateCaptureSink();
+		if (MCPSlateCaptureMayBePending())
+		{
+			FlushRenderingCommands();
+			MCPSlateCaptureMayBePending() = false;
+		}
+		Sink.Reset();
+		FIntVector Size = FIntVector::ZeroValue;
+		if (!FSlateApplication::Get().TakeScreenshot(Widget.ToSharedRef(), Sink, Size) || Sink.Num() == 0 || Sink.Num() != Size.X * Size.Y)
+		{
+			MCPSlateCaptureMayBePending() = true;
+			Err = TEXT("capture include_ui: Slate did not draw the game viewport during the capture (the window is off screen or not presented)");
+			return false;
+		}
+		TArray<FColor> Pixels = MoveTemp(Sink);
+		Sink.Reset();
+		for (FColor& Pixel : Pixels) Pixel.A = 255;
+		IImageWrapperModule& Images = FModuleManager::LoadModuleChecked<IImageWrapperModule>(FName("ImageWrapper"));
+		TSharedPtr<IImageWrapper> Jpeg = Images.CreateImageWrapper(EImageFormat::JPEG);
+		if (!Jpeg.IsValid() || !Jpeg->SetRaw(Pixels.GetData(), Pixels.Num() * sizeof(FColor), Size.X, Size.Y, ERGBFormat::BGRA, 8))
+		{
+			Err = TEXT("capture include_ui: JPEG encode failed");
+			return false;
+		}
+		if (!FFileHelper::SaveArrayToFile(Jpeg->GetCompressed(85), *Path))
+		{
+			Err = FString::Printf(TEXT("capture include_ui: could not write %s"), *Path);
+			return false;
+		}
+		return true;
+	}
+
 	bool FStepActionRunner::RequestCapture(const FStepAction& A, FString& Err)
 	{
 		const FString Label = A.Command.IsEmpty() ? FString::FromInt(Captures.Num() + 1) : A.Command;
@@ -503,6 +565,15 @@ namespace MCPPIE
 		{
 			Err = TEXT("capture: the host player has no viewport");
 			return false;
+		}
+		if (A.bIncludeUI)
+		{
+			// The scene view extension sees only the 3D frame; the HUD and UMG are
+			// painted by Slate over it, so read the game viewport widget back instead.
+			IFileManager::Get().MakeDirectory(*FPaths::GetPath(Path), true);
+			if (!PIEStepCaptureViewportWidget(HostContext->GameViewport, Path, Err)) return false;
+			Captures.Add({ 0, File, MakeShared<int32>(1) });
+			return true;
 		}
 		if (!HostCapture.IsValid())
 		{
