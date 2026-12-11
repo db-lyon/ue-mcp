@@ -4524,6 +4524,50 @@ TSharedPtr<FJsonValue> FEditorHandlers::CreateNewLevel(const TSharedPtr<FJsonObj
 		return MCPError(TEXT("worldPartition applies to a blank level; a templateLevel decides partitioning itself. Pass one or the other. Nothing was created."));
 	}
 
+	// #2043: a map keeps its external actors under __ExternalActors__/<map
+	// path>, so a map at <Outer>/<Name> shares that folder with the map at
+	// <Outer>. Creating the inner one while the outer exists asserted in
+	// WorldPartitionHandle.cpp and took the editor down, and creating the outer
+	// one over an inner map cleared the inner map's actors. Both are refused
+	// before the level switch, with the path that collides. A blank level
+	// without World Partition keeps its actors in the map, so it is left alone.
+	if (bWorldPartition || bHasTemplate)
+	{
+		IAssetRegistry& Registry = FAssetRegistryModule::GetRegistry();
+		FString Collision;
+		FString Ancestor = FPackageName::GetLongPackagePath(LevelPath);
+		while (Collision.IsEmpty() && Ancestor.Len() > 1 && Ancestor.Find(TEXT("/"), ESearchCase::CaseSensitive, ESearchDir::FromEnd) > 0)
+		{
+			TArray<FAssetData> AtAncestor;
+			Registry.GetAssetsByPackageName(FName(*Ancestor), AtAncestor);
+			for (const FAssetData& Data : AtAncestor)
+			{
+				if (Data.AssetClassPath == UWorld::StaticClass()->GetClassPathName()) { Collision = Ancestor; break; }
+			}
+			Ancestor = FPackageName::GetLongPackagePath(Ancestor);
+		}
+		if (!Collision.IsEmpty())
+		{
+			return MCPError(FString::Printf(
+				TEXT("'%s' sits inside the map '%s', whose external actor folder it would share; the engine asserts on that layout. ")
+				TEXT("Create it beside that map instead, e.g. '%s_%s'. Nothing was created."),
+				*LevelPath, *Collision, *Collision, *FPackageName::GetShortName(LevelPath)));
+		}
+		TArray<FAssetData> Inner;
+		FARFilter InnerFilter;
+		InnerFilter.PackagePaths.Add(FName(*LevelPath));
+		InnerFilter.bRecursivePaths = true;
+		InnerFilter.ClassPaths.Add(UWorld::StaticClass()->GetClassPathName());
+		Registry.GetAssets(InnerFilter, Inner);
+		if (Inner.Num() > 0)
+		{
+			return MCPError(FString::Printf(
+				TEXT("The map '%s' already sits under '%s'. A map at '%s' would share its external actor folder and clear its actors. ")
+				TEXT("Pick a path no other map sits under. Nothing was created."),
+				*Inner[0].PackageName.ToString(), *LevelPath, *LevelPath));
+		}
+	}
+
 	// The new level replaces the editor world. NewLevel drops the open map's
 	// unsaved changes without asking (it runs as an unattended script) and
 	// fails outright during play, so both are answered for here, the same way
