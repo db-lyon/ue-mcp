@@ -9,6 +9,7 @@
 #include "HandlerPagination.h"
 #include "HandlerLevelSwitch.h"
 #include "HandlerSkinnedAsset.h"
+#include "HandlerGeometryCollectionAsset.h"
 #include "HandlerSceneCapture.h"
 #include "Handlers/Editor/HandlerWindowPick.h"
 #include "Handlers/Editor/HandlerSlateCapture.h"
@@ -1976,6 +1977,42 @@ TSharedPtr<FJsonValue> FEditorHandlers::SetProperty(const TSharedPtr<FJsonObject
 		Payload->SetBoolField(TEXT("save"), bSaveMesh);
 		MCPSetRollback(MeshResult, TEXT("set_property"), Payload);
 		return MCPResult(MeshResult);
+	}
+
+	// A Geometry Collection component's RestCollection goes through
+	// SetRestCollection; the raw write crashes the renderer (#2234).
+	if (MCPGeometryCollectionAsset::IsRestCollectionProperty(Property))
+	{
+		UObject* CollectionComp = LeafOwner ? LeafOwner : Asset;
+		Asset->Modify();
+		FString PreviousCollection;
+		FString CollectionErr;
+		if (!MCPGeometryCollectionAsset::AssignFromJson(CollectionComp, Property, ValueJsonRef, PreviousCollection, CollectionErr))
+		{
+			return MCPError(FString::Printf(TEXT("Failed to set '%s': %s"), *PropertyName, *CollectionErr));
+		}
+		Asset->MarkPackageDirty();
+
+		auto CollectionResult = MCPSuccess();
+		CollectionResult->SetStringField(TEXT("path"), AssetPath);
+		CollectionResult->SetStringField(TEXT("resolvedPath"), Asset->GetPathName());
+		CollectionResult->SetStringField(TEXT("resolvedKind"), ResolvedKind);
+		CollectionResult->SetStringField(TEXT("propertyName"), PropertyName);
+		CollectionResult->SetStringField(TEXT("resolvedPropertyName"), PathInfo.IndexedPath);
+		CollectionResult->SetStringField(TEXT("type"), Property->GetCPPType());
+		if (bSave) EditorSetPropertyPersist(Asset, AssetPath, PathInfo.IndexedPath, CollectionResult);
+		else CollectionResult->SetBoolField(TEXT("saved"), false);
+		MCPGeometryCollectionAsset::Report(CollectionResult, CollectionComp, Property, PreviousCollection);
+		CollectionResult->SetBoolField(TEXT("changeDetected"), true);
+		MCPSetUpdated(CollectionResult);
+
+		TSharedPtr<FJsonObject> Payload = MakeShared<FJsonObject>();
+		Payload->SetStringField(TEXT("objectPath"), AssetPath);
+		Payload->SetStringField(TEXT("propertyName"), RollbackPropertyName);
+		Payload->SetStringField(TEXT("value"), PreviousCollection.IsEmpty() ? FString(TEXT("None")) : PreviousCollection);
+		Payload->SetBoolField(TEXT("save"), bSave);
+		MCPSetRollback(CollectionResult, TEXT("set_property"), Payload);
+		return MCPResult(CollectionResult);
 	}
 
 	// Capture what is about to be overwritten. This is the only value an

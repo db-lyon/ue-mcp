@@ -19,6 +19,7 @@
 #include "HandlerPropertyText.h"
 #include "HandlerSkinnedAsset.h"
 #include "HandlerStaticMeshAsset.h"
+#include "HandlerGeometryCollectionAsset.h"
 #include "JsonSerializer.h"
 
 #include "Components/PrimitiveComponent.h"
@@ -1978,6 +1979,28 @@ TSharedPtr<FJsonValue> FEditorHandlers::SetObjectProperty(const TSharedPtr<FJson
 		MCPSetNoRollback(MeshResult,
 			TEXT("No rollback payload is built for a mesh swap here. Restore previousValue with this action and value set to it."));
 		return MCPResult(MeshResult);
+	}
+
+	// A Geometry Collection component's RestCollection goes through
+	// SetRestCollection; the raw write crashes the renderer (#2234).
+	if (MCPGeometryCollectionAsset::IsRestCollectionProperty(Prop))
+	{
+		FString PreviousCollection;
+		FString CollectionErr;
+		if (!MCPGeometryCollectionAsset::AssignFromJson(ExportOwner, Prop, NewValue, PreviousCollection, CollectionErr))
+		{
+			return MCPError(FString::Printf(TEXT("Failed to set '%s': %s"), *PropertyName, *CollectionErr));
+		}
+		auto CollectionResult = MCPSuccess();
+		MCPSetUpdated(CollectionResult);
+		CollectionResult->SetStringField(TEXT("target"), Description);
+		CollectionResult->SetStringField(TEXT("objectPath"), Target->GetPathName());
+		CollectionResult->SetStringField(TEXT("propertyName"), ResolvedName);
+		CollectionResult->SetStringField(TEXT("resolvedPropertyName"), PathInfo.IndexedPath);
+		MCPGeometryCollectionAsset::Report(CollectionResult, ExportOwner, Prop, PreviousCollection);
+		MCPSetNoRollback(CollectionResult,
+			TEXT("No rollback payload is built for a Geometry Collection swap here. Restore previousValue with this action and value set to it."));
+		return MCPResult(CollectionResult);
 	}
 
 	// Structured, not export text, and reported under the same field names and
