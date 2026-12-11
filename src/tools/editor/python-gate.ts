@@ -116,6 +116,49 @@ export function parseRulings(raw: unknown): ParsedRulings {
   return { accepted, rejected };
 }
 
+// ── Code that cannot reach the editor ──────────────────────────────────────────
+
+/**
+ * Standard-library modules that cannot reach the editor. A script importing
+ * only these and never naming `unreal` is arithmetic or text work.
+ */
+const ENGINE_FREE_MODULES = new Set([
+  "math", "cmath", "statistics", "decimal", "fractions", "random", "itertools", "functools", "operator",
+  "collections", "heapq", "bisect", "string", "textwrap", "re", "json", "datetime", "time", "typing",
+  "dataclasses", "enum", "pprint", "hashlib", "base64", "uuid", "struct", "copy", "numbers", "array",
+]);
+
+/** Ways a script could reach the editor or run code the gate cannot read. */
+const ENGINE_REACH = /\bunreal\b|\bue_mcp\b|__import__|\bimportlib\b|\bsys\b|\bexec\s*\(|\beval\s*\(|\bcompile\s*\(|\bglobals\s*\(|\bgetattr\s*\(/;
+
+/**
+ * True when the script cannot touch the editor: it never names the `unreal`
+ * module or any way to load one by name, and imports only engine-free standard
+ * library modules. No native action can stand in for such a script, so asking
+ * the caller to rule out candidates is friction with nothing to find (#2096).
+ */
+export function isEngineFreePython(code: string): boolean {
+  const source = String(code ?? "");
+  if (!source.trim() || ENGINE_REACH.test(source)) return false;
+  for (const line of source.split(/\r?\n/)) {
+    const statement = line.trim();
+    const from = /^from\s+([\w.]+)\s+import\b/.exec(statement);
+    if (from) {
+      if (!ENGINE_FREE_MODULES.has(from[1].split(".")[0])) return false;
+      continue;
+    }
+    const imp = /^import\s+(.+)$/.exec(statement);
+    if (imp) {
+      for (const part of imp[1].split(",")) {
+        const name = part.trim().split(/\s+/)[0].split(".")[0];
+        if (!ENGINE_FREE_MODULES.has(name)) return false;
+      }
+    }
+  }
+  // An import inside a compound statement (`if x: import y`) is not parsed above.
+  return !/[:;]\s*(import|from)\s/.test(source);
+}
+
 // ── Which candidates are relevant ──────────────────────────────────────────────
 
 /**

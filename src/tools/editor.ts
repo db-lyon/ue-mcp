@@ -17,7 +17,7 @@ import { windowModeOf } from "../editor/launch-args.js";
 import { progressRenderingNote } from "../dispatch/client-quirks.js";
 import { pushWorkaround, workaroundCount } from "./editor/workaround-tracker.js";
 import { searchToolGraph } from "../surface/context/tool-search.js";
-import { evaluateGate, gateRefusalMessage, relevantCandidates, type GateCandidate } from "./editor/python-gate.js";
+import { evaluateGate, gateRefusalMessage, isEngineFreePython, relevantCandidates, type GateCandidate } from "./editor/python-gate.js";
 import { checkBridgeParity } from "./project/bridge-parity.js";
 import { absentToolset, registeredMethodsOf } from "../surface/registered-surface.js";
 import { PLUGIN_UPGRADE_POINTER } from "../bridge/bridge.js";
@@ -287,7 +287,7 @@ export const editorTool: ToolDef = categoryTool(
           scope: "isolated (default) drops the variables the script binds after the call, keeping its imports and definitions; shared keeps every name for later calls; #1913",
         },
       },
-      description: "GATED LAST RESORT. execute_python is unreachable until a semantic tool search over your taskSummary has been run AND every candidate it returns is EXPLICITLY ruled out with a stated reason. Flow: (1) call with taskSummary (+code) - it returns the candidate actions AND the exact ruledOut array to send back; (2) re-call with the same taskSummary/code PLUS that ruledOut=[{action, reason}], each reason at least 12 characters saying why that candidate does not fit. The action field accepts the bare name, tool(action) or tool.action, and rulings are remembered for the session so rewording the taskSummary never asks you to justify the same action twice. A candidate the running plugin does not register cannot do the task, so it needs no ruling: it is listed under notInRunningPlugin with the upgrade command instead. Python runs only once every candidate is ruled out. Candidates are the search hits that bear on the summary: when it names a subsystem (PCG, Niagara, MetaSound), another subsystem's actions that only share a word are not candidates, nor is a hit scoring under half the best one. Never drive an open asset editor's preview (DebugSkelMeshComponent, AnimPreviewInstance) from a script: the tab replaces it on refresh and the editor can crash; close the editor first or work on the asset. (#704, #938, #960, #1167, #2172)",
+      description: "GATED LAST RESORT. execute_python is unreachable until a semantic tool search over your taskSummary has been run AND every candidate it returns is EXPLICITLY ruled out with a stated reason. Flow: (1) call with taskSummary (+code) - it returns the candidate actions AND the exact ruledOut array to send back; (2) re-call with the same taskSummary/code PLUS that ruledOut=[{action, reason}], each reason at least 12 characters saying why that candidate does not fit. The action field accepts the bare name, tool(action) or tool.action, and rulings are remembered for the session so rewording the taskSummary never asks you to justify the same action twice. A candidate the running plugin does not register cannot do the task, so it needs no ruling: it is listed under notInRunningPlugin with the upgrade command instead. Python runs only once every candidate is ruled out. Candidates are the search hits that bear on the summary: when it names a subsystem (PCG, Niagara, MetaSound), another subsystem's actions that only share a word are not candidates, nor is a hit scoring under half the best one. A script that cannot reach the editor (it never names unreal and imports only engine-free standard library modules such as math, json or re) is plain arithmetic or text work with no native alternative, so it runs without the gate (result carries gate: engine_free). Never drive an open asset editor's preview (DebugSkelMeshComponent, AnimPreviewInstance) from a script: the tab replaces it on refresh and the editor can crash; close the editor first or work on the asset. (#704, #938, #960, #1167, #2096, #2172)",
       handler: async (ctx: ToolContext, params: Record<string, unknown>) => {
         const code = (params.code as string) ?? "";
         const taskSummary = ((params.taskSummary as string) ?? "").trim();
@@ -304,6 +304,21 @@ export const editorTool: ToolDef = categoryTool(
             reason: "missing_task_summary",
             message: "execute_python requires a 'taskSummary' (plain-words intent). It is searched against the tool registry and gated behind ruling out every candidate. Re-call with taskSummary.",
           };
+        }
+
+        // #2096: a script that cannot reach the editor (no `unreal`, standard
+        // library arithmetic or text only) has no native alternative to rule
+        // out, and is not a gap in the bridge, so it runs without the gate and
+        // is not recorded as a workaround.
+        if (isEngineFreePython(code)) {
+          const plain = await ctx.bridge.call("execute_python", {
+            code,
+            resultVariable: params.resultVariable,
+            captureLog: params.captureLog,
+            maxLogChars: params.maxLogChars,
+            scope: params.scope,
+          });
+          return plain && typeof plain === "object" ? { ...(plain as Record<string, unknown>), gate: "engine_free" } : plain;
         }
 
         // Candidates = meaningful matches (a name/phrase hit) that bear on the summary, capped at 5. A summary

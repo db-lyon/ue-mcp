@@ -69,7 +69,7 @@ describe("workaround directive", () => {
       } as unknown as ToolContext;
       // A summary no native action matches, so the gate lets it through.
       return (await editorTool.actions.execute_python.handler!(ctx, {
-        code: "print(1)",
+        code: "import unreal\nprint(1)",
         taskSummary: "qqzx vvwy",
       })) as DirectiveResponse;
     };

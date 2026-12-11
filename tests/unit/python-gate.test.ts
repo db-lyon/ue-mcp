@@ -17,6 +17,7 @@ import {
   MIN_REASON_LENGTH,
   evaluateGate,
   gateRefusalMessage,
+  isEngineFreePython,
 
   parseRulings,
   relevantCandidates,
@@ -38,6 +39,9 @@ const CANDIDATES: GateCandidate[] = [
 ];
 
 const REASON = "the function is on a component this call cannot reach";
+
+/** A script that reaches the editor, so the gate applies to it (#2096). */
+const UNREAL_CODE = "import unreal\nprint(1)";
 
 beforeEach(() => {
   resetRulings();
@@ -259,7 +263,7 @@ describe("editor.execute_python end to end", () => {
 
   it("accepts the strings it printed, on the very next call", async () => {
     const summary = "invoke a ufunction on an actor component";
-    const blocked = await run({ code: "print(1)", taskSummary: summary });
+    const blocked = await run({ code: UNREAL_CODE, taskSummary: summary });
     expect(blocked.blocked).toBe(true);
 
     // The exact array the refusal handed over, with real reasons filled in.
@@ -267,31 +271,31 @@ describe("editor.execute_python end to end", () => {
     expect(template.length).toBeGreaterThan(0);
     const answer = template.map((entry) => ({ action: entry.action, reason: REASON }));
 
-    const passed = await run({ code: "print(1)", taskSummary: summary, ruledOut: answer });
+    const passed = await run({ code: UNREAL_CODE, taskSummary: summary, ruledOut: answer });
     expect(passed.blocked).toBeUndefined();
     expect(calls.map((c) => c.method)).toContain("execute_python");
   });
 
   it("also accepts the bare spelling the refusal used to demand", async () => {
     const summary = "invoke a ufunction on an actor component";
-    const blocked = await run({ code: "print(1)", taskSummary: summary });
+    const blocked = await run({ code: UNREAL_CODE, taskSummary: summary });
     const bare = (blocked.needReasonFor as string[]).map((qualified) => ({
       action: ruledOutKey(qualified),
       reason: REASON,
     }));
-    const passed = await run({ code: "print(1)", taskSummary: summary, ruledOut: bare });
+    const passed = await run({ code: UNREAL_CODE, taskSummary: summary, ruledOut: bare });
     expect(passed.blocked).toBeUndefined();
   });
 
   it("does not re-ask for a candidate already justified under a different summary", async () => {
-    const blocked = await run({ code: "print(1)", taskSummary: "invoke a ufunction on an actor component" });
+    const blocked = await run({ code: UNREAL_CODE, taskSummary: "invoke a ufunction on an actor component" });
     const answer = (blocked.sendThisBack as { ruledOut: Array<{ action: string }> }).ruledOut
       .map((entry) => ({ action: entry.action, reason: REASON }));
-    await run({ code: "print(1)", taskSummary: "invoke a ufunction on an actor component", ruledOut: answer });
+    await run({ code: UNREAL_CODE, taskSummary: "invoke a ufunction on an actor component", ruledOut: answer });
 
     // Same intent, different words. Anything still outstanding must be a
     // candidate the first search never returned.
-    const reworded = await run({ code: "print(1)", taskSummary: "call a ufunction on an actor component" });
+    const reworded = await run({ code: UNREAL_CODE, taskSummary: "call a ufunction on an actor component" });
     if (reworded.blocked) {
       const outstanding = (reworded.needReasonFor as string[]).map(ruledOutKey);
       const alreadyDone = new Set(
@@ -303,7 +307,7 @@ describe("editor.execute_python end to end", () => {
 
   it("excludes candidates whose bridge method the running plugin lacks (#1167)", async () => {
     const summary = "invoke a ufunction on an actor component";
-    const first = await run({ code: "print(1)", taskSummary: summary });
+    const first = await run({ code: UNREAL_CODE, taskSummary: summary });
     const candidates = (first.candidates as GateCandidate[]).map((c) => `${c.tool}(${c.action})`);
     expect(candidates.length).toBeGreaterThan(0);
     resetRulings();
@@ -330,7 +334,7 @@ describe("editor.execute_python end to end", () => {
     } as unknown as ToolContext;
 
     const result = (await editorTool.actions.execute_python.handler!(lagging, {
-      code: "print(1)",
+      code: UNREAL_CODE,
       taskSummary: summary,
     })) as Record<string, unknown>;
     if (result.blocked) {
@@ -344,7 +348,7 @@ describe("editor.execute_python end to end", () => {
   });
 
   it("asks a PCG pin lookup about PCG actions only, not MetaSound or Blueprint ones", async () => {
-    const blocked = await run({ code: "print(1)", taskSummary: "Read PCG node input and output pin labels for a graph" });
+    const blocked = await run({ code: UNREAL_CODE, taskSummary: "Read PCG node input and output pin labels for a graph" });
     expect(blocked.blocked).toBe(true);
     const candidates = blocked.candidates as GateCandidate[];
     expect(candidates.length).toBeGreaterThan(0);
@@ -355,22 +359,55 @@ describe("editor.execute_python end to end", () => {
   });
 
   it("still refuses a call with no taskSummary at all", async () => {
-    const refused = await run({ code: "print(1)" });
+    const refused = await run({ code: UNREAL_CODE });
     expect(refused.blocked).toBe(true);
     expect(refused.reason).toBe("missing_task_summary");
     expect(calls).toEqual([]);
   });
 
   it("reports every refusal as success:false, so a task or flow step fails (#1269)", async () => {
-    const missing = await run({ code: "print(1)" });
+    const missing = await run({ code: UNREAL_CODE });
     expect(missing.success).toBe(false);
     expect(handlerFailure(missing)).toMatch(/taskSummary/);
 
     resetRulings();
-    const gated = await run({ code: "print(1)", taskSummary: "invoke a ufunction on an actor component" });
+    const gated = await run({ code: UNREAL_CODE, taskSummary: "invoke a ufunction on an actor component" });
     expect(gated.blocked).toBe(true);
     expect(gated.success).toBe(false);
     expect(handlerFailure(gated)).toBeTruthy();
     expect(calls).toEqual([]);
+  });
+
+  it("runs a script that cannot reach the editor without asking for rulings (#2096)", async () => {
+    const summary = "invoke a ufunction on an actor component";
+    const code = "import math\nprint(f'Distance from A to B: {math.dist((0, 0), (3, 4)):.1f}')";
+    const result = await run({ code, taskSummary: summary });
+    expect(result.blocked).toBeUndefined();
+    expect(result.gate).toBe("engine_free");
+    expect(calls.map((c) => c.method)).toEqual(["execute_python"]);
+    expect(calls[0].params?.code).toBe(code);
+  });
+});
+
+describe("isEngineFreePython (#2096)", () => {
+  it("accepts arithmetic and engine-free standard library imports", () => {
+    expect(isEngineFreePython("print(9 * 2 + 5 * 4)")).toBe(true);
+    expect(isEngineFreePython("import math, json\nfrom collections import Counter\nprint(math.pi)")).toBe(true);
+  });
+
+  it("refuses anything that names unreal or can load a module by name", () => {
+    for (const code of [
+      "import unreal\nprint(1)",
+      "x = unreal.EditorLevelLibrary",
+      "import os",
+      "from pathlib import Path",
+      "m = __import__('un' + 'real')",
+      "import importlib",
+      "exec('import unreal')",
+      "if True: import os",
+      "",
+    ]) {
+      expect(isEngineFreePython(code), code).toBe(false);
+    }
   });
 });
