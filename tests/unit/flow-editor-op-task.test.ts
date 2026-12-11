@@ -49,6 +49,18 @@ describe("editor operation tasks", () => {
     expect(calls).toEqual(["editor.stop_editor", "project.build"]);
   });
 
+  it("brings the editor back when the build failed before compiling anything (#1903)", async () => {
+    const calls: string[] = [];
+    const registry = registryWith(
+      { "project.build": { success: false, error: new Error("log held"), data: { success: false, compiledNothing: true } } },
+      calls,
+    );
+    const result = await run(registry, "editor.rebuild");
+    expect(result.success).toBe(false);
+    expect(result.error?.message).toMatch(/log held/);
+    expect(calls).toEqual(["editor.stop_editor", "project.build", "editor.start_editor"]);
+  });
+
   it("restart runs restart_editor in process", async () => {
     const calls: string[] = [];
     const result = await run(registryWith({}, calls), "editor.restart");

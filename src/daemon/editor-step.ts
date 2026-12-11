@@ -30,3 +30,11 @@ export function editorStepFailure(outcome: CallOutcome, max = 1200): string | nu
   const reason = (said ?? fallback).trim() || "the step failed";
   return reason.length > max ? reason.slice(0, max) : reason;
 }
+
+/**
+ * Whether a failed project.build ended before compiling or linking anything,
+ * so the editor's binaries are the ones it last ran on (#1903).
+ */
+export function buildCompiledNothing(data: unknown): boolean {
+  return record(data)?.compiledNothing === true;
+}

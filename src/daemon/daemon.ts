@@ -14,7 +14,7 @@ import * as net from "node:net";
 import * as path from "node:path";
 import { WebSocketServer } from "ws";
 import { debug, info, warn, error, stampLogs } from "../core/log.js";
-import { editorStepFailure } from "./editor-step.js";
+import { buildCompiledNothing, editorStepFailure } from "./editor-step.js";
 import { readEnv } from "../core/env.js";
 import { packageVersion } from "../core/package-root.js";
 import { compareVersions } from "../core/semver.js";
@@ -620,7 +620,13 @@ export async function startDaemon(opts: DaemonOptions): Promise<Daemon> {
         events.publish("editor.operation", { op, step: name, phase: "failed", reason: failure });
       }
       // `reason` is the failure in one paragraph, so a UI can show it without parsing `result`.
-      return { step: name, ok: failure === null, result: body, ...(failure === null ? {} : { reason: failure }) };
+      return {
+        step: name,
+        ok: failure === null,
+        result: body,
+        ...(failure === null ? {} : { reason: failure }),
+        ...(failure !== null && buildCompiledNothing(served.outcome.data) ? { compiledNothing: true } : {}),
+      };
     };
     if (op === "start") return { op, steps: [await step("editor", "start_editor")] };
     if (op === "stop") return { op, steps: [await step("editor", "stop_editor")] };
@@ -638,7 +644,9 @@ export async function startDaemon(opts: DaemonOptions): Promise<Daemon> {
     const built = await step("project", "build");
     steps.push(built);
     // A failed build leaves the editor down rather than launching it on modules that were never built.
-    if (built.ok) steps.push(await step("editor", "start_editor"));
+    // One that failed before compiling anything left the binaries the editor last ran on, so the
+    // editor comes back on them and only the build is reported failed (#1903).
+    if (built.ok || built.compiledNothing) steps.push(await step("editor", "start_editor"));
     else expected.clear();
     return { op, steps };
   };

@@ -52,6 +52,41 @@ export interface BuildResult {
   resultLine?: string;
   /** The first compiler and linker errors, as `file(line,col): error CODE: text`. */
   errors?: string[];
+  /** The log UnrealBuildTool wrote for this build (`-Log=`), under the project's Saved/Logs. */
+  logPath?: string;
+  /**
+   * Set on a failure that ended before UnrealBuildTool ran a single compile or
+   * link action, so the binaries on disk are the ones the editor last ran on.
+   * A rebuild relaunches the editor on them rather than leaving it down.
+   */
+  compiledNothing?: boolean;
+}
+
+/**
+ * Where UnrealBuildTool logs one project's build.
+ *
+ * Its default is one Log.txt per Windows user, shared by every project and
+ * engine. Each UBT backs up the previous log at startup, and while another UBT
+ * holds it open the move throws and the build fails in a second with nothing
+ * compiled (#1903). A log per project and target never collides with another
+ * project's build.
+ */
+export function buildLogPath(projectPath: string, target: string, windows = IS_WINDOWS): string {
+  const paths = windows ? path.win32 : path.posix;
+  return paths.join(paths.dirname(projectPath), "Saved", "Logs", `UBT-${target}.txt`);
+}
+
+/** How long a build whose log was held waits before its one retry. */
+const LOG_RETRY_MS = 5000;
+
+/** Whether UBT failed backing up its log because another UBT held it open. */
+export function logFileContended(output: string): boolean {
+  return /BackupLogFile|Log\.txt/i.test(output) && /being used by another process/i.test(output);
+}
+
+/** Whether UBT ran any compile or link action: it numbers each one `[n/m]`. */
+export function ranAnyAction(output: string): boolean {
+  return /^\s*\[\d+\/\d+\]/m.test(output);
 }
 
 /** How many compiler errors a failed build names in its message. */
@@ -241,6 +276,8 @@ export function buildToolArgs(o: {
   projectPath: string;
   clean?: boolean;
   windows: boolean;
+  /** UnrealBuildTool's log for this build. Omitted, UBT uses its shared per-user Log.txt. */
+  logPath?: string;
 }): string[] {
   // Only when it is below what UnrealBuildTool would have picked, so a machine
   // with headroom builds exactly as it did before and nobody has to know this
@@ -250,9 +287,10 @@ export function buildToolArgs(o: {
   // The quotes around the project path are shell syntax for the Windows `cmd /c`
   // line (#740); off Windows the path goes straight into argv.
   const project = o.windows ? `-Project="${o.projectPath}"` : `-Project=${o.projectPath}`;
+  const log = o.logPath ? [o.windows ? `-Log="${o.logPath}"` : `-Log=${o.logPath}`] : [];
   return [
     o.target, o.platform, o.configuration, project,
-    "-WaitMutex", "-FromMsBuild", "-NoHotReloadFromIDE", ...parallelArgs, ...(o.clean ? ["-Clean"] : []),
+    "-WaitMutex", "-FromMsBuild", "-NoHotReloadFromIDE", ...log, ...parallelArgs, ...(o.clean ? ["-Clean"] : []),
   ];
 }
 
@@ -281,18 +319,21 @@ export function buildInvocation(o: {
   const target = assertUeIdentifier(`${projectName}Editor`, "Build target");
   const platform = assertPlatform(o.platform);
   const configuration = assertBuildConfiguration(o.configuration);
+  const logPath = buildLogPath(o.projectPath, target, o.windows);
   const viaCmd = o.windows && /\.(bat|cmd)$/i.test(o.buildTool);
   if (!viaCmd) {
     return {
       command: o.buildTool,
-      args: buildToolArgs({ target, platform, configuration, projectPath: o.projectPath, clean: o.clean, windows: false }),
+      args: buildToolArgs({ target, platform, configuration, projectPath: o.projectPath, clean: o.clean, windows: false, logPath }),
     };
   }
   assertCmdSafe(o.buildTool, "Build tool path");
   assertCmdSafe(o.projectPath, "Project path");
+  // Same directory as the project, so it is as safe as the project path checked above.
+  assertCmdSafe(logPath, "Build log path");
   return windowsBatchInvocation(
     o.buildTool,
-    buildToolArgs({ target, platform, configuration, projectPath: o.projectPath, clean: o.clean, windows: true }),
+    buildToolArgs({ target, platform, configuration, projectPath: o.projectPath, clean: o.clean, windows: true, logPath }),
   );
 }
 
@@ -342,7 +383,35 @@ export async function buildProject(
     throw err;
   }
 
-  return new Promise((resolve) => {
+  const logPath = buildLogPath(resolvedPath, target);
+  try {
+    fs.mkdirSync(path.dirname(logPath), { recursive: true });
+  } catch {
+    // UBT creates it too; a directory it cannot make is reported by the build.
+  }
+
+  const first = await runBuild(invocation, resolvedPath, target, platform, configuration, logPath, opts);
+  // Another UBT can still hold a log open (a second build of this same project, or
+  // a build tool that ignores -Log). The backup fails before anything compiles, so
+  // one retry after it lets go costs nothing.
+  if (first.success || !first.contended) return first.result;
+  opts.onOutput?.("\nUnrealBuildTool's log was held by another build; retrying once.\n");
+  await new Promise((r) => setTimeout(r, LOG_RETRY_MS));
+  return (await runBuild(invocation, resolvedPath, target, platform, configuration, logPath, opts)).result;
+}
+
+function runBuild(
+  invocation: Invocation,
+  resolvedPath: string,
+  target: string,
+  platform: string,
+  configuration: string,
+  logPath: string,
+  opts: BuildOptions,
+): Promise<{ success: boolean; contended: boolean; result: BuildResult }> {
+  return new Promise((resolveRun) => {
+    const resolve = (result: BuildResult, contended = false) =>
+      resolveRun({ success: result.success, contended, result: { ...result, logPath } });
     const proc = spawnInvocation(invocation, { stdio: "pipe" });
 
     // Kept so a failure can be read afterwards. The compiler reports running
@@ -379,14 +448,19 @@ export async function buildProject(
           ? describeLockedOutputs(code, locked)
           : describeBuildFailure(code, transcript);
       markPendingBuildFailed(resolvedPath, message);
-      resolve({
-        success: false,
-        exitCode: code,
-        message,
-        ...(locked.length > 0 ? { lockedOutputs: locked } : {}),
-        ...(failure.resultLine ? { resultLine: failure.resultLine } : {}),
-        ...(failure.errors.length > 0 ? { errors: failure.errors } : {}),
-      });
+      const compiledNothing = !ranAnyAction(transcript);
+      resolve(
+        {
+          success: false,
+          exitCode: code,
+          message,
+          ...(locked.length > 0 ? { lockedOutputs: locked } : {}),
+          ...(failure.resultLine ? { resultLine: failure.resultLine } : {}),
+          ...(failure.errors.length > 0 ? { errors: failure.errors } : {}),
+          ...(compiledNothing ? { compiledNothing: true } : {}),
+        },
+        compiledNothing && logFileContended(transcript),
+      );
     });
 
     proc.on("error", (err) => {

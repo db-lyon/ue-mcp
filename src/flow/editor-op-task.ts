@@ -6,11 +6,13 @@
  * In the daemon they go through its editor operations, which announce the
  * restart or rebuild first so the disconnect is classified as that. In process
  * they run the same actions directly: restart_editor, or stop_editor, build
- * and start_editor, leaving the editor down when the build fails.
+ * and start_editor, leaving the editor down when the build fails, unless it
+ * failed before compiling anything and the editor's binaries are untouched.
  */
 import { BaseTask, type TaskConstructor, type TaskResult } from "@db-lyon/flowkit";
 import type { FlowContext } from "./context.js";
 import { askConsent, consentError, withDisruptionGrant } from "../dispatch/disruption-gate.js";
+import { buildCompiledNothing } from "../daemon/editor-step.js";
 
 export type EditorOperation = "restart" | "rebuild";
 
@@ -48,6 +50,12 @@ export function editorOperationTask(op: EditorOperation): TaskConstructor {
           const r = await this.call(step);
           steps.push({ step, ok: r.success });
           if (!r.success) {
+            // A build that failed before compiling anything left the binaries the
+            // editor last ran on, so the editor comes back on them (#1903).
+            if (step === "project.build" && buildCompiledNothing(r.data)) {
+              const started = await this.call("editor.start_editor");
+              steps.push({ step: "editor.start_editor", ok: started.success });
+            }
             return { success: false, error: r.error ?? new Error(`${step} failed`), data: { op, steps } };
           }
         }
