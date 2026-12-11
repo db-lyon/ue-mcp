@@ -174,6 +174,65 @@ function structuredShape(schema: z.ZodTypeAny | undefined, depth = 0): "object" 
   return null;
 }
 
+const NUMERIC_STRING = /^\s*-?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?\s*$/;
+
+function unwrapSchema(schema: z.ZodTypeAny | undefined, depth = 0): z.ZodTypeAny | undefined {
+  if (!schema || depth > 8) return schema;
+  if (schema instanceof z.ZodOptional || schema instanceof z.ZodNullable || schema instanceof z.ZodDefault) {
+    return unwrapSchema(schema.unwrap() as z.ZodTypeAny, depth + 1);
+  }
+  if (schema instanceof z.ZodPipe) return unwrapSchema(schema.in as z.ZodTypeAny, depth + 1);
+  return schema;
+}
+
+/**
+ * Some clients send every number as a string (#2235: capture_scene_png's
+ * width arrived as "1920", place_actor's location.x as "0"). Where the
+ * declared shape takes only a number (or only a boolean) and the string is
+ * one, the typed value is used, inside objects and arrays too. A schema that
+ * also takes a string is left alone. Returns the same value when nothing
+ * changed.
+ */
+function coerceScalarStrings(schema: z.ZodTypeAny | undefined, value: unknown, depth = 0): unknown {
+  const s = unwrapSchema(schema);
+  if (!s || depth > 8 || value === null || value === undefined) return value;
+  if (typeof value === "string") {
+    if (s instanceof z.ZodNumber && NUMERIC_STRING.test(value)) return Number(value);
+    if (s instanceof z.ZodBoolean && (value === "true" || value === "false")) return value === "true";
+    return value;
+  }
+  if (s instanceof z.ZodUnion) {
+    const options = s.options as z.ZodTypeAny[];
+    // Pick the option of the value's own kind (object or array); a union that also takes strings is not touched.
+    if (options.some((o) => unwrapSchema(o) instanceof z.ZodString)) return value;
+    const kind = Array.isArray(value) ? z.ZodArray : typeof value === "object" ? z.ZodObject : undefined;
+    const option = kind && options.find((o) => unwrapSchema(o) instanceof kind);
+    return option ? coerceScalarStrings(option, value, depth + 1) : value;
+  }
+  if (s instanceof z.ZodArray && Array.isArray(value)) {
+    let changed = false;
+    const next = value.map((item) => {
+      const c = coerceScalarStrings(s.element as z.ZodTypeAny, item, depth + 1);
+      if (c !== item) changed = true;
+      return c;
+    });
+    return changed ? next : value;
+  }
+  if (s instanceof z.ZodObject && isPlainObject(value)) {
+    const shape = s.shape as Record<string, z.ZodTypeAny>;
+    let next: Record<string, unknown> | undefined;
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      const c = coerceScalarStrings(shape[k], v, depth + 1);
+      if (c !== v) {
+        next ??= { ...(value as Record<string, unknown>) };
+        next[k] = c;
+      }
+    }
+    return next ?? value;
+  }
+  return value;
+}
+
 /**
  * Some clients send an object or array argument JSON-encoded as a string
  * (#1370: place_actor's location arrived as "{\"x\":0,...}"). Where the
@@ -183,6 +242,12 @@ function structuredShape(schema: z.ZodTypeAny | undefined, depth = 0): "object" 
 export function coerceJsonStringArgs(tool: ToolDef, flat: Record<string, unknown>): Record<string, unknown> {
   let out: Record<string, unknown> | undefined;
   for (const [key, value] of Object.entries(flat)) {
+    const scalar = coerceScalarStrings(tool.schema[key] as z.ZodTypeAny | undefined, value);
+    if (scalar !== value) {
+      out ??= { ...flat };
+      out[key] = scalar;
+      continue;
+    }
     if (typeof value !== "string") continue;
     const shape = structuredShape(tool.schema[key] as z.ZodTypeAny | undefined);
     if (!shape) continue;
@@ -197,7 +262,7 @@ export function coerceJsonStringArgs(tool: ToolDef, flat: Record<string, unknown
     const matches = shape === "array" ? Array.isArray(parsed) : isPlainObject(parsed);
     if (!matches) continue;
     out ??= { ...flat };
-    out[key] = parsed;
+    out[key] = coerceScalarStrings(tool.schema[key] as z.ZodTypeAny | undefined, parsed);
   }
   return out ?? flat;
 }

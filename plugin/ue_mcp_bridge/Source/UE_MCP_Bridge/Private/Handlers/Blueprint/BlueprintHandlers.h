@@ -4,11 +4,33 @@
 #include "Dom/JsonValue.h"
 #include "Dom/JsonObject.h"
 
+/**
+ * An earlier state of a Blueprint, loaded for diff into a /Temp package:
+ * what an error calls it (revision 1a2b3c4, checkpoint 5e6f7a8b9c) and the
+ * package the asset lives in, which its exported text is rewritten to name.
+ */
+struct FMCPEarlierBlueprint
+{
+	FString Label;
+	FString OriginalPackage;
+};
+
 class FBlueprintHandlers
 {
 public:
 	// Register all blueprint handlers
 	static void RegisterHandlers(class FMCPHandlerRegistry& Registry);
+
+	// export_nodes_t3d on a Blueprint already in memory: the nodes NodeIds names
+	// in GraphName (all of them when null or empty) as T3D, with singularNodes.
+	// Earlier is null for the asset as loaded now. For an earlier state, loaded
+	// by the caller into a /Temp package and unloaded by it afterwards, a missing
+	// graph or node is reported against Earlier->Label and the text names
+	// Earlier->OriginalPackage where it would name the /Temp package. The diff
+	// handlers call it for a checkpoint's copy.
+	static TSharedPtr<FJsonValue> ExportBlueprintNodesT3D(
+		class UBlueprint* Blueprint, const FString& AssetPath, const FString& GraphName,
+		const TArray<TSharedPtr<FJsonValue>>* NodeIds, const FMCPEarlierBlueprint* Earlier);
 
 	// Reusable type-string -> pin-type resolver. Shared with other categories
 	// (e.g. AssetHandlers UserDefinedStruct authoring, #735) so a single mapping
@@ -57,6 +79,11 @@ private:
 	// #1132: ReconstructNode on one node, and breaking one or all links on a pin.
 	static TSharedPtr<FJsonValue> RefreshNode(const TSharedPtr<FJsonObject>& Params);
 	static TSharedPtr<FJsonValue> DisconnectPins(const TSharedPtr<FJsonObject>& Params);
+	// #1916: Split Struct Pin and Recombine Struct Pin. BlueprintHandlers_Graph.cpp.
+	static TSharedPtr<FJsonValue> SplitPin(const TSharedPtr<FJsonObject>& Params);
+	static TSharedPtr<FJsonValue> RecombinePin(const TSharedPtr<FJsonObject>& Params);
+	// #1919: a Timeline's settings, tracks and keys. BlueprintHandlers_TimelineRead.cpp.
+	static TSharedPtr<FJsonValue> ReadTimeline(const TSharedPtr<FJsonObject>& Params);
 	static TSharedPtr<FJsonValue> SetNodeProperty(const TSharedPtr<FJsonObject>& Params);
 	static TSharedPtr<FJsonValue> ListGraphs(const TSharedPtr<FJsonObject>& Params);
 	static TSharedPtr<FJsonValue> ResolveGraph(const TSharedPtr<FJsonObject>& Params);

@@ -1000,6 +1000,19 @@ TSharedPtr<FJsonValue> FGameplayHandlers::AddBTNode(const TSharedPtr<FJsonObject
 	// a resolved one.
 	Instance->InitializeFromAsset(*Tree);
 
+	// Fields a node derives from what was written (a blackboard decorator's
+	// OperationType) follow it only through PostEditChangeProperty (#1898).
+	TArray<FString> WrittenPaths;
+	if (bHasProperties)
+	{
+		for (const auto& JsonEntry : (*PropertiesObj)->Values)
+		{
+			const TPair<FString, TSharedPtr<FJsonValue>> Pair(JsonEntry.Key, JsonEntry.Value);
+			WrittenPaths.Add(Pair.Key);
+		}
+	}
+	NotifyBTNodePropertiesChanged(Instance, WrittenPaths);
+
 	FString SaveError;
 	const bool bSaved = MCPBTACompileAndSave(Tree, Graph, SaveError);
 

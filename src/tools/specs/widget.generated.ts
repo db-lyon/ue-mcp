@@ -1214,10 +1214,16 @@ export const handlerSpecs: HandlerSpecs = {
     "category": "widget",
     "params": [
       {
+        "name": "packagePath",
+        "type": "string",
+        "required": false,
+        "description": "Only Widget Blueprints in this content folder, e.g. /Game/UI"
+      },
+      {
         "name": "recursive",
         "type": "boolean",
         "required": false,
-        "description": "Include sub-paths (default true)"
+        "description": "With packagePath, include its sub-folders (default true)"
       },
       {
         "name": "cursor",
@@ -1582,6 +1588,56 @@ export const handlerSpecs: HandlerSpecs = {
         "type": "number",
         "required": true,
         "description": "Target sibling index within the parent panel (#635)"
+      }
+    ]
+  },
+  "replace_widget_class": {
+    "category": "widget",
+    "params": [
+      {
+        "name": "assetPath",
+        "type": "string",
+        "required": true,
+        "description": "Widget Blueprint or Editor Utility asset path, e.g. /Game/UI/WBP_Example (#798)",
+        "aliases": [
+          "path"
+        ]
+      },
+      {
+        "name": "widgetName",
+        "type": "string",
+        "required": true,
+        "description": "Name of a widget inside the tree (#798)"
+      },
+      {
+        "name": "newClass",
+        "type": "string",
+        "required": true,
+        "description": "Widget class to become: alias (button), class name or path, or a Blueprint widget class path"
+      },
+      {
+        "name": "copyProperties",
+        "type": "string",
+        "required": false,
+        "description": "nonStyle (default) copies the shared layout and behaviour properties and keeps the new class's style defaults; all copies style too; none copies nothing",
+        "enum": [
+          "nonStyle",
+          "all",
+          "none"
+        ]
+      },
+      {
+        "name": "dryRun",
+        "type": "boolean",
+        "required": false,
+        "description": "Report what would be kept, copied and lost without changing the asset (default false)",
+        "default": false
+      },
+      {
+        "name": "save",
+        "type": "boolean",
+        "required": false,
+        "description": "Save the Widget Blueprint after a clean compile (default false)"
       }
     ]
   },
@@ -1992,7 +2048,7 @@ export const handlerSpecs: HandlerSpecs = {
 /** Every key the spec'd widget handlers declare, aliases included. */
 export const schema: Record<string, z.ZodType> = {
   animationName: z.string().optional().describe("The UWidgetAnimation's object name or display label"),
-  assetPath: z.string().optional().describe("Widget Blueprint or Editor Utility asset path, e.g. /Game/UI/WBP_Example (#798) (add_to_viewport, add_widget, add_widget_animation_event_key, add_widget_animation_key, add_widget_animation_track, audit_widget_accessibility, audit_widget_focus_chain, bind_widget_animation_event, build_tree, bulk_set_widget_properties, check_widget_structure, clear_widget_binding, clear_widget_navigation, create_widget_animation, delete_widget_animation, get_widget_animation, get_widget_details, get_widget_properties, list_widget_bindings, move_widget, read_widget_animations, read_widget_tree, remove_widget, remove_widget_animation_event_key, remove_widget_animation_key, remove_widget_animation_track, rename_widget, reorder_child, restore_widget_navigation, run_editor_utility_blueprint, run_editor_utility_widget, set_root_widget, set_widget_navigation, set_widget_property, set_widget_style, unbind_widget_animation_event, wrap_root_widget). Widget Blueprint asset path, e.g. /Game/UI/WBP_Example (add_widget_viewmodel, add_widget_viewmodel_binding, compile_widget_viewmodels, list_widget_viewmodel_bindings, list_widget_viewmodels, remove_widget_viewmodel, remove_widget_viewmodel_binding, update_widget_viewmodel_binding). Widget Blueprint whose CommonUI wiring to check as well (audit_commonui). Full destination, e.g. /Game/UI/WBP_Example; wins over name + packagePath (create_editor_utility_blueprint, create_editor_utility_widget, create_widget_blueprint). Widget Blueprint whose parent's contract to read and whose tree to check against it (get_bind_widget_contract)"),
+  assetPath: z.string().optional().describe("Widget Blueprint or Editor Utility asset path, e.g. /Game/UI/WBP_Example (#798) (add_to_viewport, add_widget, add_widget_animation_event_key, add_widget_animation_key, add_widget_animation_track, audit_widget_accessibility, audit_widget_focus_chain, bind_widget_animation_event, build_tree, bulk_set_widget_properties, check_widget_structure, clear_widget_binding, clear_widget_navigation, create_widget_animation, delete_widget_animation, get_widget_animation, get_widget_details, get_widget_properties, list_widget_bindings, move_widget, read_widget_animations, read_widget_tree, remove_widget, remove_widget_animation_event_key, remove_widget_animation_key, remove_widget_animation_track, rename_widget, reorder_child, replace_widget_class, restore_widget_navigation, run_editor_utility_blueprint, run_editor_utility_widget, set_root_widget, set_widget_navigation, set_widget_property, set_widget_style, unbind_widget_animation_event, wrap_root_widget). Widget Blueprint asset path, e.g. /Game/UI/WBP_Example (add_widget_viewmodel, add_widget_viewmodel_binding, compile_widget_viewmodels, list_widget_viewmodel_bindings, list_widget_viewmodels, remove_widget_viewmodel, remove_widget_viewmodel_binding, update_widget_viewmodel_binding). Widget Blueprint whose CommonUI wiring to check as well (audit_commonui). Full destination, e.g. /Game/UI/WBP_Example; wins over name + packagePath (create_editor_utility_blueprint, create_editor_utility_widget, create_widget_blueprint). Widget Blueprint whose parent's contract to read and whose tree to check against it (get_bind_widget_contract)"),
   bindingId: z.string().optional().describe("Binding id, as list_widget_viewmodel_bindings reports it"),
   bindingMode: z.enum(["OneTimeToDestination","OneWayToDestination","TwoWay","OneWayToSource"]).optional().describe("Direction and frequency (default OneWayToDestination) (add_widget_viewmodel_binding). Direction and frequency (update_widget_viewmodel_binding)"),
   channel: z.string().optional().describe("Channel by name (R/G/B/A, Left/Top/Right/Bottom, Translation.X); a miss lists the section's real channels"),
@@ -2006,6 +2062,7 @@ export const schema: Record<string, z.ZodType> = {
   conversionArguments: z.record(z.string(), z.unknown()).optional().describe("Conversion inputs by pin name: a literal (string, number, boolean or {literal}) or {path} bound to a field. The input sourcePath is not given to goes to the first free input"),
   conversionDirection: z.enum(["sourceToDestination","destinationToSource"]).optional().describe("Which way the conversion runs (default sourceToDestination, destinationToSource for OneWayToSource)"),
   conversionFunction: z.string().optional().describe("Pure function converting the value: Class.Function (KismetTextLibrary.Conv_IntToText), /Script/Module.Class:Function, or a function on this widget blueprint (add_widget_viewmodel_binding). Pure function converting the value, as for add; an empty string removes the conversion (update_widget_viewmodel_binding)"),
+  copyProperties: z.enum(["nonStyle","all","none"]).optional().describe("nonStyle (default) copies the shared layout and behaviour properties and keeps the new class's style defaults; all copies style too; none copies nothing"),
   createGetter: z.boolean().optional().describe("Generate a public getter for the viewmodel (default true)"),
   createSetter: z.boolean().optional().describe("Generate a public setter for the viewmodel"),
   creationType: z.enum(["Manual","CreateInstance","GlobalViewModelCollection","PropertyPath","Resolver","Context"]).optional().describe("How the widget gets its instance (default the first type the class allows, usually CreateInstance). Context is UE 5.8+"),
@@ -2017,7 +2074,7 @@ export const schema: Record<string, z.ZodType> = {
   direction: z.string().optional().describe("Up, Down, Left, Right, Next or Previous; omit to clear all six (clear_widget_navigation). Direction of a single write, which it needs: Up, Down, Left, Right, Next or Previous (set_widget_navigation)"),
   displayLabel: z.string().optional().describe("Designer-facing label (defaults to animationName)"),
   displayRate: z.number().optional().describe("Timeline display rate in fps (default 60)"),
-  dryRun: z.boolean().optional().describe("Plan only, no asset is created or saved (default true)"),
+  dryRun: z.boolean().optional().describe("Plan only, no asset is created or saved (default true) (extract_widget_subtree). Report what would be kept, copied and lost without changing the asset (default false) (replace_widget_class)"),
   durationSeconds: z.number().optional().describe("Playback range length in seconds (default 1)"),
   enabled: z.boolean().optional().describe("Whether the binding runs by default (default true)"),
   event: z.string().optional().describe("Animation lifecycle event: Finished (default) or Started"),
@@ -2043,11 +2100,12 @@ export const schema: Record<string, z.ZodType> = {
   module: z.string().optional().describe("Case-insensitive substring of the defining module, e.g. UMG or CommonUI"),
   name: z.string().optional().describe("Alias for widgetName (add_widget). Bare asset name, placed in packagePath (create_editor_utility_blueprint, create_editor_utility_widget, create_widget_blueprint)"),
   namePrefix: z.string().optional().describe("Instance name prefix filter"),
+  newClass: z.string().optional().describe("Widget class to become: alias (button), class name or path, or a Blueprint widget class path"),
   newName: z.string().optional().describe("New widget name; refused when another widget, variable or function already holds it"),
   newParentWidgetName: z.string().optional().describe("Panel widget to reparent into"),
   onConflict: z.string().optional().describe("When the asset already exists: skip (default) returns it untouched | error refuses; it never overwrites"),
   optional: z.boolean().optional().describe("Do not warn when the instance is not set or found"),
-  packagePath: z.string().optional().describe("Folder for name (default /Game/EditorUtilities) (create_editor_utility_blueprint, create_editor_utility_widget). Folder for name (default /Game/UI/Widgets) (create_widget_blueprint)"),
+  packagePath: z.string().optional().describe("Folder for name (default /Game/EditorUtilities) (create_editor_utility_blueprint, create_editor_utility_widget). Folder for name (default /Game/UI/Widgets) (create_widget_blueprint). Only Widget Blueprints in this content folder, e.g. /Game/UI (list_widget_blueprints)"),
   parentClass: z.string().optional().describe("UUserWidget subclass: a short name or a class path (default UserWidget)"),
   parentWidgetName: z.string().optional().describe("Name of the parent panel widget (#798) (add_widget). Panel to build under (default: the root panel, or the tree root when there is none) (build_tree). Alias for newParentWidgetName (move_widget)"),
   path: z.string().optional().describe("Alias for assetPath"),
@@ -2057,9 +2115,10 @@ export const schema: Record<string, z.ZodType> = {
   propertyName: z.string().optional().describe("Reflected property name on the widget"),
   propertyNames: z.array(z.string()).optional().describe("Exact reflected property names to serialize"),
   propertyValue: z.unknown().optional().describe("Alias for value"),
-  recursive: z.boolean().optional().describe("Include sub-paths (default true)"),
+  recursive: z.boolean().optional().describe("With packagePath, include its sub-folders (default true)"),
   rule: z.string().optional().describe("Rule of a single write: Escape, Explicit (default), Wrap, Stop, Custom or CustomBoundary"),
   rules: z.array(z.object({ widgetName: z.string().describe("Widget whose navigation is written"), direction: z.string().describe("Up, Down, Left, Right, Next or Previous"), rule: z.string().optional().describe("Escape, Explicit (default), Wrap, Stop, Custom or CustomBoundary"), widgetToFocus: z.string().optional().describe("Target widget name; required for Explicit") })).optional().describe("Navigation writes applied as one validated batch"),
+  save: z.boolean().optional().describe("Save the Widget Blueprint after a clean compile (default false)"),
   sourceAssetPath: z.string().optional().describe("WidgetBlueprint the subtree is read from"),
   sourcePath: z.string().optional().describe("Source of the value: a viewmodel name, a widget name or Self, then its fields, e.g. PlayerVM.Health (add_widget_viewmodel_binding, update_widget_viewmodel_binding). Alias for sourceAssetPath (extract_widget_subtree)"),
   sourceWidgetName: z.string().optional().describe("Widget in the source that becomes the extracted root"),
@@ -2077,7 +2136,7 @@ export const schema: Record<string, z.ZodType> = {
   viewportOnly: z.boolean().optional().describe("Only widgets currently added to the viewport"),
   widgetBlueprintPath: z.string().optional().describe("Alias for assetPath"),
   widgetClass: z.string().optional().describe("Widget class: a short name (TextBlock, CanvasPanel), a full path, or a Widget Blueprint path (add_widget). Alias for wrapperClass (wrap_root_widget)"),
-  widgetName: z.string().optional().describe("Name of a widget inside the tree (#798) (add_widget, add_widget_animation_key, add_widget_animation_track, clear_widget_binding, clear_widget_navigation, get_widget_details, get_widget_properties, move_widget, remove_widget, remove_widget_animation_key, remove_widget_animation_track, rename_widget, reorder_child, set_root_widget, set_widget_property, set_widget_style). Alias for sourceWidgetName (extract_widget_subtree). Exact live instance name. Provide this or className (get_runtime_delegates). Exact live instance name (get_runtime_widget, invoke_runtime_function). Exact live instance name. Provide this or classFilter (inspect_runtime_instances). Named child of a live PIE widget, or the live UserWidget's own name (set_runtime_focus). Widget whose navigation a single write sets (set_widget_navigation)"),
+  widgetName: z.string().optional().describe("Name of a widget inside the tree (#798) (add_widget, add_widget_animation_key, add_widget_animation_track, clear_widget_binding, clear_widget_navigation, get_widget_details, get_widget_properties, move_widget, remove_widget, remove_widget_animation_key, remove_widget_animation_track, rename_widget, reorder_child, replace_widget_class, set_root_widget, set_widget_property, set_widget_style). Alias for sourceWidgetName (extract_widget_subtree). Exact live instance name. Provide this or className (get_runtime_delegates). Exact live instance name (get_runtime_widget, invoke_runtime_function). Exact live instance name. Provide this or classFilter (inspect_runtime_instances). Named child of a live PIE widget, or the live UserWidget's own name (set_runtime_focus). Widget whose navigation a single write sets (set_widget_navigation)"),
   widgetToFocus: z.string().optional().describe("Target widget of a single Explicit write"),
   world: z.string().optional().describe("Runtime world scope: pie (default) | game | auto. The editor world is never a valid target"),
   wrapperClass: z.string().optional().describe("Panel widget class (CanvasPanel, VerticalBox, Overlay, etc.); must be a UPanelWidget subclass"),

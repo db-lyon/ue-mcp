@@ -5,6 +5,7 @@
 // editor shows them and are unloaded once it closes (#1483).
 
 #include "CoreMinimal.h"
+#include "Dom/JsonObject.h"
 #include "Dom/JsonValue.h"
 
 class ISourceControlRevision;
@@ -49,6 +50,46 @@ namespace MCPDiffPackage
 
 	/** Unload diff packages now, except those an open window or editor still shows. */
 	UE_MCP_BRIDGE_API void Unload(const TArray<UPackage*>& Packages);
+
+	/**
+	 * The revision of a loaded asset that the revision form of `against` names,
+	 * loaded for diff. Error is set, and Loaded.Package null, when it could not be.
+	 */
+	struct FAgainstRevision
+	{
+		FRevisionPackage Loaded;
+		FString Provider;
+		int32 RevisionNumber = 0;
+		FString Error;
+		/** Set with Error when a caller can act on the kind of failure, such as source_control_not_enabled. */
+		FString ErrorCode;
+	};
+
+	/**
+	 * Find the revision of Current's package that Against names and load it with
+	 * LoadRevision. Against is revision:<rev> or a bare <rev>: the provider's id, a
+	 * unique prefix of 7 or more characters of it, its number, or head. A
+	 * checkpoint:<id> is refused, because only the server can read a checkpoint.
+	 * blueprint(diff) and blueprint(export_nodes_t3d) share it. Release the result.
+	 */
+	UE_MCP_BRIDGE_API FAgainstRevision LoadAgainstRevision(UObject* Current, const FString& Against);
+
+	/** Unload a revision LoadAgainstRevision or LoadRevision loaded and delete the file the provider wrote for it. */
+	UE_MCP_BRIDGE_API void Release(FRevisionPackage& Loaded);
+
+	/** The revision as a result reports it under `against`: kind, provider, revision, revisionNumber, user, date, description. */
+	UE_MCP_BRIDGE_API TSharedPtr<FJsonObject> AgainstJson(const FAgainstRevision& Revision);
+
+	/** The failure of LoadAgainstRevision as a handler's answer, with its errorCode when it has one. */
+	UE_MCP_BRIDGE_API TSharedPtr<FJsonValue> AgainstError(const FAgainstRevision& Revision);
+
+	/**
+	 * Text exported from a package loaded for diff names that package, where the
+	 * same export of the asset in place names its own: replace each whole
+	 * occurrence of TempPackage in Text with OriginalPackage, so the two exports
+	 * differ only where the asset does. Returns how many were replaced.
+	 */
+	UE_MCP_BRIDGE_API int32 RewritePackageName(FString& Text, const FString& TempPackage, const FString& OriginalPackage);
 
 	/**
 	 * Keep Packages loaded until Window closes, then unload them on the next

@@ -109,6 +109,40 @@ describe("instanced static mesh instances", () => {
   }, 120_000);
 });
 
+describe("audit_instance_ground_contact (#1823)", () => {
+  const HOLDER = `${PREFIX}_Ground`;
+  const GROUND = `${PREFIX}_GroundFloor`;
+  it("reports pivot depth, buried share and visible fraction of instances against the ground under them", async () => {
+    // Floor top at z 50; cube instances are 100 cm with the pivot at the centre.
+    await call("place_actor", { actorClass: "/Script/Engine.StaticMeshActor", label: GROUND, staticMesh: CUBE, location: { x: 0, y: 42000, z: 0 }, scale: { x: 20, y: 20, z: 1 } });
+    await call("place_actor", { actorClass: "/Script/Engine.Actor", label: HOLDER, location: { x: 0, y: 42000, z: 0 } });
+    await call("add_component_to_actor", { actorLabel: HOLDER, componentClass: "InstancedStaticMeshComponent", componentName: ISM });
+    const comp = ((await call("query_components", { actorLabelContains: HOLDER, componentClass: "InstancedStaticMeshComponent" })).rows as Json[])[0];
+    await call("invoke_object_function", { objectPath: `${comp.actorPath}.${ISM}`, functionName: "SetStaticMesh", args: { NewMesh: CUBE } });
+    await call("add_instances", {
+      actorLabel: HOLDER,
+      componentName: ISM,
+      transforms: [{ location: { x: 0, y: 42000, z: -100 } }, { location: { x: 200, y: 42000, z: 50 } }, { location: { x: 400, y: 42000, z: 200 } }],
+    });
+    const out = await call("audit_instance_ground_contact", { meshContains: "BasicShapes/Cube", landscapeOnly: false, worstCount: 1 });
+    const group = (out.groups as Json[]).find((g) => String(g.mesh).includes("BasicShapes/Cube"));
+    expect(group?.instances, JSON.stringify(out.groups)).toBe(3);
+    expect(group?.sampled).toBe(3);
+    expect(group?.noGround).toBe(0);
+    expect(Number(group?.fullyBuriedShare)).toBeCloseTo(1 / 3, 3);
+    expect(Number(group?.pivotDepthMax)).toBeCloseTo(150, 0);
+    expect(Number(group?.pivotDepthMedian)).toBeCloseTo(0, 0);
+    expect(Number(group?.meanVisibleFraction)).toBeCloseTo(0.5, 2);
+    const deepest = (group?.deepest as Json[])[0];
+    expect(deepest.actor).toBe(HOLDER);
+    expect(Number(deepest.visibleFraction)).toBe(0);
+
+    const landscape = await call("audit_instance_ground_contact", { meshContains: "BasicShapes/Cube" });
+    const lg = (landscape.groups as Json[]).find((g) => String(g.mesh).includes("BasicShapes/Cube"));
+    expect(Number(lg?.noGround) + Number(lg?.sampled)).toBe(3);
+  }, 120_000);
+});
+
 describe("Nanite settings", () => {
   it("set_nanite_settings changes what get_nanite_info reports", async () => {
     await call("duplicate_asset", { sourcePath: CUBE, destinationPath: NANITE_MESH });

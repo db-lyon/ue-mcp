@@ -70,7 +70,7 @@ npx ue-mcp init --yes --json --project=C:/Games/MyGame/MyGame.uproject --clients
 |---|---|
 | `--project=<path>` | The `.uproject` or its directory. Default: the one in the current directory. |
 | `--clients=<ids>` | `claude-code`, `claude-code-global`, `claude-desktop`, `cursor`, `vscode`, `gemini`, `codex` (`~/.codex/config.toml`), `codex-project` (`.codex/config.toml`). Unset keeps the clients already configured, or on a fresh project every detected project-scoped one, plus every client whose config holds an Unreal MCP entry. |
-| `--install=auto\|source\|binary` | `auto` (default) adopts what is installed, else source with a toolchain and binaries without. |
+| `--install=auto\|source\|binary\|both` | `auto` (default) adopts what is installed, else source with a toolchain and binaries without. `both` installs the prebuilt binaries with the plugin source beside them, for an editor you build from source. Naming another mode than the installed one switches the install to it. |
 | `--binaries=<dir\|zip\|url>` | Where prebuilt binaries come from. Also `UE_MCP_BINARIES`. Default is the GitHub release for the version. |
 | `--disable=<categories>` | Tool categories to turn off. |
 | `--context=micro\|lean\|full` | Context strategy. |
@@ -256,6 +256,8 @@ npx ue-mcp build
 ```
 
 Stop the editor first. Pass a `.uproject` path if you are not in the project directory. Agents can build with `editor(action="build_project")`.
+
+A Blueprint-only project has no editor target of its own, so the build compiles the engine's `UnrealEditor` target for the project, which builds its plugins, the bridge included, as the editor's own rebuild prompt does. The build uses the engine the project's `EngineAssociation` names, found through the Epic launcher on Windows and macOS.
 
 ## Unattended agent sessions
 

@@ -27,6 +27,9 @@ export const ACTION_FACTS: Readonly<Record<string, ActionFacts>> = {
   "acquire_lock": {
     "serverInternal": "the server's asset locks (src/dispatch/locking.ts) and asset(lock, unlock, unlock_all)"
   },
+  "add_niagara_user_parameter": {
+    "timeoutSeconds": 300
+  },
   "add_widget": {
     "timeoutSeconds": 120
   },
@@ -57,11 +60,17 @@ export const ACTION_FACTS: Readonly<Record<string, ActionFacts>> = {
   "apply_mesh_simplify": {
     "timeoutSeconds": 300
   },
+  "asset_size_map": {
+    "timeoutSeconds": 600
+  },
   "audit_asset_hygiene": {
     "timeoutSeconds": 300
   },
   "audit_blueprint_dead_code": {
     "timeoutSeconds": 600
+  },
+  "audit_instance_ground_contact": {
+    "timeoutSeconds": 300
   },
   "audit_level_performance": {
     "timeoutSeconds": 300
@@ -128,6 +137,9 @@ export const ACTION_FACTS: Readonly<Record<string, ActionFacts>> = {
   "checkpoint_diff_blueprint": {
     "serverInternal": "the server's checkpoint service (src/checkpoints/service.ts)"
   },
+  "checkpoint_export_nodes_t3d": {
+    "serverInternal": "the server's checkpoint service (src/checkpoints/service.ts)"
+  },
   "checkpoint_finish_restore": {
     "timeoutSeconds": 300
   },
@@ -175,6 +187,15 @@ export const ACTION_FACTS: Readonly<Record<string, ActionFacts>> = {
   },
   "delete_world_partition_hlods": {
     "timeoutSeconds": 3600
+  },
+  "derive_static_meshes": {
+    "timeoutSeconds": 600
+  },
+  "dump_bone_poses": {
+    "timeoutSeconds": 600
+  },
+  "dump_sequence_keys": {
+    "timeoutSeconds": 600
   },
   "end_editor_transaction": {
     "refusedInBatch": "a batch is already one transaction, and this would split or abort it; leave the batch to record the transaction"
@@ -346,6 +367,9 @@ export const ACTION_FACTS: Readonly<Record<string, ActionFacts>> = {
   "refresh_landscape_physical_material_collision": {
     "timeoutSeconds": 600
   },
+  "regenerate_skeletal_lods": {
+    "timeoutSeconds": 600
+  },
   "release_lock": {
     "serverInternal": "the server's asset locks (src/dispatch/locking.ts) and asset(lock, unlock, unlock_all)"
   },
@@ -353,6 +377,9 @@ export const ACTION_FACTS: Readonly<Record<string, ActionFacts>> = {
     "serverInternal": "the server's asset locks (src/dispatch/locking.ts) and asset(lock, unlock, unlock_all)"
   },
   "remove_components_by_class": {
+    "timeoutSeconds": 300
+  },
+  "remove_niagara_user_parameter": {
     "timeoutSeconds": 300
   },
   "remove_skeletal_mesh_section": {
@@ -366,6 +393,9 @@ export const ACTION_FACTS: Readonly<Record<string, ActionFacts>> = {
   },
   "render_mesh_studio": {
     "timeoutSeconds": 600
+  },
+  "render_pose": {
+    "timeoutSeconds": 300
   },
   "render_sequence_frames": {
     "timeoutSeconds": 600
@@ -433,6 +463,12 @@ export const ACTION_FACTS: Readonly<Record<string, ActionFacts>> = {
   "set_mesh_simple_collision": {
     "timeoutSeconds": 300
   },
+  "set_niagara_curve_data_interface": {
+    "timeoutSeconds": 300
+  },
+  "set_skeletal_mesh_build_settings": {
+    "timeoutSeconds": 300
+  },
   "simulate_procedural_foliage": {
     "timeoutSeconds": 600
   },
@@ -470,6 +506,9 @@ export const ACTION_FACTS: Readonly<Record<string, ActionFacts>> = {
     "timeoutSeconds": 90
   },
   "summarize_static_mesh_usage": {
+    "timeoutSeconds": 300
+  },
+  "time_function_calls": {
     "timeoutSeconds": 300
   },
   "transform_skinned_part": {

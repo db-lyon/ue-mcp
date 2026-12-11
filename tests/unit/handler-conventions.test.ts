@@ -115,7 +115,11 @@ const BASELINE = {
   // 199: animation(capture_physics_asset_bodies) writes an image file, which nothing deletes, and
   // asset(remove_skeletal_mesh_section) deletes source geometry it keeps no copy of (#2177, #2180); both say so
   // through MCPSetNoRollback.
-  mutationsWithoutRollback: 199,
+  // 200: editor(time_function_calls) calls an arbitrary UFUNCTION many times, whose effects nothing can
+  // invert (#1945); it says so through MCPSetNoRollback.
+  // 201: asset(regenerate_skeletal_lods) replaces the geometry of every LOD past 0 with a reduction of LOD 0
+  // and keeps no copy of what was there (#1816); it says so through MCPSetNoRollback.
+  mutationsWithoutRollback: 201,
   // Zero, and held there by a flat assertion. Every mutation with no inverse
   // now says so in its own result body with the reason, which is the half a
   // caller can act on.
@@ -162,6 +166,7 @@ const KNOWN_ORPHANS: Record<string, string> = {
   checkpoint_prepare_restore: "editor(restore) calls it before writing files back (#1482).",
   checkpoint_finish_restore: "editor(restore) calls it after writing files back (#1482).",
   checkpoint_diff_blueprint: "editor(list_changes) calls it per modified Blueprint package (#1482).",
+  checkpoint_export_nodes_t3d: "blueprint(export_nodes_t3d) with against calls it through the checkpoint service, after exporting the checkpoint's copy from the shadow history.",
   checkpoint_diff_asset: "editor(list_changes) and editor(diff_checkpoint_asset) call it through the checkpoint service, with a turn's changed packages as items.",
   checkpoint_open_native_diff: "editor(open_checkpoint_diff) calls it through the checkpoint service, after exporting the versions from the shadow history.",
   search_assets: "asset(search) supersedes it.",

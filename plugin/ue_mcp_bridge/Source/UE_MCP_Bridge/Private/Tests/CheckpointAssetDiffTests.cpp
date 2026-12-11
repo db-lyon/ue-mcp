@@ -34,6 +34,7 @@
 #include "MCPCkDiffCycleTestTypes.h"
 #include "Misc/ScopeExit.h"
 #include "Materials/Material.h"
+#include "MaterialDomain.h"
 #include "Materials/MaterialExpressionConstant.h"
 #include "Materials/MaterialExpressionScalarParameter.h"
 #include "Materials/MaterialInstanceConstant.h"

@@ -353,7 +353,8 @@ void FWidgetHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 	};
 
 	Registry.RegisterHandler(TEXT("list_widget_blueprints"), &ListWidgetBlueprints, {
-		MCPParam::Optional(TEXT("recursive"), EType::Boolean, TEXT("Include sub-paths (default true)")),
+		MCPParam::Optional(TEXT("packagePath"), EType::String, TEXT("Only Widget Blueprints in this content folder, e.g. /Game/UI")),
+		MCPParam::Optional(TEXT("recursive"), EType::Boolean, TEXT("With packagePath, include its sub-folders (default true)")),
 		Cursor(),
 		Limit(TEXT("Rows to return on this page (default 200, max 2000)")),
 	});
@@ -465,6 +466,14 @@ void FWidgetHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 		AssetPath(),
 		WidgetName(),
 		MCPParam::Required(TEXT("newParentWidgetName"), EType::String, TEXT("Panel widget to reparent into")).Alias(TEXT("parentWidgetName")),
+	});
+	Registry.RegisterHandler(TEXT("replace_widget_class"), &ReplaceWidgetClass, {
+		AssetPath(),
+		WidgetName(),
+		MCPParam::Required(TEXT("newClass"), EType::String, TEXT("Widget class to become: alias (button), class name or path, or a Blueprint widget class path")),
+		MCPParam::Optional(TEXT("copyProperties"), EType::String, TEXT("nonStyle (default) copies the shared layout and behaviour properties and keeps the new class's style defaults; all copies style too; none copies nothing")).Enum({ TEXT("nonStyle"), TEXT("all"), TEXT("none") }),
+		MCPSharedParam::DryRun().Describe(TEXT("Report what would be kept, copied and lost without changing the asset (default false)")),
+		MCPParam::Optional(TEXT("save"), EType::Boolean, TEXT("Save the Widget Blueprint after a clean compile (default false)")),
 	});
 	Registry.RegisterHandler(TEXT("set_root_widget"), &SetRoot, {
 		AssetPath(),
@@ -691,12 +700,14 @@ UWidget* FWidgetHandlers::FindWidgetByNameRecursive(UWidget* Root, const FString
 TSharedPtr<FJsonValue> FWidgetHandlers::ListWidgetBlueprints(const TSharedPtr<FJsonObject>& Params)
 {
 	bool bRecursive = OptionalBool(Params, TEXT("recursive"), true);
+	FString FolderPath = OptionalString(Params, TEXT("packagePath"));
+	while (FolderPath.Len() > 1 && FolderPath.EndsWith(TEXT("/"))) FolderPath.LeftChopInline(1);
 
 	// T3: paged.
 	MCPPagination::FPageRequest Page;
 	if (auto Err = MCPPagination::ReadPageRequest(
 			Params,
-			FString::Printf(TEXT("list_widget_blueprints|recursive=%d"), bRecursive ? 1 : 0),
+			FString::Printf(TEXT("list_widget_blueprints|recursive=%d|packagePath=%s"), bRecursive ? 1 : 0, *FolderPath),
 			/*DefaultLimit*/ 200, /*MaxLimit*/ 2000, Page))
 	{
 		return Err;
@@ -705,7 +716,27 @@ TSharedPtr<FJsonValue> FWidgetHandlers::ListWidgetBlueprints(const TSharedPtr<FJ
 	IAssetRegistry& AssetRegistry = FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry")).Get();
 
 	TArray<FAssetData> AssetDataList;
-	AssetRegistry.GetAssetsByClass(FTopLevelAssetPath(TEXT("/Script/UMGEditor"), TEXT("WidgetBlueprint")), AssetDataList, bRecursive);
+	FARFilter Filter;
+	Filter.ClassPaths.Add(FTopLevelAssetPath(TEXT("/Script/UMGEditor"), TEXT("WidgetBlueprint")));
+	Filter.bRecursiveClasses = true;
+	if (!FolderPath.IsEmpty())
+	{
+		Filter.PackagePaths.Add(FName(*FolderPath));
+		Filter.bRecursivePaths = bRecursive;
+	}
+	AssetRegistry.GetAssets(Filter, AssetDataList);
+
+	// #1780: the compile-time tick prediction the Widget Blueprint stores as
+	// asset registry tags, read without loading the asset. Enum tags can carry
+	// their type prefix, which is dropped. A Widget Blueprint saved before it
+	// was ever compiled has none, and the field is left out.
+	auto TagValue = [](const FAssetData& Data, const TCHAR* Tag, FString& Out) -> bool
+	{
+		if (!Data.GetTagValue(FName(Tag), Out) || Out.IsEmpty()) return false;
+		int32 Sep = INDEX_NONE;
+		if (Out.FindLastChar(TEXT(':'), Sep)) Out.RightChopInline(Sep + 1);
+		return true;
+	};
 
 	TArray<MCPPagination::FPageRow> Rows;
 	Rows.Reserve(AssetDataList.Num());
@@ -715,6 +746,10 @@ TSharedPtr<FJsonValue> FWidgetHandlers::ListWidgetBlueprints(const TSharedPtr<FJ
 		AssetObj->SetStringField(TEXT("name"), AssetData.AssetName.ToString());
 		AssetObj->SetStringField(TEXT("path"), AssetData.GetObjectPathString());
 		AssetObj->SetStringField(TEXT("packagePath"), AssetData.PackagePath.ToString());
+		FString Tag;
+		if (TagValue(AssetData, TEXT("TickFrequency"), Tag)) AssetObj->SetStringField(TEXT("tickFrequency"), Tag);
+		if (TagValue(AssetData, TEXT("TickPrediction"), Tag)) AssetObj->SetStringField(TEXT("tickPrediction"), Tag);
+		if (AssetData.GetTagValue(FName(TEXT("TickPredictionReason")), Tag)) AssetObj->SetStringField(TEXT("tickPredictionReason"), Tag);
 		// The asset's object path is the page anchor: two folders can each hold
 		// a WBP_HUD, and a page boundary has to name exactly one of them.
 		Rows.Add({ AssetData.GetObjectPathString(), MakeShared<FJsonValueObject>(AssetObj) });

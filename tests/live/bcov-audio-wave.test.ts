@@ -174,6 +174,39 @@ describe("SoundCue graphs", () => {
     }
   }, 120_000);
 
+  it("soundcue_author takes WavePlayer by class name and keeps one mixer volume per input (#2272)", async () => {
+    const cue = `${DIR}/SC_BCovVolumes`;
+    const authored = await call("soundcue_author", {
+      name: "SC_BCovVolumes",
+      packagePath: DIR,
+      nodes: [
+        { id: "mix", type: "Mixer", properties: { InputVolume: [0.5, 0.25] } },
+        { id: "a", type: "WavePlayer", soundWavePath: WAVE },
+        { id: "b", type: "SoundNodeWavePlayer", soundWavePath: WAVE },
+      ],
+      connections: [{ child: "mix" }, { child: "a", parent: "mix" }, { child: "b", parent: "mix" }],
+    });
+    expect(authored.errors).toBe(0);
+    const graph = await cueGraph(cue);
+    const mixId = graph.root;
+    expect(graph.nodes.filter((n) => n.type === "SoundNodeWavePlayer")).toHaveLength(2);
+
+    const set = await call("soundcue_set_node_properties", { cuePath: cue, nodeId: mixId, properties: { InputVolume: [0.8, 0.4] } });
+    expect(set.inputs).toBe(2);
+    const volumes = String((set.values as Json).InputVolume);
+    expect(volumes).toMatch(/0\.8/);
+    expect(volumes).toMatch(/0\.4/);
+    expect(volumes.split(",")).toHaveLength(2);
+
+    const rollback = set.rollback as { method: string; payload: Json };
+    const restored = await call(rollback.method, rollback.payload);
+    expect(String((restored.values as Json).InputVolume)).toMatch(/0\.5.*0\.25/);
+
+    const bad = await callBridge(bridge, "soundcue_set_node_properties", { cuePath: cue, nodeId: mixId, properties: { NoSuchField: 1 } });
+    expect(succeeded(bad)).toBe(false);
+    expect(JSON.stringify(bad.result ?? bad.error)).toContain("InputVolume");
+  }, 120_000);
+
   it("adds, connects, disconnects and removes a node, read back after each step", async () => {
     const before = await cueGraph(AUTHORED_CUE);
     const mixId = before.root;

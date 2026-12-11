@@ -10,6 +10,30 @@ import { makeSpecBp, type HandlerSpecs } from "../../surface/handler-spec.js";
 
 /** The recorded contract of every spec'd animation handler. */
 export const handlerSpecs: HandlerSpecs = {
+  "add_anim_layer": {
+    "category": "animation",
+    "params": [
+      {
+        "name": "assetPath",
+        "type": "string",
+        "required": true,
+        "description": "Animation Layer Interface, or an Anim Blueprint that declares its own layers"
+      },
+      {
+        "name": "layerName",
+        "type": "string",
+        "required": true,
+        "description": "Name of the new layer"
+      },
+      {
+        "name": "inputPoses",
+        "type": "array",
+        "required": false,
+        "description": "Input pose names to add to the layer, in order",
+        "items": "string"
+      }
+    ]
+  },
   "add_anim_notify": {
     "category": "animation",
     "params": [
@@ -156,6 +180,58 @@ export const handlerSpecs: HandlerSpecs = {
       }
     ]
   },
+  "add_control_rig_node": {
+    "category": "animation",
+    "params": [
+      {
+        "name": "assetPath",
+        "type": "string",
+        "required": true,
+        "description": "Control Rig Blueprint asset path",
+        "aliases": [
+          "path"
+        ]
+      },
+      {
+        "name": "graphName",
+        "type": "string",
+        "required": false,
+        "description": "RigVM graph to add to (default the main rig graph)"
+      },
+      {
+        "name": "unitStruct",
+        "type": "string",
+        "required": true,
+        "description": "RigVM unit struct, by path (/Script/ControlRig.RigUnit_SetBoneTransform) or name"
+      },
+      {
+        "name": "nodeName",
+        "type": "string",
+        "required": false,
+        "description": "Name for the new node (default the rig picks one)"
+      },
+      {
+        "name": "position",
+        "type": "object",
+        "required": false,
+        "description": "Graph position {x, y}",
+        "fields": [
+          {
+            "name": "x",
+            "type": "number",
+            "required": false,
+            "description": "Horizontal axis value"
+          },
+          {
+            "name": "y",
+            "type": "number",
+            "required": false,
+            "description": "Vertical axis value"
+          }
+        ]
+      }
+    ]
+  },
   "add_curve": {
     "category": "animation",
     "params": [
@@ -173,6 +249,29 @@ export const handlerSpecs: HandlerSpecs = {
         "type": "string",
         "required": true,
         "description": "Float curve to add"
+      }
+    ]
+  },
+  "add_layer_input_pose": {
+    "category": "animation",
+    "params": [
+      {
+        "name": "assetPath",
+        "type": "string",
+        "required": true,
+        "description": "Animation Layer Interface or Anim Blueprint"
+      },
+      {
+        "name": "layerName",
+        "type": "string",
+        "required": true,
+        "description": "Layer to add the input pose to"
+      },
+      {
+        "name": "poseName",
+        "type": "string",
+        "required": true,
+        "description": "Name of the input pose"
       }
     ]
   },
@@ -2883,6 +2982,29 @@ export const handlerSpecs: HandlerSpecs = {
       }
     ]
   },
+  "create_anim_layer_interface": {
+    "category": "animation",
+    "params": [
+      {
+        "name": "name",
+        "type": "string",
+        "required": true,
+        "description": "Animation Layer Interface asset name"
+      },
+      {
+        "name": "packagePath",
+        "type": "string",
+        "required": false,
+        "description": "Destination folder (default /Game/Animations)"
+      },
+      {
+        "name": "onConflict",
+        "type": "string",
+        "required": false,
+        "description": "skip (default) returns an existing asset untouched, error refuses"
+      }
+    ]
+  },
   "create_anim_montage": {
     "category": "animation",
     "params": [
@@ -3452,6 +3574,59 @@ export const handlerSpecs: HandlerSpecs = {
       }
     ]
   },
+  "dump_bone_poses": {
+    "category": "animation",
+    "params": [
+      {
+        "name": "assetPaths",
+        "type": "array",
+        "required": true,
+        "description": "AnimSequences to dump (1 to 2000)",
+        "items": "string"
+      },
+      {
+        "name": "bones",
+        "type": "array",
+        "required": false,
+        "description": "Bones to write (default every bone of each clip's skeleton)"
+      },
+      {
+        "name": "frames",
+        "type": "array",
+        "required": false,
+        "description": "Frame indices to sample (default every sampled key)",
+        "items": "number"
+      },
+      {
+        "name": "space",
+        "type": "string",
+        "required": false,
+        "description": "local (parent-relative, default) | component"
+      },
+      {
+        "name": "skeletalMeshPath",
+        "type": "string",
+        "required": false,
+        "description": "Mesh to retarget the poses onto (default the skeleton's reference pose)"
+      },
+      {
+        "name": "outputPath",
+        "type": "string",
+        "required": true,
+        "description": "File to write, absolute or project-relative; for float32 a .json manifest is written beside it"
+      },
+      {
+        "name": "format",
+        "type": "string",
+        "required": false,
+        "description": "json (default) | float32",
+        "enum": [
+          "json",
+          "float32"
+        ]
+      }
+    ]
+  },
   "edit_curve_metadata": {
     "category": "animation",
     "params": [
@@ -3795,6 +3970,38 @@ export const handlerSpecs: HandlerSpecs = {
       }
     ]
   },
+  "link_control_rig_pins": {
+    "category": "animation",
+    "params": [
+      {
+        "name": "assetPath",
+        "type": "string",
+        "required": true,
+        "description": "Control Rig Blueprint asset path",
+        "aliases": [
+          "path"
+        ]
+      },
+      {
+        "name": "graphName",
+        "type": "string",
+        "required": false,
+        "description": "RigVM graph holding both pins (default the main rig graph)"
+      },
+      {
+        "name": "fromPin",
+        "type": "string",
+        "required": true,
+        "description": "Output pin path, e.g. GetTransform.Transform"
+      },
+      {
+        "name": "toPin",
+        "type": "string",
+        "required": true,
+        "description": "Input pin path, e.g. SetTransform.Value"
+      }
+    ]
+  },
   "list_anim_assets": {
     "category": "animation",
     "params": [
@@ -4026,6 +4233,44 @@ export const handlerSpecs: HandlerSpecs = {
             "description": "Third axis value (default 0)"
           }
         ]
+      }
+    ]
+  },
+  "measure_pose": {
+    "category": "animation",
+    "params": [
+      {
+        "name": "assetPath",
+        "type": "string",
+        "required": true,
+        "description": "AnimSequence to measure"
+      },
+      {
+        "name": "measures",
+        "type": "array",
+        "required": true,
+        "description": "[{type: distance, bones: [a, b]} | {type: yaw, bones: [a, b], against?: [c, d]} | {type: lateral, bone, right: [a, b], origin?: [bones]}, name?]",
+        "items": "object"
+      },
+      {
+        "name": "times",
+        "type": "array",
+        "required": false,
+        "description": "Times in seconds to sample",
+        "items": "number"
+      },
+      {
+        "name": "sampleCount",
+        "type": "integer",
+        "required": false,
+        "description": "Evenly spaced samples over the clip when times is omitted (default 30)",
+        "minimum": 1
+      },
+      {
+        "name": "skeletalMeshPath",
+        "type": "string",
+        "required": false,
+        "description": "Mesh to retarget the pose onto"
       }
     ]
   },
@@ -4945,6 +5190,130 @@ export const handlerSpecs: HandlerSpecs = {
       }
     ]
   },
+  "render_pose": {
+    "category": "animation",
+    "params": [
+      {
+        "name": "meshes",
+        "type": "array",
+        "required": true,
+        "description": "1-32 skeletal meshes rendered together",
+        "items": "object",
+        "fields": [
+          {
+            "name": "meshPath",
+            "type": "string",
+            "required": true,
+            "description": "SkeletalMesh asset path"
+          },
+          {
+            "name": "color",
+            "type": "object",
+            "required": false,
+            "description": "Flat colour {r, g, b}, 0-1 or 0-255 (default a distinct palette colour per mesh)"
+          },
+          {
+            "name": "location",
+            "type": "vec3",
+            "required": false,
+            "description": "Offset of this mesh in cm (default zero)"
+          },
+          {
+            "name": "rotation",
+            "type": "rotator",
+            "required": false,
+            "description": "Rotation of this mesh (default zero)"
+          }
+        ]
+      },
+      {
+        "name": "outputDir",
+        "type": "string",
+        "required": true,
+        "description": "Absolute or project-relative directory for the PNGs"
+      },
+      {
+        "name": "animationPath",
+        "type": "string",
+        "required": false,
+        "description": "AnimSequence or montage to pose every mesh from (default the reference pose)"
+      },
+      {
+        "name": "times",
+        "type": "array",
+        "required": false,
+        "description": "Animation times in seconds, one image set each (default 0)",
+        "items": "number"
+      },
+      {
+        "name": "boneRotations",
+        "type": "object",
+        "required": false,
+        "description": "{boneName: {pitch, yaw, roll}}: local rotations added on top of the pose, on every mesh with that bone"
+      },
+      {
+        "name": "views",
+        "type": "array",
+        "required": false,
+        "description": "Named views (front, back, left, right, top, bottom, threeQuarter, threeQuarterRight, threeQuarterBack) or {name, direction} from the subject towards the camera (default front)"
+      },
+      {
+        "name": "projection",
+        "type": "string",
+        "required": false,
+        "description": "orthographic (default) | perspective"
+      },
+      {
+        "name": "frameBone",
+        "type": "string",
+        "required": false,
+        "description": "Frame a cube around this bone instead of the whole set"
+      },
+      {
+        "name": "frameSizeCm",
+        "type": "number",
+        "required": false,
+        "description": "Edge of the cube framed around frameBone (default 50)"
+      },
+      {
+        "name": "frameZMin",
+        "type": "number",
+        "required": false,
+        "description": "Frame only the set's bounds above this world height in cm"
+      },
+      {
+        "name": "frameZMax",
+        "type": "number",
+        "required": false,
+        "description": "Frame only the set's bounds below this world height in cm"
+      },
+      {
+        "name": "shading",
+        "type": "string",
+        "required": false,
+        "description": "lit | flatColor | unlit | wireframe (default flatColor when any mesh has a colour, else lit)"
+      },
+      {
+        "name": "resolution",
+        "type": "integer",
+        "required": false,
+        "description": "Image edge in pixels, 64-4096 (default 768)"
+      },
+      {
+        "name": "filePrefix",
+        "type": "string",
+        "required": false,
+        "description": "File name prefix (default pose); files are <prefix>_t<time>_<view>.png"
+      },
+      {
+        "name": "background",
+        "type": "object",
+        "required": false,
+        "description": "Background colour {r, g, b} (default mid grey)"
+      }
+    ],
+    "contractExempt": "creates a preview world and writes PNG files"
+  },
   "reset_retarget_pose": {
     "category": "animation",
     "params": [
@@ -5414,6 +5783,76 @@ export const handlerSpecs: HandlerSpecs = {
             "restore"
           ]
         ]
+      }
+    ]
+  },
+  "set_control_rig_hierarchy_from_asset": {
+    "category": "animation",
+    "params": [
+      {
+        "name": "assetPath",
+        "type": "string",
+        "required": true,
+        "description": "Control Rig Blueprint asset path",
+        "aliases": [
+          "path"
+        ]
+      },
+      {
+        "name": "sourceAsset",
+        "type": "string",
+        "required": true,
+        "description": "Skeleton or SkeletalMesh whose bones are imported"
+      },
+      {
+        "name": "replaceExisting",
+        "type": "boolean",
+        "required": false,
+        "description": "Replace bones that already exist with the source's (default true)"
+      },
+      {
+        "name": "removeObsolete",
+        "type": "boolean",
+        "required": false,
+        "description": "Remove bones the source skeleton does not have (default true)"
+      },
+      {
+        "name": "clearBones",
+        "type": "boolean",
+        "required": false,
+        "description": "Remove every bone first, then import (default false)"
+      }
+    ]
+  },
+  "set_control_rig_pin_default": {
+    "category": "animation",
+    "params": [
+      {
+        "name": "assetPath",
+        "type": "string",
+        "required": true,
+        "description": "Control Rig Blueprint asset path",
+        "aliases": [
+          "path"
+        ]
+      },
+      {
+        "name": "graphName",
+        "type": "string",
+        "required": false,
+        "description": "RigVM graph holding the pin (default the main rig graph)"
+      },
+      {
+        "name": "pinPath",
+        "type": "string",
+        "required": true,
+        "description": "Node.Pin or Node.Pin.SubPin, as read_control_rig_graph reports pinPath"
+      },
+      {
+        "name": "value",
+        "type": "any",
+        "required": true,
+        "description": "New default as export text, e.g. '(Type=Bone,Name=\"spine_01\")', or a number or boolean"
       }
     ]
   },
@@ -6612,12 +7051,13 @@ export const schema: Record<string, z.ZodType> = {
   angleToleranceDegrees: z.number().optional().describe("Largest bone frame difference that still counts as the same frame, 0 to 180 (default 5)"),
   animAssetPath: z.string().optional().describe("AnimSequence or BlendSpace the state plays"),
   animation: z.string().optional().describe("AnimSequence to add as a sample (add_blend_sample). AnimSequence to swap into the sample (set_blend_sample)"),
+  animationPath: z.string().optional().describe("AnimSequence or montage to pose every mesh from (default the reference pose)"),
   animBlueprintClassPath: z.string().optional().describe("AnimBlueprintGeneratedClass object path, e.g. /Game/Animations/ABP_Name.ABP_Name_C, not the AnimBlueprint asset path"),
   animPath: z.string().optional().describe("AnimSequence or PoseAsset whose curve names to compare"),
   animPaths: z.array(z.string()).optional().describe("AnimSequences to bake, without duplicates"),
   animSequencePath: z.string().optional().describe("AnimSequence or AnimComposite to append as a segment (add_montage_segment). AnimSequence the montage plays (create_anim_montage). AnimSequence to put in the slot (set_montage_sequence)"),
-  assetPath: z.string().optional().describe("AnimSequence or AnimMontage asset path (add_anim_notify, add_anim_notify_state, remove_anim_notify, remove_anim_notify_state). BlendSpace or BlendSpace1D asset path (add_blend_sample, populate_blendspace, read_blendspace, set_blend_sample). AnimSequence asset path (add_curve, analyze_animation, apply_animation_modifier, bake_keyframes_batch, bake_root_motion_from_bone, list_anim_modifiers, read_anim_curve_keys, read_bone_track, remove_anim_curve, set_anim_curve_keys, set_bone_keyframes, set_root_motion_settings, set_sync_markers). AnimMontage asset path (add_montage_section, add_montage_segment, list_montage_segments, read_anim_montage, remove_montage_section, remove_montage_segment, set_montage_properties, set_montage_sequence, set_montage_slot). AnimBlueprint asset path (add_motion_matching_node, add_pose_history_node, add_sequence_evaluator, add_state, add_transition, bind_anim_node_function, create_state_machine, inspect_anim_nodes, read_anim_blueprint, read_anim_graph, read_state_machine, remove_state, remove_state_machine, remove_transition, set_anim_blueprint_skeleton, set_motion_matching_chooser, set_state_animation, set_state_machine_entry, set_transition_blend, set_transition_condition). PhysicsAsset asset path, or a SkeletalMesh whose assigned PhysicsAsset to edit (add_physics_asset_body, remove_physics_asset_body, set_physics_asset_body_material, set_physics_asset_body_shapes, set_physics_asset_constraint_limits). Alias for schemaPath (add_pose_search_schema_pose_channel, add_pose_search_schema_trajectory_channel, read_pose_search_schema). PoseSearchDatabase asset path (add_pose_search_sequence, build_pose_search_index, read_pose_search_database, set_pose_search_clips, set_pose_search_database_settings, set_pose_search_schema). Alias for retargeterPath (auto_align_retarget_pose, batch_retarget_animations, remove_retarget_pose, rename_retarget_pose, reset_retarget_pose, set_ik_retargeter_rig). PhysicsAsset asset path, or a SkeletalMesh whose assigned PhysicsAsset to draw (capture_physics_asset_bodies). PhysicsAsset asset path, or a SkeletalMesh whose assigned PhysicsAsset to check (check_physics_asset_fit). Alias for animPath (compare_curves_to_morph_targets). Alias for skeletonPath (get_bone_transforms). PhysicsAsset asset path, or a SkeletalMesh whose assigned PhysicsAsset to read (get_physics_asset_bodies, get_physics_asset_constraints). SkeletalMesh asset path (get_physics_asset_info, list_animation_sockets). SkeletalMesh, or a Skeleton, asset path (get_skeleton_info). Control Rig Blueprint asset path (list_control_rig_variables, read_control_rig_graph, read_control_rig_hierarchy, set_control_rig_preview_mesh). AnimSequence or BlendSpace asset path (measure_natural_speed). AnimSequence to read; omit when reading a batch (read_anim_sequence). IKRetargeter asset path (read_ik_retargeter). IKRigDefinition asset path (read_ik_rig). MirrorDataTable asset path (read_mirror_data_table). AnimSequence or BlendSpace asset path; a montage is refused (sample_pose). Alias for rigPath (set_ik_rig_mesh)"),
-  assetPaths: z.array(z.string()).optional().describe("Batch: up to 1000 AnimSequence paths, one row each (read_anim_sequence). Scan exactly these AnimSequences instead of a directory (scan_animation_tracks). AnimSequences to write, or montages when resolveFromMontages is on (set_sequence_properties). AnimSequences to rewrite, at most 500 (transform_bone_tracks)"),
+  assetPath: z.string().optional().describe("Animation Layer Interface, or an Anim Blueprint that declares its own layers (add_anim_layer). AnimSequence or AnimMontage asset path (add_anim_notify, add_anim_notify_state, remove_anim_notify, remove_anim_notify_state). BlendSpace or BlendSpace1D asset path (add_blend_sample, populate_blendspace, read_blendspace, set_blend_sample). Control Rig Blueprint asset path (add_control_rig_node, link_control_rig_pins, list_control_rig_variables, read_control_rig_graph, read_control_rig_hierarchy, set_control_rig_hierarchy_from_asset, set_control_rig_pin_default, set_control_rig_preview_mesh). AnimSequence asset path (add_curve, analyze_animation, apply_animation_modifier, bake_keyframes_batch, bake_root_motion_from_bone, list_anim_modifiers, read_anim_curve_keys, read_bone_track, remove_anim_curve, set_anim_curve_keys, set_bone_keyframes, set_root_motion_settings, set_sync_markers). Animation Layer Interface or Anim Blueprint (add_layer_input_pose). AnimMontage asset path (add_montage_section, add_montage_segment, list_montage_segments, read_anim_montage, remove_montage_section, remove_montage_segment, set_montage_properties, set_montage_sequence, set_montage_slot). AnimBlueprint asset path (add_motion_matching_node, add_pose_history_node, add_sequence_evaluator, add_state, add_transition, bind_anim_node_function, create_state_machine, inspect_anim_nodes, read_anim_blueprint, read_anim_graph, read_state_machine, remove_state, remove_state_machine, remove_transition, set_anim_blueprint_skeleton, set_motion_matching_chooser, set_state_animation, set_state_machine_entry, set_transition_blend, set_transition_condition). PhysicsAsset asset path, or a SkeletalMesh whose assigned PhysicsAsset to edit (add_physics_asset_body, remove_physics_asset_body, set_physics_asset_body_material, set_physics_asset_body_shapes, set_physics_asset_constraint_limits). Alias for schemaPath (add_pose_search_schema_pose_channel, add_pose_search_schema_trajectory_channel, read_pose_search_schema). PoseSearchDatabase asset path (add_pose_search_sequence, build_pose_search_index, read_pose_search_database, set_pose_search_clips, set_pose_search_database_settings, set_pose_search_schema). Alias for retargeterPath (auto_align_retarget_pose, batch_retarget_animations, remove_retarget_pose, rename_retarget_pose, reset_retarget_pose, set_ik_retargeter_rig). PhysicsAsset asset path, or a SkeletalMesh whose assigned PhysicsAsset to draw (capture_physics_asset_bodies). PhysicsAsset asset path, or a SkeletalMesh whose assigned PhysicsAsset to check (check_physics_asset_fit). Alias for animPath (compare_curves_to_morph_targets). Alias for skeletonPath (get_bone_transforms). PhysicsAsset asset path, or a SkeletalMesh whose assigned PhysicsAsset to read (get_physics_asset_bodies, get_physics_asset_constraints). SkeletalMesh asset path (get_physics_asset_info, list_animation_sockets). SkeletalMesh, or a Skeleton, asset path (get_skeleton_info). AnimSequence or BlendSpace asset path (measure_natural_speed). AnimSequence to measure (measure_pose). AnimSequence to read; omit when reading a batch (read_anim_sequence). IKRetargeter asset path (read_ik_retargeter). IKRigDefinition asset path (read_ik_rig). MirrorDataTable asset path (read_mirror_data_table). AnimSequence or BlendSpace asset path; a montage is refused (sample_pose). Alias for rigPath (set_ik_rig_mesh)"),
+  assetPaths: z.array(z.string()).optional().describe("AnimSequences to dump (1 to 2000) (dump_bone_poses). Batch: up to 1000 AnimSequence paths, one row each (read_anim_sequence). Scan exactly these AnimSequences instead of a directory (scan_animation_tracks). AnimSequences to write, or montages when resolveFromMontages is on (set_sequence_properties). AnimSequences to rewrite, at most 500 (transform_bone_tracks)"),
   autoMapChains: z.boolean().optional().describe("Assign the rigs to every op and auto-map chains (default true)"),
   autoMapMode: z.string().optional().describe("Native chain auto-map: exact | fuzzy | clear"),
   autoSetup: z.string().optional().describe("Native setup pass: retarget | full_body, which installs the retarget definition and then Full Body IK"),
@@ -6630,6 +7070,7 @@ export const schema: Record<string, z.ZodType> = {
   axisName: z.string().optional().describe("Axis display name (default Speed)"),
   axisVertical: z.string().optional().describe("Vertical axis name (default Direction) (create_blendspace). Vertical axis name; ignored on a BlendSpace1D (populate_blendspace)"),
   b: z.string().optional().describe("Second rig, in the same forms; it is turned, scaled and placed onto a before bones are compared"),
+  background: z.record(z.string(), z.unknown()).optional().describe("Background colour {r, g, b} (default mid grey)"),
   bakeTimecode: z.boolean().optional().describe("Bake timecode attributes onto the root (default false)"),
   baseCostBias: z.number().optional().describe("Flat cost added to every pose"),
   binding: z.string().optional().describe("update (default) | becomeRelevant | initialUpdate"),
@@ -6649,13 +7090,15 @@ export const schema: Record<string, z.ZodType> = {
   bone: z.string().optional().describe("A single bone, when bones is omitted"),
   boneName: z.string().optional().describe("Bone to give a body; it must not have one (add_physics_asset_body). Bone or socket to read (get_bone_transform). Only constraints that touch this bone, as child (bone1) or parent (bone2) (get_physics_asset_constraints). Bone whose track to sample (read_bone_track). Bone whose body to remove, with the constraints that use it (remove_physics_asset_body). Bone whose track to replace; a missing track is created (set_bone_keyframes)"),
   boneNames: z.array(z.string()).optional().describe("Bones to sample (default root, pelvis, head, hands and feet when present) (analyze_animation). Bones to return (default every bone) (get_bone_transforms, sample_pose). Bones to read (default every bone, max 1000) (get_live_bone_transforms). Only these bodies, by bone name (default every body); an unknown bone is refused (get_physics_asset_bodies). Bodies physicalMaterialPath applies to, by bone name; omit for every body (set_physics_asset_body_material)"),
-  bones: z.array(z.unknown()).optional().describe("Sampled bones, each a bone name (position only) or {bone, flags?: velocity | position | rotation | phase, weight?} (add_pose_search_schema_pose_channel). Bone names to set (default every bone) (set_bone_retargeting)"),
+  boneRotations: z.record(z.string(), z.unknown()).optional().describe("{boneName: {pitch, yaw, roll}}: local rotations added on top of the pose, on every mesh with that bone"),
+  bones: z.array(z.unknown()).optional().describe("Sampled bones, each a bone name (position only) or {bone, flags?: velocity | position | rotation | phase, weight?} (add_pose_search_schema_pose_channel). Bones to write (default every bone of each clip's skeleton) (dump_bone_poses). Bone names to set (default every bone) (set_bone_retargeting)"),
   boxes: z.array(z.object({ center: z.object({ x: z.number(), y: z.number(), z: z.number() }).optional().describe("Centre in bone space, default zero"), rotation: z.object({ pitch: z.number(), yaw: z.number(), roll: z.number() }).optional().describe("Rotation in bone space, default zero"), x: z.number().min(0).describe("Full extent along X, greater than 0"), y: z.number().min(0).describe("Full extent along Y, greater than 0"), z: z.number().min(0).describe("Full extent along Z, greater than 0"), name: z.string().optional().describe("Shape name, default none"), collisionEnabled: z.enum(["NoCollision","QueryOnly","PhysicsOnly","QueryAndPhysics","ProbeOnly","QueryAndProbe"]).optional().describe("Per-shape collision, default QueryAndPhysics"), contributeToMass: z.boolean().optional().describe("Whether the shape counts toward the body's mass, default true"), restOffset: z.number().optional().describe("Contact rest offset, default 0") })).optional().describe("Boxes in bone space; x, y and z are full extents"),
   branchingPoint: z.boolean().optional().describe("Force the montage notify's tick type. The PlayMontageNotify classes default to true on a montage, everything else to the engine's queued tick (#880) (add_anim_notify). On a montage, tick the window as a branching point (add_anim_notify_state)"),
   chainMappings: z.array(z.object({ targetChain: z.string().describe("Target chain to map"), sourceChain: z.unknown().optional().describe("Source chain name; null or omitted clears the mapping") })).optional().describe("Explicit target-to-source chain overrides, at most 10000"),
   chains: z.array(z.object({ name: z.string().describe("Retarget chain name"), startBone: z.string().describe("First bone of the chain"), endBone: z.string().describe("Last bone of the chain"), goal: z.string().optional().describe("IK goal the chain drives") })).optional().describe("Retarget chains to upsert, at most 256 (configure_ik_rig). Retarget chains to add (create_ik_rig)"),
   chooserPath: z.string().optional().describe("ChooserTable that selects the database"),
   clear: z.boolean().optional().describe("Clear the transient override and fall back to the skeletal mesh asset's post-process AnimBP"),
+  clearBones: z.boolean().optional().describe("Remove every bone first, then import (default false)"),
   clearExisting: z.boolean().optional().describe("Clear the existing samples first (default true) (populate_blendspace). Replace the clip list rather than append to it (default true) (set_pose_search_clips)"),
   clips: z.array(z.unknown()).optional().describe("Clips, each an animation asset path or {sequencePath (or asset, assetPath, animationPath), mirror?: original | mirrored | both, disableReselection?, sampleStart?, sampleEnd?, enabled?}"),
   compatibleSkeletonPath: z.string().optional().describe("Skeleton to mark compatible"),
@@ -6706,22 +7149,29 @@ export const schema: Record<string, z.ZodType> = {
   expressions: z.array(z.object({ find: z.string().describe("Bone-name fragment to match"), replace: z.string().describe("Replacement fragment"), method: z.string().optional().describe("suffix (default) | prefix | regex") })).optional().describe("Find/replace rules that derive the bone pairs (default the mannequin _l/_r suffix swap)"),
   facingBones: z.array(z.string()).optional().describe("[boneA, boneB]: report the yaw of the boneA to boneB vector relative to the root bone's forward, per sample and over the clip"),
   fields: z.array(z.string()).optional().describe("Result keys to return; assetPath is always kept and an unknown name is refused with the valid list"),
+  filePrefix: z.string().optional().describe("File name prefix (default pose); files are <prefix>_t<time>_<view>.png"),
   fitMinWeight: z.number().optional().describe("When fitting, use vertices weighing at least this much on the bone, above 0 and at most 1 (default 0.25)"),
   flags: z.array(z.object({ curve: z.string().describe("Curve to flag"), material: z.boolean().optional().describe("Drive a material parameter"), morphTarget: z.boolean().optional().describe("Drive a morph target") })).optional().describe("Flag writes; each sets material, morphTarget or both"),
   footBones: z.array(z.string()).optional().describe("Foot bones to track, e.g. [foot_l, foot_r]"),
   force: z.boolean().optional().describe("Remove a bone despite dependents, which are listed in the refusal"),
   forceRemap: z.boolean().optional().describe("Replace existing mappings during auto-map (default false)"),
   forceRootLock: z.boolean().optional().describe("Lock the root bone even without root motion"),
+  format: z.enum(["json","float32"]).optional().describe("json (default) | float32"),
   frame: z.number().optional().describe("One frame to sample, an integer; combines with frames"),
+  frameBone: z.string().optional().describe("Frame a cube around this bone instead of the whole set"),
   frameRate: z.number().optional().describe("Frames per second of the bake (default the sequence's display rate) (bake_control_rig_edit, bake_sequence_animation). Frames per second (default 30) (compose_pose_sequence, create_sequence)"),
-  frames: z.array(z.number()).optional().describe("Explicit frames to sample, integers in [0, frame count] (analyze_animation). Frames to sample; pass this or times, not both (default every sampled key) (measure_natural_speed, sample_pose). Frames to sample (default: first, middle and last) (read_bone_track). Integer frames to sample (default the first and last frame of the range) (read_control_rig_edit)"),
+  frames: z.array(z.number()).optional().describe("Explicit frames to sample, integers in [0, frame count] (analyze_animation). Frame indices to sample (default every sampled key) (dump_bone_poses). Frames to sample; pass this or times, not both (default every sampled key) (measure_natural_speed, sample_pose). Frames to sample (default: first, middle and last) (read_bone_track). Integer frames to sample (default the first and last frame of the range) (read_control_rig_edit)"),
+  frameSizeCm: z.number().optional().describe("Edge of the cube framed around frameBone (default 50)"),
+  frameZMax: z.number().optional().describe("Frame only the set's bounds below this world height in cm"),
+  frameZMin: z.number().optional().describe("Frame only the set's bounds above this world height in cm"),
+  fromPin: z.string().optional().describe("Output pin path, e.g. GetTransform.Transform"),
   fromState: z.string().optional().describe("State the transition leaves (add_transition, set_transition_blend). With toState, removes every transition between the two (remove_transition). With toState, the transition to condition when transitionGuid is omitted (set_transition_condition)"),
   fullBodyIK: z.object({ solverIndex: z.number().int().optional().describe("Full Body IK solver to edit (default the first)"), rootBone: z.string().describe("Solver root bone"), enabled: z.boolean().optional().describe("Enable or disable the solver"), goals: z.array(z.record(z.string(), z.unknown())).describe("Up to 256 goals as {name, bone, positionAlpha?, rotationAlpha?, chainDepth?, strengthAlpha?, pullChainAlpha?, pinRotation?}; alphas are in [0, 1]") }).optional().describe("Full Body IK solver and its desired goals"),
   function: z.string().optional().describe("Alias for functionName"),
   functionName: z.string().optional().describe("Existing thread-safe anim-node function on the AnimBlueprint"),
   garmentSection: z.number().int().optional().describe("Render section of a garment; the bones carrying its weight are checked for bodies"),
   generateTrajectory: z.boolean().optional().describe("Self-generate the trajectory (default true)"),
-  graphName: z.string().optional().describe("Graph to add the node to (default AnimGraph) (add_motion_matching_node, add_pose_history_node). AnimGraph (default) or a state's name for its inner graph (add_sequence_evaluator). Graph holding the node (default AnimGraph) (bind_anim_node_function). Graph to add it to (default AnimGraph) (create_state_machine). Graph to inspect (default AnimGraph) (inspect_anim_nodes). Graph to read (default AnimGraph) (read_anim_graph). Substring filter over model names (read_control_rig_graph). Graph holding the Motion Matching node (default AnimGraph) (set_motion_matching_chooser)"),
+  graphName: z.string().optional().describe("RigVM graph to add to (default the main rig graph) (add_control_rig_node). Graph to add the node to (default AnimGraph) (add_motion_matching_node, add_pose_history_node). AnimGraph (default) or a state's name for its inner graph (add_sequence_evaluator). Graph holding the node (default AnimGraph) (bind_anim_node_function). Graph to add it to (default AnimGraph) (create_state_machine). Graph to inspect (default AnimGraph) (inspect_anim_nodes). RigVM graph holding both pins (default the main rig graph) (link_control_rig_pins). Graph to read (default AnimGraph) (read_anim_graph). Substring filter over model names (read_control_rig_graph). RigVM graph holding the pin (default the main rig graph) (set_control_rig_pin_default). Graph holding the Motion Matching node (default AnimGraph) (set_motion_matching_chooser)"),
   gridNum: z.number().optional().describe("Grid divisions (default 4)"),
   gridNumHorizontal: z.number().int().optional().describe("Horizontal axis grid divisions"),
   gridNumVertical: z.number().int().optional().describe("Vertical axis grid divisions; ignored on a BlendSpace1D"),
@@ -6737,6 +7187,7 @@ export const schema: Record<string, z.ZodType> = {
   includeTrackNames: z.boolean().optional().describe("Include each sequence's bone track names"),
   incorporateRootMotion: z.boolean().optional().describe("Fold the clip's root motion into the pose (default true)"),
   inPlace: z.boolean().optional().describe("Reverse the source itself instead of writing a copy (default false)"),
+  inputPoses: z.array(z.string()).optional().describe("Input pose names to add to the layer, in order"),
   insertBeforeOutput: z.boolean().optional().describe("Splice into the pose chain feeding the Output Pose (default true)"),
   insertIndex: z.number().int().optional().describe("Position in the slot's segment list (default appends)"),
   interpolation: z.string().optional().describe("Bone key interpolation of the output (default the interpolation of the clip the session began from) (bake_control_rig_edit). linear (default) | per_frame (bake_root_motion_from_bone). Bone key interpolation of the output (default linear) (bake_sequence_animation). Interpolation of keys without their own interp: linear (default) | constant | cubic (set_anim_curve_keys)"),
@@ -6745,6 +7196,7 @@ export const schema: Record<string, z.ZodType> = {
   keyframes: z.array(z.object({ location: z.object({ x: z.number(), y: z.number(), z: z.number() }).optional().describe("Bone-local translation"), rotation: z.record(z.string(), z.unknown()).optional().describe("Bone-local rotation as a quaternion {x, y, z, w}"), scale: z.object({ x: z.number(), y: z.number(), z: z.number() }).optional().describe("Bone-local scale") })).optional().describe("One key per frame, in order; an omitted channel keeps the reference pose"),
   keys: z.array(z.object({ time: z.number().describe("Key time in seconds"), value: z.number().describe("Key value"), interp: z.string().optional().describe("linear | constant | cubic (default the call's interpolation)") })).optional().describe("Keys that replace the curve's own"),
   layered: z.boolean().optional().describe("Keep the source animation track active under the Control Rig layer (default false)"),
+  layerName: z.string().optional().describe("Name of the new layer (add_anim_layer). Layer to add the input pose to (add_layer_input_pose)"),
   layers: z.array(z.object({ source: z.number().int().describe("Index into sources to blend toward"), weight: z.number().optional().describe("0 to 1 (default 1): rotation slerps, translation and scale lerp"), bones: z.array(z.string()).optional().describe("Bones by exact name"), nameContains: z.array(z.string()).optional().describe("Bones whose name contains any of these, case-insensitive"), excludeContains: z.array(z.string()).optional().describe("Drop matched bones whose name contains any of these"), includeDescendants: z.boolean().optional().describe("Also match every descendant of a matched bone (default false)"), rotationOnly: z.boolean().optional().describe("Blend rotation only, keeping translation and scale (default false)") })).optional().describe("Per-bone blends over the base pose, applied in order, at most 64"),
   limit: z.number().int().optional().describe("Cap on the constraints returned (default all); total still counts every match (get_physics_asset_constraints). Rows per page (default 200, max 5000) (list_anim_assets, list_skeletal_meshes). Bones per page (default 200, max 5000) (list_bones). Batch rows per page (default 50, max 200) (read_anim_sequence). Nodes per graph (default 200) (read_control_rig_graph)"),
   linkedSection: z.string().optional().describe("Next section to link to"),
@@ -6754,6 +7206,8 @@ export const schema: Record<string, z.ZodType> = {
   loopingCostBias: z.number().optional().describe("Bias for looping clips"),
   markerMode: z.string().optional().describe("replace (default: markers becomes the whole list) | merge (add or move only the named markers)"),
   markers: z.array(z.object({ name: z.string().describe("Marker name"), time: z.number().describe("Marker time in seconds, within the clip") })).optional().describe("Sync markers to author; with markerMode=replace an empty array clears them"),
+  measures: z.array(z.record(z.string(), z.unknown())).optional().describe("[{type: distance, bones: [a, b]} | {type: yaw, bones: [a, b], against?: [c, d]} | {type: lateral, bone, right: [a, b], origin?: [bones]}, name?]"),
+  meshes: z.array(z.object({ meshPath: z.string().describe("SkeletalMesh asset path"), color: z.record(z.string(), z.unknown()).optional().describe("Flat colour {r, g, b}, 0-1 or 0-255 (default a distinct palette colour per mesh)"), location: z.object({ x: z.number(), y: z.number(), z: z.number() }).optional().describe("Offset of this mesh in cm (default zero)"), rotation: z.object({ pitch: z.number(), yaw: z.number(), roll: z.number() }).optional().describe("Rotation of this mesh (default zero)") })).optional().describe("1-32 skeletal meshes rendered together"),
   meshPath: z.string().optional().describe("Alias for skeletalMeshPath (compare_curves_to_morph_targets). SkeletalMesh to set as the rig's preview and source mesh (set_ik_rig_mesh)"),
   minVertexCount: z.number().int().optional().describe("Bones dominating fewer vertices than this are not listed as missing a body (default 8)"),
   mirror: z.string().optional().describe("original | mirrored | both"),
@@ -6763,7 +7217,7 @@ export const schema: Record<string, z.ZodType> = {
   mode: z.string().optional().describe("TimeFactor | WeightFactor | BlendMask (author_blend_profile). Animation | Skeleton | AnimationScaled | AnimationRelative | OrientAndScale (set_bone_retargeting)"),
   modifier: z.string().optional().describe("Alias for modifierClass"),
   modifierClass: z.string().optional().describe("UAnimationModifier subclass: a short name such as DistanceCurveModifier, or a /Script path"),
-  name: z.string().optional().describe("Name for the virtual bone; the engine's 'VB ' prefix is added when missing (default the engine-generated name) (add_virtual_bone). New AnimSequence name (compose_pose_sequence). AnimBlueprint asset name (create_anim_blueprint). AnimComposite asset name (create_anim_composite). AnimMontage asset name (create_anim_montage). BlendSpace asset name (create_blendspace). BlendSpace1D asset name (create_blendspace_1d). Asset name (default <Source>_CtrlRig) (create_control_rig). IKRetargeter asset name (create_ik_retargeter). IKRigDefinition asset name (create_ik_rig). MirrorDataTable asset name (create_mirror_data_table). PoseSearchDatabase asset name (create_pose_search_database). PoseSearchNormalizationSet asset name (create_pose_search_normalization_set). PoseSearchSchema asset name (create_pose_search_schema). AnimSequence asset name (create_sequence). Skeleton asset name (create_skeleton). State machine name (default NewStateMachine) (create_state_machine). Name of the reversed copy (default <Source>_Reversed) (reverse_sequence)"),
+  name: z.string().optional().describe("Name for the virtual bone; the engine's 'VB ' prefix is added when missing (default the engine-generated name) (add_virtual_bone). New AnimSequence name (compose_pose_sequence). AnimBlueprint asset name (create_anim_blueprint). AnimComposite asset name (create_anim_composite). Animation Layer Interface asset name (create_anim_layer_interface). AnimMontage asset name (create_anim_montage). BlendSpace asset name (create_blendspace). BlendSpace1D asset name (create_blendspace_1d). Asset name (default <Source>_CtrlRig) (create_control_rig). IKRetargeter asset name (create_ik_retargeter). IKRigDefinition asset name (create_ik_rig). MirrorDataTable asset name (create_mirror_data_table). PoseSearchDatabase asset name (create_pose_search_database). PoseSearchNormalizationSet asset name (create_pose_search_normalization_set). PoseSearchSchema asset name (create_pose_search_schema). AnimSequence asset name (create_sequence). Skeleton asset name (create_skeleton). State machine name (default NewStateMachine) (create_state_machine). Name of the reversed copy (default <Source>_Reversed) (reverse_sequence)"),
   nameFilter: z.string().optional().describe("With directory: case-insensitive substring, or * ? wildcard, the asset name must match"),
   negate: z.boolean().optional().describe("Enter when the variable is false (default false)"),
   newName: z.string().optional().describe("New pose name, not already taken on that side"),
@@ -6771,6 +7225,7 @@ export const schema: Record<string, z.ZodType> = {
   nodeClass: z.string().optional().describe("Node class substring filter, e.g. PoseDriver"),
   nodeGuid: z.string().optional().describe("Anim graph node to bind, from add_sequence_evaluator or an add_*_node action"),
   nodeId: z.string().optional().describe("Alias for nodeGuid"),
+  nodeName: z.string().optional().describe("Name for the new node (default the rig picks one)"),
   normalizationSetPath: z.string().optional().describe("PoseSearchNormalizationSet to assign"),
   notifyClass: z.string().optional().describe("UAnimNotify class to spawn: a class name, a name without the AnimNotify_ prefix, or a path (add_anim_notify). Notify class to match. Pass at least one of notifyName and notifyClass; both filters apply together (remove_anim_notify)"),
   notifyName: z.string().optional().describe("Notify name (add_anim_notify, add_anim_notify_state). Notify name to match (remove_anim_notify, remove_anim_notify_state)"),
@@ -6778,27 +7233,30 @@ export const schema: Record<string, z.ZodType> = {
   notifyStateClass: z.string().optional().describe("UAnimNotifyState subclass: a class name, a bare suffix such as TimedParticleEffect, or a full path (add_anim_notify_state). Notify state class to match. Pass at least one of notifyName and notifyStateClass; both filters apply together (remove_anim_notify_state)"),
   numberOfPrincipalComponents: z.number().optional().describe("PCA components for PCAKDTree mode"),
   numFrames: z.number().optional().describe("Frame count, 1 to 10000 (default 1); the sequence has numFrames + 1 keys (compose_pose_sequence). Frame count (default 30) (create_sequence)"),
-  onConflict: z.string().optional().describe("skip (default) returns an existing section untouched, error refuses (add_montage_section). skip (default) returns an existing state untouched, error refuses (add_state). skip returns an existing output, error (default) refuses; it never overwrites (bake_control_rig_edit, bake_sequence_animation). skip returns the existing session, error (default) refuses; an existing session is never modified (begin_control_rig_edit). skip (default) returns an existing asset untouched, error refuses; it never overwrites (compose_pose_sequence). skip (default) returns an existing asset untouched, error refuses (create_anim_blueprint, create_anim_composite, create_anim_montage, create_blendspace, create_blendspace_1d, create_ik_retargeter, create_ik_rig, create_mirror_data_table, create_pose_search_database, create_pose_search_normalization_set, create_pose_search_schema, create_sequence). skip (default) returns the existing asset, error refuses; it never overwrites (create_control_rig). When the asset already exists: skip (default) returns it untouched | error refuses; it never overwrites (create_skeleton). skip (default) returns an existing destination untouched, error refuses; it never overwrites (reverse_sequence)"),
+  onConflict: z.string().optional().describe("skip (default) returns an existing section untouched, error refuses (add_montage_section). skip (default) returns an existing state untouched, error refuses (add_state). skip returns an existing output, error (default) refuses; it never overwrites (bake_control_rig_edit, bake_sequence_animation). skip returns the existing session, error (default) refuses; an existing session is never modified (begin_control_rig_edit). skip (default) returns an existing asset untouched, error refuses; it never overwrites (compose_pose_sequence). skip (default) returns an existing asset untouched, error refuses (create_anim_blueprint, create_anim_composite, create_anim_layer_interface, create_anim_montage, create_blendspace, create_blendspace_1d, create_ik_retargeter, create_ik_rig, create_mirror_data_table, create_pose_search_database, create_pose_search_normalization_set, create_pose_search_schema, create_sequence). skip (default) returns the existing asset, error refuses; it never overwrites (create_control_rig). When the asset already exists: skip (default) returns it untouched | error refuses; it never overwrites (create_skeleton). skip (default) returns an existing destination untouched, error refuses; it never overwrites (reverse_sequence)"),
   operation: z.string().optional().describe("upsert (default) | remove | rename"),
   operations: z.array(z.discriminatedUnion("op", [z.object({ op: z.literal("set"), control: z.string().describe("Control name on the session's rig"), frame: z.number().int().optional().describe("One frame to key; pass exactly one of frame and frames"), frames: z.array(z.number().int()).optional().describe("Frames to key; pass exactly one of frame and frames"), transform: z.record(z.string(), z.unknown()).describe("{translation {x,y,z}, rotationDegrees {pitch,yaw,roll}, scale {x,y,z}}"), space: z.string().optional().describe("local (default) | component | global, where global is an alias for component") }).strict().describe("Write one full absolute transform at frame or frames"), z.object({ op: z.literal("set_keys"), control: z.string().describe("Control name on the session's rig"), keys: z.array(z.record(z.string(), z.unknown())).describe("[{frame, transform {translation {x,y,z}, rotationQuaternion {x,y,z,w}, scale {x,y,z}}}], frames strictly increasing"), space: z.string().optional().describe("local (default) | component | global, where global is an alias for component") }).strict().describe("Write strictly ordered full per-frame transforms from normalized quaternions"), z.object({ op: z.literal("offset"), control: z.string().describe("Control name on the session's rig"), startFrame: z.number().int().describe("First frame of the range"), endFrame: z.number().int().describe("Last frame of the range, at or after startFrame"), translationCm: z.object({ x: z.number(), y: z.number(), z: z.number() }).optional().describe("Translation delta in centimetres"), rotationDegrees: z.object({ pitch: z.number(), yaw: z.number(), roll: z.number() }).optional().describe("Rotation delta in degrees"), scaleMultiplier: z.object({ x: z.number(), y: z.number(), z: z.number() }).optional().describe("Scale multiplier; one of translationCm, rotationDegrees and scaleMultiplier is required"), space: z.string().optional().describe("local (default) | component | global, where global is an alias for component"), blendInFrames: z.number().int().optional().describe("Frames to ease in over, from 0 (default 0)"), blendOutFrames: z.number().int().optional().describe("Frames to ease out over, from 0 (default 0)") }).strict().describe("Apply translation, rotation or scale deltas across an inclusive frame range"), z.object({ op: z.literal("contact_lock"), control: z.string().describe("Control name on the session's rig"), drivenReference: z.string().optional().describe("Bone or socket to constrain instead of the control; bake and analyze before accepting it"), startFrame: z.number().int().describe("First frame of the lock"), endFrame: z.number().int().describe("Last frame of the lock, at or after startFrame"), target: z.record(z.string(), z.unknown()).optional().describe("{translation {x,y,z}, rotationQuaternion? {x,y,z,w}}: a fixed component-space target, or a transform relative to targetReference when that is set; pass target or targetReference"), targetReference: z.string().optional().describe("Source-animation bone or socket to follow. Without target, the first frame's subject-to-reference offset is kept"), blendInFrames: z.number().int().optional().describe("Frames to ease in over, from 0 (default 0)"), blendOutFrames: z.number().int().optional().describe("Frames to ease out over, from 0 (default 0)"), stabilizeControls: z.array(z.string()).optional().describe("Up to 8 pole or stabilizer controls to hold steady; never the locked control itself"), positionToleranceCm: z.number().optional().describe("Readback position tolerance, above 0 and up to 100 (default 0.1)"), rotationToleranceDegrees: z.number().optional().describe("Readback rotation tolerance, above 0 and up to 180 (default 0.5)") }).strict().describe("Constrain a translatable driver control, or a driven bone or socket, to a fixed component-space target"), z.object({ op: z.literal("set_bool"), control: z.string().describe("Control name on the session's rig"), frame: z.number().int().optional().describe("One frame to key; pass exactly one of frame and frames"), frames: z.array(z.number().int()).optional().describe("Frames to key; pass exactly one of frame and frames"), value: z.boolean().describe("Value to key") }).strict().describe("Key a bool control at frame or frames"), z.object({ op: z.literal("set_float"), control: z.string().describe("Control name on the session's rig"), frame: z.number().int().optional().describe("One frame to key; pass exactly one of frame and frames"), frames: z.array(z.number().int()).optional().describe("Frames to key; pass exactly one of frame and frames"), value: z.number().describe("Finite value to key") }).strict().describe("Key a float control at frame or frames"), z.object({ op: z.literal("set_int"), control: z.string().describe("Control name on the session's rig"), frame: z.number().int().optional().describe("One frame to key; pass exactly one of frame and frames"), frames: z.array(z.number().int()).optional().describe("Frames to key; pass exactly one of frame and frames"), value: z.number().int().describe("Value to key") }).strict().describe("Key an integer or enum control at frame or frames; an enum takes one of its enumOptions values"), z.object({ op: z.literal("propagate_pose"), baseline: z.record(z.string(), z.unknown()).describe("Snapshot from capture_control_rig_pose before the edit"), accepted: z.record(z.string(), z.unknown()).describe("Snapshot from capture_control_rig_pose after the edit, same session, rig instance, frame and control set"), controls: z.array(z.record(z.string(), z.unknown())).describe("[{control, mode fixed | local_delta, donorFrames strictly increasing}], each control once; bool, enum and int controls take fixed only") }).strict().describe("Key the controls that changed between two live snapshots across each control's donor frames")])).optional().describe("Typed edits applied in one transaction, in order"),
   ops: z.array(z.object({ name: z.string().optional().describe("Op to write, by name"), index: z.number().int().optional().describe("Op to write, by stack index, when name is omitted"), enabled: z.boolean().optional().describe("Enable or disable the op"), settings: z.record(z.string(), z.unknown()).optional().describe("Properties on the op's settings struct, e.g. RootMotionSource"), chainSettings: z.array(z.record(z.string(), z.unknown())).optional().describe("Per-chain properties as [{chain, ...}], e.g. RotationMode") })).optional().describe("Per-op writes, at most 64. settings writes properties on the op's own settings struct, and chainSettings merges per-chain FK properties into the named chain rather than replacing the list"),
   outputAssetPath: z.string().optional().describe("Destination AnimSequence asset path"),
+  outputDir: z.string().optional().describe("Absolute or project-relative directory for the PNGs"),
   outputDirectory: z.string().optional().describe("Directory under Project/Saved/Codex/AnimationQA for analysis artifacts; must not already contain them"),
-  outputPath: z.string().optional().describe("Destination folder (default beside each source) (batch_retarget_animations). PNG to write: absolute, or relative to Saved/; .png is appended when missing (capture_physics_asset_bodies)"),
+  outputPath: z.string().optional().describe("Destination folder (default beside each source) (batch_retarget_animations). PNG to write: absolute, or relative to Saved/; .png is appended when missing (capture_physics_asset_bodies). File to write, absolute or project-relative; for float32 a .json manifest is written beside it (dump_bone_poses)"),
   overwrite: z.literal(false).optional().describe("Overwriting is not supported; omit or pass false"),
-  packagePath: z.string().optional().describe("Destination folder (default the first source's folder) (compose_pose_sequence). Destination folder (default /Game/Animations) (create_anim_blueprint, create_anim_composite, create_anim_montage, create_blendspace, create_blendspace_1d, create_sequence). Destination folder (default the source's folder) (create_control_rig). Destination folder (default /Game) (create_ik_retargeter, create_ik_rig, create_skeleton). Destination folder (default /Game/MotionMatching) (create_mirror_data_table, create_pose_search_database, create_pose_search_normalization_set, create_pose_search_schema). Folder of the reversed copy (default the source's folder) (reverse_sequence)"),
+  packagePath: z.string().optional().describe("Destination folder (default the first source's folder) (compose_pose_sequence). Destination folder (default /Game/Animations) (create_anim_blueprint, create_anim_composite, create_anim_layer_interface, create_anim_montage, create_blendspace, create_blendspace_1d, create_sequence). Destination folder (default the source's folder) (create_control_rig). Destination folder (default /Game) (create_ik_retargeter, create_ik_rig, create_skeleton). Destination folder (default /Game/MotionMatching) (create_mirror_data_table, create_pose_search_database, create_pose_search_normalization_set, create_pose_search_schema). Folder of the reversed copy (default the source's folder) (reverse_sequence)"),
   parentBoneName: z.string().optional().describe("Body to constrain the new one to (default the nearest ancestor with a body)"),
   parentClass: z.string().optional().describe("Parent AnimInstance class name"),
-  path: z.string().optional().describe("Alias for assetPath (add_anim_notify, add_anim_notify_state, add_blend_sample, add_curve, add_montage_section, add_montage_segment, add_motion_matching_node, add_physics_asset_body, add_pose_history_node, add_pose_search_sequence, add_sequence_evaluator, add_state, add_transition, analyze_animation, apply_animation_modifier, bake_keyframes_batch, bake_root_motion_from_bone, bind_anim_node_function, build_pose_search_index, capture_physics_asset_bodies, check_physics_asset_fit, create_state_machine, get_physics_asset_bodies, get_physics_asset_constraints, get_physics_asset_info, get_skeleton_info, inspect_anim_nodes, list_anim_modifiers, list_animation_sockets, list_control_rig_variables, list_montage_segments, measure_natural_speed, populate_blendspace, read_anim_blueprint, read_anim_curve_keys, read_anim_graph, read_anim_montage, read_anim_sequence, read_blendspace, read_control_rig_graph, read_control_rig_hierarchy, read_ik_retargeter, read_ik_rig, read_mirror_data_table, read_pose_search_database, read_state_machine, remove_anim_curve, remove_anim_notify, remove_anim_notify_state, remove_montage_section, remove_montage_segment, remove_physics_asset_body, remove_state, remove_state_machine, remove_transition, sample_pose, set_anim_curve_keys, set_blend_sample, set_bone_keyframes, set_control_rig_preview_mesh, set_montage_properties, set_montage_sequence, set_montage_slot, set_motion_matching_chooser, set_physics_asset_body_material, set_physics_asset_body_shapes, set_physics_asset_constraint_limits, set_pose_search_clips, set_pose_search_database_settings, set_pose_search_schema, set_root_motion_settings, set_state_animation, set_state_machine_entry, set_sync_markers, set_transition_blend, set_transition_condition). Alias for skeletonPath (get_bone_transforms)"),
+  path: z.string().optional().describe("Alias for assetPath (add_anim_notify, add_anim_notify_state, add_blend_sample, add_control_rig_node, add_curve, add_montage_section, add_montage_segment, add_motion_matching_node, add_physics_asset_body, add_pose_history_node, add_pose_search_sequence, add_sequence_evaluator, add_state, add_transition, analyze_animation, apply_animation_modifier, bake_keyframes_batch, bake_root_motion_from_bone, bind_anim_node_function, build_pose_search_index, capture_physics_asset_bodies, check_physics_asset_fit, create_state_machine, get_physics_asset_bodies, get_physics_asset_constraints, get_physics_asset_info, get_skeleton_info, inspect_anim_nodes, link_control_rig_pins, list_anim_modifiers, list_animation_sockets, list_control_rig_variables, list_montage_segments, measure_natural_speed, populate_blendspace, read_anim_blueprint, read_anim_curve_keys, read_anim_graph, read_anim_montage, read_anim_sequence, read_blendspace, read_control_rig_graph, read_control_rig_hierarchy, read_ik_retargeter, read_ik_rig, read_mirror_data_table, read_pose_search_database, read_state_machine, remove_anim_curve, remove_anim_notify, remove_anim_notify_state, remove_montage_section, remove_montage_segment, remove_physics_asset_body, remove_state, remove_state_machine, remove_transition, sample_pose, set_anim_curve_keys, set_blend_sample, set_bone_keyframes, set_control_rig_hierarchy_from_asset, set_control_rig_pin_default, set_control_rig_preview_mesh, set_montage_properties, set_montage_sequence, set_montage_slot, set_motion_matching_chooser, set_physics_asset_body_material, set_physics_asset_body_shapes, set_physics_asset_constraint_limits, set_pose_search_clips, set_pose_search_database_settings, set_pose_search_schema, set_root_motion_settings, set_state_animation, set_state_machine_entry, set_sync_markers, set_transition_blend, set_transition_condition). Alias for skeletonPath (get_bone_transforms)"),
   physicalMaterialPath: z.string().optional().describe("PhysicalMaterial to assign; an empty string clears the override"),
+  pinPath: z.string().optional().describe("Node.Pin or Node.Pin.SubPin, as read_control_rig_graph reports pinPath"),
   playRate: z.number().optional().describe("Segment play rate; negative plays in reverse (default 1)"),
   pose: z.object({ side: z.string().describe("source | target"), name: z.string().describe("Retarget pose name"), create: z.boolean().optional().describe("Create the pose (default false)"), reset: z.boolean().optional().describe("Reset the pose first, which whole-pose auto-align requires on an existing pose"), autoAlign: z.string().optional().describe("chain_to_chain | mesh_to_mesh | local_axes | global_axes; needs both preview meshes"), bones: z.array(z.string()).optional().describe("Bones to auto-align; omitted aligns every bone, which replaces the pose"), rotationOffsets: z.array(z.record(z.string(), z.unknown())).optional().describe("Offsets as [{bone, rotationQuaternion {x, y, z, w}}], normalized"), rootOffsetZ: z.number().optional().describe("Root height offset; exclusive with snapBoneToGround"), snapBoneToGround: z.string().optional().describe("Bone to snap to the ground; exclusive with rootOffsetZ") }).optional().describe("Named source or target retarget pose to author"),
   poseCount: z.number().optional().describe("History poses to retain"),
-  poseName: z.string().optional().describe("Retarget pose to remove; the default pose is refused (remove_retarget_pose). Retarget pose to rename; the default pose is refused (rename_retarget_pose)"),
+  poseName: z.string().optional().describe("Name of the input pose (add_layer_input_pose). Retarget pose to remove; the default pose is refused (remove_retarget_pose). Retarget pose to rename; the default pose is refused (rename_retarget_pose)"),
   poseSearchMode: z.string().optional().describe("bruteforce | pcakdtree | vptree | eventonly"),
-  position: z.object({ x: z.number().optional().describe("Horizontal axis value"), y: z.number().optional().describe("Vertical axis value") }).optional().describe("Sample position on the blendspace axes; wins over flat x and y (add_blend_sample). New sample position; wins over flat x and y, and an omitted axis keeps its value (set_blend_sample)"),
+  position: z.object({ x: z.number().optional().describe("Horizontal axis value"), y: z.number().optional().describe("Vertical axis value") }).optional().describe("Sample position on the blendspace axes; wins over flat x and y (add_blend_sample). Graph position {x, y} (add_control_rig_node). New sample position; wins over flat x and y, and an omitted axis keeps its value (set_blend_sample)"),
   prefix: z.string().optional().describe("Output name prefix"),
   profileName: z.string().optional().describe("Blend profile to create or edit"),
+  projection: z.string().optional().describe("orthographic (default) | perspective"),
   properties: z.record(z.string(), z.unknown()).optional().describe("{loop?, enableRootMotion?, forceRootLock?, useNormalizedRootMotionScale?, rootMotionRootLock?: RefPose|AnimFirstFrame|Zero, additiveAnimType?: None|LocalSpaceBase|RotationOffsetMeshSpace, refPoseType?: None|RefPose|AnimScaled|AnimFrame|LocalAnimFrame, refPoseSeq?, refFrameIndex?}. An unknown key or value refuses the whole call"),
   props: z.record(z.string(), z.unknown()).optional().describe("EditAnywhere property values to set on the modifier before it runs"),
   rateScale: z.number().optional().describe("Per-sample playback rate, 0.01 to 64 (FBlendSample::RateScale) (set_blend_sample). Playback rate scale (set_montage_properties)"),
@@ -6809,8 +7267,11 @@ export const schema: Record<string, z.ZodType> = {
   removeEntries: z.array(z.string()).optional().describe("Bone names to drop from the profile"),
   removeExcludedCurves: z.boolean().optional().describe("Remove excluded curves that already exist on the output (default false)"),
   removeMarkers: z.array(z.string()).optional().describe("Marker names to drop, applied after markers"),
+  removeObsolete: z.boolean().optional().describe("Remove bones the source skeleton does not have (default true)"),
   rename: z.array(z.object({ from: z.string().describe("Current curve name"), to: z.string().describe("New curve name") })).optional().describe("Curve renames"),
+  replaceExisting: z.boolean().optional().describe("Replace bones that already exist with the source's (default true)"),
   requireCompleteMapping: z.boolean().optional().describe("Refuse when any target chain is unmapped (default false)"),
+  resolution: z.number().int().optional().describe("Image edge in pixels, 64-4096 (default 768)"),
   resolveFromMontages: z.boolean().optional().describe("Resolve a montage to its first AnimSequence (default true)"),
   restore: z.array(z.object({ bone: z.string().describe("Bone to restore"), mode: z.string().describe("Mode to restore it to") })).optional().describe("Per-bone modes to put back, which is how this action's rollback replays; wins over mode"),
   retargeterPath: z.string().optional().describe("Existing IKRetargeter to edit (auto_align_retarget_pose, remove_retarget_pose, rename_retarget_pose, reset_retarget_pose, set_ik_retargeter_rig). IKRetargeter to bake through (batch_retarget_animations). Existing IKRetargeter to configure (configure_ik_retargeter)"),
@@ -6821,6 +7282,7 @@ export const schema: Record<string, z.ZodType> = {
   rootMotionBone: z.string().optional().describe("Root-motion bone"),
   rootMotionRootLock: z.string().optional().describe("Root lock mode: RefPose | AnimFirstFrame | Zero"),
   rotationFormat: z.string().optional().describe("euler (default) | quaternion, the exact stored rotation | both, which adds rotationQuat (read_bone_track). euler (default) | quaternion | both, which adds rotationQuat (sample_pose)"),
+  sampleCount: z.number().int().min(1).optional().describe("Evenly spaced samples over the clip when times is omitted (default 30)"),
   sampleEnd: z.number().optional().describe("Sampling range end in seconds"),
   sampleIndex: z.number().int().optional().describe("Sample to edit, as read_blendspace lists it"),
   sampleRate: z.number().optional().describe("Samples per second when frames is omitted, 1 to 240 (default the source rate) (analyze_animation). Schema sample rate (default 30) (create_pose_search_schema)"),
@@ -6835,22 +7297,24 @@ export const schema: Record<string, z.ZodType> = {
   sequencePath: z.string().optional().describe("AnimSequence, AnimComposite, AnimMontage or BlendSpace to append (add_pose_search_sequence). AnimSequence to evaluate (add_sequence_evaluator). LevelSequence holding the Control Rig edit session (apply_control_rig_edits, bake_control_rig_edit, capture_control_rig_pose, read_control_rig_edit). LevelSequence to bake from; it is never modified (bake_sequence_animation). LevelSequence to create, or to reuse with onConflict=skip (begin_control_rig_edit)"),
   sessionTag: z.string().optional().describe("Stable key every later call addresses (default Skel_<MeshName>) (begin_skeleton_edit). The open skeleton edit session to address; wins over skeletalMeshPath (cancel_skeleton_edit, commit_skeleton_edit, edit_skeleton_bones)"),
   setRetargetSourceAsset: z.boolean().optional().describe("Name the bound mesh as the output's retarget source asset (default true). The bake records that mesh's bone lengths, so leaving it unset retargets them a second time on playback when the mesh differs from the skeleton's reference pose"),
+  shading: z.string().optional().describe("lit | flatColor | unlit | wireframe (default flatColor when any mesh has a colour, else lit)"),
   shouldLoop: z.boolean().optional().describe("bShouldLoop"),
   side: z.string().optional().describe("source | target (default target)"),
   skeletalMesh: z.string().optional().describe("Alias for meshPath"),
-  skeletalMeshPath: z.string().optional().describe("Mesh whose skin to measure against (default the SkeletalMesh passed, else the asset's preview mesh) (add_physics_asset_body, capture_physics_asset_bodies, check_physics_asset_fit). SkeletalMesh whose proportions to sample with; must be compatible with the sequence's skeleton (analyze_animation). SkeletalMesh the session binds (begin_control_rig_edit). SkeletalMesh whose reference skeleton to edit (begin_skeleton_edit). The skeletal mesh whose one open session to address, when sessionTag is omitted (cancel_skeleton_edit, commit_skeleton_edit, edit_skeleton_bones). SkeletalMesh whose morph targets to compare against (compare_curves_to_morph_targets). SkeletalMesh to import the bone hierarchy from; pass exactly one of this and skeletonPath (create_control_rig). SkeletalMesh the rig is built on (create_ik_rig). SkeletalMesh to build the skeleton from; the factory assigns the new skeleton to it (create_skeleton). Mesh whose reference pose places the shapes in component space (default the SkeletalMesh passed, else the asset's preview mesh) (get_physics_asset_bodies). Evaluate with this SkeletalMesh's proportions (measure_natural_speed, sample_pose). SkeletalMesh to preview the rig on (set_control_rig_preview_mesh)"),
+  skeletalMeshPath: z.string().optional().describe("Mesh whose skin to measure against (default the SkeletalMesh passed, else the asset's preview mesh) (add_physics_asset_body, capture_physics_asset_bodies, check_physics_asset_fit). SkeletalMesh whose proportions to sample with; must be compatible with the sequence's skeleton (analyze_animation). SkeletalMesh the session binds (begin_control_rig_edit). SkeletalMesh whose reference skeleton to edit (begin_skeleton_edit). The skeletal mesh whose one open session to address, when sessionTag is omitted (cancel_skeleton_edit, commit_skeleton_edit, edit_skeleton_bones). SkeletalMesh whose morph targets to compare against (compare_curves_to_morph_targets). SkeletalMesh to import the bone hierarchy from; pass exactly one of this and skeletonPath (create_control_rig). SkeletalMesh the rig is built on (create_ik_rig). SkeletalMesh to build the skeleton from; the factory assigns the new skeleton to it (create_skeleton). Mesh to retarget the poses onto (default the skeleton's reference pose) (dump_bone_poses). Mesh whose reference pose places the shapes in component space (default the SkeletalMesh passed, else the asset's preview mesh) (get_physics_asset_bodies). Evaluate with this SkeletalMesh's proportions (measure_natural_speed, sample_pose). Mesh to retarget the pose onto (measure_pose). SkeletalMesh to preview the rig on (set_control_rig_preview_mesh)"),
   skeletonPath: z.string().optional().describe("USkeleton asset path (add_virtual_bone, remove_virtual_bone). USkeleton that owns the blend profile (author_blend_profile). USkeleton the AnimBlueprint targets (create_anim_blueprint). USkeleton the composite targets (create_anim_composite). USkeleton the blendspace targets (create_blendspace, create_blendspace_1d). Skeleton to import the bone hierarchy from; pass exactly one of this and skeletalMeshPath (create_control_rig). USkeleton the table mirrors (create_mirror_data_table). Author a <name>_Schema with default channels on this skeleton when schemaPath is omitted (create_pose_search_database). USkeleton the schema samples (create_pose_search_schema). USkeleton, or a SkeletalMesh whose skeleton to use (create_sequence). USkeleton whose curve metadata to edit (edit_curve_metadata). USkeleton, or a SkeletalMesh whose own bind pose to read (get_bone_transforms). USkeleton that gains or loses the compatible entries (register_compatible_skeleton). Only sequences on this skeleton; a path that names no skeleton is refused (scan_animation_tracks). USkeleton to target (set_anim_blueprint_skeleton). USkeleton whose bone tree to edit (set_bone_retargeting)"),
   skipCurvesWithZeroValue: z.boolean().optional().describe("Leave out curves that stay at zero (default true)"),
   slotIndex: z.number().optional().describe("Slot index holding the anchor segment (default 0) (add_montage_section). Target slot index when slotName is omitted (default 0) (add_montage_segment). Slot index holding the segment (default 0) (remove_montage_segment). Slot track index (default 0) (set_montage_sequence)"),
   slotName: z.string().optional().describe("Slot holding the anchor segment; wins over slotIndex (add_montage_section). Target slot, created when absent (add_montage_segment). List only this slot (list_montage_segments). Slot holding the segment; wins over slotIndex (remove_montage_segment). Slot name to write onto the track (set_montage_slot)"),
   sourceAnimationPath: z.string().optional().describe("AnimSequence to bake into the rig"),
+  sourceAsset: z.string().optional().describe("Skeleton or SkeletalMesh whose bones are imported"),
   sourceBone: z.string().optional().describe("Bone the virtual bone starts from (add_virtual_bone). Bone whose translation moves onto the root, e.g. pelvis (bake_root_motion_from_bone)"),
   sourceMesh: z.string().optional().describe("SkeletalMesh the source animations play on"),
   sourcePath: z.string().optional().describe("AnimSequence to reverse"),
   sourcePreviewMesh: z.string().optional().describe("Source preview SkeletalMesh"),
   sourceRig: z.string().optional().describe("Source IKRigDefinition to assign"),
   sources: z.array(z.object({ assetPath: z.string().describe("AnimSequence to sample"), frame: z.number().int().optional().describe("Frame to sample (default 0); exclusive with time"), time: z.number().optional().describe("Time in seconds to sample; exclusive with frame") })).optional().describe("Poses to compose, at most 32; sources[0] is the base pose and sets the skeleton"),
-  space: z.string().optional().describe("world (default) | component | local (get_bone_transform, get_live_bone_transforms). local (default) | component, which composes the parent chain (get_bone_transforms, read_bone_track). local (default) | component | global, where global is an alias for component (read_control_rig_edit). component (default) | local | world, which resolves to component on an asset (sample_pose)"),
+  space: z.string().optional().describe("local (parent-relative, default) | component (dump_bone_poses). world (default) | component | local (get_bone_transform, get_live_bone_transforms). local (default) | component, which composes the parent chain (get_bone_transforms, read_bone_track). local (default) | component | global, where global is an alias for component (read_control_rig_edit). component (default) | local | world, which resolves to component on an asset (sample_pose)"),
   spheres: z.array(z.object({ center: z.object({ x: z.number(), y: z.number(), z: z.number() }).optional().describe("Centre in bone space, default zero"), radius: z.number().min(0).describe("Radius, greater than 0"), name: z.string().optional().describe("Shape name, default none"), collisionEnabled: z.enum(["NoCollision","QueryOnly","PhysicsOnly","QueryAndPhysics","ProbeOnly","QueryAndProbe"]).optional().describe("Per-shape collision, default QueryAndPhysics"), contributeToMass: z.boolean().optional().describe("Whether the shape counts toward the body's mass, default true"), restOffset: z.number().optional().describe("Contact rest offset, default 0") })).optional().describe("Spheres in bone space"),
   sphyls: z.array(z.object({ center: z.object({ x: z.number(), y: z.number(), z: z.number() }).optional().describe("Centre in bone space, default zero"), rotation: z.object({ pitch: z.number(), yaw: z.number(), roll: z.number() }).optional().describe("Rotation in bone space, default zero (the capsule axis is Z)"), radius: z.number().min(0).describe("Radius, greater than 0"), length: z.number().min(0).describe("Cylinder length, 0 or more"), name: z.string().optional().describe("Shape name, default none"), collisionEnabled: z.enum(["NoCollision","QueryOnly","PhysicsOnly","QueryAndPhysics","ProbeOnly","QueryAndProbe"]).optional().describe("Per-shape collision, default QueryAndPhysics"), contributeToMass: z.boolean().optional().describe("Whether the shape counts toward the body's mass, default true"), restOffset: z.number().optional().describe("Contact rest offset, default 0") })).optional().describe("Capsules in bone space; omit every shape list to fit a capsule to the skin"),
   startFrame: z.number().int().optional().describe("Custom range start in display-rate frames; pass with endFrame (default the playback range) (bake_control_rig_edit, bake_sequence_animation). Inclusive edit range start frame (default 0) (begin_control_rig_edit)"),
@@ -6872,9 +7336,10 @@ export const schema: Record<string, z.ZodType> = {
   targetTrackCount: z.number().optional().describe("Flag sequences with more than this many bone tracks"),
   teleportToExplicitTime: z.boolean().optional().describe("bTeleportToExplicitTime (default false, so time advances and root motion extracts)"),
   timecodeRate: z.number().optional().describe("Timecode rate in frames per second for bakeTimecode (default the project timecode rate)"),
-  times: z.array(z.number()).optional().describe("Sample times in seconds; pass this or frames, not both"),
+  times: z.array(z.number()).optional().describe("Sample times in seconds; pass this or frames, not both (measure_natural_speed, sample_pose). Times in seconds to sample (measure_pose). Animation times in seconds, one image set each (default 0) (render_pose)"),
   tolerance: z.number().optional().describe("Key-reduction tolerance (default 0.001)"),
   toleranceCm: z.number().optional().describe("Gap or overflow beyond which a body is flagged, in cm, above 0 (default 2)"),
+  toPin: z.string().optional().describe("Input pin path, e.g. SetTransform.Value"),
   toState: z.string().optional().describe("State the transition enters (add_transition, set_transition_blend). With fromState, removes every transition between the two (remove_transition). With fromState, the transition to condition when transitionGuid is omitted (set_transition_condition)"),
   trackIndex: z.number().int().optional().describe("Slot track index (default 0)"),
   trackOps: z.array(z.object({ op: z.string().describe("rotate | offset | copy_from_donor | reference_delta"), bones: z.array(z.string()).optional().describe("Bones the op writes; required except for reference_delta"), rotation: z.record(z.string(), z.unknown()).optional().describe("rotate: {x,y,z,w} or {pitch,yaw,roll}"), order: z.string().optional().describe("rotate: pre (default) multiplies in parent space, post in bone space"), rotateTranslation: z.boolean().optional().describe("rotate with order pre: also rotate each key's translation (default false)"), translation: z.record(z.string(), z.unknown()).optional().describe("offset: {x,y,z} added to every key"), donorPath: z.string().optional().describe("copy_from_donor (required) and reference_delta: AnimSequence to read the pose from"), donorFrame: z.number().int().optional().describe("Donor frame (default 0); exclusive with donorTime"), donorTime: z.number().optional().describe("Donor time in seconds; exclusive with donorFrame"), keepTranslation: z.boolean().optional().describe("copy_from_donor: keep each key's own translation (default true)"), keepScale: z.boolean().optional().describe("copy_from_donor: keep each key's own scale (default true)"), sourceBone: z.string().optional().describe("reference_delta: bone whose rotation relative to its reference pose is applied"), targetBone: z.string().optional().describe("reference_delta: bone set to its reference pose times that delta") })).optional().describe("Applied in order to every sequence, at most 256; every bone and donor is validated before anything is written"),
@@ -6886,11 +7351,14 @@ export const schema: Record<string, z.ZodType> = {
   twistLimitDegrees: z.number().optional().describe("Twist range, 0 to 180; written only where twist is Limited"),
   twistMotion: z.string().optional().describe("Free | Limited | Locked"),
   twistSoft: z.boolean().optional().describe("Soft (true) or hard (false) twist limit"),
+  unitStruct: z.string().optional().describe("RigVM unit struct, by path (/Script/ControlRig.RigUnit_SetBoneTransform) or name"),
   useNormalizedRootMotionScale: z.boolean().optional().describe("Normalize root motion scale"),
+  value: z.unknown().optional().describe("New default as export text, e.g. '(Type=Bone,Name=\"spine_01\")', or a number or boolean"),
   variableName: z.string().optional().describe("Existing bool variable the condition reads"),
   verticalMax: z.number().optional().describe("Vertical axis maximum (default 180) (create_blendspace). Vertical axis maximum; ignored on a BlendSpace1D (populate_blendspace)"),
   verticalMin: z.number().optional().describe("Vertical axis minimum (default -180) (create_blendspace). Vertical axis minimum; ignored on a BlendSpace1D (populate_blendspace)"),
   viewDirection: z.object({ x: z.number(), y: z.number(), z: z.number() }).optional().describe("Direction from the mesh toward the camera (default 0,1,0.25, the front of a character facing +Y)"),
+  views: z.array(z.unknown()).optional().describe("Named views (front, back, left, right, top, bottom, threeQuarter, threeQuarterRight, threeQuarterBack) or {name, direction} from the subject towards the camera (default front)"),
   virtualBoneName: z.string().optional().describe("Virtual bone to remove"),
   wait: z.boolean().optional().describe("Block until the build resolves (default true)"),
   warmUpFrames: z.number().int().min(0).max(100000).optional().describe("Display-rate frames evaluated before the start, after any delay (default 0)"),

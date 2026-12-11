@@ -205,10 +205,11 @@ describe("searchToolGraph", () => {
     });
 
     it("still surfaces distinct Epic actions when they are the best match", () => {
-      expect(ids("replace widget with template", 2)).toEqual([
-        "widget.epic_replace_widget_with_template",
-        "widget.epic_replace_widget_with_child",
-      ]);
+      // widget.replace_widget_class (#2222) legitimately ranks here too; the
+      // exact Epic match still leads and the other Epic replace still surfaces.
+      const replace = ids("replace widget with template", 3);
+      expect(replace[0]).toBe("widget.epic_replace_widget_with_template");
+      expect(replace).toContain("widget.epic_replace_widget_with_child");
       // "frame" is in the capture synonym group, so editor.render_sequence_frames
       // legitimately ranks here too; both Epic actions must still surface.
       expect(ids("marked frame", 3)).toEqual(expect.arrayContaining([

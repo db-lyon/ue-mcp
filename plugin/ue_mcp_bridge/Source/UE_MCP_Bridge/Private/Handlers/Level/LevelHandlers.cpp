@@ -8,6 +8,7 @@
 #include "HandlerLevelSwitch.h"
 #include "HandlerSkinnedAsset.h"
 #include "HandlerStaticMeshAsset.h"
+#include "HandlerGeometryCollectionAsset.h"
 #include "LevelSpawnFinalize.h"
 #include "Handlers/VolumeHelpers_Internal.h"
 #include "EditorScriptingUtilities/Public/EditorLevelLibrary.h"
@@ -167,6 +168,9 @@ void FLevelHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 	Registry.RegisterHandler(TEXT("set_editor_visibility"), &SetEditorVisibility, {
 		MCPParam::Required(TEXT("hidden"), EType::Boolean, TEXT("true hides the actors in the editor, false shows them")),
 		SpecActorLabels,
+		MCPParam::Optional(TEXT("actorPaths"), EType::Array, TEXT("Exact actor object paths")).Items(EType::String),
+		MCPParam::Optional(TEXT("tags"), EType::Array, TEXT("Actors carrying any of these actor tags")).Items(EType::String),
+		MCPParam::Optional(TEXT("tagPrefix"), EType::String, TEXT("Actors carrying a tag that starts with this text (case-sensitive)")),
 		MCPParam::Optional(TEXT("all"), EType::Boolean, TEXT("Target every actor")),
 	});
 	Registry.RegisterHandler(TEXT("place_actor"), &PlaceActor, {
@@ -178,6 +182,7 @@ void FLevelHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 	});
 	Registry.RegisterHandler(TEXT("delete_actor"), &DeleteActor, {
 		SpecActorLabel, SpecActorPath,
+		MCPParam::Optional(TEXT("actorPaths"), EType::Array, TEXT("Several exact actor paths to delete in one call, such as the rollback of place_actors_batch")).Items(EType::String),
 	});
 	Registry.RegisterHandler(TEXT("get_actor_details"), &GetActorDetails, {
 		SpecActorLabel, SpecActorPath,
@@ -260,13 +265,58 @@ void FLevelHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 	});
 	Registry.RegisterHandler(TEXT("set_light_properties"), &SetLightProperties, {
 		SpecActorLabel, SpecActorPath, SpecIntensity, SpecColor,
-		MCPParam::Optional(TEXT("rotation"), EType::Rotator, TEXT("DirectionalLight sun angle")),
+		MCPParam::Optional(TEXT("rotation"), EType::Rotator, TEXT("Light actor rotation (a DirectionalLight's sun angle), stored as given")),
 		SpecMobility,
 		MCPParam::Optional(TEXT("recaptureSky"), EType::Boolean, TEXT("Recapture a SkyLight after the change")),
 		MCPParam::Optional(TEXT("volumetricScatteringIntensity"), EType::Number, TEXT("Volumetric scattering intensity")),
 		MCPParam::Optional(TEXT("sourceRadius"), EType::Number, TEXT("Point or spot light source radius")),
 		MCPParam::Optional(TEXT("innerConeAngle"), EType::Number, TEXT("Spot light inner cone angle")),
 		MCPParam::Optional(TEXT("outerConeAngle"), EType::Number, TEXT("Spot light outer cone angle")),
+	});
+	Registry.RegisterHandler(TEXT("convert_lights"), &ConvertLights, {
+		MCPParam::Optional(TEXT("actorLabels"), EType::Array, TEXT("Source lights by exact label")).Items(EType::String),
+		MCPParam::Optional(TEXT("labelPrefix"), EType::String, TEXT("Source lights whose label starts with this")),
+		MCPParam::Optional(TEXT("folderPath"), EType::String, TEXT("Source lights in this World Outliner folder")),
+		MCPParam::Optional(TEXT("toType"), EType::String, TEXT("spot (default) | point | rect")),
+		MCPParam::Optional(TEXT("rotation"), EType::Rotator, TEXT("Rotation of each new light (default pitch -90, pointing down; a point target keeps the source's)")),
+		MCPParam::Optional(TEXT("innerConeAngle"), EType::Number, TEXT("Spot inner cone angle in degrees")),
+		MCPParam::Optional(TEXT("outerConeAngle"), EType::Number, TEXT("Spot outer cone angle in degrees")),
+		MCPParam::Optional(TEXT("castShadows"), EType::Boolean, TEXT("Override cast shadows (default: copied from the source)")),
+		MCPParam::Optional(TEXT("mobility"), EType::String, TEXT("Override mobility: Movable | Stationary | Static (default: copied)")),
+		MCPParam::Optional(TEXT("hideSource"), EType::Boolean, TEXT("Hide each source light instead of leaving it lit (default true); sources are never deleted")),
+		MCPParam::Optional(TEXT("labelSuffix"), EType::String, TEXT("New label = source label + this (default _Spot, _Point or _Rect)")),
+		MCPParam::Optional(TEXT("dryRun"), EType::Boolean, TEXT("List what would be converted without changing anything (default false)")),
+	}, MCPSpec::AtLeastOne({ { TEXT("actorLabels") }, { TEXT("labelPrefix") }, { TEXT("folderPath") } }));
+	Registry.RegisterHandler(TEXT("batch_set_transforms"), &BatchSetTransforms, {
+		MCPParam::Required(TEXT("items"), EType::Array, TEXT("[{actorLabel | actorPath, expectRotation?, expectLocation?, rotation?, location?, offset?, pivot: origin | boundsCenter}]")).Items(EType::Object),
+		MCPParam::Optional(TEXT("toleranceDeg"), EType::Number, TEXT("How far the live rotation may be from expectRotation, in degrees (default 1)")),
+		MCPParam::Optional(TEXT("toleranceCm"), EType::Number, TEXT("How far the live location may be from expectLocation, in cm (default 1)")),
+		MCPParam::Optional(TEXT("dryRun"), EType::Boolean, TEXT("Check the guards and report the new transforms without moving anything (default false)")),
+	});
+	Registry.RegisterHandlerWithTimeout(TEXT("audit_instance_ground_contact"), &AuditInstanceGroundContact, 300.0f, {
+		MCPParam::Optional(TEXT("meshContains"), EType::String, TEXT("Only instanced meshes whose path contains this")),
+		MCPParam::Optional(TEXT("samplesPerMesh"), EType::Integer, TEXT("Instances sampled per mesh, spread evenly (default 200)")).Min(1),
+		MCPParam::Optional(TEXT("landscapeOnly"), EType::Boolean, TEXT("Ground is a landscape only (default true); false takes the first hit that is not an instanced mesh")),
+		MCPParam::Optional(TEXT("traceHeight"), EType::Number, TEXT("Trace from this far above to this far below each pivot, in cm (default 100000)")),
+		MCPParam::Optional(TEXT("worstCount"), EType::Integer, TEXT("Deepest instances listed per mesh (default 3)")).Min(0),
+		SpecWorld,
+	});
+	Registry.RegisterHandler(TEXT("duplicate_actors"), &DuplicateActors, {
+		MCPParam::Optional(TEXT("actorLabels"), EType::Array, TEXT("Labels of the actors to copy")).Items(EType::String),
+		MCPParam::Optional(TEXT("actorPaths"), EType::Array, TEXT("Object paths of the actors to copy")).Items(EType::String),
+		MCPParam::Optional(TEXT("offset"), EType::Vec3, TEXT("World offset of the first copy from its source; copy i sits at i x offset (default 0, 0, 0)")),
+		MCPParam::Optional(TEXT("count"), EType::Integer, TEXT("Copies of each actor (default 1, at most 1000 copies in all)")).Min(1),
+		MCPParam::Optional(TEXT("labelSuffix"), EType::String, TEXT("Appended to the source label, then the copy's number when count > 1 (default _Copy)")),
+		MCPParam::Optional(TEXT("folderPath"), EType::String, TEXT("Outliner folder for the copies (default the source's folder)")),
+	}, MCPSpec::AtLeastOne({ { TEXT("actorLabels") }, { TEXT("actorPaths") } }));
+	Registry.RegisterHandler(TEXT("spawn_decal"), &SpawnDecal, {
+		MCPParam::Required(TEXT("material"), EType::String, TEXT("Decal material or material instance asset path")),
+		SpecLabel, SpecOnConflict, SpecLocation,
+		MCPParam::Optional(TEXT("rotation"), EType::Rotator, TEXT("World rotation; the decal projects along its X axis (default pitch -90, straight down)")),
+		MCPParam::Optional(TEXT("decalSize"), EType::Vec3, TEXT("Half extents of the projection box: X is depth (default 128, 256, 256)")),
+		MCPParam::Optional(TEXT("sortOrder"), EType::Integer, TEXT("Draw order among overlapping decals; higher draws on top")),
+		MCPParam::Optional(TEXT("lifeSpan"), EType::Number, TEXT("Seconds before the decal fades out and is destroyed; world pie only (default 0, stays)")),
+		SpecWorld, SpecPieInstance,
 	});
 	Registry.RegisterHandler(TEXT("spawn_volume"), &SpawnVolume, {
 		MCPParam::Required(TEXT("volumeType"), EType::String, TEXT("Volume class, by short name or alias such as trigger, blocking, postprocess, navmesh")),
@@ -487,6 +537,21 @@ void FLevelHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 		MCPParam::Optional(TEXT("limit"), EType::Integer, TEXT("Rows returned (default 200, max 2000)")),
 		SpecWorld, SpecPieInstance,
 	});
+	// #2226: LevelHandlers_Describe.cpp. The batch writes' selector, read-only.
+	Registry.RegisterHandler(TEXT("describe_actors"), &DescribeActors, {
+		SpecActorLabels, SpecLabelPrefix, SpecLabelContains, SpecSelectorTag,
+		MCPParam::Optional(TEXT("classFilter"), EType::String, TEXT("Actor class, resolved as a class or matched as a substring")),
+		SpecFolderPath, SpecFolderPathPrefix, SpecMatchSubclasses,
+		MCPParam::Optional(TEXT("includeBounds"), EType::Boolean, TEXT("Include each actor's world bounds (default true)")),
+		MCPParam::Optional(TEXT("includeMaterials"), EType::Boolean, TEXT("Include the material in every slot of every mesh component (default true)")),
+		MCPParam::Optional(TEXT("includeLights"), EType::Boolean, TEXT("Include the parameters of every light component (default true)")),
+		MCPParam::Optional(TEXT("startIndex"), EType::Integer, TEXT("First row; rows are sorted by label so the index is stable across calls")),
+		MCPParam::Optional(TEXT("limit"), EType::Integer, TEXT("Rows returned (default 200, max 2000)")),
+		SpecWorld, SpecPieInstance,
+	}, MCPSpec::AtLeastOne({
+		{ TEXT("actorLabels") }, { TEXT("labelPrefix") }, { TEXT("labelContains") }, { TEXT("tag") },
+		{ TEXT("classFilter") }, { TEXT("folderPath") }, { TEXT("folderPathPrefix") },
+	}));
 	// #453: per-actor motion snapshot for telemetry probes. Reads location,
 	// rotation, velocity, angular velocity, scale, and ground state in one
 	// call. Caller is expected to invoke at the desired sample interval.
@@ -767,6 +832,7 @@ void FLevelHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 		SpecSocketName,
 		MCPParam::Optional(TEXT("relativeLocation"), EType::Vec3, TEXT("Relative location set after the attach, in the parent component or socket frame")),
 		MCPParam::Optional(TEXT("relativeRotation"), EType::Rotator, TEXT("Relative rotation set after the attach, in the parent component or socket frame")),
+		SpecWorld, SpecPieInstance,
 	});
 	Registry.RegisterHandler(TEXT("detach_component"), &DetachComponent, {
 		SpecChildLabel, SpecChildPath,
@@ -813,10 +879,43 @@ void FLevelHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 		MCPParam::Required(TEXT("offset"), EType::Vec3, TEXT("World-space offset added to each actor's location")),
 		SpecActorLabels, SpecActorPaths, SpecSelectorTag,
 	}, MCPSpec::AtLeastOne({ { TEXT("actorLabels") }, { TEXT("actorPaths") }, { TEXT("tag") } }));
+	Registry.RegisterHandler(TEXT("set_geometry_cache_component"), &SetGeometryCache, {
+		MCPParam::Optional(TEXT("actorLabel"), EType::String, TEXT("Actor editor label")),
+		MCPParam::Optional(TEXT("actorPath"), EType::String, TEXT("Full actor object path")),
+		MCPParam::Optional(TEXT("componentName"), EType::String, TEXT("GeometryCacheComponent to set when the actor has more than one")),
+		MCPParam::Required(TEXT("geometryCachePath"), EType::String, TEXT("GeometryCache asset, or none to clear it")),
+		MCPParam::Optional(TEXT("looping"), EType::Boolean, TEXT("Loop playback")),
+		MCPParam::Optional(TEXT("playbackSpeed"), EType::Number, TEXT("Playback speed multiplier")),
+		MCPParam::Optional(TEXT("startTimeOffset"), EType::Number, TEXT("Seconds into the cache playback starts from")),
+		MCPParam::Optional(TEXT("playing"), EType::Boolean, TEXT("Start (true) or stop (false) playback")),
+	}, MCPSpec::ExactlyOne({ { TEXT("actorLabel") }, { TEXT("actorPath") } }));
+	Registry.RegisterHandler(TEXT("set_actor_tick"), &SetActorTick, {
+		MCPParam::Optional(TEXT("actorLabel"), EType::String, TEXT("Actor editor label")),
+		MCPParam::Optional(TEXT("actorPath"), EType::String, TEXT("Full actor object path")),
+		MCPParam::Optional(TEXT("startWithTickEnabled"), EType::Boolean, TEXT("Whether this placed actor starts play with tick on")),
+		MCPParam::Optional(TEXT("tickInterval"), EType::Number, TEXT("Seconds between ticks, 0 for every frame")),
+		MCPParam::Optional(TEXT("includeComponents"), EType::Boolean, TEXT("Apply the same settings to every component that can tick (default false)")),
+	}, MCPSpec::ExactlyOne({ { TEXT("actorLabel") }, { TEXT("actorPath") } }));
+	Registry.RegisterHandler(TEXT("set_custom_primitive_data"), &SetCustomPrimitiveData, {
+		MCPParam::Optional(TEXT("actorLabel"), EType::String, TEXT("Actor editor label")),
+		MCPParam::Optional(TEXT("actorPath"), EType::String, TEXT("Full actor object path")),
+		MCPParam::Optional(TEXT("componentName"), EType::String, TEXT("Primitive component to write; default the actor's root primitive")),
+		MCPParam::Required(TEXT("index"), EType::Integer, TEXT("First Custom Primitive Data slot to write, 0 to 255")),
+		MCPParam::Required(TEXT("values"), EType::Array, TEXT("Floats written from index on; one element writes one slot")).Items(EType::Number),
+	}, MCPSpec::ExactlyOne({ { TEXT("actorLabel") }, { TEXT("actorPath") } }));
+	Registry.RegisterHandler(TEXT("get_geometry_cache_state"), &GetGeometryCacheState, {
+		MCPParam::Optional(TEXT("actorLabel"), EType::String, TEXT("Actor editor label")),
+		MCPParam::Optional(TEXT("actorPath"), EType::String, TEXT("Full actor object path")),
+		MCPParam::Optional(TEXT("componentName"), EType::String, TEXT("GeometryCacheComponent to read when the actor has more than one")),
+	}, MCPSpec::ExactlyOne({ { TEXT("actorLabel") }, { TEXT("actorPath") } }));
 	// The contract's empty actors list spawns nothing.
 	Registry.RegisterHandler(TEXT("place_actors_batch"), &PlaceActorsBatch, {
 		MCPParam::Required(TEXT("actors"), EType::Array, TEXT("StaticMeshActors to spawn; meshes load once per path")).Items(EType::Object).WithFields({
-			MCPParam::RequiredField(TEXT("staticMesh"), EType::String, TEXT("Static mesh asset path")),
+			MCPParam::OptionalField(TEXT("staticMesh"), EType::String, TEXT("Static mesh asset path; give this or shape")),
+			MCPParam::OptionalField(TEXT("shape"), EType::String, TEXT("Engine basic shape instead of staticMesh: Cube, Sphere, Cylinder, Cone or Plane")),
+			MCPParam::OptionalField(TEXT("material"), EType::String, TEXT("Material for slot 0")),
+			MCPParam::OptionalField(TEXT("materials"), EType::Array, TEXT("Materials by slot; an empty string keeps that slot's mesh material")).Items(EType::String),
+			MCPParam::OptionalField(TEXT("folder"), EType::String, TEXT("World Outliner folder path, such as Blockout/Floor2")),
 			MCPParam::OptionalField(TEXT("location"), EType::Vec3, TEXT("World location")),
 			MCPParam::OptionalField(TEXT("rotation"), EType::Rotator, TEXT("World rotation")),
 			MCPParam::OptionalField(TEXT("scale"), EType::Vec3, TEXT("World scale")),
@@ -834,6 +933,7 @@ void FLevelHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 		MCPParam::Optional(TEXT("actorClass"), EType::String, TEXT("Owning actor class, resolved as a class or matched as a substring")),
 		SpecMatchSubclasses,
 		MCPParam::Optional(TEXT("componentNameContains"), EType::String, TEXT("Case-insensitive substring over the component instance name")),
+		MCPParam::Optional(TEXT("componentTag"), EType::String, TEXT("Component must carry this tag in ComponentTags")),
 		MCPParam::Optional(TEXT("actorLabelPrefix"), EType::String, TEXT("Case-sensitive prefix over the actor's editor label")),
 		MCPParam::Optional(TEXT("actorLabelContains"), EType::String, TEXT("Case-insensitive substring over the actor's editor label")),
 		MCPParam::Optional(TEXT("actorTag"), EType::String, TEXT("Actor must carry this tag")),
@@ -1190,7 +1290,7 @@ TSharedPtr<FJsonValue> FLevelHandlers::GetOutliner(const TSharedPtr<FJsonObject>
 TSharedPtr<FJsonValue> FLevelHandlers::SetEditorVisibility(const TSharedPtr<FJsonObject>& Params)
 {
 	MCPReadParamsAhead(Params, {
-		TEXT("hidden"), TEXT("actorLabels"), TEXT("all"),
+		TEXT("hidden"), TEXT("actorLabels"), TEXT("all"), TEXT("tags"), TEXT("tagPrefix"), TEXT("actorPaths"),
 	});
 
 	REQUIRE_EDITOR_WORLD(World);
@@ -1202,38 +1302,60 @@ TSharedPtr<FJsonValue> FLevelHandlers::SetEditorVisibility(const TSharedPtr<FJso
 	}
 
 	const bool bAll = OptionalBool(Params, TEXT("all"), false);
+	const FString TagPrefix = OptionalString(Params, TEXT("tagPrefix"));
 
-	TSet<FString> TargetLabels;
-	const TArray<TSharedPtr<FJsonValue>>* LabelsArr = nullptr;
-	if (TryGetArrayParam(Params, TEXT("actorLabels"), LabelsArr) && LabelsArr)
+	auto ReadStrings = [&Params](const TCHAR* Name, TSet<FString>& Out)
 	{
-		for (const TSharedPtr<FJsonValue>& V : *LabelsArr)
+		const TArray<TSharedPtr<FJsonValue>>* Arr = nullptr;
+		if (TryGetArrayParam(Params, Name, Arr) && Arr)
 		{
-			FString S;
-			if (V.IsValid() && V->TryGetString(S)) TargetLabels.Add(S);
+			for (const TSharedPtr<FJsonValue>& V : *Arr)
+			{
+				FString S;
+				if (V.IsValid() && V->TryGetString(S) && !S.IsEmpty()) Out.Add(S);
+			}
 		}
+	};
+	TSet<FString> TargetLabels, TargetTags, TargetPaths;
+	ReadStrings(TEXT("actorLabels"), TargetLabels);
+	ReadStrings(TEXT("tags"), TargetTags);
+	ReadStrings(TEXT("actorPaths"), TargetPaths);
+
+	if (!bAll && TargetLabels.Num() == 0 && TargetTags.Num() == 0 && TagPrefix.IsEmpty() && TargetPaths.Num() == 0)
+	{
+		return MCPError(TEXT("Provide actorLabels, actorPaths, tags, tagPrefix, or all=true"));
 	}
 
-	if (!bAll && TargetLabels.Num() == 0)
+	// #2223: an actor matches when any selector given matches it.
+	auto Matches = [&](const AActor* Actor)
 	{
-		return MCPError(TEXT("Provide 'actorLabels' (array) or 'all'=true"));
-	}
+		if (bAll) return true;
+		if (TargetLabels.Contains(Actor->GetActorLabel()) || TargetPaths.Contains(Actor->GetPathName())) return true;
+		for (const FName& Tag : Actor->Tags)
+		{
+			const FString TagString = Tag.ToString();
+			if (TargetTags.Contains(TagString)) return true;
+			if (!TagPrefix.IsEmpty() && TagString.StartsWith(TagPrefix, ESearchCase::CaseSensitive)) return true;
+		}
+		return false;
+	};
 
 	int32 Changed = 0;
 	int32 Matched = 0;
 	TArray<TSharedPtr<FJsonValue>> Affected;
+	TArray<TSharedPtr<FJsonValue>> AffectedPaths;
 	for (TActorIterator<AActor> ActorIt(World); ActorIt; ++ActorIt)
 	{
 		AActor* Actor = *ActorIt;
-		if (!Actor) continue;
+		if (!Actor || !Matches(Actor)) continue;
 		const FString Label = Actor->GetActorLabel();
-		if (!bAll && !TargetLabels.Contains(Label)) continue;
 		Matched++;
 		if (Actor->IsTemporarilyHiddenInEditor() != bHidden)
 		{
 			Actor->SetIsTemporarilyHiddenInEditor(bHidden);
 			Changed++;
 			Affected.Add(MakeShared<FJsonValueString>(Label));
+			AffectedPaths.Add(MakeShared<FJsonValueString>(Actor->GetPathName()));
 		}
 	}
 
@@ -1243,18 +1365,16 @@ TSharedPtr<FJsonValue> FLevelHandlers::SetEditorVisibility(const TSharedPtr<FJso
 	Result->SetNumberField(TEXT("changed"), Changed);
 	Result->SetBoolField(TEXT("unchanged"), Changed == 0);
 	Result->SetArrayField(TEXT("affected"), Affected);
+	Result->SetArrayField(TEXT("affectedPaths"), AffectedPaths);
+	Result->SetStringField(TEXT("scope"), TEXT("editor only: the temporarily-hidden flag is not saved and does not affect PIE or a cook"));
 
-	// The inverse flips back only the actors whose flag this call actually
-	// moved, which is what `affected` holds.
+	// The inverse flips back exactly the actors whose flag this call moved, by path.
 	if (Changed > 0)
 	{
 		TSharedPtr<FJsonObject> Payload = MakeShared<FJsonObject>();
-		Payload->SetArrayField(TEXT("actorLabels"), Affected);
+		Payload->SetArrayField(TEXT("actorPaths"), AffectedPaths);
 		Payload->SetBoolField(TEXT("hidden"), !bHidden);
 		MCPSetRollback(Result, TEXT("set_editor_visibility"), Payload);
-		Result->SetBoolField(TEXT("rollbackLossy"), true);
-		Result->SetStringField(TEXT("rollbackNote"),
-			TEXT("The editor label is the only selector this action takes, and labels are not unique. Where several actors share a label, the inverse also flips the ones this call found already in the requested state."));
 	}
 	return MCPResult(Result);
 }
@@ -1385,8 +1505,45 @@ TSharedPtr<FJsonValue> FLevelHandlers::PlaceActor(const TSharedPtr<FJsonObject>&
 TSharedPtr<FJsonValue> FLevelHandlers::DeleteActor(const TSharedPtr<FJsonObject>& Params)
 {
 	MCPReadParamsAhead(Params, {
-		TEXT("actorLabel"), TEXT("actorPath"),
+		TEXT("actorLabel"), TEXT("actorPath"), TEXT("actorPaths"),
 	});
+
+	// #2223: a list of exact paths, the inverse place_actors_batch returns.
+	// Each path is deleted the way a single actorPath is.
+	const TArray<TSharedPtr<FJsonValue>>* PathList = nullptr;
+	if (TryGetArrayParam(Params, TEXT("actorPaths"), PathList) && PathList)
+	{
+		if (HasParam(Params, TEXT("actorLabel")) || HasParam(Params, TEXT("actorPath")))
+			return MCPError(TEXT("Pass actorPaths alone, or one actorLabel or actorPath"));
+		TArray<TSharedPtr<FJsonValue>> Rows;
+		int32 Deleted = 0;
+		for (const TSharedPtr<FJsonValue>& Entry : *PathList)
+		{
+			FString Path;
+			if (!Entry.IsValid() || !Entry->TryGetString(Path) || Path.IsEmpty()) return MCPError(TEXT("actorPaths must be a list of actor object paths"));
+			TSharedPtr<FJsonObject> One = MakeShared<FJsonObject>();
+			One->SetStringField(TEXT("actorPath"), Path);
+			const TSharedPtr<FJsonValue> Answer = DeleteActor(One);
+			const TSharedPtr<FJsonObject>* AnswerObj = nullptr;
+			auto Row = MakeShared<FJsonObject>();
+			Row->SetStringField(TEXT("actorPath"), Path);
+			if (Answer.IsValid() && Answer->TryGetObject(AnswerObj) && AnswerObj)
+			{
+				bool bDeleted = false, bAlready = false;
+				(*AnswerObj)->TryGetBoolField(TEXT("deleted"), bDeleted);
+				(*AnswerObj)->TryGetBoolField(TEXT("alreadyDeleted"), bAlready);
+				Row->SetBoolField(TEXT("deleted"), bDeleted);
+				if (bAlready) Row->SetBoolField(TEXT("alreadyDeleted"), true);
+				if (bDeleted) ++Deleted;
+			}
+			Rows.Add(MakeShared<FJsonValueObject>(Row));
+		}
+		auto Result = MCPSuccess();
+		Result->SetNumberField(TEXT("deletedCount"), Deleted);
+		Result->SetArrayField(TEXT("results"), Rows);
+		MCPSetNoRollback(Result, TEXT("Each actor's class and transform is reported by a single-path delete_actor; a list delete does not respawn them."));
+		return MCPResult(Result);
+	}
 
 	FString Selector;
 	if (auto Err = RequireStringAlt(Params, TEXT("actorLabel"), TEXT("actorPath"), Selector)) return Err;
@@ -3405,6 +3562,37 @@ TSharedPtr<FJsonValue> FLevelHandlers::SetComponentProperty(const TSharedPtr<FJs
 		return MCPResult(MeshResult);
 	}
 
+	// A Geometry Collection component's RestCollection goes through
+	// SetRestCollection; the raw write crashes the renderer (#2234).
+	if (MCPGeometryCollectionAsset::IsRestCollectionProperty(Prop))
+	{
+		UObject* CollectionComp = static_cast<UObject*>(CurrentContainer);
+		FString PreviousCollection;
+		FString CollectionErr;
+		if (!MCPGeometryCollectionAsset::AssignFromJson(CollectionComp, Prop, *ValueField, PreviousCollection, CollectionErr))
+		{
+			return MCPError(FString::Printf(TEXT("Failed to set '%s': %s"), *PropertyName, *CollectionErr));
+		}
+		CollectionComp->MarkPackageDirty();
+
+		auto CollectionResult = MCPSuccess();
+		MCPSetUpdated(CollectionResult);
+		CollectionResult->SetStringField(TEXT("actorLabel"), ActorLabel);
+		CollectionResult->SetStringField(TEXT("actorPath"), TargetActor->GetPathName());
+		CollectionResult->SetStringField(TEXT("componentClass"), CollectionComp->GetClass()->GetName());
+		CollectionResult->SetStringField(TEXT("propertyName"), PropertyName);
+		MCPGeometryCollectionAsset::Report(CollectionResult, CollectionComp, Prop, PreviousCollection);
+
+		TSharedPtr<FJsonObject> CollectionPayload = MakeShared<FJsonObject>();
+		CollectionPayload->SetStringField(TEXT("actorPath"), TargetActor->GetPathName());
+		CollectionPayload->SetStringField(TEXT("actorLabel"), ActorLabel);
+		if (!ComponentName.IsEmpty()) CollectionPayload->SetStringField(TEXT("componentName"), ComponentName);
+		CollectionPayload->SetStringField(TEXT("propertyName"), PropertyName);
+		CollectionPayload->SetStringField(TEXT("value"), PreviousCollection.IsEmpty() ? FString(TEXT("None")) : PreviousCollection);
+		MCPSetRollback(CollectionResult, TEXT("set_component_property"), CollectionPayload);
+		return MCPResult(CollectionResult);
+	}
+
 	void* ValuePtr = Prop->ContainerPtrToValuePtr<void>(CurrentContainer, LeafArrayIndex);
 
 	// Capture previous value as a string for self-inverse rollback.
@@ -4407,6 +4595,36 @@ TSharedPtr<FJsonValue> FLevelHandlers::SetActorProperty(const TSharedPtr<FJsonOb
 		MeshPayload->SetStringField(TEXT("value"), PreviousMesh.IsEmpty() ? FString(TEXT("None")) : PreviousMesh);
 		MCPSetRollback(MeshResult, TEXT("set_actor_property"), MeshPayload);
 		return MCPResult(MeshResult);
+	}
+
+	// A Geometry Collection component's RestCollection goes through
+	// SetRestCollection; the raw write crashes the renderer (#2234).
+	if (MCPGeometryCollectionAsset::IsRestCollectionProperty(Prop))
+	{
+		UObject* CollectionComp = static_cast<UObject*>(CurrentContainer);
+		TargetActor->Modify();
+		FString PreviousCollection;
+		FString CollectionErr;
+		if (!MCPGeometryCollectionAsset::AssignFromJson(CollectionComp, Prop, *ValueField, PreviousCollection, CollectionErr))
+		{
+			return MCPError(FString::Printf(TEXT("Failed to set '%s': %s"), *PropertyName, *CollectionErr));
+		}
+		TargetActor->MarkPackageDirty();
+
+		auto CollectionResult = MCPSuccess();
+		MCPSetUpdated(CollectionResult);
+		CollectionResult->SetStringField(TEXT("actorLabel"), ActorLabel);
+		CollectionResult->SetStringField(TEXT("actorPath"), TargetActor->GetPathName());
+		CollectionResult->SetStringField(TEXT("propertyName"), PropertyName);
+		MCPGeometryCollectionAsset::Report(CollectionResult, CollectionComp, Prop, PreviousCollection);
+
+		TSharedPtr<FJsonObject> CollectionPayload = MakeShared<FJsonObject>();
+		CollectionPayload->SetStringField(TEXT("actorPath"), TargetActor->GetPathName());
+		CollectionPayload->SetStringField(TEXT("actorLabel"), ActorLabel);
+		CollectionPayload->SetStringField(TEXT("propertyName"), PropertyName);
+		CollectionPayload->SetStringField(TEXT("value"), PreviousCollection.IsEmpty() ? FString(TEXT("None")) : PreviousCollection);
+		MCPSetRollback(CollectionResult, TEXT("set_actor_property"), CollectionPayload);
+		return MCPResult(CollectionResult);
 	}
 
 	// Strip the EditDefaultsOnly gate locally for the duration of the write,

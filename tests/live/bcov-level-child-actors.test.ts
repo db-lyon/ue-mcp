@@ -90,3 +90,26 @@ describe("child actor components", () => {
     expect(rows(out.redirected)[0]?.requestedPath).toBe(child.actorPath);
   }, 120_000);
 });
+
+describe("snapshot_actor_hierarchy (#2002)", () => {
+  it("reads the child actor, its attachment and the collision of the actor and the child in one call", async () => {
+    const snap = await call("snapshot_actor_hierarchy", { actorLabel: OWNER, world: "editor" });
+    expect(snap.actor).toBe(OWNER);
+    const children = rows(snap.childActors);
+    expect(children).toHaveLength(1);
+    expect(children[0].component).toBe(CAC);
+    expect(children[0].childActorClass).toBe("CameraActor");
+    expect(children[0].attachParent).toBe("StaticMeshComponent0");
+    expect(Number(children[0].distanceToSocket)).toBeLessThan(1);
+    const collision = rows(snap.collision);
+    const cube = collision.find((c) => c.component === "StaticMeshComponent0");
+    expect(cube?.actor).toBe(OWNER);
+    expect(cube?.collisionEnabled).toBe("QueryAndPhysics");
+    expect((cube?.responses as Json).Visibility).toBe("Block");
+    expect(collision.some((c) => c.actor === children[0].childActor)).toBe(true);
+
+    const bare = await call("snapshot_actor_hierarchy", { actorLabel: OWNER, world: "editor", includeChildActors: false, includeCollision: false });
+    expect(bare.childActors).toBeUndefined();
+    expect(bare.collision).toBeUndefined();
+  }, 120_000);
+});

@@ -10,6 +10,7 @@ import { createRequire } from "node:module";
 import { ShellTask, type OptionSpecs, type TaskConstructor, type TaskRegistry } from "@db-lyon/flowkit";
 import { BridgeTask } from "./bridge-task.js";
 import { editorOperationTask } from "./editor-op-task.js";
+import { WaitTask } from "./wait-task.js";
 import { AGENT_BUILTIN_TASKS } from "./agent-step.js";
 
 /** One built-in task class. */
@@ -34,6 +35,15 @@ export const BUILTIN_TASKS: readonly BuiltinTask[] = [
       group: "util",
       description: "Run a shell command.",
       options_schema: { command: { type: "string", required: true }, cwd: { type: "string" }, timeout: { type: "number" } },
+    },
+  },
+  {
+    name: "wait",
+    task: WaitTask as unknown as TaskConstructor,
+    definition: {
+      group: "util",
+      description: "Pause for ms milliseconds, with no shell process behind it.",
+      options_schema: { ms: { type: "number", required: true } },
     },
   },
   { name: "editor.restart", task: editorOperationTask("restart") },

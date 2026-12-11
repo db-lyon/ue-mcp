@@ -145,6 +145,14 @@ export const UeMcpConfigSchema = z
         }),
       ])
       .optional(),
+    // Where ue-mcp and its plugins install skills, relative to the project
+    // (default .claude/skills). `.agents/skills` is the Agent Skills folder
+    // other agents read (#2056). See skill-file.ts projectSkillsDir.
+    skills: z
+      .object({
+        dir: z.string().min(1).optional(),
+      })
+      .optional(),
     // Play In Editor. `allowIgnoreBlueprintErrors` pre-authorizes
     // editor(play_in_editor_ignore_blueprint_errors), the one action that
     // suppresses the editor's unresolved-Blueprint-error prompt. Off by

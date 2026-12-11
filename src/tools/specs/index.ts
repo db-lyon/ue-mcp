@@ -11,6 +11,7 @@ import { handlerSpecs as asset } from "./asset.generated.js";
 import { handlerSpecs as audio } from "./audio.generated.js";
 import { handlerSpecs as blueprint } from "./blueprint.generated.js";
 import { handlerSpecs as chooser } from "./chooser.generated.js";
+import { handlerSpecs as dataflow } from "./dataflow.generated.js";
 import { handlerSpecs as datasmith } from "./datasmith.generated.js";
 import { handlerSpecs as demo } from "./demo.generated.js";
 import { handlerSpecs as editor } from "./editor.generated.js";
@@ -42,6 +43,7 @@ export const RECORDED_HANDLER_SPECS: HandlerSpecs = {
   ...audio,
   ...blueprint,
   ...chooser,
+  ...dataflow,
   ...datasmith,
   ...demo,
   ...editor,

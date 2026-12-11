@@ -660,6 +660,42 @@ export const handlerSpecs: HandlerSpecs = {
       }
     ]
   },
+  "pve_export": {
+    "category": "pcg",
+    "params": [
+      {
+        "name": "op",
+        "type": "string",
+        "required": false,
+        "description": "support | settings | execute | export (default) | state | cancel"
+      },
+      {
+        "name": "assetPath",
+        "type": "string",
+        "required": false,
+        "description": "Procedural Vegetation asset, or the graph inside it; every op but support needs it"
+      },
+      {
+        "name": "exportNode",
+        "type": "string",
+        "required": false,
+        "description": "One Export node by the name op=settings reports; empty exports every Export node"
+      },
+      {
+        "name": "save",
+        "type": "boolean",
+        "required": false,
+        "description": "Save the created assets (default false)"
+      },
+      {
+        "name": "overwriteExisting",
+        "type": "boolean",
+        "required": false,
+        "description": "Allow replacing existing assets where the node's Asset Replace Policy is Replace (default false)"
+      }
+    ],
+    "contractExempt": "runs the optional UE 5.9 Procedural Vegetation Editor plugin's export"
+  },
   "read_pcg_generated_output": {
     "category": "pcg",
     "params": [
@@ -1375,7 +1411,7 @@ export const schema: Record<string, z.ZodType> = {
   actorLabel: z.string().optional().describe("Editor label of the actor holding the PCG component; a label naming several actors is refused"),
   actorPath: z.string().optional().describe("Full actor object path, the unambiguous selector; wins over actorLabel"),
   assetName: z.string().optional().describe("Asset name (default: <LevelName>_PCG)"),
-  assetPath: z.string().optional().describe("PCGGraph asset path (add_pcg_node, connect_pcg_nodes, disconnect_pcg_nodes, export_pcg_graph, get_pcg_custom_hlsl, import_pcg_graph, read_pcg_graph, read_pcg_node_settings, remove_pcg_node, set_pcg_custom_hlsl, set_pcg_graph_parameters, set_pcg_graph_pins, set_pcg_node_settings, set_pcg_subgraph, set_pcg_subgraph_parameters, set_static_mesh_spawner_meshes, unwrap_pcg_instance_nodes, validate_pcg_edge). The PCG data asset's own path (an object path, or an existing asset's package path, updated in place), or else the folder for it (default: the level's folder) (export_level_to_pcg_asset). PCGGraphInstance asset path (set_pcg_graph_instance_overrides)"),
+  assetPath: z.string().optional().describe("PCGGraph asset path (add_pcg_node, connect_pcg_nodes, disconnect_pcg_nodes, export_pcg_graph, get_pcg_custom_hlsl, import_pcg_graph, read_pcg_graph, read_pcg_node_settings, remove_pcg_node, set_pcg_custom_hlsl, set_pcg_graph_parameters, set_pcg_graph_pins, set_pcg_node_settings, set_pcg_subgraph, set_pcg_subgraph_parameters, set_static_mesh_spawner_meshes, unwrap_pcg_instance_nodes, validate_pcg_edge). The PCG data asset's own path (an object path, or an existing asset's package path, updated in place), or else the folder for it (default: the level's folder) (export_level_to_pcg_asset). Procedural Vegetation asset, or the graph inside it; every op but support needs it (pve_export). PCGGraphInstance asset path (set_pcg_graph_instance_overrides)"),
   assetPaths: z.array(z.string()).optional().describe("PCG data assets to re-export from their source levels"),
   attributes: z.array(z.string()).optional().describe("Selectors to read per entry: $Position, $Density, $Position.Z, MyAttr (default: the point properties and every metadata attribute)"),
   blueprintPath: z.string().optional().describe("Blueprint whose PCG component template is written; every placed instance rebuilds from it"),
@@ -1383,6 +1419,7 @@ export const schema: Record<string, z.ZodType> = {
   connections: z.array(z.record(z.string(), z.unknown())).optional().describe("[{from, fromPin?, to, toPin?}]"),
   cursor: z.string().optional().describe("Resume a paged read: pass back the 'nextCursor' from the previous page, unmodified"),
   entries: z.array(z.object({ mesh: z.string().describe("StaticMesh, package or object path; an entry without one is skipped, and one that does not load refuses the call"), weight: z.number().optional().describe("Relative pick weight (default 1), truncated to a whole number") })).optional().describe("Weighted mesh entries"),
+  exportNode: z.string().optional().describe("One Export node by the name op=settings reports; empty exports every Export node"),
   extent: z.object({ x: z.number(), y: z.number(), z: z.number() }).optional().describe("Half-size of the volume box {x,y,z} before scale (default 500 on each axis)"),
   functionsText: z.string().optional().describe("Helper functions the source can call (the Functions pane)"),
   graphParameters: z.array(z.object({ name: z.string().describe("Parameter name"), type: z.string().optional().describe("bool | int32 | int64 | float | double | name | string | text | vector | vector2d | vector4 | rotator | transform | quat | color | object | class | enum | struct; required for a new parameter, and a different type retypes an existing one"), typeObject: z.string().optional().describe("Class for object/class (default Object), the enum for enum, the struct for struct"), default: z.unknown().optional().describe("Default value, JSON or UE export text") })).optional().describe("Parameters to add or change, by name"),
@@ -1400,7 +1437,9 @@ export const schema: Record<string, z.ZodType> = {
   nodeType: z.string().optional().describe("PCG settings class of the node to add"),
   offset: z.number().int().optional().describe("First entry to return (default 0)"),
   onConflict: z.string().optional().describe("When the label exists: skip (default, report it) | error (add_pcg_volume). When the graph exists: skip (default, report it) | error (create_pcg_graph). When the asset already exists: skip (default) returns it untouched | error refuses; it never overwrites (create_pcg_graph_instance)"),
+  op: z.string().optional().describe("support | settings | execute | export (default) | state | cancel"),
   overrides: z.record(z.string(), z.unknown()).optional().describe("{parameterName: value} overrides to set on the new instance (create_pcg_graph_instance). {parameterName: value}; null clears that override (set_pcg_component_parameters, set_pcg_graph_instance_overrides)"),
+  overwriteExisting: z.boolean().optional().describe("Allow replacing existing assets where the node's Asset Replace Policy is Replace (default false)"),
   packagePath: z.string().optional().describe("Folder for the new graph (default /Game/PCG) (create_pcg_graph). Folder for the new instance (default /Game/PCG) (create_pcg_graph_instance)"),
   parameters: z.record(z.string(), z.unknown()).optional().describe("{parameterName: value}; null clears that override"),
   path: z.string().optional().describe("Alias for assetPath (add_pcg_node, connect_pcg_nodes, disconnect_pcg_nodes, export_pcg_graph, get_pcg_custom_hlsl, import_pcg_graph, read_pcg_graph, read_pcg_node_settings, remove_pcg_node, set_pcg_custom_hlsl, set_pcg_graph_instance_overrides, set_pcg_graph_parameters, set_pcg_graph_pins, set_pcg_node_settings, set_pcg_subgraph, set_pcg_subgraph_parameters, set_static_mesh_spawner_meshes, unwrap_pcg_instance_nodes, validate_pcg_edge). Alias for packagePath (create_pcg_graph)"),
@@ -1415,7 +1454,7 @@ export const schema: Record<string, z.ZodType> = {
   removeNodes: z.array(z.string()).optional().describe("Without replace: node names to remove before importing; a missing name is skipped"),
   removeParameters: z.array(z.string()).optional().describe("Parameter names to remove"),
   replace: z.boolean().optional().describe("Wipe existing user nodes first (default false) (import_pcg_graph). Overwrite existing MeshEntries (default true) (set_static_mesh_spawner_meshes)"),
-  save: z.boolean().optional().describe("Save the asset after export (default true) (export_level_to_pcg_asset). Save the assets after export (default true) (update_pcg_level_assets)"),
+  save: z.boolean().optional().describe("Save the asset after export (default true) (export_level_to_pcg_asset). Save the created assets (default false) (pve_export). Save the assets after export (default true) (update_pcg_level_assets)"),
   seed: z.number().int().optional().describe("Write the component's Seed before generating; the old one is reported as previousSeed"),
   settings: z.record(z.string(), z.unknown()).optional().describe("{propertyPath: value}; dotted paths and nested structs supported"),
   side: z.string().optional().describe("input | output: the graph node whose pins change"),

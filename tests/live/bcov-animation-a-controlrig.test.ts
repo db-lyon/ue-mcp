@@ -6,6 +6,7 @@
  * mesh as the retarget source, and a Step clip round-trips key for key.
  * Refs #1223, #1642
  */
+import * as fs from "node:fs";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { callBridge, disconnectBridge, getBridge, type TestResult } from "../setup.js";
 import type { EditorBridge } from "../../src/bridge/bridge.js";
@@ -24,7 +25,8 @@ const STEP_BAKED = `${DIR}/AS_BCovA_StepBaked`;
 const STEP_TAG = "BCovA_Step";
 const SEQ_BAKED = `${DIR}/AS_BCovA_SeqBaked`;
 const SEQ_BAKED_NO_RETARGET = `${DIR}/AS_BCovA_SeqBakedNoRetarget`;
-const ASSETS = [SEQ_BAKED_NO_RETARGET, SEQ_BAKED, STEP_BAKED, STEP_SEQUENCE, STEP, BAKED, SEQUENCE, CONTROL_RIG, IDLE, MESH];
+const EDIT_RIG = `${DIR}/CR_BCovA_Edit`;
+const ASSETS = [EDIT_RIG, SEQ_BAKED_NO_RETARGET, SEQ_BAKED, STEP_BAKED, STEP_SEQUENCE, STEP, BAKED, SEQUENCE, CONTROL_RIG, IDLE, MESH];
 
 type Json = Record<string, unknown>;
 type Vec = { x: number; y: number; z: number };
@@ -198,5 +200,95 @@ describe("control rig authoring", () => {
     const plainRead = await call("read_anim_sequence", { assetPath: SEQ_BAKED_NO_RETARGET });
     expect(plainRead.retargetSourceAsset).toBe("");
     expect(plainRead.interpolation).toBe("step");
+  }, 300_000);
+});
+
+describe("batch dumps to a file (#1867)", () => {
+  it("dump_sequence_keys writes every channel's keys with values, and dump_bone_poses every bone at every frame", async () => {
+    const seq = await call("dump_sequence_keys", { paths: [SEQUENCE, `${DIR}/NotASequence`], outputPath: "Saved/MCPTest/bcov-seq-keys.json" });
+    expect(seq.sequences).toBe(1);
+    expect(Number(seq.keys)).toBeGreaterThan(0);
+    expect((seq.failed as Json[]).map((f) => f.path)).toEqual([`${DIR}/NotASequence`]);
+    const doc = JSON.parse(fs.readFileSync(String(seq.outputPath), "utf8")) as { sequences: Array<{ bindings: Array<{ tracks: Array<{ sections: Array<{ channels: Array<{ name: string; keys: number[][] }> }> }> }> }> };
+    const channels = doc.sequences[0].bindings.flatMap((b) => b.tracks).flatMap((t) => t.sections).flatMap((s) => s.channels);
+    const keyed = channels.filter((c) => c.keys.length > 0);
+    expect(keyed.length).toBeGreaterThan(0);
+    expect(keyed[0].keys[0]).toHaveLength(2);
+
+    const json = await call("dump_bone_poses", { assetPaths: [IDLE], bones: ["pelvis", "nope_bone"], frames: [0, 1, 2], outputPath: "Saved/MCPTest/bcov-poses.json" });
+    expect(json.boneSamples).toBe(6);
+    const poses = JSON.parse(fs.readFileSync(String(json.outputPath), "utf8")) as { clips: Array<{ poses: number[][][]; bonesNotOnSkeleton?: string[] }> };
+    expect(poses.clips[0].poses).toHaveLength(3);
+    expect(poses.clips[0].poses[0][0]).toHaveLength(10);
+    expect(poses.clips[0].bonesNotOnSkeleton).toEqual(["nope_bone"]);
+    const pelvis = (await boneTrack(IDLE, "pelvis", [0]))[0];
+    const bin = await call("dump_bone_poses", { assetPaths: [IDLE], bones: ["pelvis"], space: "component", outputPath: "Saved/MCPTest/bcov-poses.bin", format: "float32" });
+    const raw = fs.readFileSync(String(bin.outputPath));
+    const floats = new Float32Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength));
+    const manifest = JSON.parse(fs.readFileSync(String(bin.manifestPath), "utf8")) as { clips: Array<{ frames: number[] }> };
+    expect(floats.length).toBe(manifest.clips[0].frames.length * 10);
+    expect(Math.abs(floats[0] - pelvis.x)).toBeLessThan(0.5);
+  }, 300_000);
+
+  it("measure_pose computes distance, relative yaw and lateral offset per sample (#1808)", async () => {
+    const [handL, handR] = [(await boneTrack(IDLE, "hand_l", [0]))[0], (await boneTrack(IDLE, "hand_r", [0]))[0]];
+    const out = await call("measure_pose", {
+      assetPath: IDLE,
+      times: [0],
+      measures: [
+        { name: "hands", type: "distance", bones: ["hand_l", "hand_r"] },
+        { name: "self", type: "yaw", bones: ["hand_l", "hand_r"], against: ["hand_l", "hand_r"] },
+        { name: "handR", type: "lateral", bone: "hand_r", right: ["hand_l", "hand_r"] },
+      ],
+    });
+    const m = Object.fromEntries((out.measures as Array<{ name: string; values: number[] }>).map((x) => [x.name, x.values[0]]));
+    const dist = Math.hypot(handL.x - handR.x, handL.y - handR.y, handL.z - handR.z);
+    expect(Math.abs(m.hands - dist)).toBeLessThan(0.5);
+    expect(Math.abs(m.self)).toBeLessThan(1e-6);
+    expect(Math.abs(m.handR - Math.hypot(handL.x - handR.x, handL.y - handR.y) / 2)).toBeLessThan(0.5);
+    const bad = await callBridge(bridge, "measure_pose", { assetPath: IDLE, measures: [{ type: "distance", bones: ["hand_l", "no_bone"] }] });
+    expect(succeeded(bad)).toBe(false);
+    expect(JSON.stringify(bad)).toContain("no_bone");
+  }, 300_000);
+});
+
+describe("control rig graph and hierarchy edits (#1932)", () => {
+  type Pin = { pinPath: string; defaultValue?: string };
+  type Node = { name: string; pins?: Pin[] };
+  const graphNodes = async (): Promise<Node[]> => {
+    const read = await call("read_control_rig_graph", { assetPath: EDIT_RIG });
+    return (read.models as Array<{ nodes: Node[] }>).flatMap((g) => g.nodes ?? []);
+  };
+  const flatPins = (pins: Array<Pin & { subPins?: Pin[] }> = []): Pin[] => pins.flatMap((p) => [p, ...flatPins((p as { subPins?: Pin[] }).subPins as Array<Pin & { subPins?: Pin[] }>)]);
+
+  it("adds unit nodes, sets a pin default with a rollback, links two pins, and re-imports the bones", async () => {
+    await call("create_control_rig", { name: "CR_BCovA_Edit", packagePath: DIR, skeletalMeshPath: MESH });
+    const get = await call("add_control_rig_node", { assetPath: EDIT_RIG, unitStruct: "RigUnit_GetTransform", nodeName: "GetPelvis" });
+    expect((get.pins as Pin[]).map((p) => p.pinPath)).toContain("GetPelvis.Transform");
+    await call("add_control_rig_node", { assetPath: EDIT_RIG, unitStruct: "/Script/ControlRig.RigUnit_SetTransform", nodeName: "SetPelvis", position: { x: 400, y: 0 } });
+
+    const set = await call("set_control_rig_pin_default", { assetPath: EDIT_RIG, pinPath: "GetPelvis.Item", value: '(Type=Bone,Name="pelvis")' });
+    expect(String(set.value)).toContain("pelvis");
+    let pins = flatPins((await graphNodes()).find((n) => n.name === "GetPelvis")?.pins as Array<Pin & { subPins?: Pin[] }>);
+    expect(pins.find((p) => p.pinPath === "GetPelvis.Item.Name")?.defaultValue).toBe("pelvis");
+    const rollback = set.rollback as Json;
+    await call(String(rollback.method), rollback.payload as Json);
+    pins = flatPins((await graphNodes()).find((n) => n.name === "GetPelvis")?.pins as Array<Pin & { subPins?: Pin[] }>);
+    expect(pins.find((p) => p.pinPath === "GetPelvis.Item.Name")?.defaultValue).not.toBe("pelvis");
+
+    await call("link_control_rig_pins", { assetPath: EDIT_RIG, fromPin: "GetPelvis.Transform", toPin: "SetPelvis.Value" });
+    const read = await call("read_control_rig_graph", { assetPath: EDIT_RIG });
+    expect(JSON.stringify(read)).toContain("GetPelvis.Transform");
+    expect(JSON.stringify((read.models as Json[]).map((g) => g.links))).toContain("SetPelvis.Value");
+    const badLink = await callBridge(bridge, "link_control_rig_pins", { assetPath: EDIT_RIG, fromPin: "GetPelvis.Nope", toPin: "SetPelvis.Value" });
+    expect(succeeded(badLink)).toBe(false);
+
+    const bones = await call("read_control_rig_hierarchy", { assetPath: EDIT_RIG });
+    const boneCount = (bones.elements as Array<{ type: string }>).filter((e) => e.type === "Bone").length;
+    expect(boneCount).toBeGreaterThan(10);
+    const imported = await call("set_control_rig_hierarchy_from_asset", { assetPath: EDIT_RIG, sourceAsset: MESH, clearBones: true });
+    expect(imported.bonesCleared).toBe(boneCount);
+    expect(imported.bonesAfter).toBe(boneCount);
+    expect(imported.bones as string[]).toContain("pelvis");
   }, 300_000);
 });

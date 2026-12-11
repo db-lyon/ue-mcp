@@ -6,7 +6,9 @@
  * A Blueprint with a function graph is saved and checkpointed; a node is then
  * added inside the function graph. Diffing against the checkpoint, by
  * checkpoint:<id> and by the bare id, reports that node as added under its
- * GUID. focus_node then opens the Blueprint editor on it, and the editor reads
+ * GUID. export_nodes_t3d against the same checkpoint exports the function graph
+ * as it was, without that node and under the asset's own package path.
+ * focus_node then opens the Blueprint editor on it, and the editor reads
  * back the function graph as focused and the node as selected.
  *
  * The source control revision form is covered with a provider in
@@ -128,6 +130,58 @@ describe.sequential("blueprint(diff) against a checkpoint, and focus_node (#1487
     const ids = addedIn(diff, FN).map((n) => guid(n.id));
     expect(ids).toContain(guid(printId));
     expect(ids).toContain(guid(unsaved.nodeId));
+  }, 300_000);
+
+  it("export_nodes_t3d against the checkpoint exports the graph as it was, naming the asset's own package", async () => {
+    const now = await tool("blueprint", "export_nodes_t3d", { assetPath: BP, graphName: FN });
+    expect(now.against).toBeUndefined();
+    expect(now.loadedPackage).toBeUndefined();
+    expect(String(now.t3d).toLowerCase()).toContain(guid(printId));
+
+    const before = await tool("blueprint", "export_nodes_t3d", { assetPath: BP, graphName: FN, against: `checkpoint:${checkpoint}` });
+    expect(before.against).toMatchObject({ kind: "checkpoint", id: checkpoint, label: "before the print node" });
+    expect(before.path).toBe(BP);
+    expect(before.graphName).toBe(FN);
+    const text = String(before.t3d);
+    // The checkpoint held the function with its entry node alone; the print node came after it.
+    expect(text.toLowerCase()).not.toContain(guid(printId));
+    expect(before.count).toBeLessThan(now.count);
+    // Loaded into a /Temp package, and exported under the package the asset lives in.
+    expect(String(before.loadedPackage)).toMatch(/^\/Temp\//);
+    expect(text).not.toContain("/Temp/");
+    expect(text).toContain(`${BP}.BP_DiffAgainst:${FN}.`);
+    expect(before.packageReferencesRewritten).toBeGreaterThanOrEqual(before.count);
+    // The entry node the two states share is exported under the same path by both.
+    const entryPath = /ExportPath="[^"]*K2Node_FunctionEntry[^"]*"/.exec(text)?.[0];
+    expect(entryPath).toBeTruthy();
+    expect(String(now.t3d)).toContain(entryPath!);
+    // The checkpoint's copy is removed once the graph is read.
+    const left = path.join(projectDir, "Saved", "Diff", "UE_MCP_Checkpoints", "blueprint");
+    expect(fs.existsSync(left) ? fs.readdirSync(left) : []).toEqual([]);
+
+    const bare = await tool("blueprint", "export_nodes_t3d", { assetPath: BP, graphName: FN, against: checkpoint.slice(0, 12) });
+    expect(bare.against?.kind).toBe("checkpoint");
+    expect(String(bare.t3d)).toBe(text);
+
+    // The asset as loaded now is untouched: the same call without against still exports the later nodes.
+    const after = await tool("blueprint", "export_nodes_t3d", { assetPath: BP, graphName: FN });
+    expect(String(after.t3d)).toBe(String(now.t3d));
+  }, 300_000);
+
+  it("export_nodes_t3d against the checkpoint refuses a node or graph the checkpoint did not have, naming it", async () => {
+    const short = checkpoint.slice(0, 10);
+    const node = await server!.call("blueprint", { action: "export_nodes_t3d", args: { assetPath: BP, graphName: FN, nodeIds: [printId], against: `checkpoint:${checkpoint}` } });
+    expect(node.text).toContain("did not exist");
+    expect(node.text).toContain(`checkpoint ${short}`);
+    expect(node.text).not.toContain("Begin Object");
+
+    await tool("blueprint", "create_function", { assetPath: BP, functionName: "LaterFn" });
+    const graph = await server!.call("blueprint", { action: "export_nodes_t3d", args: { assetPath: BP, graphName: "LaterFn", against: `checkpoint:${checkpoint}` } });
+    expect(graph.text).toContain("'LaterFn' did not exist");
+    expect(graph.text).toContain(`checkpoint ${short}`);
+    // The graph exists now, so the same selection without against exports it.
+    const now = await tool("blueprint", "export_nodes_t3d", { assetPath: BP, graphName: "LaterFn" });
+    expect(now.count).toBeGreaterThanOrEqual(1);
   }, 300_000);
 
   it("focus_node opens the Blueprint on a node inside a function graph, focused and selected", async () => {

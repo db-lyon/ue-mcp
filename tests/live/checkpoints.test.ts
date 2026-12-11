@@ -155,6 +155,45 @@ describe("the bridge recorder", () => {
     expect(found.ok && body(found).success !== false).toBe(false);
   }, 120_000);
 
+  // ue-mcp-studio#184: reverting a material that gained expressions left its
+  // instance drawing through the freed material, and the next edits failed or
+  // crashed the editor.
+  it("restores a material that gained expressions, moves its instance to the restored one, and later edits work", async () => {
+    const mat = `${DIR}/M_CkGraph`;
+    const inst = `${DIR}/MI_CkGraph`;
+    const other = `${DIR}/M_CkGraphOther`;
+    await call("create_material", { name: "M_CkGraph", packagePath: DIR });
+    await call("create_material", { name: "M_CkGraphOther", packagePath: DIR });
+    await call("add_material_expression", { materialPath: mat, expressionType: "Constant", name: "Base" });
+    await call("create_material_instance", { name: "MI_CkGraph", packagePath: DIR, parentPath: mat });
+    await call("save_asset", { assetPaths: [mat, inst, other] });
+    const names = async () => ((await call("list_material_expressions", { materialPath: mat, limit: 100 })).expressions as Json[]).map((e) => String(e.name));
+    const before = await names();
+    const saved = gen("mat-before.uasset");
+    fs.mkdirSync(path.dirname(saved), { recursive: true });
+    fs.copyFileSync(fileOf(mat), saved);
+
+    await call("add_material_expression", { materialPath: mat, expressionType: "Constant3Vector", name: "Vein" });
+    await call("add_material_expression", { materialPath: mat, expressionType: "Multiply", name: "VeinMul" });
+    await call("save_asset", { assetPath: mat, force: true });
+    expect(await names()).toEqual(expect.arrayContaining(["Vein", "VeinMul"]));
+
+    const prepared = await call("checkpoint_prepare_restore", { files: [fileOf(mat)] });
+    expect(prepared.detached).toContain(mat);
+    fs.copyFileSync(saved, fileOf(mat));
+    const finished = await call("checkpoint_finish_restore", { files: [{ file: fileOf(mat), exists: true, kind: "package" }], reopen: prepared.closedEditors ?? [] });
+    expect(finished.reloaded).toContain(mat);
+    expect(finished.materialInstancesUpdated).toBeGreaterThanOrEqual(1);
+    expect(await names()).toEqual(before);
+
+    await call("add_material_expression", { materialPath: mat, expressionType: "Constant", name: "After" });
+    await call("recompile_material", { materialPath: mat });
+    await call("set_material_instance_parent", { assetPath: inst, newParentPath: other });
+    await call("set_material_instance_parent", { assetPath: inst, newParentPath: mat });
+    const read = await call("read_material_instance", { assetPath: inst });
+    expect(String(read.parentPath)).toContain("M_CkGraph");
+  }, 180_000);
+
   it("checkpoint_arm with enabled false stops recording", async () => {
     const third = gen("g3");
     await call("checkpoint_arm", { enabled: true, pendingDir: third });

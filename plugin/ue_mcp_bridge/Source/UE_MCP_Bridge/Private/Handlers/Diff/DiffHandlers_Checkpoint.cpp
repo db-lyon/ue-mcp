@@ -77,6 +77,11 @@
 #include "PhysicsEngine/PhysicsAsset.h"
 #include "RenderingThread.h"
 #include "RHIUtilities.h"
+#include "Engine/SkeletalMesh.h"
+#include "Engine/SkinnedAssetCommon.h"
+#if __has_include("Engine/SkeletalMaterial.h")
+#include "Engine/SkeletalMaterial.h"
+#endif
 #include "Rendering/SkeletalMeshRenderData.h"
 #include "Rendering/SkeletalMeshLODRenderData.h"
 #if UE_MCP_HAS_DETAILS_DIFF
@@ -100,6 +105,20 @@
 #include "UObject/UObjectHash.h"
 #include "Widgets/SVirtualWindow.h"
 #include "Widgets/SWindow.h"
+
+namespace
+{
+	/** FThumbnailRenderingInfo::bUseClassDefaultObject where the engine has it; otherwise every Blueprint thumbnail renders from the Blueprint. */
+	inline bool MCPThumbnailUsesClassDefaultObject(const FThumbnailRenderingInfo& Info)
+	{
+#if UE_MCP_HAS_THUMBNAIL_CLASS_DEFAULT_OBJECT
+		return Info.bUseClassDefaultObject;
+#else
+		return false;
+#endif
+	}
+}
+
 
 namespace
 {
@@ -170,7 +189,9 @@ namespace
 		case EDiffType::NODE_COMMENT: return TEXT("NODE_COMMENT");
 		case EDiffType::NODE_PROPERTY: return TEXT("NODE_PROPERTY");
 		case EDiffType::INFO_MESSAGE: return TEXT("INFO_MESSAGE");
+#if UE_MCP_HAS_DIFF_CUSTOM_OBJECT
 		case EDiffType::CUSTOM_OBJECT: return TEXT("CUSTOM_OBJECT");
+#endif
 		default: return TEXT("UNKNOWN");
 		}
 	}
@@ -238,7 +259,7 @@ namespace
 	/** The property at the root of a soft path, on the struct that declares it. */
 	const FProperty* CkDiffRootProperty(const FSingleObjectDiffEntry& Entry, const UStruct* StructA, const void* A, const UStruct* StructB, const void* B)
 	{
-		const FPropertySoftPath Root = Entry.Identifier.GetRootProperty(1);
+		const FPropertySoftPath Root = MCPCkDiffRootSoftPath(Entry.Identifier);
 		const FResolvedProperty RA = A ? Root.Resolve(StructA, A) : FResolvedProperty();
 		if (RA.Property) return RA.Property;
 		const FResolvedProperty RB = B ? Root.Resolve(StructB, B) : FResolvedProperty();
@@ -451,8 +472,8 @@ namespace
 			R.Category = EDiffType::MODIFICATION;
 			R.Node1 = OldMat;
 			R.Node2 = NewMat;
-			R.Object1 = A;
-			R.Object2 = B;
+			R.Object1 = const_cast<UObject*>(static_cast<const UObject*>(A));
+			R.Object2 = const_cast<UObject*>(static_cast<const UObject*>(B));
 			R.DisplayString = FText::Format(NSLOCTEXT("UEMCPCheckpointDiff", "MaterialNodeChanged", "Changed Node '{0}'"), NewMat->GetNodeTitle(ENodeTitleType::ListView));
 			R.ToolTip = FText::Format(NSLOCTEXT("UEMCPCheckpointDiff", "MaterialNodeChangedTip", "Properties of '{0}' changed"), NewMat->GetNodeTitle(ENodeTitleType::ListView));
 			R.OwningObjectPath = NewGraph->GetPathName();
@@ -1031,11 +1052,15 @@ namespace
 		FThumbnailRenderingInfo* Info = (Asset && !bLevel) ? UThumbnailManager::Get().GetRenderingInfo(Asset) : nullptr;
 		if (Info && Info->Renderer)
 		{
+			// A material in a package loaded for diff (PKG_ForDiffing) skips caching its shaders on load, so the
+			// renderer drew the default material's grey sphere for it (ue-mcp-studio#179). An instance draws
+			// through its parent, which is the project's own compiled material, so it never showed this.
+			if (UMaterial* Material = Cast<UMaterial>(Asset)) Material->ForceRecompileForRendering();
 			FAssetCompilingManager::Get().FinishAllCompilation();
 			if (GShaderCompilingManager) GShaderCompilingManager->FinishAllCompilation();
 			FObjectThumbnail Thumb;
 			UBlueprint* Blueprint = Cast<UBlueprint>(Asset);
-			if (Blueprint && !Blueprint->bHasBeenRegenerated && !Info->bUseClassDefaultObject && Info->Renderer->IsA<UBlueprintThumbnailRenderer>())
+			if (Blueprint && !Blueprint->bHasBeenRegenerated && !MCPThumbnailUsesClassDefaultObject(*Info) && Info->Renderer->IsA<UBlueprintThumbnailRenderer>())
 			{
 				CkDiffRenderBlueprint(Blueprint, CkDiffThumbnailSize, Thumb);
 			}
@@ -1528,7 +1553,9 @@ namespace
 				continue;
 			}
 			// A custom object result is a heading; the property results that name the same objects are its differences.
+#if UE_MCP_HAS_DIFF_CUSTOM_OBJECT
 			if (R.Diff == EDiffType::CUSTOM_OBJECT) continue;
+#endif
 			if (!R.IsRealDifference() || !Sink.Take()) continue;
 			TSharedPtr<FJsonObject> Rec = MakeShared<FJsonObject>();
 			Rec->SetStringField(TEXT("diffType"), CkDiffTypeName(R.Diff));

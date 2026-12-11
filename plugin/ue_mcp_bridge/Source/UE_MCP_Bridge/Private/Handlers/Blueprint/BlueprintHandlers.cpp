@@ -299,6 +299,24 @@ void FBlueprintHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 		MCPParam::Optional(TEXT("linkedNodeId"), EType::String, TEXT("Break only links to this node (GUID or name). Omit to break every link on the pin")),
 		MCPParam::Optional(TEXT("linkedPinName"), EType::String, TEXT("With linkedNodeId, break only the link to this pin")),
 	});
+	// #1916: Split Struct Pin and Recombine Struct Pin.
+	const FMCPParamSpec SpecDeferCompile = MCPParam::Optional(TEXT("deferCompile"), EType::Boolean, TEXT("Skip this write's compile (default false) so a sequence of node writes compiles once, with blueprint(compile), at the end"));
+	Registry.RegisterHandler(TEXT("split_pin"), &SplitPin, {
+		SpecAssetPath,
+		SpecGraphName,
+		SpecGraphSelector,
+		SpecNodeId,
+		MCPParam::Required(TEXT("pinName"), EType::String, TEXT("The struct pin to split, such as ReturnValue or InVector")),
+		SpecDeferCompile,
+	});
+	Registry.RegisterHandler(TEXT("recombine_pin"), &RecombinePin, {
+		SpecAssetPath,
+		SpecGraphName,
+		SpecGraphSelector,
+		SpecNodeId,
+		MCPParam::Required(TEXT("pinName"), EType::String, TEXT("The split struct pin, or any of its sub-pins (ReturnValue_X)")),
+		SpecDeferCompile,
+	});
 	Registry.RegisterHandler(TEXT("set_node_property"), &SetNodeProperty, {
 		SpecAssetPath,
 		SpecGraphName,
@@ -354,6 +372,12 @@ void FBlueprintHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 	Registry.RegisterHandler(TEXT("remove_timeline"), &RemoveTimeline, {
 		SpecAssetPath,
 		MCPParam::Required(TEXT("timelineName"), EType::String, TEXT("Timeline name, as add_timeline_track and the Timeline node show it")),
+	});
+	// #1919: the read side of add_timeline_track.
+	Registry.RegisterHandler(TEXT("read_timeline"), &ReadTimeline, {
+		SpecAssetPath,
+		MCPParam::Optional(TEXT("timelineName"), EType::String, TEXT("Timeline to read; omit for every timeline in the Blueprint")),
+		MCPParam::Optional(TEXT("includeKeys"), EType::Boolean, TEXT("Return each track's keys (default true); false returns key counts only")).Default(true),
 	});
 	Registry.RegisterHandler(TEXT("set_capsule_size"), &SetCapsuleSize, {
 		SpecAssetPath,
@@ -476,6 +500,7 @@ void FBlueprintHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 		SpecAssetPath,
 		SpecGraphName,
 		MCPParam::Optional(TEXT("nodeIds"), EType::Array, TEXT("Node GUIDs or names to export (omit for the whole graph)")).Items(EType::String),
+		MCPParam::Optional(TEXT("against"), EType::String, TEXT("Export the graph as it was in an earlier state of assetPath instead of as it is now, read as blueprint(diff) reads it: checkpoint:<id> (an editor(checkpoint) id, resolved by the server), revision:<rev>, or a bare id, tried as a checkpoint and then as a source control revision. A revision is the provider's id, a unique prefix of 7 or more characters of it, its number, or head")),
 	});
 	Registry.RegisterHandler(TEXT("import_nodes_t3d"), &ImportNodesT3D, {
 		SpecAssetPath,

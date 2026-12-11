@@ -558,6 +558,31 @@ describe("get_bt_runtime", () => {
     expect(body.activeNode?.taskStatus).toBe("active");
     expect((body.ancestors ?? []).map((a) => a.nodeName)).toContain("MCPRoot");
   }, 300_000);
+
+  it("carries the blackboard values and the pawn's state in the same read (#1900)", async () => {
+    await ensurePie();
+    const body = resultJson<{
+      success?: boolean;
+      tickEnabled?: boolean;
+      blackboard?: Array<{ key?: string; type?: string; typedValue?: unknown }>;
+      pawn?: { label?: string; alive?: boolean; possessed?: boolean; pendingKill?: boolean; controllerClass?: string; moveStatus?: string };
+    }>(await call("gameplay", { action: "get_bt_runtime", actorLabel: PAWN, world: "pie", includeDebugStrings: false }));
+    expect(body.success).not.toBe(false);
+    expect(body.tickEnabled).toBe(true);
+    expect((body.blackboard ?? []).map((k) => k.key)).toEqual(expect.arrayContaining(["MCPFlag", "MCPCount"]));
+    expect(body.pawn?.label).toBe(PAWN);
+    expect(body.pawn?.alive).toBe(true);
+    expect(body.pawn?.possessed).toBe(true);
+    expect(body.pawn?.pendingKill).toBe(false);
+    expect(body.pawn?.controllerClass).toBeTruthy();
+    expect(["Idle", "Waiting", "Paused", "Moving"]).toContain(body.pawn?.moveStatus);
+
+    const lean = resultJson<{ blackboard?: unknown; pawn?: unknown }>(
+      await call("gameplay", { action: "get_bt_runtime", actorLabel: PAWN, world: "pie", includeBlackboard: false, includePawn: false }),
+    );
+    expect(lean.blackboard).toBeUndefined();
+    expect(lean.pawn).toBeUndefined();
+  }, 300_000);
 });
 
 describe("list_ai_agents", () => {
@@ -700,5 +725,39 @@ describe("stop_behavior_tree", () => {
     expect(body.success).toBe(false);
     expect(body.error).toContain("pause");
     expect(body.error).toContain("resume");
+  }, 300_000);
+});
+
+describe("blackboard keys over time (#2080)", () => {
+  it("the PIE recorder samples a blackboard key on an NPC's controller each frame with bb:<Actor>.<Key>", async () => {
+    await call("editor", { action: "play_in_editor", pieAction: "stop" });
+    for (let attempt = 0; attempt < 20; attempt++) {
+      await sleep(1000);
+      const status = resultJson<{ isPlaying?: boolean }>(await call("editor", { action: "play_in_editor", pieAction: "status" }));
+      if (status.isPlaying !== true) break;
+    }
+    const id = "MCPAILive_bb";
+    const column = `bb:${PAWN}.MCPCount`;
+    await call("pie", { action: "record_arm", id, sample_hz: 30, track_values: [column, `bb:${PAWN}.NoSuchKey`] });
+    await ensurePie();
+    for (let i = 0; i < 40; i++) {
+      if (resultJson<{ state?: string }>(await call("pie", { action: "record_status" })).state === "recording") break;
+      await sleep(250);
+    }
+    await call("gameplay", { action: "run_behavior_tree", actorLabel: PAWN, assetPath: TREE, world: "pie" });
+    await sleep(500);
+    await call("gameplay", { action: "set_live_blackboard", actorLabel: PAWN, key: "MCPCount", value: 11, world: "pie" });
+    await sleep(1000);
+    const stopped = resultJson<{ warnings?: string[] }>(await call("pie", { action: "record_stop" }));
+    const csv = String(resultJson<{ content?: string }>(await call("pie", { action: "record_read", id, file: "csv", limit: 100000 })).content);
+    // The CSV opens with "#" comment lines naming the recording; the header follows them.
+    const [header, ...lines] = csv.trim().split(/\r?\n/).filter((l) => !l.startsWith("#"));
+    const col = header.split(",").indexOf(`t:${column}`);
+    expect(col, header).toBeGreaterThan(-1);
+    const values = lines.map((l) => Number(l.split(",")[col])).filter((v) => !Number.isNaN(v));
+    expect(values).toContain(11);
+    expect(values[values.length - 1]).toBe(11);
+    const manifest = String(resultJson<{ content?: string }>(await call("pie", { action: "record_read", id })).content);
+    expect(`${JSON.stringify(stopped)}${manifest}`).toContain(`bb:${PAWN}.NoSuchKey`);
   }, 300_000);
 });

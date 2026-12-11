@@ -327,3 +327,30 @@ describe("auto-approve mode", () => {
     expect(registry.requests.length).toBe(registryCalls);
   });
 });
+
+describe("posted history (#1996)", () => {
+  it("keeps every posted report on the machine, lists it with each issue's state, and names close titles on submit", async () => {
+    covers("cli.feedback.list-posted");
+    const history = path.join(sb.home, ".ue-mcp", "feedback-history.jsonl");
+    const lines = fs.readFileSync(history, "utf8").trim().split("\n").map((l) => JSON.parse(l) as Record<string, unknown>);
+    // The CLI approvals and the server's auto-approved posts, in order.
+    expect(lines.map((l) => l.number)).toEqual(expect.arrayContaining([101, 500, 102]));
+    expect(lines.find((l) => l.number === 101)).toMatchObject({ repo: "db-lyon/ue-mcp", author: "bot" });
+    expect(String(lines.find((l) => l.number === 101)?.savedId)).not.toBe("undefined");
+    expect(lines.find((l) => l.number === 500)).toMatchObject({ author: "octo" });
+    expect(lines.find((l) => l.number === 102)).toMatchObject({ title: "blueprint compile swallows the error text", author: "bot" });
+
+    github.script({ closed: [101] });
+    const r = await cli(["list", "--posted"]);
+    expect(r.code, r.stdout + r.stderr).toBe(0);
+    expect(r.stdout).toContain(`${lines.length} posted feedback report(s)`);
+    expect(r.stdout.split("\n").find((l) => l.includes("db-lyon/ue-mcp#101"))).toMatch(/\bclosed\s+1\b/);
+    expect(r.stdout.split("\n").find((l) => l.includes("db-lyon/ue-mcp#102"))).toMatch(/\bopen\s+0\b/);
+    expect(github.hits("/repos/db-lyon/ue-mcp/issues/101").length).toBeGreaterThan(0);
+
+    const again = json<Record<string, unknown>>(await server.call("feedback", leakyReport("blueprint compile swallows the error message", { author: "bot" })));
+    const similar = again.similar_posted as Array<Record<string, unknown>>;
+    expect(similar[0]).toMatchObject({ title: "blueprint compile swallows the error text" });
+    expect(String(similar[0].issue_url)).toContain("/issues/102");
+  });
+});

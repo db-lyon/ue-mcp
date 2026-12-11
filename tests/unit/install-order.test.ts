@@ -1,15 +1,18 @@
 /**
  * The install order matrix (plans/in-editor-client.md section 8), CLI rows.
  * Every sequence must land on the same end state, and none may write source
- * over a binary install. The installer is stood in for by what it leaves on
+ * over a binary install unless asked to (--install=source switches, both keeps
+ * the source beside the binaries). The installer is stood in for by what it leaves on
  * disk: a binary plugin tree with its marker.
  */
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { apply, plan, type InitChoices } from "../../src/cli/init-core.js";
+import { apply, ensureSetUp, plan, type InitChoices } from "../../src/cli/init-core.js";
 import { installBinaryPlugin } from "../../src/editor/bridge-binaries.js";
-import { readInstallMarker, unrealPlatform, writeInstallMarker } from "../../src/editor/install-marker.js";
+import { installModeOf, readInstallMarker, unrealPlatform, writeInstallMarker } from "../../src/editor/install-marker.js";
+import { installModesFor } from "../../src/editor/install-mode.js";
+import { verifyBridgeTree } from "../../src/editor/bridge-tree.js";
 import { packageVersion } from "../../src/core/package-root.js";
 import type { ProbeHooks } from "../../src/editor/install-check.js";
 import { ProjectFixture } from "../helpers/project-fixture.js";
@@ -164,17 +167,59 @@ describe("install order matrix", () => {
     expect(s.hasSource).toBe(false);
   });
 
-  it("installer then init --install=source is refused", () => {
-    const uproject = fixture.makeProject("Refuse");
+  it("installer then init --install=source switches to source: the binaries go, the source comes", async () => {
+    const uproject = fixture.makeProject("ToSource");
     const pluginDir = path.join(path.dirname(uproject), "Plugins", "UE_MCP_Bridge");
-    return installBinaryPlugin(pluginDir, { version: packageVersion(), engine: "5.6", platform: unrealPlatform() }, { kind: "dir", path: binaries })
-      .then(async () => {
-        const planned = plan(choices(uproject, { install: "source" }), WITH_TOOLCHAIN);
-        expect(planned.blockers.join()).toMatch(/source over an existing binary install/);
-        const result = await apply(planned);
-        expect(result.ok).toBe(false);
-        expect(fs.existsSync(path.join(pluginDir, "Source"))).toBe(false);
-      });
+    await installBinaryPlugin(pluginDir, { version: packageVersion(), engine: "5.6", platform: unrealPlatform() }, { kind: "dir", path: binaries });
+    const planned = plan(choices(uproject, { install: "source" }), WITH_TOOLCHAIN);
+    expect(planned.blockers).toEqual([]);
+    expect(planned.install).toMatchObject({ kind: "source", mode: "source", existingMode: "binary", switching: true });
+    await init(uproject, WITH_TOOLCHAIN, { install: "source" });
+    const s = endState(uproject);
+    expect(s.marker?.kind).toBe("source");
+    expect(s.hasSource).toBe(true);
+    expect(fs.existsSync(path.join(pluginDir, "Binaries"))).toBe(false);
+  });
+
+  it("--install=both puts the source beside the binaries, dated before them, and binary takes it away again", async () => {
+    const uproject = fixture.makeProject("Both");
+    const pluginDir = path.join(path.dirname(uproject), "Plugins", "UE_MCP_Bridge");
+    await init(uproject, NO_TOOLCHAIN, { install: "both" });
+    expect(readInstallMarker(pluginDir)).toMatchObject({ kind: "binary", source: true, version: packageVersion() });
+    expect(installModeOf(pluginDir)).toBe("both");
+    const dll = fs.statSync(path.join(pluginDir, "Binaries", unrealPlatform(), "UnrealEditor-UE_MCP_Bridge.dll")).mtimeMs;
+    const build = fs.readdirSync(path.join(pluginDir, "Source"), { recursive: true, withFileTypes: true }).find((e) => e.isFile() && e.name.endsWith(".Build.cs"))!;
+    expect(fs.statSync(path.join(build.parentPath, build.name)).mtimeMs).toBeLessThan(dll);
+    // The tree is sound with its source: a launch does not reinstall it.
+    expect(verifyBridgeTree(pluginDir, { version: packageVersion(), platform: unrealPlatform() })).toEqual([]);
+    // Run again: nothing to fetch, still both.
+    const again = plan(choices(uproject), NO_TOOLCHAIN);
+    expect(again.install).toMatchObject({ mode: "both", existingMode: "both", writes: false, switching: false });
+
+    await init(uproject, NO_TOOLCHAIN, { install: "binary" });
+    expect(installModeOf(pluginDir)).toBe("binary");
+    expect(readInstallMarker(pluginDir)?.source).toBeUndefined();
+    expect(fs.existsSync(path.join(pluginDir, "Source"))).toBe(false);
+  });
+
+  it("install --bridge: a set-up project in the mode asked is left alone, one in another mode is switched", async () => {
+    const uproject = fixture.makeProject("Ensure");
+    await init(uproject, NO_TOOLCHAIN);
+    const pluginDir = path.join(path.dirname(uproject), "Plugins", "UE_MCP_Bridge");
+    expect(await ensureSetUp(uproject)).toBeNull();
+    expect(await ensureSetUp(uproject, "binary")).toBeNull();
+    const switched = await ensureSetUp(uproject, "source");
+    expect(switched?.ok).toBe(true);
+    expect(installModeOf(pluginDir)).toBe("source");
+    expect(fs.existsSync(path.join(pluginDir, "Binaries"))).toBe(false);
+  });
+
+  it("offers only source for an engine prebuilt binaries are not published for", () => {
+    expect(installModesFor("5.6")).toEqual(["source"]);
+    expect(installModesFor(null)).toEqual(["source"]);
+    expect(installModesFor("5.7")).toEqual(["binary", "source", "both"]);
+    expect(installModesFor("5.10")).toEqual(["binary", "source", "both"]);
+    expect(installModesFor("6.0")).toEqual(["binary", "source", "both"]);
   });
 
   it("installer then update: an older binary install gets binaries, not source", async () => {

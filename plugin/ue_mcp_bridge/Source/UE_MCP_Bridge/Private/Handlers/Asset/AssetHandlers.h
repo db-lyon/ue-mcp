@@ -179,6 +179,7 @@ private:
 	static TSharedPtr<FJsonValue> RestoreTextureImport(const TSharedPtr<FJsonObject>& Params);
 	// Create and persist a TextureRenderTarget2D with explicit render settings.
 	static TSharedPtr<FJsonValue> CreateRenderTarget2D(const TSharedPtr<FJsonObject>& Params);
+	static TSharedPtr<FJsonValue> ReadRenderTarget(const TSharedPtr<FJsonObject>& Params);
 
 	// StringTable handlers
 	static TSharedPtr<FJsonValue> CreateStringTable(const TSharedPtr<FJsonObject>& Params);
@@ -239,6 +240,9 @@ private:
 
 	// issue #588 - AssetRegistry forward dependencies for a set of packages
 	static TSharedPtr<FJsonValue> GetDependencies(const TSharedPtr<FJsonObject>& Params);
+	static TSharedPtr<FJsonValue> SizeMap(const TSharedPtr<FJsonObject>& Params);
+	static TSharedPtr<FJsonValue> ReadGeometryCache(const TSharedPtr<FJsonObject>& Params);
+	static TSharedPtr<FJsonValue> SetGeometryCacheMaterials(const TSharedPtr<FJsonObject>& Params);
 
 	// issue #579 - AssetManager primary-asset-id enumeration / verification
 	static TSharedPtr<FJsonValue> GetPrimaryAssetIds(const TSharedPtr<FJsonObject>& Params);
@@ -249,6 +253,9 @@ private:
 
 	// v1.0.0-rc.3 - #177, #192, #193
 	static TSharedPtr<FJsonValue> GetMeshBounds(const TSharedPtr<FJsonObject>& Params);
+	static TSharedPtr<FJsonValue> ReadMeshNormalsReport(const TSharedPtr<FJsonObject>& Params);
+	static TSharedPtr<FJsonValue> AnalyzeMeshTopology(const TSharedPtr<FJsonObject>& Params);
+	static TSharedPtr<FJsonValue> DeriveStaticMeshes(const TSharedPtr<FJsonObject>& Params);
 	// #431: one-call mesh QA - bounds + materials + LOD/vertex/skeleton.
 	static TSharedPtr<FJsonValue> GetMeshInfo(const TSharedPtr<FJsonObject>& Params);
 	// #593: list bones (names + rest-pose transforms) from a SkeletalMesh/Skeleton asset.

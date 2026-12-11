@@ -329,9 +329,11 @@ export async function buildGuards(
                   }
                 }
                 const on = files.length > 0 ? ` on ${files.join(", ")}` : "";
+                // The guard is named so a client can show which one blocked the call, not only that one did.
                 throw new McpError(
                   ErrorCode.WRITE_BLOCKED,
-                  `blocked (${cc.method})${on}: ${reason}`,
+                  `guard '${name}' blocked (${cc.method})${on}: ${reason}`,
+                  { guard: name, method: cc.method, reason, paths: files },
                 );
               }
             },

@@ -17,6 +17,8 @@ const M_PROPS = `${DIR}/M_BCov_Props`;
 const M_WIRE = `${DIR}/M_BCov_Wire`;
 const M_SIMPLE = `${DIR}/M_BCov_Simple`;
 const M_TEX = `${DIR}/M_BCov_Tex`;
+const M_GLOW = `${DIR}/M_BCov_Glow`;
+const M_GLOW_SCALED = `${DIR}/M_BCov_GlowScaled`;
 const M_VALIDATE = `${DIR}/M_BCov_Validate`;
 const M_STATS = `${DIR}/M_BCov_Stats`;
 const M_IMPORT = `${DIR}/M_BCov_Import`;
@@ -26,7 +28,7 @@ const MI_BUILT = `${DIR}/MI_BCov_Built`;
 const M_REPLACE = `${DIR}/M_BCov_Replace`;
 const TEXTURE = "/Engine/EngineResources/DefaultTexture";
 const PREVIEW_FILE = path.join(os.tmpdir(), "bcov-material-preview.png").replace(/\\/g, "/");
-const ALL_ASSETS = [M_REPLACE, MI_BUILT, M_BUILT, M_DUP, M_IMPORT, M_STATS, M_VALIDATE, M_TEX, M_SIMPLE, M_WIRE, M_PROPS];
+const ALL_ASSETS = [M_GLOW, M_GLOW_SCALED, `${DIR}/M_BCov_GlowBad`, M_REPLACE, MI_BUILT, M_BUILT, M_DUP, M_IMPORT, M_STATS, M_VALIDATE, M_TEX, M_SIMPLE, M_WIRE, M_PROPS];
 
 type Json = Record<string, unknown>;
 type Expr = { index: number; class: string; value?: unknown; texturePath?: string; inputs?: Array<Json> };
@@ -100,6 +102,25 @@ describe("material settings", () => {
     expect(String(back.value)).toContain("Surface");
   }, 120_000);
 
+  it("set_material_domain takes the post-process blendable and stencil settings in one change (#1949)", async () => {
+    const set = await call("set_material_domain", {
+      assetPath: M_PROPS, materialDomain: "PostProcess", blendableLocation: "SceneColorBeforeDOF", blendablePriority: 3,
+      enableStencilTest: true, stencilCompare: "Equal", stencilRefValue: 7,
+    });
+    expect(set.changed).toEqual(expect.arrayContaining(["blendableLocation", "stencilRefValue"]));
+    const { raw } = await readMaterial(M_PROPS);
+    expect(raw.materialDomain).toBe("PostProcess");
+    const pp = raw.postProcess as Record<string, unknown>;
+    expect(String(pp.blendableLocation)).toContain("SceneColorBeforeDOF");
+    expect(pp.blendablePriority).toBe(3);
+    expect(pp.enableStencilTest).toBe(true);
+    expect(String(pp.stencilCompare)).toContain("Equal");
+    expect(pp.stencilRefValue).toBe(7);
+    const bad = await callBridge(bridge, "set_material_domain", { assetPath: M_PROPS, stencilCompare: "Sometimes" });
+    expect(JSON.stringify(bad.result ?? bad.error)).toContain("Sometimes");
+    await call("set_material_domain", { assetPath: M_PROPS, materialDomain: "Surface" });
+  }, 120_000);
+
   it("create_material_simple wires constants into BaseColor, Roughness and Metallic", async () => {
     await call("create_material_simple", {
       name: "M_BCov_Simple", packagePath: DIR, baseColor: { r: 0.1, g: 0.2, b: 0.3 }, roughness: 0.6, metallic: 1,
@@ -111,6 +132,33 @@ describe("material settings", () => {
     expect(connections.Metallic?.expressionClass).toBe("MaterialExpressionConstant");
     const base = expressions.find((e) => e.index === connections.BaseColor?.expressionIndex);
     expect((base?.value as { g: number }).g).toBeCloseTo(0.2, 3);
+  }, 120_000);
+
+  it("create_material_simple takes a coloured emission (#2008)", async () => {
+    type Rgb = { r: number; g: number; b: number };
+    const emission = async (assetPath: string): Promise<Rgb> => {
+      const { expressions, connections } = await readMaterial(assetPath);
+      expect(connections.EmissiveColor?.expressionClass).toBe("MaterialExpressionConstant3Vector");
+      return expressions.find((e) => e.index === connections.EmissiveColor?.expressionIndex)?.value as Rgb;
+    };
+
+    await call("create_material_simple", { name: "M_BCov_Glow", packagePath: DIR, emissive: { r: 20, g: 6, b: 0.3 } });
+    const glow = await emission(M_GLOW);
+    expect(glow.r).toBeCloseTo(20, 3);
+    expect(glow.g).toBeCloseTo(6, 3);
+    expect(glow.b).toBeCloseTo(0.3, 3);
+
+    await call("create_material_simple", { name: "M_BCov_GlowScaled", packagePath: DIR, emissiveColor: { r: 1, g: 0.35, b: 0.02 }, emissive: 20 });
+    const scaled = await emission(M_GLOW_SCALED);
+    expect(scaled.r).toBeCloseTo(20, 3);
+    expect(scaled.g).toBeCloseTo(7, 3);
+    expect(scaled.b).toBeCloseTo(0.4, 3);
+
+    // A value that is neither refuses the call before the asset is made.
+    const bad = await callBridge(bridge, "create_material_simple", { name: "M_BCov_GlowBad", packagePath: DIR, emissive: "orange" });
+    expect(succeeded(bad)).toBe(false);
+    const left = await callBridge(bridge, "read_material", { assetPath: `${DIR}/M_BCov_GlowBad` });
+    expect(succeeded(left)).toBe(false);
   }, 120_000);
 
   it("connect_texture_to_material adds a TextureSample on the property", async () => {
@@ -160,6 +208,19 @@ describe("material graph edits", () => {
     expect(connections.BaseColor?.expressionClass).toBe("MaterialExpressionMultiply");
   }, 120_000);
 
+  it("add_material_expression adds the DitherTemporalAA palette node, an engine Material Function, by name (#2277)", async () => {
+    const added = await call("add_material_expression", { materialPath: M_WIRE, expressionType: "DitherTemporalAA", name: "Dither" });
+    expect(added.expressionClass).toBe("MaterialExpressionMaterialFunctionCall");
+    expect(String(added.materialFunction)).toMatch(/\/Engine\/Functions\/.*DitherTemporalAA/);
+    const { expressions } = await readMaterial(M_WIRE);
+    const dither = expressions.find((e) => e.index === Number(added.expressionIndex));
+    expect(dither?.class).toBe("MaterialExpressionMaterialFunctionCall");
+    expect((dither?.inputs ?? []).length).toBeGreaterThan(0);
+    const bad = await callBridge(bridge, "add_material_expression", { materialPath: M_WIRE, expressionType: "NoSuchPaletteNode" });
+    expect(succeeded(bad)).toBe(false);
+    await call("delete_material_expression", { materialPath: M_WIRE, expressionName: "Dither" });
+  }, 120_000);
+
   it("connect_material_expressions wires one node into another's input", async () => {
     await call("connect_material_expressions", { materialPath: M_WIRE, sourceExpression: "K", targetExpression: "Mul", targetInput: "A" });
     const { expressions } = await readMaterial(M_WIRE);
@@ -202,6 +263,27 @@ describe("material graph edits", () => {
     const listed = await call("list_material_expressions", { materialPath: M_WIRE, includeInputs: true, limit: 100 });
     const row = (listed.expressions as Array<{ nodeId: string; inputs: Array<{ inputName: string }> }>).find((e) => e.nodeId === String(index));
     expect(row?.inputs.map((i) => i.inputName)).toEqual(["Alpha", "Beta"]);
+  }, 120_000);
+
+  it("set_custom_expression finds the node by description and reads its code from a file (#2150)", async () => {
+    const added = await call("add_material_expression", { materialPath: M_WIRE, expressionType: "Custom" });
+    const index = Number(added.expressionIndex);
+    await call("set_custom_expression", { materialPath: M_WIRE, expressionIndex: index, description: "BCovFromFile", outputType: "float1" });
+    const file = path.join(os.tmpdir(), "bcov-custom-node.hlsl");
+    fs.writeFileSync(file, "// header kept out of the node\r\n// second header line\r\nfloat k = 2.0;\r\nreturn k;\r\n");
+    const set = await call("set_custom_expression", {
+      materialPath: M_WIRE, nodeDescription: "BCovFromFile", codeFile: file.replace(/\\/g, "/"),
+      stripLeadingCommentLines: true, headerLine: "// Source: bcov-custom-node.hlsl",
+    });
+    expect(set.expressionIndex).toBe(index);
+    expect(set.code).toBe("// Source: bcov-custom-node.hlsl\nfloat k = 2.0;\nreturn k;");
+    const again = await call("set_custom_expression", { materialPath: M_WIRE, nodeDescription: "BCovFromFile" });
+    expect(again.code).toBe(set.code);
+
+    const missing = await callBridge(bridge, "set_custom_expression", { materialPath: M_WIRE, nodeDescription: "BCovNoSuchNode" });
+    expect(succeeded(missing)).toBe(false);
+    expect(JSON.stringify(missing.result ?? missing.error)).toContain("BCovFromFile");
+    fs.rmSync(file, { force: true });
   }, 120_000);
 });
 

@@ -19,7 +19,7 @@ import { readPluginsList } from "./plugins-list.js";
 import { findInstalledPackage } from "./resolver.js";
 import { pluginSlug } from "./plugin-groups.js";
 import { packageRoot } from "../core/package-root.js";
-import { PROJECT_SKILLS_DIR, parseSkillFile, pluginSkillsRoot, projectSkillsRoot, setFrontmatterName } from "./skill-file.js";
+import { parseSkillFile, pluginSkillsRoot, projectSkillsRoot, setFrontmatterName } from "./skill-file.js";
 
 /** The owner name recorded for the skills that ship with ue-mcp itself. */
 export const CORE_OWNER = "ue-mcp";
@@ -227,7 +227,7 @@ export function installSkillSet(
 /** One line per refused skill, for a CLI to print as a warning. */
 export function conflictMessages(result: SkillInstallResult): string[] {
   return result.conflicts.map(
-    (c) => `skill '${c.skill}' not installed: ${PROJECT_SKILLS_DIR}/${c.skill} is held by ${c.heldBy}.`,
+    (c) => `skill '${c.skill}' not installed: ${path.join(result.skillsDir, c.skill)} is held by ${c.heldBy}.`,
   );
 }
 
@@ -335,7 +335,24 @@ function matches(files: Map<string, Buffer>, dest: string): boolean {
   if (!fs.existsSync(dest)) return false;
   const present = listFiles(dest);
   if (present.length !== files.size) return false;
-  return present.every((rel) => files.get(rel)?.equals(fs.readFileSync(path.join(dest, rel))) ?? false);
+  return present.every((rel) => {
+    const want = files.get(rel);
+    return want !== undefined && sameContent(want, fs.readFileSync(path.join(dest, rel)));
+  });
+}
+
+/**
+ * Byte-equal, or the same text with different line endings. A checkout that
+ * converts line endings (git core.autocrlf, Perforce LineEnd: local) holds the
+ * LF files ue-mcp ships as CRLF, and rewriting them on every install would
+ * show every line of every skill as changed (#2056). A file holding a NUL
+ * byte is binary and must match exactly.
+ */
+function sameContent(a: Buffer, b: Buffer): boolean {
+  if (a.equals(b)) return true;
+  if (a.includes(0) || b.includes(0)) return false;
+  const lf = (buf: Buffer) => buf.toString("utf-8").replace(/\r\n/g, "\n");
+  return lf(a) === lf(b);
 }
 
 function removeIfEmpty(dir: string): void {

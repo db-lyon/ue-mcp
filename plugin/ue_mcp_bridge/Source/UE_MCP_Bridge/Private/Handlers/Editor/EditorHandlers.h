@@ -237,6 +237,11 @@ private:
 	static TSharedPtr<FJsonValue> InvokeObjectFunctions(const TSharedPtr<FJsonObject>& Params);
 	static TSharedPtr<FJsonValue> GetObjectProperties(const TSharedPtr<FJsonObject>& Params);
 	static TSharedPtr<FJsonValue> ReadBoneTransforms(const TSharedPtr<FJsonObject>& Params);
+	static TSharedPtr<FJsonValue> SnapshotActorHierarchy(const TSharedPtr<FJsonObject>& Params);
+	static TSharedPtr<FJsonValue> DumpToolMenus(const TSharedPtr<FJsonObject>& Params);
+	static TSharedPtr<FJsonValue> TimeFunctionCalls(const TSharedPtr<FJsonObject>& Params);
+	static TSharedPtr<FJsonValue> RemoveMenuEntries(const TSharedPtr<FJsonObject>& Params);
+	static TSharedPtr<FJsonValue> ListContentBrowserDataSources(const TSharedPtr<FJsonObject>& Params);
 	static TSharedPtr<FJsonValue> TeleportRuntimeActor(const TSharedPtr<FJsonObject>& Params);
 	static TSharedPtr<FJsonValue> SetMovementMode(const TSharedPtr<FJsonObject>& Params);
 	// Bounded, reversible visibility changes on live PIE actors/components.

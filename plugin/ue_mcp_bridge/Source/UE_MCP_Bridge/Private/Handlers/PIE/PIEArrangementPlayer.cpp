@@ -265,7 +265,7 @@ namespace MCPPIE
 		const bool bLiveFromStart = bRecording && (!RecordCfg.bPunch || RecordCfg.PunchFrom <= 0.0);
 		// A play and a punch's lead-in run on a fixed 1/rate step; the person plays a take on variable time.
 		if (!bLiveFromStart) ApplyFixedTimestep();
-		if (!bLiveFromStart) ReplayInputLock::Start(World);
+		// The input lock follows the lanes: Drive takes it while one drives the editor's own player.
 		if (bLiveFromStart) PunchIn(World);
 		Drive(World);
 		UE_LOG(LogMCPPIE, Log, TEXT("[PIE-HUB] %s started at game %.3f s"), *RunId, LastGameSeconds);
@@ -282,19 +282,23 @@ namespace MCPPIE
 		return Raw;
 	}
 
-	void FPIEArrangementPlayer::Drive(UWorld* /*World*/)
+	void FPIEArrangementPlayer::Drive(UWorld* World)
 	{
 		const double Pos = Timeline.Position;
 		const bool bTaking = bRecording && bPunchedIn && PunchedOutAt < 0.0;
 		// Input: one value per player and action, from the instance that covers the position.
 		struct FFeed { const FClipTrack* Track = nullptr; bool bActive = false; FVector Value = FVector::ZeroVector; };
 		TMap<FString, FFeed> Feeds;
+		// A clip placed on the editor's own player covers the position: its span is the clip's, even where a lane rests at zero.
+		bool bDrivesOwn = false;
 		for (const FPlacedInput& P : Timeline.Plan.Input)
 		{
 			const FString Key = FString::Printf(TEXT("%d|%s"), P.Track.Client, *P.Track.Action);
 			FFeed& F = Feeds.FindOrAdd(Key);
 			if (!F.Track) F.Track = &P.Track;
-			if (F.bActive || Pos < P.From - PlayerEps || Pos >= P.To - PlayerEps) continue;
+			if (Pos < P.From - PlayerEps || Pos >= P.To - PlayerEps) continue;
+			if (P.Track.Client == 0 && !(bTaking && Armed.Contains(P.Track.Action))) bDrivesOwn = true;
+			if (F.bActive) continue;
 			bool bActive = false;
 			const FVector V = EvaluateClipTrack(P.Track, Pos, bActive);
 			if (bActive) { F.Track = &P.Track; F.bActive = true; F.Value = V; }
@@ -304,6 +308,19 @@ namespace MCPPIE
 			// An armed action is the person's from the punch-in.
 			if (bTaking && Armed.Contains(F.Value.Track->Action)) continue;
 			if (FClipPerformerDriver* D = DriverFor(FClipPerformer::Player(F.Value.Track->Client))) D->FeedInput(*F.Value.Track, F.Value.bActive, F.Value.Value);
+		}
+		// The person's keyboard, mouse and gamepad reach the game as in any PIE session, except while a lane
+		// drives the editor's own player (#188 in ue-mcp-studio): then only the lane does. A take is the person's.
+		const bool bLock = bDrivesOwn && !(bRecording && bPunchedIn);
+		if (bLock && !bInputLocked && !ReplayInputLock::IsActive())
+		{
+			ReplayInputLock::Start(World);
+			bInputLocked = ReplayInputLock::IsActive();
+		}
+		else if (!bLock && bInputLocked)
+		{
+			ReplayInputLock::Stop();
+			bInputLocked = false;
 		}
 	}
 
@@ -373,7 +390,8 @@ namespace MCPPIE
 	void FPIEArrangementPlayer::PunchIn(UWorld* /*World*/)
 	{
 		bPunchedIn = true;
-		ReplayInputLock::Stop();
+		if (bInputLocked) ReplayInputLock::Stop();
+		bInputLocked = false;
 		RestoreFixedTimestep();
 		FPSPin.Apply(FMath::RoundToInt(Take.Rate));
 		ULocalPlayer* LP = OwnLocalPlayer();
@@ -390,7 +408,7 @@ namespace MCPPIE
 		for (const FClipTrack& T : Take.Input) if (const UInputAction* A = LoadObject<UInputAction>(nullptr, *T.Action)) Arm(A);
 		if (Armed.Num() == 0 && PlayerInput)
 		{
-			for (TObjectIterator<UInputAction> It; It; ++It) if (*It && PlayerInput->FindActionInstanceData(*It)) Arm(*It);
+			for (TObjectIterator<UInputAction> It; It; ++It) if (PlayerInput->FindActionInstanceData(*It)) Arm(*It);
 		}
 		UE_LOG(LogMCPPIE, Log, TEXT("[PIE-HUB] punched in at frame %.1f, recording %d actions"), Timeline.Position, Armed.Num());
 	}
@@ -561,7 +579,8 @@ namespace MCPPIE
 		ULocalPlayer* LP = OwnLocalPlayer();
 		SetPaused(LP ? LP->GetWorld() : nullptr, false);
 		if (!bRecording) Timeline.SettleAtEnd(FString::Printf(TEXT("the run ended before the check settled (%s)"), *Reason));
-		ReplayInputLock::Stop();
+		if (bInputLocked) ReplayInputLock::Stop();
+		bInputLocked = false;
 		RestoreFixedTimestep();
 		FPSPin.Restore();
 		Taps.Remove();

@@ -67,7 +67,10 @@ afterAll(async () => {
   sb.cleanup();
 });
 
-const env = () => ({ UE_MCP_INSTALL_INDEX: index, UE_MCP_BINARIES: binaries });
+// The engine lookup is pinned inside the sandbox, as cli-install does: a machine with UE 5.7
+// installed otherwise read that engine's BuildId, refused the fixture binaries and set up from
+// source (#2201).
+const env = () => ({ UE_MCP_INSTALL_INDEX: index, UE_MCP_BINARIES: binaries, UE_MCP_TEST_ENGINE_ROOT: sb.path("no-engine") });
 
 describe("ue-mcp install <name>", () => {
   let uproject: string;

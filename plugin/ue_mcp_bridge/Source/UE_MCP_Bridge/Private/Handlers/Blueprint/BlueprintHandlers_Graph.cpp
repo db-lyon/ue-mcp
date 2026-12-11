@@ -9,12 +9,15 @@
 #include "HandlerUtils.h"
 #include "HandlerJsonProperty.h"
 #include "HandlerDslPreflight.h"
+#include "HandlerDiffPackage.h"
 #include "Handlers/Animation/HandlerAnimStateGraph.h"
 #include "Kismet2/BlueprintEditorUtils.h"
 #include "Kismet2/KismetEditorUtilities.h"
 #include "Kismet2/CompilerResultsLog.h"
 #include "BlueprintEditorLibrary.h"
 #include "Engine/Blueprint.h"
+#include "Engine/LevelScriptBlueprint.h"
+#include "Misc/ScopeExit.h"
 #include "EdGraph/EdGraph.h"
 #include "EdGraph/EdGraphPin.h"
 #include "EdGraphSchema_K2.h"
@@ -46,6 +49,11 @@
 #include "K2Node_CallDelegate.h"
 #include "K2Node_BaseMCDelegate.h"
 #include "K2Node_ConstructObjectFromClass.h"
+#include "K2Node_StructOperation.h"
+#include "AnimGraphNode_LinkedAnimGraph.h"
+#include "AnimGraphNode_LinkedAnimLayer.h"
+#include "Animation/AnimInstance.h"
+#include "Animation/AnimLayerInterface.h"
 #include "UObject/UnrealType.h"
 #include "UObject/Package.h"
 #include "UObject/TopLevelAssetPath.h"
@@ -75,6 +83,52 @@
 namespace
 {
 	constexpr int32 DefaultSafeReadGraphLimit = 128;
+
+	/** #1914: the nodeParams keys add_node applies to this node's class. Keep in step
+	 *  with the special cases in AddNode; a key outside this list is reported as not
+	 *  read instead of being dropped without a word. */
+	TArray<FString> AddNodeParamsNotRead(const UEdGraphNode* Node, const TSharedPtr<FJsonObject>& NodeParams)
+	{
+		TArray<FString> NotRead;
+		if (!Node || !NodeParams.IsValid()) return NotRead;
+		TArray<const TCHAR*> Known;
+		const FString ClassName = Node->GetClass()->GetName();
+		if (Node->IsA<UK2Node_CallFunction>())
+			Known.Append({ TEXT("functionName"), TEXT("memberName"), TEXT("targetClass"), TEXT("memberParent"), TEXT("className"), TEXT("FunctionReference") });
+		if (Node->IsA<UK2Node_Event>())
+			Known.Append({ TEXT("eventName"), TEXT("memberName"), TEXT("eventClass"), TEXT("memberParent"), TEXT("EventReference") });
+		if (Node->IsA<UK2Node_VariableGet>())
+			Known.Append({ TEXT("variableName"), TEXT("VariableReference"), TEXT("ownerClass") });
+		if (Node->IsA<UK2Node_VariableSet>())
+			Known.Append({ TEXT("variableName"), TEXT("VariableReference") });
+		if (Node->IsA<UK2Node_DynamicCast>())
+			Known.Append({ TEXT("targetClass"), TEXT("TargetType") });
+		if (Node->IsA<UK2Node_BaseMCDelegate>())
+			Known.Append({ TEXT("delegateName"), TEXT("functionName"), TEXT("memberName"), TEXT("ownerClass"), TEXT("targetClass"), TEXT("memberParent"), TEXT("DelegateReference") });
+		if (ClassName == TEXT("K2Node_EnhancedInputAction"))
+			Known.Append({ TEXT("inputAction"), TEXT("InputAction") });
+		if (Node->IsA<UK2Node_Timeline>())
+			Known.Add(TEXT("timelineName"));
+		if (Node->IsA<UK2Node_ComponentBoundEvent>())
+			Known.Append({ TEXT("componentName"), TEXT("delegateName"), TEXT("eventName") });
+		if (ClassName == TEXT("K2Node_GetSubsystem") || ClassName == TEXT("K2Node_GetSubsystemFromPC"))
+			Known.Append({ TEXT("customClass"), TEXT("CustomClass"), TEXT("subsystemClass") });
+		if (Node->IsA<UK2Node_StructOperation>())
+			Known.Append({ TEXT("structType"), TEXT("struct") });
+		if (Node->IsA<UAnimGraphNode_LinkedAnimLayer>())
+			Known.Append({ TEXT("interface"), TEXT("layer"), TEXT("layerName"), TEXT("instanceClass") });
+		else if (Node->IsA<UAnimGraphNode_LinkedAnimGraph>())
+			Known.Append({ TEXT("instanceClass"), TEXT("animBlueprint") });
+
+		for (const auto& Pair : NodeParams->Values)
+		{
+			const FString Key(*Pair.Key);
+			const bool bKnown = Known.ContainsByPredicate([&Key](const TCHAR* K) { return Key.Equals(K, ESearchCase::IgnoreCase); });
+			if (!bKnown) NotRead.Add(Key);
+		}
+		NotRead.Sort();
+		return NotRead;
+	}
 }
 
 
@@ -735,6 +789,124 @@ TSharedPtr<FJsonValue> FBlueprintHandlers::AddNode(const TSharedPtr<FJsonObject>
 		}
 	}
 
+	// #1914: a struct node (Make Struct, Break Struct, Set Members in Struct) takes its
+	// pins from StructType, which has to be set before AllocateDefaultPins. Without it
+	// the node was created with no pins and the call answered success.
+	if (UK2Node_StructOperation* StructNode = Cast<UK2Node_StructOperation>(NewNode))
+	{
+		FString StructSpec;
+		if (NodeParams && !(*NodeParams)->TryGetStringField(TEXT("structType"), StructSpec))
+			(*NodeParams)->TryGetStringField(TEXT("struct"), StructSpec);
+		{
+			if (StructSpec.IsEmpty())
+			{
+				NewNode->MarkAsGarbage();
+				return MCPError(FString::Printf(TEXT(
+					"%s needs nodeParams.structType, the struct whose members become its pins (a path such as "
+					"/Script/CoreUObject.Vector or /Game/S_MyStruct.S_MyStruct, or a short name such as Vector)."),
+					*NewNode->GetClass()->GetName()));
+			}
+			FString StructError;
+			UScriptStruct* Struct = MCPResolveScriptStruct(StructSpec, &StructError, /*bTryAddedF*/ true);
+			if (!Struct)
+			{
+				NewNode->MarkAsGarbage();
+				return MCPError(FString::Printf(TEXT("nodeParams.structType: struct '%s' not found.%s%s"),
+					*StructSpec, StructError.IsEmpty() ? TEXT("") : TEXT(" "), *StructError));
+			}
+			StructNode->StructType = Struct;
+		}
+	}
+
+	// #1914: a Linked Anim Graph's input pose pins come from the target class's AnimGraph,
+	// and a Linked Anim Layer's from its interface's layer, so both are set before the pins
+	// are allocated, as the editor's own spawner does. Setting InstanceClass afterwards
+	// grows no pins. FunctionReference is protected, so it is reached by reflection.
+	if (NodeParams && NewNode->IsA<UAnimGraphNode_LinkedAnimGraphBase>())
+	{
+		auto ResolveAnimClass = [](const FString& Spec, UClass* Base) -> UClass*
+		{
+			if (Spec.IsEmpty()) return nullptr;
+			UClass* Found = nullptr;
+			if (UBlueprint* BP = Cast<UBlueprint>(MCPLoadAssetObject(Spec)))
+			{
+				Found = BP->GeneratedClass;
+			}
+			if (!Found) Found = MCPResolveClass(Spec);
+			return (Found && Found->IsChildOf(Base)) ? Found : nullptr;
+		};
+		FMemberReference* FunctionRef = nullptr;
+		if (FStructProperty* RefProp = CastField<FStructProperty>(NewNode->GetClass()->FindPropertyByName(TEXT("FunctionReference"))))
+		{
+			FunctionRef = RefProp->ContainerPtrToValuePtr<FMemberReference>(NewNode);
+		}
+		auto FunctionGuid = [](UClass* Class, FName Name)
+		{
+			FGuid Guid;
+			FBlueprintEditorUtils::GetFunctionGuidFromClassByFieldName(FBlueprintEditorUtils::GetMostUpToDateClass(Class), Name, Guid);
+			return Guid;
+		};
+
+		if (UAnimGraphNode_LinkedAnimLayer* LayerNode = Cast<UAnimGraphNode_LinkedAnimLayer>(NewNode))
+		{
+			FString InterfaceSpec, LayerName, InstanceSpec;
+			(*NodeParams)->TryGetStringField(TEXT("interface"), InterfaceSpec);
+			if (!(*NodeParams)->TryGetStringField(TEXT("layer"), LayerName))
+				(*NodeParams)->TryGetStringField(TEXT("layerName"), LayerName);
+			(*NodeParams)->TryGetStringField(TEXT("instanceClass"), InstanceSpec);
+			UClass* Interface = nullptr;
+			if (!InterfaceSpec.IsEmpty())
+			{
+				Interface = ResolveAnimClass(InterfaceSpec, UAnimLayerInterface::StaticClass());
+				if (!Interface)
+				{
+					NewNode->MarkAsGarbage();
+					return MCPError(FString::Printf(TEXT("nodeParams.interface: '%s' is not an animation layer interface (pass the interface Blueprint's path)."), *InterfaceSpec));
+				}
+				LayerNode->Node.Interface = Interface;
+			}
+			if (!InstanceSpec.IsEmpty())
+			{
+				UClass* Instance = ResolveAnimClass(InstanceSpec, UAnimInstance::StaticClass());
+				if (!Instance)
+				{
+					NewNode->MarkAsGarbage();
+					return MCPError(FString::Printf(TEXT("nodeParams.instanceClass: '%s' is not an Animation Blueprint or anim instance class."), *InstanceSpec));
+				}
+				LayerNode->Node.InstanceClass = Instance;
+			}
+			if (!LayerName.IsEmpty())
+			{
+				LayerNode->Node.Layer = FName(*LayerName);
+				if (FunctionRef)
+				{
+					if (Interface) FunctionRef->SetExternalMember(FName(*LayerName), Interface, FunctionGuid(Interface, FName(*LayerName)));
+					else FunctionRef->SetSelfMember(FName(*LayerName));
+				}
+			}
+		}
+		else if (UAnimGraphNode_LinkedAnimGraph* GraphNode = Cast<UAnimGraphNode_LinkedAnimGraph>(NewNode))
+		{
+			FString InstanceSpec;
+			if (!(*NodeParams)->TryGetStringField(TEXT("instanceClass"), InstanceSpec))
+				(*NodeParams)->TryGetStringField(TEXT("animBlueprint"), InstanceSpec);
+			if (!InstanceSpec.IsEmpty())
+			{
+				UClass* Instance = ResolveAnimClass(InstanceSpec, UAnimInstance::StaticClass());
+				if (!Instance)
+				{
+					NewNode->MarkAsGarbage();
+					return MCPError(FString::Printf(TEXT("nodeParams.instanceClass: '%s' is not an Animation Blueprint or anim instance class."), *InstanceSpec));
+				}
+				GraphNode->Node.InstanceClass = Instance;
+				if (FunctionRef)
+				{
+					FunctionRef->SetExternalMember(UEdGraphSchema_K2::GN_AnimGraph, Instance, FunctionGuid(Instance, UEdGraphSchema_K2::GN_AnimGraph));
+				}
+			}
+		}
+	}
+
 	// #201/#231: K2Node_ConstructObjectFromClass-derived nodes (SpawnActorFromClass,
 	// ConstructObject, AddComponent, etc.) assert in PostPlacedNewNode if the
 	// owning graph has not been Modify()'d first - the assert lives in
@@ -816,6 +988,23 @@ TSharedPtr<FJsonValue> FBlueprintHandlers::AddNode(const TSharedPtr<FJsonObject>
 		PinsArray.Add(MakeShared<FJsonValueObject>(PinObj));
 	}
 	Result->SetArrayField(TEXT("pins"), PinsArray);
+
+	// #1914: name the nodeParams keys this node class does not take. They were
+	// not applied, and set_node_property is the way to set any other property.
+	if (NodeParams)
+	{
+		const TArray<FString> NotRead = AddNodeParamsNotRead(NewNode, *NodeParams);
+		if (NotRead.Num() > 0)
+		{
+			TArray<TSharedPtr<FJsonValue>> NotReadJson;
+			for (const FString& Key : NotRead) NotReadJson.Add(MakeShared<FJsonValueString>(Key));
+			Result->SetArrayField(TEXT("nodeParamsNotRead"), NotReadJson);
+			Result->SetStringField(TEXT("nodeParamsNote"), FString::Printf(TEXT(
+				"%s does not take nodeParams %s, so they were not applied. Set another node property with "
+				"blueprint(set_node_property) after add_node."),
+				*NewNode->GetClass()->GetName(), *FString::Join(NotRead, TEXT(", "))));
+		}
+	}
 
 	// Rollback: delete the node we just created by guid.
 	// Note: add_node has no natural key, so we cannot short-circuit on replay.
@@ -2545,7 +2734,54 @@ TSharedPtr<FJsonValue> FBlueprintHandlers::ExportNodesT3D(const TSharedPtr<FJson
 	const TArray<TSharedPtr<FJsonValue>>* IdsArrayPtr = nullptr;
 	TryGetArrayParam(Params, TEXT("nodeIds"), IdsArrayPtr);
 
+	FString Against;
+	TryGetStringParam(Params, TEXT("against"), Against);
+	Against.TrimStartAndEndInline();
+
 	UBlueprint* Blueprint = LoadBlueprint(AssetPath);
+	if (!Blueprint)
+	{
+		return BlueprintNotFoundError(AssetPath);
+	}
+	if (Against.IsEmpty())
+	{
+		return ExportBlueprintNodesT3D(Blueprint, AssetPath, GraphName, IdsArrayPtr, nullptr);
+	}
+
+	// A map's package holds a World, and its level script is not what a diff load of it returns.
+	if (Blueprint->IsA<ULevelScriptBlueprint>())
+	{
+		return MCPError(FString::Printf(
+			TEXT("against is not supported for a level script Blueprint: %s lives in a map package, which is not loaded for diff."),
+			*Blueprint->GetPathName()));
+	}
+
+	// The revision is loaded the way blueprint(diff) loads it, into a /Temp
+	// package that is unloaded before this returns, so nothing is left loaded.
+	MCPDiffPackage::FAgainstRevision Revision = MCPDiffPackage::LoadAgainstRevision(Blueprint, Against);
+	ON_SCOPE_EXIT { MCPDiffPackage::Release(Revision.Loaded); };
+	if (!Revision.Error.IsEmpty()) return MCPDiffPackage::AgainstError(Revision);
+	UBlueprint* EarlierBlueprint = Cast<UBlueprint>(Revision.Loaded.Asset);
+	if (!EarlierBlueprint)
+	{
+		return MCPError(FString::Printf(TEXT("Revision %s of %s did not load as a Blueprint."), *Revision.Loaded.Revision, *AssetPath));
+	}
+
+	FMCPEarlierBlueprint Earlier;
+	Earlier.Label = FString::Printf(TEXT("revision %s"), *Revision.Loaded.Revision);
+	Earlier.OriginalPackage = Blueprint->GetPackage()->GetName();
+	TSharedPtr<FJsonValue> Exported = ExportBlueprintNodesT3D(EarlierBlueprint, AssetPath, GraphName, IdsArrayPtr, &Earlier);
+	if (Exported.IsValid() && Exported->Type == EJson::Object && Exported->AsObject()->HasField(TEXT("t3d")))
+	{
+		Exported->AsObject()->SetObjectField(TEXT("against"), MCPDiffPackage::AgainstJson(Revision));
+	}
+	return Exported;
+}
+
+TSharedPtr<FJsonValue> FBlueprintHandlers::ExportBlueprintNodesT3D(
+	UBlueprint* Blueprint, const FString& AssetPath, const FString& GraphName,
+	const TArray<TSharedPtr<FJsonValue>>* IdsArrayPtr, const FMCPEarlierBlueprint* Earlier)
+{
 	if (!Blueprint)
 	{
 		return BlueprintNotFoundError(AssetPath);
@@ -2554,6 +2790,19 @@ TSharedPtr<FJsonValue> FBlueprintHandlers::ExportNodesT3D(const TSharedPtr<FJson
 	UEdGraph* TargetGraph = FindGraph(Blueprint, GraphName);
 	if (!TargetGraph)
 	{
+		if (Earlier)
+		{
+			TArray<UEdGraph*> AllGraphs;
+			Blueprint->GetAllGraphs(AllGraphs);
+			TArray<FString> Names;
+			for (const UEdGraph* Graph : AllGraphs)
+			{
+				if (Graph) Names.Add(Graph->GetName());
+			}
+			return MCPError(FString::Printf(
+				TEXT("Graph '%s' did not exist in %s at %s. Its graphs then: %s"),
+				*GraphName, *AssetPath, *Earlier->Label, Names.Num() > 0 ? *FString::Join(Names, TEXT(", ")) : TEXT("none")));
+		}
 		return MCPError(FString::Printf(TEXT("Graph not found: %s"), *GraphName));
 	}
 
@@ -2570,6 +2819,12 @@ TSharedPtr<FJsonValue> FBlueprintHandlers::ExportNodesT3D(const TSharedPtr<FJson
 			UEdGraphNode* Node = FindNodeByGuidOrName(TargetGraph, NodeId);
 			if (!Node)
 			{
+				if (Earlier)
+				{
+					return MCPError(FString::Printf(
+						TEXT("Node '%s' did not exist in graph '%s' of %s at %s."),
+						*NodeId, *GraphName, *AssetPath, *Earlier->Label));
+				}
 				return MCPError(FString::Printf(TEXT("Node not found: %s"), *NodeId));
 			}
 			SelectedNodes.AddUnique(Node);
@@ -2585,6 +2840,12 @@ TSharedPtr<FJsonValue> FBlueprintHandlers::ExportNodesT3D(const TSharedPtr<FJson
 
 	if (SelectedNodes.Num() == 0)
 	{
+		if (Earlier)
+		{
+			return MCPError(FString::Printf(
+				TEXT("Graph '%s' of %s held no nodes at %s, so there is nothing to export."),
+				*GraphName, *AssetPath, *Earlier->Label));
+		}
 		return MCPError(TEXT("No nodes to export"));
 	}
 
@@ -2692,6 +2953,19 @@ TSharedPtr<FJsonValue> FBlueprintHandlers::ExportNodesT3D(const TSharedPtr<FJson
 			"result, transition result, state machine entry) answer false."));
 	}
 
+	// An earlier state is loaded into a /Temp package, and every reference to
+	// the Blueprint's own package (each node's ExportPath, a pin typed as the
+	// Blueprint's class) is exported under that name. The engine mapped the
+	// asset's package to the /Temp one for the load; this is that mapping
+	// undone, so the text reads as an export of the asset in place would and
+	// differs from one only where the Blueprint does.
+	const FString LoadedPackage = Blueprint->GetPackage()->GetName();
+	int32 PackageReferencesRewritten = 0;
+	if (Earlier)
+	{
+		PackageReferencesRewritten = MCPDiffPackage::RewritePackageName(ExportedText, LoadedPackage, Earlier->OriginalPackage);
+	}
+
 	auto Result = MCPSuccess();
 	Result->SetStringField(TEXT("path"), AssetPath);
 	Result->SetStringField(TEXT("graphName"), GraphName);
@@ -2699,6 +2973,12 @@ TSharedPtr<FJsonValue> FBlueprintHandlers::ExportNodesT3D(const TSharedPtr<FJson
 	Result->SetNumberField(TEXT("count"), ExportedCount);
 	Result->SetNumberField(TEXT("skipped"), SkippedCount);
 	Result->SetArrayField(TEXT("singularNodes"), SingularNodes);
+	if (Earlier)
+	{
+		// What the text was exported under, should a caller need to tell a rewritten path from an authored one.
+		Result->SetStringField(TEXT("loadedPackage"), LoadedPackage);
+		Result->SetNumberField(TEXT("packageReferencesRewritten"), PackageReferencesRewritten);
+	}
 	if (SingularNodes.Num() > 0)
 	{
 		Result->SetStringField(TEXT("warning"), FString::Printf(TEXT(
@@ -3191,6 +3471,7 @@ TSharedPtr<FJsonValue> FBlueprintHandlers::ConnectPinsBatch(const TSharedPtr<FJs
 
 	int32 Connected = 0, Existed = 0, Failed = 0, BrokenLinks = 0;
 	TArray<TSharedPtr<FJsonValue>> Detail;
+	TArray<TSharedPtr<FJsonObject>> Inverses;
 	for (const TSharedPtr<FJsonValue>& Entry : *ConnectionsArray)
 	{
 		const TSharedPtr<FJsonObject> Obj = Entry->AsObject();
@@ -3242,6 +3523,16 @@ TSharedPtr<FJsonValue> FBlueprintHandlers::ConnectPinsBatch(const TSharedPtr<FJs
 		{
 			EntryResult->SetStringField(TEXT("status"), TEXT("connected"));
 			Connected++;
+			// #2067: disconnect_pins breaks exactly this wire, as connect_pins returns.
+			TSharedPtr<FJsonObject> Payload = MakeShared<FJsonObject>();
+			Payload->SetStringField(TEXT("path"), AssetPath);
+			Payload->SetStringField(TEXT("graphName"), GraphName);
+			Payload->SetStringField(TEXT("nodeId"), Src->NodeGuid.ToString());
+			Payload->SetStringField(TEXT("pinName"), SrcPin);
+			Payload->SetStringField(TEXT("linkedNodeId"), Tgt->NodeGuid.ToString());
+			Payload->SetStringField(TEXT("linkedPinName"), TgtPin);
+			MCPSetRollback(EntryResult, TEXT("disconnect_pins"), Payload);
+			Inverses.Add(Payload);
 			TArray<TSharedPtr<FJsonValue>> Severed = MCPPinLinksSevered(Src, SrcSelf, SrcBefore);
 			Severed.Append(MCPPinLinksSevered(Tgt, TgtSelf, TgtBefore));
 			if (Severed.Num() > 0)
@@ -3281,13 +3572,32 @@ TSharedPtr<FJsonValue> FBlueprintHandlers::ConnectPinsBatch(const TSharedPtr<FJs
 	Result->SetArrayField(TEXT("results"), Detail);
 	Result->SetBoolField(TEXT("unchanged"), Connected == 0);
 
-	// Same hole as connect_pins: nothing in the Blueprint surface breaks a pin
-	// link, so a batch of wirings has no inverse call either.
-	Result->SetBoolField(TEXT("rollbackPossible"), false);
-	Result->SetStringField(TEXT("rollbackNote"), TEXT(
-		"No action breaks a Blueprint pin link, so these connections have no inverse call. delete_node is not it: it "
-		"would remove nodes this call only wired up. The per-connection results say which links were newly made, "
-		"which is what a manual undo would have to break."));
+	// #2067: blueprint(disconnect_pins) breaks one wire, so each new connection
+	// carries its own inverse in results[], and a batch that made one wire
+	// returns that inverse as its rollback.
+	const FString SeveredNote = BrokenLinks > 0
+		? FString::Printf(TEXT(" The %d link(s) these connections severed are named in each result's brokenLinks; feed each back through connect_pins to re-make it."), BrokenLinks)
+		: FString();
+	if (Inverses.Num() == 1)
+	{
+		MCPSetRollback(Result, TEXT("disconnect_pins"), Inverses[0]);
+		if (BrokenLinks > 0)
+		{
+			Result->SetBoolField(TEXT("rollbackLossy"), true);
+			Result->SetStringField(TEXT("rollbackNote"), TEXT("disconnect_pins removes the wire this call made.") + SeveredNote);
+		}
+	}
+	else if (Inverses.Num() == 0)
+	{
+		MCPSetNoRollback(Result, TEXT("No connection was made, so there is nothing to break."));
+	}
+	else
+	{
+		MCPSetNoRollback(Result, FString::Printf(TEXT(
+			"%d connections were made, and blueprint(disconnect_pins) breaks one wire per call. Each results[] entry with "
+			"status connected carries its own disconnect_pins rollback; call those to undo the batch.%s"),
+			Inverses.Num(), *SeveredNote));
+	}
 	return MCPResult(Result);
 }
 
@@ -3547,5 +3857,223 @@ TSharedPtr<FJsonValue> FBlueprintHandlers::PreflightDslWrite(const TSharedPtr<FJ
 	{
 		Result->SetStringField(TEXT("wayForward"), MCPDslPreflight::WayForward());
 	}
+	return MCPResult(Result);
+}
+
+// ---------------------------------------------------------------------------
+// #1916: split_pin / recombine_pin, the editor's Split Struct Pin and Recombine
+// Struct Pin through UEdGraphSchema_K2, so a ported node keeps its pin shape.
+// ---------------------------------------------------------------------------
+namespace MCPSplitPin
+{
+	struct FTarget
+	{
+		UBlueprint* Blueprint = nullptr;
+		UEdGraph* Graph = nullptr;
+		UEdGraphNode* Node = nullptr;
+		UEdGraphPin* Pin = nullptr;
+		const UEdGraphSchema_K2* Schema = nullptr;
+	};
+
+	/** Out arrives with Blueprint, Graph and Node looked up (possibly null). */
+	TSharedPtr<FJsonValue> Resolve(const FString& AssetPath, const FString& GraphName, const FString& NodeId, const FString& PinName, FTarget& Out)
+	{
+		if (!Out.Blueprint) return BlueprintNotFoundError(AssetPath);
+		if (!Out.Graph) return MCPError(FString::Printf(TEXT("Graph not found: %s"), *GraphName));
+		Out.Schema = Cast<UEdGraphSchema_K2>(Out.Graph->GetSchema());
+		if (!Out.Schema) return MCPError(FString::Printf(TEXT("Graph '%s' is not a Blueprint script graph, so its pins cannot be split."), *GraphName));
+		if (!Out.Node) return MCPError(FString::Printf(TEXT("Node not found: %s"), *NodeId));
+		TArray<FString> PinNames;
+		for (UEdGraphPin* Candidate : Out.Node->Pins)
+		{
+			if (!Candidate) continue;
+			PinNames.Add(Candidate->PinName.ToString());
+			if (!Out.Pin && Candidate->PinName.ToString().Equals(PinName, ESearchCase::IgnoreCase)) Out.Pin = Candidate;
+		}
+		if (!Out.Pin)
+		{
+			return MCPError(FString::Printf(TEXT("Pin not found: '%s' on node '%s'. Pins: %s"),
+				*PinName, *NodeId, *FString::Join(PinNames, TEXT(", "))));
+		}
+		return nullptr;
+	}
+
+	UEdGraphPin* FindPin(UEdGraphNode* Node, const FString& Name, EEdGraphPinDirection Direction)
+	{
+		for (UEdGraphPin* Pin : Node->Pins)
+		{
+			if (Pin && Pin->Direction == Direction && Pin->PinName.ToString() == Name) return Pin;
+		}
+		return nullptr;
+	}
+
+	TArray<TSharedPtr<FJsonValue>> DescribeSubPins(const UEdGraphPin* Parent)
+	{
+		TArray<TSharedPtr<FJsonValue>> Out;
+		if (!Parent) return Out;
+		for (const UEdGraphPin* Sub : Parent->SubPins)
+		{
+			if (!Sub) continue;
+			TSharedPtr<FJsonObject> O = MakeShared<FJsonObject>();
+			O->SetStringField(TEXT("name"), Sub->PinName.ToString());
+			O->SetStringField(TEXT("displayName"), Sub->GetDisplayName().ToString());
+			O->SetStringField(TEXT("category"), Sub->PinType.PinCategory.ToString());
+			if (Sub->PinType.PinSubCategoryObject.IsValid())
+			{
+				O->SetStringField(TEXT("subCategoryObject"), Sub->PinType.PinSubCategoryObject->GetName());
+			}
+			Out.Add(MakeShared<FJsonValueObject>(O));
+		}
+		return Out;
+	}
+
+	void Finish(const TSharedPtr<FJsonObject>& Result, UBlueprint* Blueprint, const FString& AssetPath, bool bDeferCompile)
+	{
+		FBlueprintEditorUtils::MarkBlueprintAsModified(Blueprint);
+		if (!bDeferCompile) FKismetEditorUtilities::CompileBlueprint(Blueprint);
+		FString SaveError;
+		const bool bSaved = SaveAssetPackageChecked(Blueprint, SaveError);
+		MCPNoteSaveOutcome(Result, AssetPath, bSaved, SaveError);
+	}
+}
+
+TSharedPtr<FJsonValue> FBlueprintHandlers::SplitPin(const TSharedPtr<FJsonObject>& Params)
+{
+	FString AssetPath;
+	if (auto Err = RequireString(Params, TEXT("assetPath"), AssetPath)) return Err;
+	const FString GraphName = ReadGraphNameOrSelector(Params, TEXT("EventGraph"));
+	FString NodeId;
+	if (auto Err = RequireString(Params, TEXT("nodeId"), NodeId)) return Err;
+	FString PinName;
+	if (auto Err = RequireString(Params, TEXT("pinName"), PinName)) return Err;
+	const bool bDeferCompile = OptionalBool(Params, TEXT("deferCompile"), false);
+
+	MCPSplitPin::FTarget T;
+	T.Blueprint = LoadBlueprint(AssetPath);
+	T.Graph = T.Blueprint ? FindGraph(T.Blueprint, GraphName) : nullptr;
+	T.Node = T.Graph ? FindNodeByGuidOrName(T.Graph, NodeId) : nullptr;
+	if (auto Err = MCPSplitPin::Resolve(AssetPath, GraphName, NodeId, PinName, T)) return Err;
+
+	auto Result = MCPSuccess();
+	Result->SetStringField(TEXT("path"), AssetPath);
+	Result->SetStringField(TEXT("graphName"), GraphName);
+	Result->SetStringField(TEXT("nodeId"), T.Node->NodeGuid.ToString());
+	Result->SetStringField(TEXT("pinName"), T.Pin->PinName.ToString());
+	Result->SetStringField(TEXT("direction"), T.Pin->Direction == EGPD_Input ? TEXT("input") : TEXT("output"));
+
+	if (T.Pin->SubPins.Num() > 0)
+	{
+		MCPSetExisted(Result);
+		Result->SetBoolField(TEXT("alreadySplit"), true);
+		Result->SetArrayField(TEXT("subPins"), MCPSplitPin::DescribeSubPins(T.Pin));
+		return MCPResult(Result);
+	}
+	if (T.Pin->ParentPin)
+	{
+		return MCPError(FString::Printf(TEXT("'%s' is already a sub-pin of '%s'. Split a nested struct pin by its own name once it is visible, or recombine '%s' first."),
+			*T.Pin->PinName.ToString(), *T.Pin->ParentPin->PinName.ToString(), *T.Pin->ParentPin->PinName.ToString()));
+	}
+	if (!T.Schema->CanSplitStructPin(*T.Pin))
+	{
+		const UScriptStruct* Struct = Cast<UScriptStruct>(T.Pin->PinType.PinSubCategoryObject.Get());
+		return MCPError(FString::Printf(TEXT("Pin '%s' (%s%s) cannot be split. Only a single struct pin whose struct allows it (not an array, set or map, and not marked DisableSplitPin) splits; the node may also refuse it."),
+			*T.Pin->PinName.ToString(), *T.Pin->PinType.PinCategory.ToString(), Struct ? *FString::Printf(TEXT(" %s"), *Struct->GetName()) : TEXT("")));
+	}
+
+	const FString ParentName = T.Pin->PinName.ToString();
+	const EEdGraphPinDirection Direction = T.Pin->Direction;
+	const int32 LinksBroken = T.Pin->LinkedTo.Num();
+	T.Graph->Modify();
+	T.Node->Modify();
+	T.Schema->SplitPin(T.Pin, true);
+
+	UEdGraphPin* Parent = MCPSplitPin::FindPin(T.Node, ParentName, Direction);
+	if (!Parent || Parent->SubPins.Num() == 0)
+	{
+		return MCPError(FString::Printf(TEXT("The schema did not split '%s'; the node kept the pin whole."), *ParentName));
+	}
+
+	MCPSplitPin::Finish(Result, T.Blueprint, AssetPath, bDeferCompile);
+	MCPSetUpdated(Result);
+	Result->SetBoolField(TEXT("alreadySplit"), false);
+	Result->SetNumberField(TEXT("linksBroken"), LinksBroken);
+	Result->SetArrayField(TEXT("subPins"), MCPSplitPin::DescribeSubPins(Parent));
+	TSharedPtr<FJsonObject> Payload = MakeShared<FJsonObject>();
+	Payload->SetStringField(TEXT("assetPath"), AssetPath);
+	Payload->SetStringField(TEXT("graphName"), GraphName);
+	Payload->SetStringField(TEXT("nodeId"), T.Node->NodeGuid.ToString());
+	Payload->SetStringField(TEXT("pinName"), ParentName);
+	MCPSetRollback(Result, TEXT("recombine_pin"), Payload);
+	return MCPResult(Result);
+}
+
+TSharedPtr<FJsonValue> FBlueprintHandlers::RecombinePin(const TSharedPtr<FJsonObject>& Params)
+{
+	FString AssetPath;
+	if (auto Err = RequireString(Params, TEXT("assetPath"), AssetPath)) return Err;
+	const FString GraphName = ReadGraphNameOrSelector(Params, TEXT("EventGraph"));
+	FString NodeId;
+	if (auto Err = RequireString(Params, TEXT("nodeId"), NodeId)) return Err;
+	FString PinName;
+	if (auto Err = RequireString(Params, TEXT("pinName"), PinName)) return Err;
+	const bool bDeferCompile = OptionalBool(Params, TEXT("deferCompile"), false);
+
+	MCPSplitPin::FTarget T;
+	T.Blueprint = LoadBlueprint(AssetPath);
+	T.Graph = T.Blueprint ? FindGraph(T.Blueprint, GraphName) : nullptr;
+	T.Node = T.Graph ? FindNodeByGuidOrName(T.Graph, NodeId) : nullptr;
+	if (auto Err = MCPSplitPin::Resolve(AssetPath, GraphName, NodeId, PinName, T)) return Err;
+
+	// The schema recombines through one of the sub-pins; either the split
+	// parent's name or any of its sub-pins' names is accepted.
+	UEdGraphPin* Parent = T.Pin->SubPins.Num() > 0 ? T.Pin : T.Pin->ParentPin;
+
+	auto Result = MCPSuccess();
+	Result->SetStringField(TEXT("path"), AssetPath);
+	Result->SetStringField(TEXT("graphName"), GraphName);
+	Result->SetStringField(TEXT("nodeId"), T.Node->NodeGuid.ToString());
+
+	if (!Parent)
+	{
+		MCPSetExisted(Result);
+		Result->SetStringField(TEXT("pinName"), T.Pin->PinName.ToString());
+		Result->SetBoolField(TEXT("alreadyCombined"), true);
+		return MCPResult(Result);
+	}
+	UEdGraphPin* SubPin = Parent->SubPins.Num() > 0 ? Parent->SubPins[0] : nullptr;
+	// CanRecombineStructPin refuses a sub-pin that still carries a wire, so ask
+	// the node the question it delegates to, then break the sub-pins' wires
+	// ourselves (what the editor's Recombine does) before recombining.
+	if (!SubPin || !T.Node->CanSplitPin(Parent))
+	{
+		return MCPError(FString::Printf(TEXT("Pin '%s' cannot be recombined here; the node refuses it."), *Parent->PinName.ToString()));
+	}
+
+	const FString ParentName = Parent->PinName.ToString();
+	const EEdGraphPinDirection Direction = Parent->Direction;
+	int32 LinksBroken = 0;
+	for (const UEdGraphPin* Sub : Parent->SubPins) if (Sub) LinksBroken += Sub->LinkedTo.Num();
+	T.Graph->Modify();
+	T.Node->Modify();
+	for (UEdGraphPin* Sub : Parent->SubPins) if (Sub && Sub->LinkedTo.Num() > 0) T.Schema->BreakPinLinks(*Sub, /*bSendsNodeNotification*/ true);
+	T.Schema->RecombinePin(SubPin);
+
+	UEdGraphPin* After = MCPSplitPin::FindPin(T.Node, ParentName, Direction);
+	if (!After || After->SubPins.Num() > 0 || After->bHidden)
+	{
+		return MCPError(FString::Printf(TEXT("The schema did not recombine '%s'."), *ParentName));
+	}
+
+	MCPSplitPin::Finish(Result, T.Blueprint, AssetPath, bDeferCompile);
+	MCPSetUpdated(Result);
+	Result->SetStringField(TEXT("pinName"), ParentName);
+	Result->SetBoolField(TEXT("alreadyCombined"), false);
+	Result->SetNumberField(TEXT("linksBroken"), LinksBroken);
+	TSharedPtr<FJsonObject> Payload = MakeShared<FJsonObject>();
+	Payload->SetStringField(TEXT("assetPath"), AssetPath);
+	Payload->SetStringField(TEXT("graphName"), GraphName);
+	Payload->SetStringField(TEXT("nodeId"), T.Node->NodeGuid.ToString());
+	Payload->SetStringField(TEXT("pinName"), ParentName);
+	MCPSetRollback(Result, TEXT("split_pin"), Payload);
 	return MCPResult(Result);
 }

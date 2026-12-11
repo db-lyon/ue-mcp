@@ -3,7 +3,7 @@
 	"Version": 1,
 	"VersionName": "1.4.16-beta.18",
 	"FriendlyName": "UE MCP Bridge",
-	"Description": "C++ WebSocket bridge for UE-MCP, providing 1416+ editor actions over the MCP protocol",
+	"Description": "C++ WebSocket bridge for UE-MCP, providing 1466+ editor actions over the MCP protocol",
 	"Category": "Developer Tools",
 	"CreatedBy": "UE-MCP",
 	"CreatedByURL": "",
@@ -115,6 +115,31 @@
 		{
 			"Name": "GeometryProcessing",
 			"Enabled": true
+		},
+		{
+			"Name": "ModelViewViewModel",
+			"Enabled": false,
+			"Optional": true
+		},
+		{
+			"Name": "ModelContextProtocol",
+			"Enabled": false,
+			"Optional": true
+		},
+		{
+			"Name": "ToolsetRegistry",
+			"Enabled": false,
+			"Optional": true
+		},
+		{
+			"Name": "SemanticSearch",
+			"Enabled": false,
+			"Optional": true
+		},
+		{
+			"Name": "PixelStreaming2",
+			"Enabled": false,
+			"Optional": true
 		}
 	]
 }

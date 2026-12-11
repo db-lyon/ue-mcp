@@ -55,6 +55,7 @@ Changes still in memory at a checkpoint (an unsaved level edit, a dirty Blueprin
 | `editor(restore, checkpoint, paths?, force?)` | Put every path, or only `paths`, back to the checkpoint. Restoring a subset is a cherry pick: the rest of the turn stays. |
 | `editor(clear_checkpoints)` | Delete the history. |
 | `blueprint(diff, assetPath, against)` | The structural Blueprint diff from an earlier state of one Blueprint to the Blueprint as loaded now, unsaved edits included, keyed on node GUIDs. `against` is `checkpoint:<id>`, `revision:<rev>` (a source control revision: the provider's id, a unique prefix of 7 or more characters, its number, or `head`), or a bare id, tried as a checkpoint first. The result's `against` names the checkpoint (id, label, createdAt) or the revision (provider, revision, user, date, description). A checkpoint diff counts a save the recorder copied after the checkpoint, so it works before the next checkpoint is taken. |
+| `blueprint(export_nodes_t3d, assetPath, graphName?, nodeIds?, against)` | The T3D text (the editor Copy) of a graph as it was in an earlier state of the Blueprint, where the same call without `against` exports it as loaded now: the two are the before and after of a graph diff. `against` is read as `blueprint(diff)` reads it, and the result carries the same `against`. The earlier state is loaded into a `/Temp` package and unloaded again, and the text names the package the asset lives in where it would name that one (`loadedPackage`, `packageReferencesRewritten`), so the two exports differ only where the Blueprint does. A graph or node the earlier state did not have is an error naming that state. |
 | `blueprint(focus_node, assetPath, nodeId, graphName?)` | Open the Blueprint editor on one node: its graph comes to the front, and the node is selected and framed. Takes the GUIDs `diff` reports. |
 
 ## Asset diffs
@@ -89,7 +90,7 @@ A restore:
 1. takes a checkpoint (`before`), so restoring to it undoes the restore;
 2. closes asset editors on the restored packages and detaches their loaders;
 3. writes the files, deleting those that did not exist at the checkpoint;
-4. reloads restored packages, unloads deleted ones and drops them from the asset registry, reloads the `GConfig` branch of a restored `Config/Default*.ini`, and reopens the closed editors;
+4. reloads restored packages, unloads deleted ones and drops them from the asset registry, reloads the `GConfig` branch of a restored `Config/Default*.ini`, and reopens the closed editors. A reloaded material moves its instances onto the restored material (`materialInstancesUpdated` counts them), recompiles the materials that use a reloaded function, and redraws the viewports, and each level viewport keeps its game view through a map reload;
 5. takes another checkpoint (`after`).
 
 Restored source is bytes only; rebuilding is the client's call. A restore is refused during PIE. A path changed outside the agent since the checkpoint is refused as `edited-outside`, and a path nothing recorded by then as `not-recorded`.

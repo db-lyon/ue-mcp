@@ -63,6 +63,13 @@ private:
 	static TSharedPtr<FJsonValue> SelectComponent(const TSharedPtr<FJsonObject>& Params);
 	static TSharedPtr<FJsonValue> SpawnLight(const TSharedPtr<FJsonObject>& Params);
 	static TSharedPtr<FJsonValue> SetLightProperties(const TSharedPtr<FJsonObject>& Params);
+	// #1811 convert lights to another type with their settings carried over; #1812 guarded batch transforms
+	static TSharedPtr<FJsonValue> ConvertLights(const TSharedPtr<FJsonObject>& Params);
+	static TSharedPtr<FJsonValue> BatchSetTransforms(const TSharedPtr<FJsonObject>& Params);
+	static TSharedPtr<FJsonValue> DuplicateActors(const TSharedPtr<FJsonObject>& Params);
+	static TSharedPtr<FJsonValue> AuditInstanceGroundContact(const TSharedPtr<FJsonObject>& Params);
+	// #1861 a decal actor with a material and half extents, in the editor or PIE world
+	static TSharedPtr<FJsonValue> SpawnDecal(const TSharedPtr<FJsonObject>& Params);
 	static TSharedPtr<FJsonValue> SpawnVolume(const TSharedPtr<FJsonObject>& Params);
 	static TSharedPtr<FJsonValue> AddComponentToActor(const TSharedPtr<FJsonObject>& Params);
 	// #426: symmetric inverse of add_component_to_actor.
@@ -151,12 +158,18 @@ private:
 	static TSharedPtr<FJsonValue> BatchTranslate(const TSharedPtr<FJsonObject>& Params);
 	// #264: explicit per-instance batch spawn (mesh+transform per actor)
 	static TSharedPtr<FJsonValue> PlaceActorsBatch(const TSharedPtr<FJsonObject>& Params);
+	static TSharedPtr<FJsonValue> SetGeometryCache(const TSharedPtr<FJsonObject>& Params);
+	static TSharedPtr<FJsonValue> GetGeometryCacheState(const TSharedPtr<FJsonObject>& Params);
+	static TSharedPtr<FJsonValue> SetCustomPrimitiveData(const TSharedPtr<FJsonObject>& Params);
+	static TSharedPtr<FJsonValue> SetActorTick(const TSharedPtr<FJsonObject>& Params);
 	// #420: raycast + #419 snap-to-floor (spatial level operations)
 	static TSharedPtr<FJsonValue> ShapeTrace(const TSharedPtr<FJsonObject>& Params);
 	static TSharedPtr<FJsonValue> LineTrace(const TSharedPtr<FJsonObject>& Params);
 	static TSharedPtr<FJsonValue> BulkLineTrace(const TSharedPtr<FJsonObject>& Params);
 	// #1564: actors whose bounds meet a world-space box
 	static TSharedPtr<FJsonValue> ActorsInBox(const TSharedPtr<FJsonObject>& Params);
+	// #2226: bounds, material slots and light parameters of the actors a selector picks
+	static TSharedPtr<FJsonValue> DescribeActors(const TSharedPtr<FJsonObject>& Params);
 	static TSharedPtr<FJsonValue> SnapActorToFloor(const TSharedPtr<FJsonObject>& Params);
 	// #453: per-actor motion snapshot for telemetry / driving probes.
 	static TSharedPtr<FJsonValue> ReadActorMotion(const TSharedPtr<FJsonObject>& Params);

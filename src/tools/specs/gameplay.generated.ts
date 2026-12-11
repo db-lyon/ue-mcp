@@ -353,6 +353,38 @@ export const handlerSpecs: HandlerSpecs = {
       }
     ]
   },
+  "build_behavior_tree": {
+    "category": "gameplay",
+    "params": [
+      {
+        "name": "assetPath",
+        "type": "string",
+        "required": true,
+        "description": "BehaviorTree asset path; created when missing",
+        "aliases": [
+          "path"
+        ]
+      },
+      {
+        "name": "blackboard",
+        "type": "object",
+        "required": false,
+        "description": "{path, keys: [{name, type?, baseClass?, enumType?}]}: the blackboard is created when missing, keys it lacks are added, and the tree is bound to it"
+      },
+      {
+        "name": "tree",
+        "type": "object",
+        "required": true,
+        "description": "The root composite: {class, name?, decorators?: [{class, name?, keys?, properties?}], services?: [...], properties?, keys?: {selector property: key name}, children?: [nodes of the same shape]}"
+      },
+      {
+        "name": "onConflict",
+        "type": "string",
+        "required": false,
+        "description": "replace (default): remove what is under the root first | fail: refuse a tree that already has nodes"
+      }
+    ]
+  },
   "check_perception": {
     "category": "gameplay",
     "params": [
@@ -855,6 +887,18 @@ export const handlerSpecs: HandlerSpecs = {
         "type": "boolean",
         "required": false,
         "description": "Include the engine's DescribeActiveTasks / DescribeActiveTrees dumps (default true)"
+      },
+      {
+        "name": "includeBlackboard",
+        "type": "boolean",
+        "required": false,
+        "description": "Include every blackboard key with its typed value (default true)"
+      },
+      {
+        "name": "includePawn",
+        "type": "boolean",
+        "required": false,
+        "description": "Include the controlled pawn's state: alive, possessed, health, moveStatus, focusActor, currentMontage (default true)"
       }
     ]
   },
@@ -2578,8 +2622,14 @@ export const handlerSpecs: HandlerSpecs = {
         "name": "playerMappableKeySettings",
         "type": "object",
         "required": false,
-        "description": "Per-mapping reflected settings fields; null clears the override subobject",
+        "description": "Reflected settings fields, including a settingsClass subclass's own; null clears a per-mapping override subobject",
         "nullable": true
+      },
+      {
+        "name": "settingsClass",
+        "type": "string",
+        "required": false,
+        "description": "UPlayerMappableKeySettings subclass to instance, by class path (/Script/Module.Class, a Blueprint's _C path) or name; a different class replaces the subobject, keeping the fields both share"
       },
       {
         "name": "dryRun",
@@ -2804,12 +2854,13 @@ export const schema: Record<string, z.ZodType> = {
   actorPath: z.string().optional().describe("Full actor object path, the unambiguous selector; wins over actorLabel (get_bt_runtime, get_live_blackboard, get_perceived_actors, get_state_tree_runtime, read_perception, run_behavior_tree, set_live_blackboard, stop_behavior_tree). Only this ZoneGraphData actor, by full object path (query_zone_graph)"),
   amount: z.number().optional().describe("Damage amount (damage only, required there)"),
   areaClass: z.string().optional().describe("UNavArea subclass: NavArea_Null (default, cuts a hole), NavArea_Obstacle, or a /Script path"),
-  assetPath: z.string().optional().describe("BehaviorTree asset path (add_bt_node, get_behavior_tree_info, list_bt_graph_nodes, move_bt_node, read_behavior_tree_graph, read_bt_node_properties, remove_bt_node, set_bt_node_property, set_bt_task_property). Alias for imcPath (add_imc_mapping, read_imc, remove_imc_mapping). SmartObjectDefinition asset path (add_smart_object_default_behavior, add_smart_object_slot, add_smart_object_slot_behavior, list_smart_object_slots, remove_smart_object_slot, set_smart_object_slot). BehaviorTree asset path; omit to sweep directory (list_bt_tasks). NNEModelData asset to create, e.g. /Game/ML/NNE_Model (nne_import_model). NNEModelData asset (nne_run_inference). Alias for blackboardPath (read_blackboard). MassEntityConfigAsset path (remove_mass_trait, reorder_mass_traits, validate_mass_entity_config). BehaviorTree asset to run (run_behavior_tree)"),
+  assetPath: z.string().optional().describe("BehaviorTree asset path (add_bt_node, get_behavior_tree_info, list_bt_graph_nodes, move_bt_node, read_behavior_tree_graph, read_bt_node_properties, remove_bt_node, set_bt_node_property, set_bt_task_property). Alias for imcPath (add_imc_mapping, read_imc, remove_imc_mapping). SmartObjectDefinition asset path (add_smart_object_default_behavior, add_smart_object_slot, add_smart_object_slot_behavior, list_smart_object_slots, remove_smart_object_slot, set_smart_object_slot). BehaviorTree asset path; created when missing (build_behavior_tree). BehaviorTree asset path; omit to sweep directory (list_bt_tasks). NNEModelData asset to create, e.g. /Game/ML/NNE_Model (nne_import_model). NNEModelData asset (nne_run_inference). Alias for blackboardPath (read_blackboard). MassEntityConfigAsset path (remove_mass_trait, reorder_mass_traits, validate_mass_entity_config). BehaviorTree asset to run (run_behavior_tree)"),
   autoPruneDuplicateKeys: z.boolean().optional().describe("Remove own keys the parent chain already defines (default true)"),
   baseClass: z.string().optional().describe("Base class for an Object/Class key (e.g. /Script/Engine.Actor); for an Enum key, the enum when enumType is absent"),
   behaviorClass: z.string().optional().describe("Behavior definition asset path or class path (add_smart_object_default_behavior, add_smart_object_slot_behavior). Behavior definition class or asset path to give the slot (add_smart_object_slot)"),
   behaviorTreeOnly: z.boolean().optional().describe("Only agents running a BehaviorTree"),
   behaviorTreePath: z.string().optional().describe("Alias for assetPath (run_behavior_tree). BehaviorTree asset path (set_behavior_tree_blackboard)"),
+  blackboard: z.record(z.string(), z.unknown()).optional().describe("{path, keys: [{name, type?, baseClass?, enumType?}]}: the blackboard is created when missing, keys it lacks are added, and the tree is bound to it"),
   blackboardKeys: z.record(z.string(), z.unknown()).optional().describe("Map of FBlackboardKeySelector property to blackboard key name, e.g. {BlackboardKey: 'TargetActor'}; resolved against the tree's blackboard"),
   blackboardPath: z.string().optional().describe("BlackboardData asset path (add_blackboard_key, read_blackboard, remove_blackboard_key). BlackboardData assigned before the first save; an unknown path creates nothing (create_behavior_tree). BlackboardData asset to bind (set_behavior_tree_blackboard). Child BlackboardData asset path (set_blackboard_parent)"),
   blueprintPath: z.string().optional().describe("Blueprint asset path (add_perception_component, add_smart_object_component, add_state_tree_component, configure_ai_perception_sense). Learning Agents interactor Blueprint (learning_agents_add_observation, learning_agents_read_observations). Blueprint whose AIPerceptionComponent template to read; or pass actorLabel/actorPath (read_perception). Blueprint carrying the AIPerceptionComponent template (remove_sense)"),
@@ -2839,9 +2890,11 @@ export const schema: Record<string, z.ZodType> = {
   imcPath: z.string().optional().describe("InputMappingContext asset path (add_imc_mapping, list_imc_mappings, read_imc, remove_imc_mapping, set_imc_mapping_action, set_imc_mapping_key, set_mapping_modifiers). InputMappingContext for per-mapping overrides (set_player_mappable_settings). Audit this one InputMappingContext instead of sweeping directory (validate_input)"),
   includeActions: z.boolean().optional().describe("Include each context's action/key mappings"),
   includeAuxNodes: z.boolean().optional().describe("Include the decorators and services currently active (default true)"),
+  includeBlackboard: z.boolean().optional().describe("Include every blackboard key with its typed value (default true)"),
   includeDebugStrings: z.boolean().optional().describe("Include the engine's DescribeActiveTasks / DescribeActiveTrees dumps (default true)"),
   includeInherited: z.boolean().optional().describe("Keep the properties UBTNode itself declares (TreeAsset, ParentNode, NodeName), omitted by default"),
   includeParameters: z.boolean().optional().describe("Include each function's parameters with types and defaults (default true)"),
+  includePawn: z.boolean().optional().describe("Include the controlled pawn's state: alive, possessed, health, moveStatus, focusActor, currentMontage (default true)"),
   includeProperties: z.boolean().optional().describe("Include each node's own UPROPERTY values"),
   index: z.number().optional().describe("Position among the parent's children, which is the execution order. For a decorator or service, its position in the parent's subnode list; on a SimpleParallel, the output pin (0 = main task, 1 = background) (add_bt_node, move_bt_node). Positional index into Config.Traits, as read_mass_entity_config reports it (remove_mass_trait). Index of the sense config to remove, as read_perception reports it (remove_sense)"),
   inputAction: z.string().optional().describe("Alias for inputActionPath"),
@@ -2878,7 +2931,7 @@ export const schema: Record<string, z.ZodType> = {
   nodePath: z.string().optional().describe("BT node address from read_behavior_tree_graph, e.g. 'Root.Children[0].Decorators[1]' (list_bt_tasks, read_bt_node_properties, set_bt_node_property, set_bt_task_property). Alias for node (move_bt_node, remove_bt_node)"),
   observationType: z.string().optional().describe("Observation type: Float, Location, Set, ... or the Specify function name"),
   offset: z.object({ x: z.number(), y: z.number(), z: z.number() }).optional().describe("Slot offset {x,y,z}"),
-  onConflict: z.string().optional().describe("When the asset already exists: skip (default) returns it untouched | error refuses; it never overwrites (create_behavior_tree, create_blackboard, create_eqs_query, create_input_action, create_input_mapping_context, create_smart_object_definition, create_state_tree, nne_import_model). skip (default, returns the actor already carrying label) or error when one does (spawn_nav_modifier_volume)"),
+  onConflict: z.string().optional().describe("replace (default): remove what is under the root first | fail: refuse a tree that already has nodes (build_behavior_tree). When the asset already exists: skip (default) returns it untouched | error refuses; it never overwrites (create_behavior_tree, create_blackboard, create_eqs_query, create_input_action, create_input_mapping_context, create_smart_object_definition, create_state_tree, nne_import_model). skip (default, returns the actor already carrying label) or error when one does (spawn_nav_modifier_volume)"),
   optionIndex: z.number().optional().describe("Option to add the test to (default 0) (add_eqs_test). Option to remove, as read_eqs_query reports it (remove_eqs_option). Option the test belongs to (default 0) (remove_eqs_test). Option whose tests to reorder (default 0) (reorder_eqs_tests)"),
   order: z.array(z.number()).optional().describe("Current test indices in the order wanted; must be a full permutation (reorder_eqs_tests). Current trait indices in the order wanted; must be a full permutation (reorder_mass_traits)"),
   packagePath: z.string().optional().describe("Content folder (default /Game/AI) (create_behavior_tree, create_blackboard, create_state_tree). Content folder (default /Game/AI/EQS) (create_eqs_query). Content folder (default /Game/Blueprints/GameFramework) (create_game_mode, create_game_state, create_hud, create_player_controller, create_player_state). Content folder (default /Game/Input) (create_input_action, create_input_mapping_context). Content folder (default /Game/AI/SmartObjects) (create_smart_object_definition)"),
@@ -2892,7 +2945,7 @@ export const schema: Record<string, z.ZodType> = {
   perceiverPath: z.string().optional().describe("Full object path of the perceiver"),
   pieInstance: z.number().int().min(0).optional().describe("PIE world instance (0 = server/primary); omit for the first running one (apply_mapping_context, get_action_value, remove_mapping_context). PIE world instance (0 = server/primary); omit for the primary world (check_perception, get_bt_runtime, get_live_blackboard, get_perceived_actors, list_ai_agents, read_perception, report_noise_event, run_behavior_tree, set_live_blackboard, stop_behavior_tree). PIE instance id; omitted selects the active PIE world (find_nav_path). PIE world instance (0 = server/primary); omit for every running PIE world (get_input_mapping_contexts). PIE world instance (0 = server/primary) (get_state_tree_runtime). PIE world instance when world is pie or auto (query_zone_graph, run_eqs_query)"),
   playerIndex: z.number().optional().describe("Local player to act on (default 0) (apply_mapping_context, remove_mapping_context). Local player to read (default 0) (get_action_value). Player index; omit for every player (get_input_mapping_contexts)"),
-  playerMappableKeySettings: z.record(z.string(), z.unknown()).nullable().optional().describe("Per-mapping reflected settings fields; null clears the override subobject"),
+  playerMappableKeySettings: z.record(z.string(), z.unknown()).nullable().optional().describe("Reflected settings fields, including a settingsClass subclass's own; null clears a per-mapping override subobject"),
   posX: z.number().int().optional().describe("Node X position (default 0)"),
   posY: z.number().int().optional().describe("Node Y position (default below the existing nodes)"),
   priority: z.number().optional().describe("Enhanced Input context priority; higher wins for the same key (default 0)"),
@@ -2919,6 +2972,7 @@ export const schema: Record<string, z.ZodType> = {
   senseType: z.string().optional().describe("Sight (default) | Hearing | Damage | Touch | Team | Prediction | Blueprint (configure_ai_perception_sense). Only report this sense: Sight | Hearing | Damage | Touch | Team | Prediction (get_perceived_actors). Sense to remove when index is omitted: Sight | Hearing | Damage | Touch | Team | Prediction | Blueprint (remove_sense). hearing (default) | damage (report_noise_event)"),
   settingBehavior: z.enum(["InheritSettingsFromAction","OverrideSettings","IgnoreSettings"]).optional().describe("Per-mapping behavior: InheritSettingsFromAction, OverrideSettings or IgnoreSettings"),
   settings: z.record(z.string(), z.unknown()).optional().describe("Per-sense property writes, e.g. {SightRadius: 1500} (configure_ai_perception_sense). Input pin defaults by parameter name, e.g. {\"Tag\": \"Speed\", \"MaxNum\": 8} (learning_agents_add_observation)"),
+  settingsClass: z.string().optional().describe("UPlayerMappableKeySettings subclass to instance, by class path (/Script/Module.Class, a Blueprint's _C path) or name; a different class replaces the subobject, keeping the fields both share"),
   slotIndex: z.number().optional().describe("Slot index (add_smart_object_slot_behavior, set_smart_object_slot). Slot index to remove (remove_smart_object_slot)"),
   sourceFile: z.string().optional().describe("Absolute path of the model file (.onnx, .tflite, ...)"),
   start: z.object({ x: z.number(), y: z.number(), z: z.number() }).optional().describe("Query start (world point)"),
@@ -2931,6 +2985,7 @@ export const schema: Record<string, z.ZodType> = {
   testClass: z.string().optional().describe("Test class, short name (Distance) or full path"),
   testIndex: z.number().optional().describe("Test to remove, as read_eqs_query reports it"),
   traitClass: z.string().optional().describe("Concrete UMassEntityTraitBase subclass to remove, short name or /Script path. Idempotent selector"),
+  tree: z.record(z.string(), z.unknown()).optional().describe("The root composite: {class, name?, decorators?: [{class, name?, keys?, properties?}], services?: [...], properties?, keys?: {selector property: key name}, children?: [nodes of the same shape]}"),
   triggers: z.array(z.record(z.string(), z.unknown())).optional().describe("Trigger specs that replace the action's own Triggers array (set_action_triggers). Trigger objects: {type, ...props} or {class, properties}. Replaces the mapping's list (set_mapping_modifiers)"),
   value: z.unknown().optional().describe("Value for property: scalar, object, array, class path, or null to clear a reference (set_bt_node_property, set_bt_task_property). Value to write, typed to the key; required unless clear is true (set_live_blackboard)"),
   valueType: z.string().optional().describe("Boolean (default) | Axis1D | Axis2D | Axis3D; an unrecognised type leaves the default"),

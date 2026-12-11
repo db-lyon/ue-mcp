@@ -1,4 +1,5 @@
 #include "MaterialHandlers.h"
+#include "HandlerEngineVersion.h"
 #include "UE_MCP_BridgeModule.h"
 #include "HandlerRegistry.h"
 #include "HandlerUtils.h"
@@ -15,6 +16,8 @@
 #include "Materials/MaterialInstance.h"
 #include "Materials/MaterialInstanceConstant.h"
 #include "Materials/MaterialFunction.h"
+#include "Materials/MaterialFunctionInterface.h"
+#include "Materials/MaterialExpressionMaterialFunctionCall.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialParameterCollection.h"
 #include "Materials/MaterialParameterCollectionInstance.h"
@@ -278,7 +281,14 @@ void FMaterialHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 	});
 	Registry.RegisterHandler(TEXT("set_material_domain"), &SetMaterialDomain, {
 		SpecAssetPath(TEXT("Material asset path")),
-		MCPParam::Required(TEXT("materialDomain"), EType::String, TEXT("Material domain: Surface, DeferredDecal, LightFunction, Volume, PostProcess, UI, RuntimeVirtualTexture")).Alias(TEXT("domain")),
+		MCPParam::Optional(TEXT("materialDomain"), EType::String, TEXT("Material domain: Surface, DeferredDecal, LightFunction, Volume, PostProcess, UI, RuntimeVirtualTexture. Required unless a post-process setting is given")).Alias(TEXT("domain")),
+		MCPParam::Optional(TEXT("blendableLocation"), EType::String, TEXT("Post-process: where the material applies, e.g. SceneColorBeforeDOF, SceneColorAfterTonemapping (BL_ prefix optional)")),
+		MCPParam::Optional(TEXT("blendablePriority"), EType::Integer, TEXT("Post-process: order among materials at the same location")),
+		MCPParam::Optional(TEXT("isBlendable"), EType::Boolean, TEXT("Post-process: blend with other post-process volumes")),
+		MCPParam::Optional(TEXT("blendableOutputAlpha"), EType::Boolean, TEXT("Post-process: output alpha")),
+		MCPParam::Optional(TEXT("enableStencilTest"), EType::Boolean, TEXT("Post-process: run only where the custom stencil passes")),
+		MCPParam::Optional(TEXT("stencilCompare"), EType::String, TEXT("Post-process stencil compare, e.g. Equal, Less, GreaterEqual (MSC_ prefix optional)")),
+		MCPParam::Optional(TEXT("stencilRefValue"), EType::Integer, TEXT("Post-process stencil reference value, 0-255")),
 	});
 	Registry.RegisterHandler(TEXT("set_material_base_color"), &SetMaterialBaseColor, {
 		SpecAssetPath(TEXT("Material asset path")),
@@ -402,8 +412,12 @@ void FMaterialHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 	}, GraphChoice);
 	Registry.RegisterHandler(TEXT("set_custom_expression"), &SetCustomExpression, {
 		SpecGraphMaterialPath, SpecGraphFunctionPath,
-		SpecExpressionIndex,
+		MCPParam::Optional(TEXT("expressionIndex"), EType::Number, TEXT("Node position in the graph's expression list, as list_expressions reports it")),
+		MCPParam::Optional(TEXT("nodeDescription"), EType::String, TEXT("Find the Custom node by its Description instead of expressionIndex; must match exactly one Custom node (#2150)")),
 		MCPParam::Optional(TEXT("code"), EType::String, TEXT("HLSL code body (#617)")),
+		MCPParam::Optional(TEXT("codeFile"), EType::String, TEXT("Read the HLSL code from this file instead of code: an absolute path or one relative to the project folder (#2150)")),
+		MCPParam::Optional(TEXT("stripLeadingCommentLines"), EType::Boolean, TEXT("With codeFile, drop the file's leading // comment lines (default false)")),
+		MCPParam::Optional(TEXT("headerLine"), EType::String, TEXT("With codeFile, a line written above the file's code, such as // Source: M_Sky.hlsl")),
 		MCPParam::Optional(TEXT("inputs"), EType::Array, TEXT("Named input pins; rebuilds the node's inputs, and an input that keeps its name keeps its wire (#617, #1907)")).Items(EType::String),
 		MCPParam::Optional(TEXT("preserveConnections"), EType::Boolean, TEXT("Carry each wire to the new input of the same name (default true); false disconnects every input")),
 		MCPParam::Optional(TEXT("outputType"), EType::String, TEXT("float1 | float2 | float3 | float4 | materialAttributes (#617)")),
@@ -411,7 +425,7 @@ void FMaterialHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 		MCPParam::Optional(TEXT("additionalOutputs"), EType::Array, TEXT("Extra outputs: names, or {name, type}; replaces the list (#1948)")),
 		MCPParam::Optional(TEXT("additionalDefines"), EType::Array, TEXT("Defines: {name, value} or 'NAME=VALUE'; replaces the list (#1948)")),
 		MCPParam::Optional(TEXT("includeFilePaths"), EType::Array, TEXT("Include files as virtual shader paths; replaces the list (#1948)")).Items(EType::String),
-	}, GraphChoice);
+	}, GraphChoice.ExactlyOne({ { TEXT("expressionIndex") }, { TEXT("nodeDescription") } }));
 
 	// Expression graph operations
 	Registry.RegisterHandler(TEXT("connect_texture_to_material"), &ConnectTextureToMaterial, {
@@ -528,7 +542,8 @@ void FMaterialHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 		MCPParam::Optional(TEXT("metallic"), EType::Number, TEXT("Metallic constant")),
 		MCPParam::Optional(TEXT("specular"), EType::Number, TEXT("Specular constant")),
 		MCPParam::Optional(TEXT("roughness"), EType::Number, TEXT("Roughness constant")),
-		MCPParam::Optional(TEXT("emissive"), EType::Number, TEXT("Emissive strength")),
+		MCPParam::Optional(TEXT("emissive"), EType::Any, TEXT("Emission: a colour {r,g,b} or [r,g,b] (HDR values above 1 allowed), or a number. A number alone is white emission of that strength; with emissiveColor it scales that colour")),
+		MCPParam::Optional(TEXT("emissiveColor"), EType::Color, TEXT("Emission colour {r,g,b}, scaled by a numeric emissive (default strength 1)")),
 		MCPParam::Optional(TEXT("usages"), EType::Array, TEXT("MATUSAGE flag names to turn on, e.g. InstancedStaticMeshes, Nanite, NiagaraSprites")).Items(EType::String),
 	}, MCPSpec::ContractExempt(TEXT("Creates and saves a material under the contract values; nothing it reads fails first")));
 	// Both spellings combine: usage adds one more flag to usages.
@@ -1655,6 +1670,8 @@ TSharedPtr<FJsonValue> FMaterialHandlers::CreateMaterial(const TSharedPtr<FJsonO
 	return MCPResult(Result);
 }
 
+namespace { TSharedPtr<FJsonObject> MCPPostProcessSettingsJson(const UMaterial* Material); }
+
 TSharedPtr<FJsonValue> FMaterialHandlers::ReadMaterial(const TSharedPtr<FJsonObject>& Params)
 {
 	FString AssetPath;
@@ -1694,6 +1711,11 @@ TSharedPtr<FJsonValue> FMaterialHandlers::ReadMaterial(const TSharedPtr<FJsonObj
 	Result->SetStringField(TEXT("shadingModel"), ShadingModelToString(Material->GetShadingModels().GetFirstShadingModel()));
 	Result->SetStringField(TEXT("blendMode"), StaticEnum<EBlendMode>()->GetNameStringByValue((int64)Material->BlendMode));
 	Result->SetBoolField(TEXT("twoSided"), Material->IsTwoSided());
+	Result->SetStringField(TEXT("materialDomain"), StaticEnum<EMaterialDomain>()->GetNameStringByValue(Material->MaterialDomain).Replace(TEXT("MD_"), TEXT("")));
+	if (Material->MaterialDomain == MD_PostProcess)
+	{
+		Result->SetObjectField(TEXT("postProcess"), MCPPostProcessSettingsJson(Material));
+	}
 
 	// Expressions list with details
 	const TMap<UMaterialExpression*, int32> IndexByExpression = MaterialExpressionIndexMap(Material->GetExpressions());
@@ -1847,18 +1869,173 @@ TSharedPtr<FJsonValue> FMaterialHandlers::SetMaterialShadingModel(const TSharedP
 // #299/#356: native setter for UMaterial.MaterialDomain. Required to build
 // PostProcess / UI / DeferredDecal / Volume / LightFunction materials without
 // dropping out to execute_python -> MaterialEditingLibrary.
+namespace
+{
+	/** The post-process settings set_material_domain takes, by parameter and UMaterial property (#1949). */
+	struct FMCPPostProcessField { const TCHAR* Param; const TCHAR* Property; };
+	const FMCPPostProcessField MCPPostProcessFields[] = {
+		{ TEXT("blendableLocation"), TEXT("BlendableLocation") },
+		{ TEXT("blendablePriority"), TEXT("BlendablePriority") },
+		{ TEXT("isBlendable"), TEXT("bIsBlendable") },
+		{ TEXT("blendableOutputAlpha"), TEXT("BlendableOutputAlpha") },
+		{ TEXT("enableStencilTest"), TEXT("bEnableStencilTest") },
+		{ TEXT("stencilCompare"), TEXT("StencilCompare") },
+		{ TEXT("stencilRefValue"), TEXT("StencilRefValue") },
+	};
+
+	/** A post-process field's current value as JSON: enums by name, bools, numbers. */
+	TSharedPtr<FJsonValue> MCPPostProcessFieldValue(const UMaterial* Material, const FProperty* Prop)
+	{
+		const void* Value = Prop->ContainerPtrToValuePtr<void>(Material);
+		if (const FBoolProperty* Bool = CastField<FBoolProperty>(Prop)) return MakeShared<FJsonValueBoolean>(Bool->GetPropertyValue(Value));
+		if (const FByteProperty* Byte = CastField<FByteProperty>(Prop))
+		{
+			const uint8 Raw = Byte->GetPropertyValue(Value);
+			if (Byte->Enum) return MakeShared<FJsonValueString>(Byte->Enum->GetNameStringByValue(Raw));
+			return MakeShared<FJsonValueNumber>(Raw);
+		}
+		if (const FEnumProperty* Enum = CastField<FEnumProperty>(Prop))
+		{
+			return MakeShared<FJsonValueString>(Enum->GetEnum()->GetNameStringByValue(Enum->GetUnderlyingProperty()->GetSignedIntPropertyValue(Value)));
+		}
+		if (const FNumericProperty* Num = CastField<FNumericProperty>(Prop)) return MakeShared<FJsonValueNumber>(static_cast<double>(Num->GetSignedIntPropertyValue(Value)));
+		FString Text;
+		Prop->ExportTextItem_Direct(Text, Value, nullptr, nullptr, PPF_None);
+		return MakeShared<FJsonValueString>(Text);
+	}
+
+	TSharedPtr<FJsonObject> MCPPostProcessSettingsJson(const UMaterial* Material)
+	{
+		TSharedPtr<FJsonObject> Out = MakeShared<FJsonObject>();
+		for (const FMCPPostProcessField& Field : MCPPostProcessFields)
+		{
+			if (const FProperty* Prop = UMaterial::StaticClass()->FindPropertyByName(Field.Property))
+			{
+				Out->SetField(Field.Param, MCPPostProcessFieldValue(Material, Prop));
+			}
+		}
+		return Out;
+	}
+
+	/** Write the post-process fields Params names. Enums take the name with or without its prefix. Fails before any write. */
+	bool MCPApplyPostProcessFields(UMaterial* Material, const TSharedPtr<FJsonObject>& Params, TArray<FString>& OutChanged, FString& OutError)
+	{
+		TArray<TPair<FProperty*, FString>> Writes;
+		for (const FMCPPostProcessField& Field : MCPPostProcessFields)
+		{
+			const TSharedPtr<FJsonValue> Raw = TryGetParam(Params, Field.Param);
+			if (!Raw.IsValid() || Raw->IsNull()) continue;
+			FProperty* Prop = UMaterial::StaticClass()->FindPropertyByName(Field.Property);
+			if (!Prop) { OutError = FString::Printf(TEXT("This engine's UMaterial has no %s"), Field.Property); return false; }
+			FString Text;
+			if (Raw->Type == EJson::Boolean) Text = Raw->AsBool() ? TEXT("True") : TEXT("False");
+			else if (Raw->Type == EJson::Number) Text = FString::Printf(TEXT("%d"), static_cast<int32>(Raw->AsNumber()));
+			else Text = Raw->AsString();
+			UEnum* Enum = nullptr;
+			if (const FByteProperty* Byte = CastField<FByteProperty>(Prop)) Enum = Byte->Enum;
+			else if (const FEnumProperty* EnumProp = CastField<FEnumProperty>(Prop)) Enum = EnumProp->GetEnum();
+			if (Enum)
+			{
+				int64 Value = Enum->GetValueByNameString(Text);
+				if (Value == INDEX_NONE)
+				{
+					// BL_SceneColorBeforeDOF or SceneColorBeforeDOF; MSC_Less or Less.
+					for (int32 i = 0; i < Enum->NumEnums() - 1; ++i)
+					{
+						const FString Short = Enum->GetNameStringByIndex(i);
+						int32 Underscore = INDEX_NONE;
+						if (Short.FindChar(TEXT('_'), Underscore) && Short.Mid(Underscore + 1).Equals(Text, ESearchCase::IgnoreCase)) { Value = Enum->GetValueByIndex(i); break; }
+					}
+				}
+				if (Value == INDEX_NONE)
+				{
+					TArray<FString> Names;
+					for (int32 i = 0; i < Enum->NumEnums() - 1; ++i) Names.Add(Enum->GetNameStringByIndex(i));
+					OutError = FString::Printf(TEXT("%s '%s' is not one of %s"), Field.Param, *Text, *FString::Join(Names, TEXT(", ")));
+					return false;
+				}
+				Text = Enum->GetNameStringByValue(Value);
+			}
+			else if (Field.Param == FString(TEXT("stencilRefValue")) && (Raw->Type != EJson::Number || Raw->AsNumber() < 0 || Raw->AsNumber() > 255))
+			{
+				OutError = TEXT("stencilRefValue must be an integer 0-255");
+				return false;
+			}
+			Writes.Add({ Prop, Text });
+			OutChanged.Add(Field.Param);
+		}
+		for (const TPair<FProperty*, FString>& Write : Writes)
+		{
+			Write.Key->ImportText_InContainer(*Write.Value, Material, Material, PPF_None);
+		}
+		return true;
+	}
+}
+
 TSharedPtr<FJsonValue> FMaterialHandlers::SetMaterialDomain(const TSharedPtr<FJsonObject>& Params)
 {
 	FString AssetPath;
 	if (auto Err = RequireString(Params, TEXT("assetPath"), AssetPath)) return Err;
 
-	FString DomainStr;
-	if (auto Err = RequireString(Params, TEXT("materialDomain"), DomainStr)) return Err;
-
 	UMaterial* Material = LoadMaterialFromPath(AssetPath);
 	if (!Material)
 	{
 		return MCPError(FString::Printf(TEXT("Failed to load material at '%s'"), *AssetPath));
+	}
+
+	// #1949: the post-process settings ride along; with only those, the domain is left as it is.
+	bool bAnyPostProcess = false;
+	for (const FMCPPostProcessField& Field : MCPPostProcessFields) bAnyPostProcess |= HasParam(Params, Field.Param);
+	FString DomainStr;
+	if (!bAnyPostProcess || HasParam(Params, TEXT("materialDomain")))
+	{
+		if (auto Err = RequireString(Params, TEXT("materialDomain"), DomainStr)) return Err;
+	}
+	if (bAnyPostProcess)
+	{
+		const TSharedPtr<FJsonObject> Before = MCPPostProcessSettingsJson(Material);
+		const EMaterialDomain BeforeDomain = Material->MaterialDomain;
+		TArray<FString> Changed;
+		FString Error;
+		Material->PreEditChange(nullptr);
+		if (!DomainStr.IsEmpty())
+		{
+			const UEnum* DomainEnum = StaticEnum<EMaterialDomain>();
+			int64 Value = DomainEnum->GetValueByNameString(DomainStr);
+			if (Value == INDEX_NONE) Value = DomainEnum->GetValueByNameString(TEXT("MD_") + DomainStr);
+			if (Value == INDEX_NONE)
+			{
+				Material->PostEditChange();
+				return MCPError(FString::Printf(TEXT("Unknown material domain: '%s'. Use Surface, DeferredDecal, LightFunction, Volume, PostProcess, UI, or RuntimeVirtualTexture."), *DomainStr));
+			}
+			Material->MaterialDomain = static_cast<EMaterialDomain>(Value);
+		}
+		const bool bOk = MCPApplyPostProcessFields(Material, Params, Changed, Error);
+		Material->PostEditChange();
+		if (!bOk)
+		{
+			Material->MaterialDomain = BeforeDomain;
+			return MCPError(Error);
+		}
+		Material->MarkPackageDirty();
+		auto Result = MCPSuccess();
+		MCPSetUpdated(Result);
+		Result->SetStringField(TEXT("path"), Material->GetPathName());
+		Result->SetStringField(TEXT("materialDomain"), StaticEnum<EMaterialDomain>()->GetNameStringByValue(Material->MaterialDomain).Replace(TEXT("MD_"), TEXT("")));
+		Result->SetObjectField(TEXT("postProcess"), MCPPostProcessSettingsJson(Material));
+		TArray<TSharedPtr<FJsonValue>> ChangedJson;
+		for (const FString& C : Changed) ChangedJson.Add(MakeShared<FJsonValueString>(C));
+		Result->SetArrayField(TEXT("changed"), ChangedJson);
+		if (Material->MaterialDomain != MD_PostProcess)
+		{
+			Result->SetStringField(TEXT("note"), TEXT("These settings take effect only in the PostProcess domain."));
+		}
+		TSharedPtr<FJsonObject> Payload = MakeShared<FJsonObject>();
+		Payload->SetStringField(TEXT("assetPath"), Material->GetPathName());
+		Payload->SetStringField(TEXT("materialDomain"), StaticEnum<EMaterialDomain>()->GetNameStringByValue(BeforeDomain).Replace(TEXT("MD_"), TEXT("")));
+		for (const auto& Pair : Before->Values) Payload->SetField(Pair.Key, Pair.Value);
+		MCPSetRollback(Result, TEXT("set_material_domain"), Payload);
+		return MCPResult(Result);
 	}
 
 	const FString N = DomainStr;
@@ -2230,15 +2407,51 @@ TSharedPtr<FJsonValue> FMaterialHandlers::AddMaterialExpression(const TSharedPtr
 	}
 
 	UClass* ExpressionClass = ResolveExpressionClass(ExpressionType);
+	// #2277: several nodes the palette lists, DitherTemporalAA among them, are
+	// engine Material Functions rather than expression classes. An unknown type
+	// that names one becomes a Material Function Call to it, as the palette does.
+	UMaterialFunctionInterface* PaletteFunction = nullptr;
 	if (!ExpressionClass)
 	{
-		return MCPError(FString::Printf(TEXT("Unknown expression type: '%s'"), *ExpressionType));
+		FString FunctionName = ExpressionType.TrimStartAndEnd();
+		FunctionName.RemoveFromStart(TEXT("MaterialExpression"));
+		if (FunctionName.StartsWith(TEXT("/")))
+		{
+			PaletteFunction = LoadObject<UMaterialFunctionInterface>(nullptr, *FunctionName);
+		}
+		else if (!FunctionName.IsEmpty())
+		{
+			IAssetRegistry& AssetRegistry = FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry")).Get();
+			FARFilter Filter;
+			Filter.PackagePaths.Add(FName(TEXT("/Engine/Functions")));
+			Filter.bRecursivePaths = true;
+			Filter.ClassPaths.Add(UMaterialFunction::StaticClass()->GetClassPathName());
+			TArray<FAssetData> Found;
+			AssetRegistry.GetAssets(Filter, Found);
+			for (const FAssetData& Asset : Found)
+			{
+				if (Asset.AssetName.ToString().Equals(FunctionName, ESearchCase::IgnoreCase))
+				{
+					PaletteFunction = Cast<UMaterialFunctionInterface>(Asset.GetAsset());
+					break;
+				}
+			}
+		}
+		if (!PaletteFunction)
+		{
+			return MCPError(FString::Printf(TEXT("Unknown expression type: '%s'. It is neither an expression class nor an engine Material Function under /Engine/Functions; list_expression_types lists the classes, and a Material Function asset path is accepted too."), *ExpressionType));
+		}
+		ExpressionClass = UMaterialExpressionMaterialFunctionCall::StaticClass();
 	}
 
 	Material->PreEditChange(nullptr);
 
 	UMaterialExpression* NewExpression = NewObject<UMaterialExpression>(Material, ExpressionClass);
 	Material->GetExpressionCollection().AddExpression(NewExpression);
+	if (PaletteFunction)
+	{
+		Cast<UMaterialExpressionMaterialFunctionCall>(NewExpression)->SetMaterialFunction(PaletteFunction);
+	}
 
 	ApplyExpressionSpec(NewExpression, Params);
 
@@ -2279,6 +2492,7 @@ TSharedPtr<FJsonValue> FMaterialHandlers::AddMaterialExpression(const TSharedPtr
 	MCPSetCreated(Result);
 	Result->SetStringField(TEXT("expressionType"), ExpressionType);
 	Result->SetStringField(TEXT("expressionClass"), NewExpression->GetClass()->GetName());
+	if (PaletteFunction) Result->SetStringField(TEXT("materialFunction"), PaletteFunction->GetPathName());
 	Result->SetNumberField(TEXT("expressionIndex"), NodeIndex);
 	Result->SetStringField(TEXT("nodeId"), FString::FromInt(NodeIndex));
 	Result->SetStringField(TEXT("description"), NewExpression->GetDescription());
@@ -4687,18 +4901,76 @@ TSharedPtr<FJsonValue> FMaterialHandlers::SetCustomExpression(const TSharedPtr<F
 	// Read after the graph load and the node lookup.
 	MCPReadParamsAhead(Params, { TEXT("expressionIndex"), TEXT("code"), TEXT("description"), TEXT("outputType"), TEXT("inputs"), TEXT("preserveConnections"),
 		TEXT("additionalOutputs"), TEXT("additionalDefines"), TEXT("includeFilePaths") });
+	// #2150: the node by description, and its code from a file.
+	const FString NodeDescription = OptionalString(Params, TEXT("nodeDescription"));
+	const FString CodeFile = OptionalString(Params, TEXT("codeFile"));
+	const bool bStripLeadingComments = OptionalBool(Params, TEXT("stripLeadingCommentLines"), false);
+	const FString HeaderLine = OptionalString(Params, TEXT("headerLine"));
 	// #1138: functionPath targets a Custom node inside a MaterialFunction.
 	FMaterialGraphTarget Target;
 	if (auto Err = ResolveMaterialGraphTarget(Params, Target)) return Err;
 	const FString MaterialPath = Target.GetPathName();
 
-	int32 ExpressionIndex = -1;
-	if (!TryGetNumberParam(Params, TEXT("expressionIndex"), ExpressionIndex))
+	FString FileCode;
+	FString CodeFileFullPath;
+	if (!CodeFile.IsEmpty())
 	{
-		return MCPError(TEXT("Missing required parameter 'expressionIndex' (index from list_expressions, or list_function_expressions for a MaterialFunction)"));
+		if (HasParam(Params, TEXT("code")))
+		{
+			return MCPError(TEXT("Pass code or codeFile, not both."));
+		}
+		CodeFileFullPath = FPaths::IsRelative(CodeFile)
+			? FPaths::ConvertRelativePathToFull(FPaths::ProjectDir(), CodeFile)
+			: FPaths::ConvertRelativePathToFull(CodeFile);
+		FPaths::NormalizeFilename(CodeFileFullPath);
+		if (!FFileHelper::LoadFileToString(FileCode, *CodeFileFullPath))
+		{
+			return MCPError(FString::Printf(TEXT("Could not read codeFile '%s' (resolved to %s)."), *CodeFile, *CodeFileFullPath));
+		}
+		FileCode.ReplaceInline(TEXT("\r\n"), TEXT("\n"));
+		TArray<FString> Lines;
+		FileCode.ParseIntoArray(Lines, TEXT("\n"), false);
+		int32 First = 0;
+		if (bStripLeadingComments)
+		{
+			while (First < Lines.Num() && Lines[First].TrimStart().StartsWith(TEXT("//"))) ++First;
+		}
+		TArray<FString> Kept;
+		if (!HeaderLine.IsEmpty()) Kept.Add(HeaderLine);
+		for (int32 i = First; i < Lines.Num(); ++i) Kept.Add(Lines[i]);
+		FileCode = FString::Join(Kept, TEXT("\n"));
+		while (FileCode.EndsWith(TEXT("\n"))) FileCode.LeftChopInline(1);
+	}
+	else if (bStripLeadingComments || !HeaderLine.IsEmpty())
+	{
+		return MCPError(TEXT("stripLeadingCommentLines and headerLine apply to codeFile; pass codeFile."));
 	}
 
 	auto Expressions = Target.GetExpressions();
+	int32 ExpressionIndex = -1;
+	if (!NodeDescription.IsEmpty())
+	{
+		TArray<int32> Matches;
+		TArray<FString> Descriptions;
+		for (int32 i = 0; i < Expressions.Num(); ++i)
+		{
+			const UMaterialExpressionCustom* C = Cast<UMaterialExpressionCustom>(Expressions[i]);
+			if (!C) continue;
+			Descriptions.Add(FString::Printf(TEXT("%d: '%s'"), i, *C->Description));
+			if (C->Description == NodeDescription) Matches.Add(i);
+		}
+		if (Matches.Num() != 1)
+		{
+			return MCPError(FString::Printf(TEXT("%d Custom nodes have the description '%s'; it must match exactly one. Custom nodes: [%s]. Pass expressionIndex to pick one."),
+				Matches.Num(), *NodeDescription, *FString::Join(Descriptions, TEXT(", "))));
+		}
+		ExpressionIndex = Matches[0];
+	}
+	else if (!TryGetNumberParam(Params, TEXT("expressionIndex"), ExpressionIndex))
+	{
+		return MCPError(TEXT("Pass expressionIndex (index from list_expressions, or list_function_expressions for a MaterialFunction) or nodeDescription"));
+	}
+
 	if (ExpressionIndex < 0 || ExpressionIndex >= Expressions.Num())
 	{
 		return MCPError(FString::Printf(TEXT("Expression index %d out of range (0-%d)"), ExpressionIndex, Expressions.Num() - 1));
@@ -4745,7 +5017,8 @@ TSharedPtr<FJsonValue> FMaterialHandlers::SetCustomExpression(const TSharedPtr<F
 	bool bInputsRebuilt = false;
 
 	FString Code;
-	if (TryGetStringParam(Params, TEXT("code"), Code) && Code != PreviousCode)
+	const bool bHasCode = CodeFile.IsEmpty() ? TryGetStringParam(Params, TEXT("code"), Code) : (Code = FileCode, true);
+	if (bHasCode && Code != PreviousCode)
 	{
 		Custom->Code = Code;
 		bChanged = true;
@@ -4894,7 +5167,16 @@ TSharedPtr<FJsonValue> FMaterialHandlers::SetCustomExpression(const TSharedPtr<F
 			Custom->AdditionalOutputs = SavedOutputs;
 			Custom->AdditionalDefines = SavedDefines;
 			Custom->IncludeFilePaths = SavedIncludes;
+#if UE_MCP_HAS_CUSTOM_EXPRESSION_REBUILD_OUTPUTS
 			Custom->RebuildOutputs();
+#else
+			// Before the export, RebuildOutputs cannot be linked; its PostEditChangeProperty rebuilds the outputs when AdditionalOutputs changes.
+			{
+				FProperty* OutputsProp = UMaterialExpressionCustom::StaticClass()->FindPropertyByName(TEXT("AdditionalOutputs"));
+				FPropertyChangedEvent OutputsChanged(OutputsProp, EPropertyChangeType::ValueSet);
+				Custom->PostEditChangeProperty(OutputsChanged);
+			}
+#endif
 			return MCPError(FString::Printf(TEXT("%s. The node's additional outputs, defines and includes are as they were."), *SpecError));
 		}
 		bOutputsChanged = !SameJson(PreviousOutputs, DescribeOutputs(Custom));
@@ -4927,6 +5209,7 @@ TSharedPtr<FJsonValue> FMaterialHandlers::SetCustomExpression(const TSharedPtr<F
 	Result->SetStringField(Target.GetPathKey(), MaterialPath);
 	Result->SetNumberField(TEXT("expressionIndex"), ExpressionIndex);
 	Result->SetStringField(TEXT("code"), Custom->Code);
+	if (!CodeFileFullPath.IsEmpty()) Result->SetStringField(TEXT("codeFile"), CodeFileFullPath);
 	Result->SetStringField(TEXT("description"), Custom->Description);
 	Result->SetNumberField(TEXT("outputType"), (int32)Custom->OutputType);
 	TArray<TSharedPtr<FJsonValue>> InNames;
@@ -5185,6 +5468,71 @@ TSharedPtr<FJsonValue> FMaterialHandlers::CreateMaterialSimple(const TSharedPtr<
 	const FString PackagePath = OptionalString(Params, TEXT("packagePath"), TEXT("/Game/Materials"));
 	const FString OnConflict = OptionalString(Params, TEXT("onConflict"), TEXT("skip"));
 
+	// #2008: a numeric emissive alone wrote (N,N,N), so the glow was always white.
+	// The emission now takes a colour, either as emissive itself or as emissiveColor
+	// scaled by a numeric emissive. Read before the asset exists, so a bad value
+	// refuses the call without leaving a material behind.
+	bool bWriteEmission = false;
+	FLinearColor Emission(1.f, 1.f, 1.f, 1.f);
+	{
+		auto ReadColor = [](const TSharedPtr<FJsonValue>& V, FLinearColor& Out) -> bool
+		{
+			if (!V.IsValid()) return false;
+			const TSharedPtr<FJsonObject>* Obj = nullptr;
+			if (V->TryGetObject(Obj) && Obj && Obj->IsValid())
+			{
+				double R = 0, G = 0, B = 0;
+				const bool bR = (*Obj)->TryGetNumberField(TEXT("r"), R);
+				const bool bG = (*Obj)->TryGetNumberField(TEXT("g"), G);
+				const bool bB = (*Obj)->TryGetNumberField(TEXT("b"), B);
+				Out = FLinearColor((float)R, (float)G, (float)B, 1.0f);
+				return bR || bG || bB;
+			}
+			const TArray<TSharedPtr<FJsonValue>>* Arr = nullptr;
+			if (V->TryGetArray(Arr) && Arr && Arr->Num() >= 3)
+			{
+				double C[3] = { 0, 0, 0 };
+				for (int32 i = 0; i < 3; ++i) if (!(*Arr)[i].IsValid() || !(*Arr)[i]->TryGetNumber(C[i])) return false;
+				Out = FLinearColor((float)C[0], (float)C[1], (float)C[2], 1.0f);
+				return true;
+			}
+			return false;
+		};
+		const TSharedPtr<FJsonValue> EmissiveValue = TryGetParam(Params, TEXT("emissive"));
+		const TSharedPtr<FJsonValue> EmissiveColorValue = TryGetParam(Params, TEXT("emissiveColor"));
+		const bool bHasEmissive = EmissiveValue.IsValid() && !EmissiveValue->IsNull();
+		const bool bHasEmissiveColor = EmissiveColorValue.IsValid() && !EmissiveColorValue->IsNull();
+		if (bHasEmissive || bHasEmissiveColor)
+		{
+			double Strength = 1.0;
+			bool bEmissiveIsColor = false;
+			if (bHasEmissive && !EmissiveValue->TryGetNumber(Strength))
+			{
+				if (!ReadColor(EmissiveValue, Emission))
+				{
+					return MCPError(TEXT("emissive must be a number or a colour {r,g,b} / [r,g,b]."));
+				}
+				bEmissiveIsColor = true;
+			}
+			if (bHasEmissiveColor)
+			{
+				if (bEmissiveIsColor)
+				{
+					return MCPError(TEXT("Pass the emission colour once: emissive as a colour, or emissiveColor with an optional numeric emissive to scale it."));
+				}
+				if (!ReadColor(EmissiveColorValue, Emission))
+				{
+					return MCPError(TEXT("emissiveColor must be a colour {r,g,b} or [r,g,b]."));
+				}
+			}
+			if (!bEmissiveIsColor)
+			{
+				Emission = FLinearColor((float)(Emission.R * Strength), (float)(Emission.G * Strength), (float)(Emission.B * Strength), 1.0f);
+			}
+			bWriteEmission = true;
+		}
+	}
+
 	UMaterialFactoryNew* Factory = NewObject<UMaterialFactoryNew>();
 	auto CreatedRes = MCPCreateAssetIdempotent<UMaterial>(Name, PackagePath, OnConflict, TEXT("Material"), Factory);
 	if (CreatedRes.EarlyReturn) return CreatedRes.EarlyReturn;
@@ -5217,7 +5565,7 @@ TSharedPtr<FJsonValue> FMaterialHandlers::CreateMaterialSimple(const TSharedPtr<
 		UMaterialExpressionConstant3Vector* C = AddConstant3(R, G, B);
 		if (EOD) EOD->BaseColor.Connect(0, C);
 	}
-	double Roughness = -1, Metallic = -1, Specular = -1, Emissive = -1;
+	double Roughness = -1, Metallic = -1, Specular = -1;
 	if (TryGetNumberParam(Params, TEXT("roughness"), Roughness))
 	{
 		UMaterialExpressionConstant* Expr = AddConstant(Roughness);
@@ -5233,9 +5581,9 @@ TSharedPtr<FJsonValue> FMaterialHandlers::CreateMaterialSimple(const TSharedPtr<
 		UMaterialExpressionConstant* Expr = AddConstant(Specular);
 		if (EOD) EOD->Specular.Connect(0, Expr);
 	}
-	if (TryGetNumberParam(Params, TEXT("emissive"), Emissive))
+	if (bWriteEmission)
 	{
-		UMaterialExpressionConstant3Vector* Expr = AddConstant3(Emissive, Emissive, Emissive);
+		UMaterialExpressionConstant3Vector* Expr = AddConstant3(Emission.R, Emission.G, Emission.B);
 		if (EOD) EOD->EmissiveColor.Connect(0, Expr);
 	}
 

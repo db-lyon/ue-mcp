@@ -137,9 +137,10 @@ namespace MCPPIE
 
 	/**
 	 * Starts playback at From (frames, 0 for the start) and turns looping on or off. Checks that start before From are
-	 * skipped. False with why when From is at or past the end.
+	 * skipped. To, when 0 or more, ends the play (and a loop range) at that frame, and checks that start at or after it
+	 * are skipped (#2133). False with why when From is at or past the end, or To is not past From.
 	 */
-	bool SetPlayhead(FArrangementPlan& Plan, double From, bool bLoop, FString& OutError);
+	bool SetPlayhead(FArrangementPlan& Plan, double From, bool bLoop, FString& OutError, double To = -1.0);
 
 	/** A play moving on frame by frame, without PIE. */
 	struct FArrangementTimeline

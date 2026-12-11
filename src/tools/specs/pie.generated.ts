@@ -10,6 +10,23 @@ import { makeSpecBp, type HandlerSpecs } from "../../surface/handler-spec.js";
 
 /** The recorded contract of every spec'd pie handler. */
 export const handlerSpecs: HandlerSpecs = {
+  "pie_active_sounds": {
+    "category": "pie",
+    "params": [
+      {
+        "name": "pieInstance",
+        "type": "integer",
+        "required": false,
+        "description": "PIE world to read; default the active one"
+      },
+      {
+        "name": "includeDevice",
+        "type": "boolean",
+        "required": false,
+        "description": "Also read the PIE audio device's active sounds, with playback time and resolved volume (default true)"
+      }
+    ]
+  },
   "pie_anim_properties": {
     "category": "pie",
     "params": [
@@ -78,6 +95,13 @@ export const handlerSpecs: HandlerSpecs = {
         "type": "boolean",
         "required": false,
         "description": "At the end go back to the loop start (from, else the region's start, else 0) and judge the checks there again, until arrangement_stop"
+      },
+      {
+        "name": "to",
+        "type": "number",
+        "required": false,
+        "description": "End the play, and a loop range, at this frame; checks that start at or after it are skipped",
+        "minimum": 0
       }
     ],
     "contractExempt": "Loads the arrangement's level, starts PIE and plays it"
@@ -643,6 +667,73 @@ export const handlerSpecs: HandlerSpecs = {
     ],
     "contractExempt": "Writes a marker into the recording in flight"
   },
+  "pie_montage": {
+    "category": "pie",
+    "params": [
+      {
+        "name": "actorLabel",
+        "type": "string",
+        "required": true,
+        "description": "Actor label or name in PIE"
+      },
+      {
+        "name": "componentName",
+        "type": "string",
+        "required": false,
+        "description": "SkeletalMeshComponent to drive; default the first one with an anim instance"
+      },
+      {
+        "name": "op",
+        "type": "string",
+        "required": false,
+        "description": "play | seek | pause | resume | stop | status (default status)",
+        "enum": [
+          "play",
+          "seek",
+          "pause",
+          "resume",
+          "stop",
+          "status"
+        ]
+      },
+      {
+        "name": "montagePath",
+        "type": "string",
+        "required": false,
+        "description": "AnimMontage asset; required for play, default the active montage otherwise"
+      },
+      {
+        "name": "position",
+        "type": "number",
+        "required": false,
+        "description": "play or seek: position in seconds to jump to"
+      },
+      {
+        "name": "section",
+        "type": "string",
+        "required": false,
+        "description": "play or seek: section to jump to"
+      },
+      {
+        "name": "rate",
+        "type": "number",
+        "required": false,
+        "description": "play: play rate (default 1); resume or seek: a new play rate"
+      },
+      {
+        "name": "pause",
+        "type": "boolean",
+        "required": false,
+        "description": "play or seek: pause at the position in the same call, so the pose is held exactly (default false)"
+      },
+      {
+        "name": "blendOutTime",
+        "type": "number",
+        "required": false,
+        "description": "stop: blend-out seconds (default the montage's own)"
+      }
+    ]
+  },
   "pie_observe_arm": {
     "category": "pie",
     "params": [
@@ -1012,7 +1103,7 @@ export const handlerSpecs: HandlerSpecs = {
         "name": "track_values",
         "type": "array",
         "required": false,
-        "description": "Dotted value paths sampled each frame; sub:<Class>.<path> reads a subsystem, bone:/bonecs:<Bone>.<channel> a bone",
+        "description": "Dotted value paths sampled each frame; sub:<Class>.<path> reads a subsystem, bone:/bonecs:<Bone>.<channel> a bone, bb:<Actor>.<Key> a blackboard key on that actor's AI controller (.x/.y/.z for a vector)",
         "items": "string"
       },
       {
@@ -2195,6 +2286,7 @@ export const schema: Record<string, z.ZodType> = {
   auto_stop_pie: z.boolean().optional().describe("End PIE when the replay completes (replay_arm default false, replay_run default true)"),
   axis_threshold: z.number().optional().describe("Axis change deadzone (default 0.15)"),
   b_id: z.string().optional().describe("Second recording id"),
+  blendOutTime: z.number().optional().describe("stop: blend-out seconds (default the montage's own)"),
   capture_frame_every: z.number().int().min(0).optional().describe("Capture a viewport JPEG every N steps and build a contact sheet"),
   capture_montage: z.boolean().optional().describe("Sample the active montage (pie_profile_create, pie_profile_update). Sample the active montage (default true) (pie_record_arm)"),
   capture_pawn_state: z.boolean().optional().describe("Sample the pawn transform and movement (pie_profile_create, pie_profile_update). Sample the pawn transform and movement (default true) (pie_record_arm)"),
@@ -2208,6 +2300,7 @@ export const schema: Record<string, z.ZodType> = {
   clips: z.record(z.string(), z.unknown()).optional().describe("Every clip the tracks place, by id: {rate, length, performer, input}"),
   codec: z.enum(["H264","VP8","VP9","AV1"]).optional().describe("Video codec (default H264)"),
   command: z.string().optional().describe("Console command"),
+  componentName: z.string().optional().describe("SkeletalMeshComponent to drive; default the first one with an anim instance"),
   confirm: z.boolean().optional().describe("Must be true to delete"),
   contains: z.string().optional().describe("Substring the message must contain"),
   control_rotation: z.object({ pitch: z.number(), yaw: z.number(), roll: z.number() }).optional().describe("Player controller control rotation, re-applied every frame while the hold runs. Local player only (pie_inject_input_start). New control rotation the hold re-applies every frame; sent alone it keeps the hold's value (pie_inject_input_update)"),
@@ -2231,6 +2324,7 @@ export const schema: Record<string, z.ZodType> = {
   ignoreActors: z.array(z.string()).optional().describe("Actor labels or paths to skip"),
   ignorePawn: z.boolean().optional().describe("Ignore the viewing player's pawn (default true)"),
   include_values: z.boolean().optional().describe("series: include the downsampled values (default false)"),
+  includeDevice: z.boolean().optional().describe("Also read the PIE audio device's active sounds, with playback time and resolved volume (default true)"),
   includeSamples: z.boolean().optional().describe("Include the sampled track (default true)"),
   injection_id: z.string().optional().describe("Caller-chosen hold id (minted when absent) (pie_inject_input_start). Hold or tape id to stop (pie_inject_input_stop). Caller-chosen tape id (minted when absent) (pie_inject_input_tape). Hold id from inject_input_start (pie_inject_input_update). Alias for request_id (pie_remote_result)"),
   key: z.string().optional().describe("FKey name: Right, Left, Up, Down, Tab, Enter, SpaceBar, Escape, Gamepad_DPad_Down, Gamepad_FaceButton_Bottom..."),
@@ -2248,25 +2342,29 @@ export const schema: Record<string, z.ZodType> = {
   maxBitrateKbps: z.number().int().min(100).optional().describe("Ceiling on the WebRTC bitrate in kbps (default 4000)"),
   min_verbosity: z.string().optional().describe("Lowest severity kept (default warning) (pie_session_errors). Lowest severity kept (default log) (pie_session_log)"),
   mode: z.string().optional().describe("input (default): movement input on the pawn; navigate: a navmesh move from the player controller, needs targetLocation (pie_drive_pawn). replay drives input; monitor only samples (default replay) (pie_replay_arm, pie_replay_run)"),
+  montagePath: z.string().optional().describe("AnimMontage asset; required for play, default the active montage otherwise"),
   name: z.string().optional().describe("Asset name (pie_profile_create). Scenario name (default scenario) (pie_scenario_scaffold). Test name (default repro) (pie_test_run, pie_test_scaffold)"),
   note: z.string().optional().describe("What the verdict rests on"),
   offset: z.number().int().min(0).optional().describe("csv/tracked: first row (pie_observe_read). Rows to skip (pie_record_list). csv: first row (pie_record_read). First frames_over_threshold entry returned (pie_replay_analyze). First row (pie_session_log)"),
   onConflict: z.enum(["skip","replace"]).optional().describe("What to do when the asset exists (default skip)"),
+  op: z.enum(["play","seek","pause","resume","stop","status"]).optional().describe("play | seek | pause | resume | stop | status (default status)"),
   output_dir: z.string().optional().describe("Observation root (default Saved/MCPObservations)"),
   package_path: z.string().optional().describe("Content folder (default /Game/Observation)"),
   path: z.string().optional().describe("Profile asset path (pie_profile_delete, pie_profile_read, pie_profile_update). Scenario JSON file, relative to the project directory (pie_uat_run)"),
+  pause: z.boolean().optional().describe("play or seek: pause at the position in the same call, so the pose is held exactly (default false)"),
   performer: z.record(z.string(), z.unknown()).optional().describe("Who to record: {kind: player, client: 0}, the editor's own player"),
   pie_instance: z.number().int().min(0).optional().describe("FWorldContext::PIEInstance, a non-negative integer. Omitted picks the active PlayWorld, then the first PIE world with the player; an explicit value never falls back (pie_inject_input, pie_inject_input_start, pie_inject_input_tape, pie_observe_arm, pie_record_arm, pie_replay_arm, pie_replay_run). With apply: FWorldContext PIEInstance whose player to move (default the active PIE world) (pie_replay_state). FWorldContext::PIEInstance of the client whose UI gets the key. Omitted picks the editor's own player: the listen-server host, else the lowest client PIE instance (pie_send_key)"),
-  pieInstance: z.number().int().min(0).optional().describe("FWorldContext::PIEInstance, a non-negative integer. Omitted picks the active PlayWorld, then the first PIE world with the player; an explicit value never falls back (pie_drive_pawn). PIE instance id; omitted selects the active PIE world (pie_view_trace)"),
+  pieInstance: z.number().int().optional().describe("PIE world to read; default the active one (pie_active_sounds). FWorldContext::PIEInstance, a non-negative integer. Omitted picks the active PlayWorld, then the first PIE world with the player; an explicit value never falls back (pie_drive_pawn). PIE instance id; omitted selects the active PIE world (pie_view_trace)"),
   pin_fps: z.number().int().optional().describe("Pin PIE fps while observing (pie_observe_arm). Pin PIE fps for reproducibility (default sample_hz) (pie_record_arm). Pin PIE fps during replay (pie_replay_arm, pie_replay_run)"),
   planar: z.boolean().optional().describe("Steer and measure arrival on the XY plane (default true); false for flying or swimming pawns"),
   playerIndex: z.number().int().optional().describe("Local player index in the PIE world (default 0) (pie_drive_pawn). Local player index in the selected PIE world (default 0) (pie_view_trace)"),
+  position: z.number().optional().describe("play or seek: position in seconds to jump to"),
   position_cm: z.number().optional().describe("Position drift threshold (default 5)"),
   position_threshold_cm: z.number().optional().describe("Position drift threshold"),
   profile: z.string().optional().describe("Observation profile asset path"),
   propertyNames: z.array(z.string()).optional().describe("Property names to read (default: all)"),
   punch: z.object({ clip: z.record(z.string(), z.unknown()).describe("The clip as the hub stores it"), from: z.number().describe("The frame the take starts on"), to: z.number().describe("The frame the take ends on") }).optional().describe("Punch in: play clip from frame 0 with the person's input locked out, record from `from` to `to` (the clip's frames), and replace that range"),
-  rate: z.number().min(1).optional().describe("Frames per second of a new clip (default 60)"),
+  rate: z.number().optional().describe("Frames per second of a new clip (default 60) (pie_clip_record_start). play: play rate (default 1); resume or seek: a new play rate (pie_montage)"),
   reason: z.string().optional().describe("Why it stopped, for the unsettled checks (pie_arrangement_stop). Why the run is ended, recorded in the report (pie_uat_abort)"),
   record_drift: z.boolean().optional().describe("Record drift against the source (default true)"),
   recording_dir: z.string().optional().describe("Recording or replay folder (resolves recording.csv) (pie_assert_eval). Recordings root, or with no id the recording folder itself (default Saved/MCPRecordings) (pie_perf_summary, pie_replay_analyze, pie_replay_arm, pie_replay_run, pie_replay_state, pie_scenario_scaffold, pie_test_list, pie_test_run, pie_test_scaffold). Recordings root (default Saved/MCPRecordings) (pie_record_arm, pie_record_delete, pie_record_diff, pie_record_list, pie_record_read)"),
@@ -2285,6 +2383,7 @@ export const schema: Record<string, z.ZodType> = {
   scale: z.number().min(-1).max(1).optional().describe("Movement input scale (default 1)"),
   scenario: z.record(z.string(), z.unknown()).optional().describe("Inline scenario object (pie_scenario_validate). Scenario object: {name, map, pie:{players, net_mode, one_process, windowless, client_fps}, join_timeout_s, settle_ms, steps:[{name, do[], expect[{log host|client:N, pattern (regex), min, max, since step|run}], forbid[], window_ms}]}. A rule reads only lines logged after its step began unless since is run; see docs/pie.md (pie_uat_run)"),
   scenario_path: z.string().optional().describe("Path to a scenario.json"),
+  section: z.string().optional().describe("play or seek: section to jump to"),
   sequence_path: z.string().optional().describe("Explicit sequence.json path"),
   session: z.string().optional().describe("Session id under Saved/MCPSessions (default: the live or most recent session)"),
   session_dir: z.string().optional().describe("Absolute session folder, overriding session"),
@@ -2303,9 +2402,10 @@ export const schema: Record<string, z.ZodType> = {
   threshold: z.number().optional().describe("series: report the first frame where |value| exceeds this"),
   time_scale: z.number().optional().describe("Playback speed multiplier (default 1)"),
   timeoutSeconds: z.number().min(0).optional().describe("Longest wait=true waits (default durationSeconds + 30)"),
+  to: z.number().min(0).optional().describe("End the play, and a loop range, at this frame; checks that start at or after it are skipped"),
   traceComplex: z.boolean().optional().describe("Trace per-triangle collision (default false)"),
   track_actors: z.array(z.string()).optional().describe("Actor ids sampled for position, rotation and velocity"),
-  track_values: z.array(z.string()).optional().describe("Dotted value paths sampled each frame; sub:<Class>.<path> reads a subsystem, bone:/bonecs:<Bone>.<channel> a bone"),
+  track_values: z.array(z.string()).optional().describe("Dotted value paths sampled each frame; sub:<Class>.<path> reads a subsystem, bone:/bonecs:<Bone>.<channel> a bone, bb:<Actor>.<Key> a blackboard key on that actor's AI controller (.x/.y/.z for a vector)"),
   tracked_actors: z.array(z.string()).optional().describe("Actor ids to track (pie_profile_create). Replaces the tracked actors (pie_profile_update)"),
   tracked_default: z.number().optional().describe("Default tracked-value threshold"),
   tracked_thresholds: z.record(z.string(), z.unknown()).optional().describe("Per-path tracked-value thresholds {path: threshold}"),

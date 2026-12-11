@@ -914,6 +914,8 @@ export interface PlayRequest {
   from?: number;
   /** Go back to the loop start at the end, until stopped. An audition only. */
   loop?: boolean;
+  /** End the play, and a loop range, at this frame; checks that start at or after it are skipped. An audition only. */
+  to?: number;
 }
 
 /** What the pie action arrangement_status answers. */
@@ -939,6 +941,8 @@ export interface AuditionRequest {
   /** A test id: <arrangement> or <arrangement>:<region>. */
   test: string;
   from?: number;
+  /** The frame the play, and a loop range, ends at (#2133). */
+  to?: number;
   loop?: boolean;
 }
 
@@ -946,6 +950,8 @@ export interface AuditionState {
   playId: string;
   test: string;
   from: number;
+  /** The range's end, when the play was given one. */
+  to?: number;
   loop: boolean;
   startedAt: string;
   state: PlayStatus["state"];

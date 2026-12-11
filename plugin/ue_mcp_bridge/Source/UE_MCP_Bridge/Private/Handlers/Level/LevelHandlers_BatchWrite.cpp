@@ -26,6 +26,7 @@
 // would be worse than no batch at all.
 
 #include "LevelHandlers.h"
+#include "LevelBatchSelector.h"
 #include "LevelSpawnFinalize.h"
 
 #include "Components/ActorComponent.h"
@@ -59,138 +60,6 @@ namespace
 	constexpr int32 MCPBatchDefaultMaxSpawn = 500;
 	constexpr int32 MCPBatchHardMaxSpawn = 5000;
 	constexpr double MCPBatchMinSplineSpacing = 1.0;
-
-	/**
-	 * The selector every action in this file shares.
-	 *
-	 * Naming rule, and it is a rule rather than a style: a parameter that says
-	 * `label` matches the EDITOR LABEL, a parameter that says `name` matches
-	 * the internal object name, `Prefix` is a prefix and `Contains` is a
-	 * substring. Two level actions that took similar-sounding filters and
-	 * matched different things is exactly how #963 happened.
-	 */
-	struct FMCPBatchSelector
-	{
-		TArray<FString> ActorLabels;
-		FString LabelPrefix;
-		FString LabelContains;
-		FString Tag;
-		UClass* ActorClass = nullptr;
-		FString ActorClassFallback;
-		bool bMatchSubclasses = true;
-		FString FolderPath;
-		FString FolderPathPrefix;
-		bool bAny = false;
-	};
-
-	TSharedPtr<FJsonValue> MCPBatchReadSelector(
-		const TSharedPtr<FJsonObject>& Params,
-		FMCPBatchSelector& OutSelector)
-	{
-		const TArray<TSharedPtr<FJsonValue>>* LabelValues = nullptr;
-		if (TryGetArrayParam(Params, TEXT("actorLabels"), LabelValues) && LabelValues)
-		{
-			OutSelector.ActorLabels = JsonArrayToStringList(LabelValues);
-		}
-		OutSelector.LabelPrefix = OptionalString(Params, TEXT("labelPrefix"));
-		OutSelector.LabelContains = OptionalString(Params, TEXT("labelContains"));
-		OutSelector.Tag = OptionalString(Params, TEXT("tag"));
-		OutSelector.FolderPath = OptionalString(Params, TEXT("folderPath"));
-		OutSelector.FolderPathPrefix = OptionalString(Params, TEXT("folderPathPrefix"));
-		OutSelector.bMatchSubclasses = OptionalBool(Params, TEXT("matchSubclasses"), true);
-
-		const FString ClassSpec = OptionalString(Params, TEXT("classFilter"));
-		if (!ClassSpec.IsEmpty())
-		{
-			OutSelector.ActorClass = MCPResolveClassOfType(ClassSpec, AActor::StaticClass(), true);
-			if (!OutSelector.ActorClass)
-			{
-				// Substring on the class name is what the older level actions
-				// accept, so a call that used to work keeps working.
-				OutSelector.ActorClassFallback = ClassSpec;
-			}
-		}
-
-		OutSelector.bAny =
-			!OutSelector.ActorLabels.IsEmpty() ||
-			!OutSelector.LabelPrefix.IsEmpty() ||
-			!OutSelector.LabelContains.IsEmpty() ||
-			!OutSelector.Tag.IsEmpty() ||
-			OutSelector.ActorClass != nullptr ||
-			!OutSelector.ActorClassFallback.IsEmpty() ||
-			!OutSelector.FolderPath.IsEmpty() ||
-			!OutSelector.FolderPathPrefix.IsEmpty();
-
-		return nullptr;
-	}
-
-	bool MCPBatchActorMatches(const FMCPBatchSelector& Selector, AActor* Actor, const FString& Label)
-	{
-		if (!Selector.ActorLabels.IsEmpty() && !Selector.ActorLabels.Contains(Label)) return false;
-		if (!Selector.LabelPrefix.IsEmpty() && !Label.StartsWith(Selector.LabelPrefix, ESearchCase::CaseSensitive)) return false;
-		if (!Selector.LabelContains.IsEmpty() && !Label.Contains(Selector.LabelContains, ESearchCase::IgnoreCase)) return false;
-		if (!Selector.Tag.IsEmpty() && !Actor->ActorHasTag(FName(*Selector.Tag))) return false;
-		if (Selector.ActorClass)
-		{
-			const bool bMatches = Selector.bMatchSubclasses
-				? Actor->IsA(Selector.ActorClass)
-				: (Actor->GetClass() == Selector.ActorClass);
-			if (!bMatches) return false;
-		}
-		else if (!Selector.ActorClassFallback.IsEmpty() &&
-			!Actor->GetClass()->GetName().Contains(Selector.ActorClassFallback, ESearchCase::IgnoreCase))
-		{
-			return false;
-		}
-		return MCPActorInFolder(Actor, Selector.FolderPath, Selector.FolderPathPrefix);
-	}
-
-	/** Every actor the selector picks, in a deterministic order. */
-	void MCPBatchCollectActors(UWorld* World, const FMCPBatchSelector& Selector, TArray<AActor*>& OutActors)
-	{
-		OutActors.Reset();
-		for (TActorIterator<AActor> It(World); It; ++It)
-		{
-			AActor* Actor = *It;
-			if (!Actor) continue;
-			if (MCPBatchActorMatches(Selector, Actor, Actor->GetActorLabel()))
-			{
-				OutActors.Add(Actor);
-			}
-		}
-		OutActors.Sort([](const AActor& A, const AActor& B)
-		{
-			return A.GetPathName() < B.GetPathName();
-		});
-	}
-
-	/**
-	 * Labels the selector asked for by exact name and did not find.
-	 *
-	 * A destructive or sweeping call that matched nothing must say so with the
-	 * reason, not return success and a zero. That is #963's actual harm.
-	 */
-	TArray<FString> MCPBatchMissingLabels(const FMCPBatchSelector& Selector, const TArray<AActor*>& Matched)
-	{
-		TArray<FString> Missing;
-		if (Selector.ActorLabels.IsEmpty())
-		{
-			return Missing;
-		}
-		TSet<FString> Found;
-		for (AActor* Actor : Matched)
-		{
-			Found.Add(Actor->GetActorLabel());
-		}
-		for (const FString& Label : Selector.ActorLabels)
-		{
-			if (!Found.Contains(Label))
-			{
-				Missing.Add(Label);
-			}
-		}
-		return Missing;
-	}
 
 	/** Pull the { ok, error } verdict out of a delegated single-item handler. */
 	void MCPBatchReadVerdict(const TSharedPtr<FJsonValue>& Response, bool& bOutOk, FString& OutError, FString& OutPrevious)
@@ -1779,7 +1648,9 @@ TSharedPtr<FJsonValue> FLevelHandlers::PlaceActorsBatch(const TSharedPtr<FJsonOb
 		return Mesh;
 	};
 
-	int32 Spawned = 0, FailedMesh = 0, FailedSpawn = 0;
+	TMap<FString, UMaterialInterface*> MaterialCache;
+	int32 Spawned = 0, FailedMesh = 0, FailedSpawn = 0, FailedMaterial = 0;
+	TArray<TSharedPtr<FJsonValue>> SpawnedPaths;
 	TArray<TSharedPtr<FJsonValue>> Labels;
 	TArray<TSharedPtr<FJsonValue>> Errors;
 	// Attached after every spawn, so a parent may come later in the same batch (#1263).
@@ -1795,6 +1666,27 @@ TSharedPtr<FJsonValue> FLevelHandlers::PlaceActorsBatch(const TSharedPtr<FJsonOb
 
 		FString MeshPath;
 		Row->TryGetStringField(TEXT("staticMesh"), MeshPath);
+		// #2223: shape names an engine basic shape, so a blockout needs no mesh paths.
+		FString Shape;
+		if (Row->TryGetStringField(TEXT("shape"), Shape) && !Shape.IsEmpty())
+		{
+			static const TCHAR* Shapes[] = { TEXT("Cube"), TEXT("Sphere"), TEXT("Cylinder"), TEXT("Cone"), TEXT("Plane") };
+			FString Matched;
+			for (const TCHAR* Known : Shapes) if (Shape.Equals(Known, ESearchCase::IgnoreCase)) Matched = Known;
+			if (Matched.IsEmpty() || !MeshPath.IsEmpty())
+			{
+				FailedMesh++;
+				TSharedPtr<FJsonObject> Err = MakeShared<FJsonObject>();
+				Err->SetNumberField(TEXT("index"), i);
+				Err->SetStringField(TEXT("shape"), Shape);
+				Err->SetStringField(TEXT("reason"), Matched.IsEmpty()
+					? TEXT("unknown_shape: use Cube, Sphere, Cylinder, Cone or Plane")
+					: TEXT("shape_and_static_mesh: give one of shape or staticMesh"));
+				Errors.Add(MakeShared<FJsonValueObject>(Err));
+				continue;
+			}
+			MeshPath = FString::Printf(TEXT("/Engine/BasicShapes/%s.%s"), *Matched, *Matched);
+		}
 		UStaticMesh* Mesh = ResolveMesh(MeshPath);
 		if (!Mesh)
 		{
@@ -1803,6 +1695,35 @@ TSharedPtr<FJsonValue> FLevelHandlers::PlaceActorsBatch(const TSharedPtr<FJsonOb
 			Err->SetNumberField(TEXT("index"), i);
 			Err->SetStringField(TEXT("staticMesh"), MeshPath);
 			Err->SetStringField(TEXT("reason"), TEXT("static_mesh_not_found"));
+			Errors.Add(MakeShared<FJsonValueObject>(Err));
+			continue;
+		}
+		// Materials resolve before the spawn, so a bad path leaves no half-made actor.
+		TArray<UMaterialInterface*> RowMaterials;
+		FString MaterialPath;
+		TArray<FString> MaterialPaths;
+		if (Row->TryGetStringField(TEXT("material"), MaterialPath) && !MaterialPath.IsEmpty()) MaterialPaths.Add(MaterialPath);
+		const TArray<TSharedPtr<FJsonValue>>* MaterialValues = nullptr;
+		if (Row->TryGetArrayField(TEXT("materials"), MaterialValues) && MaterialValues)
+		{
+			for (const TSharedPtr<FJsonValue>& V : *MaterialValues) { FString P; MaterialPaths.Add(V.IsValid() && V->TryGetString(P) ? P : FString()); }
+		}
+		FString BadMaterial;
+		for (const FString& Path : MaterialPaths)
+		{
+			if (Path.IsEmpty()) { RowMaterials.Add(nullptr); continue; }
+			UMaterialInterface** Cached = MaterialCache.Find(Path);
+			UMaterialInterface* Material = Cached ? *Cached : MaterialCache.Add(Path, LoadObject<UMaterialInterface>(nullptr, *Path));
+			if (!Material) { BadMaterial = Path; break; }
+			RowMaterials.Add(Material);
+		}
+		if (!BadMaterial.IsEmpty())
+		{
+			FailedMaterial++;
+			TSharedPtr<FJsonObject> Err = MakeShared<FJsonObject>();
+			Err->SetNumberField(TEXT("index"), i);
+			Err->SetStringField(TEXT("material"), BadMaterial);
+			Err->SetStringField(TEXT("reason"), TEXT("material_not_found"));
 			Errors.Add(MakeShared<FJsonValueObject>(Err));
 			continue;
 		}
@@ -1829,6 +1750,10 @@ TSharedPtr<FJsonValue> FLevelHandlers::PlaceActorsBatch(const TSharedPtr<FJsonOb
 		{
 			SMC->SetStaticMesh(Mesh);
 			SMC->SetWorldScale3D(Scale);
+			for (int32 Slot = 0; Slot < RowMaterials.Num(); ++Slot)
+			{
+				if (RowMaterials[Slot]) SMC->SetMaterial(Slot, RowMaterials[Slot]);
+			}
 		}
 
 		FString Label;
@@ -1836,6 +1761,12 @@ TSharedPtr<FJsonValue> FLevelHandlers::PlaceActorsBatch(const TSharedPtr<FJsonOb
 		{
 			SMA->SetActorLabel(Label);
 		}
+		FString Folder;
+		if (Row->TryGetStringField(TEXT("folder"), Folder) && !Folder.IsEmpty())
+		{
+			SMA->SetFolderPath(FName(*Folder));
+		}
+		SpawnedPaths.Add(MakeShared<FJsonValueString>(SMA->GetPathName()));
 		const TArray<TSharedPtr<FJsonValue>>* TagValues = nullptr;
 		if (Row->TryGetArrayField(TEXT("tags"), TagValues) && TagValues)
 		{
@@ -1927,7 +1858,9 @@ TSharedPtr<FJsonValue> FLevelHandlers::PlaceActorsBatch(const TSharedPtr<FJsonOb
 	Result->SetNumberField(TEXT("spawned"), Spawned);
 	Result->SetNumberField(TEXT("failedMesh"), FailedMesh);
 	Result->SetNumberField(TEXT("failedSpawn"), FailedSpawn);
+	Result->SetNumberField(TEXT("failedMaterial"), FailedMaterial);
 	Result->SetArrayField(TEXT("labels"), Labels);
+	Result->SetArrayField(TEXT("actorPaths"), SpawnedPaths);
 	if (Attachments.Num() > 0)
 	{
 		Result->SetNumberField(TEXT("attached"), Attached);
@@ -1935,8 +1868,16 @@ TSharedPtr<FJsonValue> FLevelHandlers::PlaceActorsBatch(const TSharedPtr<FJsonOb
 		Result->SetArrayField(TEXT("attachments"), Attachments);
 	}
 	if (Errors.Num() > 0) Result->SetArrayField(TEXT("errors"), Errors);
-	Result->SetBoolField(TEXT("rollbackPossible"), false);
-	Result->SetStringField(TEXT("rollbackNote"),
-		TEXT("Undoing this means deleting the actors it spawned, and level(delete_actor) takes one actor path per call while level(delete_actors) takes filters rather than a path list. Deleting by the labels these actors carry would reach any namesake as well, so no inverse is named. labels[] is the list to delete one at a time."));
+	// #2223: the spawned actors are deleted by their exact paths, so no namesake is touched.
+	if (SpawnedPaths.Num() > 0)
+	{
+		TSharedPtr<FJsonObject> Payload = MakeShared<FJsonObject>();
+		Payload->SetArrayField(TEXT("actorPaths"), SpawnedPaths);
+		MCPSetRollback(Result, TEXT("delete_actor"), Payload);
+	}
+	else
+	{
+		MCPSetNoRollback(Result, TEXT("Nothing was spawned."));
+	}
 	return MCPResult(Result);
 }

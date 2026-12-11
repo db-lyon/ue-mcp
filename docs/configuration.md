@@ -224,6 +224,18 @@ Who starts playtest runs (`pie(action="script_run")` and `pie(action="script_rep
 
 Set it with `npx ue-mcp playtest mode <manual|automatic>`. Add `--editor <name>` to scope it to one project; `clear` clears it. A project's setting wins over the user one. A daemon extension reads and sets it through `api.modes` (feature `modes.playtest`); its own `api.callAction` calls are not refused, so it applies its own rule.
 
+### Skills folder
+
+`init`, `deploy` and `plugin install` put ue-mcp's skills and every plugin's into `.claude/skills/`, the folder Claude Code reads. To keep one copy for every agent in the Agent Skills folder instead, set the folder in `ue-mcp.yml` (or per machine in `ue-mcp.local.yml`):
+
+```yaml
+ue-mcp:
+  skills:
+    dir: .agents/skills
+```
+
+The path is relative to the project and must stay inside it. Claude Code still reads only `.claude/skills`, so link that folder to the one you chose. Ownership in `.ue-mcp/skills.json` follows the configured folder. A skill that differs from the packaged copy only in its line endings, as a checkout that converts them leaves it, counts as current and is not rewritten.
+
 ### User-machine state (`~/.ue-mcp/`)
 
 Files ue-mcp writes for itself. None belong in your project or in version control.
@@ -332,7 +344,7 @@ A client entry launching `ue-mcp@latest` against a project whose binary bridge c
 | `npx ue-mcp daemon run` | Run the daemon in the foreground. |
 | `npx ue-mcp daemon open` | Print the URL of the client UI it serves, if one is installed. `--browser` opens it. |
 | `npx ue-mcp install <name> [project]` | Install by name, for example `npx ue-mcp install studio` for [Studio](studio.md) or `npx ue-mcp install anthropic` for the [flow model provider](flows.md#agent-steps). It is `extension install` with the name looked up in the install index, `install-index.json` in the ue-mcp repository, read from its main branch at install time, so everything below applies. |
-| `npx ue-mcp extension install <source> [--sha256 <hex>] [project]` | Install a daemon extension into `~/.ue-mcp/extensions/<name>@<version>/`, record the project at that version, and restart the project's daemon to load it. The source is a name `install` knows, a zip, a URL with its SHA-256, or a release manifest (`.json` with `url` and `sha256`). A manifest can also name an editor plugin: `pluginChannel` is the URL of a `plugin.json` listing one build per engine, each with its `url` and `sha256`, and `pluginMin` the oldest version that works. Then a project that is not set up for ue-mcp is set up as `init --yes --install binary` would, and the build for the project's engine is verified and put in its `Plugins/` folder and enabled in its `.uproject`. Versions sit side by side: each project loads the version it records. `extension use <name> <version> [project]` moves a project to an installed version, `extension list [project]` shows every installed version and the one the project records, and `extension remove <name>` removes every version. A version no project records is removed on the next install. |
+| `npx ue-mcp extension install <source> [--sha256 <hex>] [project]` | Install a daemon extension into `~/.ue-mcp/extensions/<name>@<version>/`, record the project at that version, and restart the project's daemon to load it. The source is a name `install` knows, a zip, a URL with its SHA-256, or a release manifest (`.json` with `url` and `sha256`). A manifest can also name an editor plugin: `pluginChannel` is the URL of a `plugin.json` listing one build per engine, each with its `url` and `sha256`, and `pluginMin` the oldest version that works. Then a project that is not set up for ue-mcp is set up as `init --yes --install binary` would (`--bridge source` or `--bridge both` picks another install mode, and switches a bridge already installed in another), and the build for the project's engine is verified and put in its `Plugins/` folder and enabled in its `.uproject`. Versions sit side by side: each project loads the version it records. `extension use <name> <version> [project]` moves a project to an installed version, `extension list [project]` shows every installed version and the one the project records, and `extension remove <name>` removes every version. A version no project records is removed on the next install. |
 
 The daemon listens on 127.0.0.1 only, and every request needs the token in `~/.ue-mcp/daemons/<key>.json`, which only your user can read.
 

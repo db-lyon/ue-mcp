@@ -4,8 +4,19 @@
 #include "HandlerCheckpoint.h"
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "AssetRegistry/IAssetRegistry.h"
+#include "AssetCompilingManager.h"
+#include "ComponentRecreateRenderStateContext.h"
 #include "Editor.h"
 #include "FileHelpers.h"
+#include "LevelEditorViewport.h"
+#include "MaterialEditingLibrary.h"
+#include "Materials/MaterialFunctionInterface.h"
+#include "Materials/MaterialInstance.h"
+#include "Materials/MaterialInterface.h"
+#include "RenderingThread.h"
+#include "ShaderCompiler.h"
+#include "UObject/PackageReload.h"
+#include "UObject/UObjectIterator.h"
 #include "HAL/FileManager.h"
 #include "Misc/ConfigCacheIni.h"
 #include "Misc/FileHelper.h"
@@ -115,6 +126,107 @@ namespace
 	{
 		return GEditor && (GEditor->PlayWorld != nullptr || GEditor->IsPlaySessionInProgress());
 	}
+
+	bool CheckpointHoldsMaterial(UPackage* Package)
+	{
+		bool bFound = false;
+		ForEachObjectWithPackage(Package, [&bFound](UObject* Object)
+		{
+			bFound = Object->IsA<UMaterialInterface>() || Object->IsA<UMaterialFunctionInterface>();
+			return !bFound;
+		}, /*bIncludeNestedObjects*/ false);
+		return bFound;
+	}
+
+	bool CheckpointParentIn(const UMaterialInstance* Instance, const TSet<UMaterialInterface*>& Reloaded)
+	{
+		// A depth cap guards a parent loop a broken asset could hold.
+		UMaterialInterface* Parent = Instance->Parent;
+		for (int32 Depth = 0; Parent && Depth < 64; ++Depth)
+		{
+			if (Reloaded.Contains(Parent)) return true;
+			const UMaterialInstance* AsInstance = Cast<UMaterialInstance>(Parent);
+			Parent = AsInstance ? AsInstance->Parent.Get() : nullptr;
+		}
+		return false;
+	}
+
+	/**
+	 * Reload repoints a material instance's Parent property at the reloaded
+	 * material by serialization alone, so the instance's render proxy still
+	 * points at the old material's. The garbage collection that ends the reload
+	 * frees that, and the next draw of the instance reads freed memory: the
+	 * D3D12 access violation after reverting a material (ue-mcp-studio#184).
+	 * Re-initialising each dependent instance before that collection moves its
+	 * proxy to the new parent. Materials that use a reloaded material function
+	 * are recompiled against the new function once the reload is done.
+	 */
+	struct FCheckpointMaterialReloadFixup
+	{
+		TSet<UMaterialInterface*> Materials;
+		TArray<TWeakObjectPtr<UMaterialFunctionInterface>> Functions;
+		int32 InstancesUpdated = 0;
+		FDelegateHandle Handle;
+
+		FCheckpointMaterialReloadFixup()
+		{
+			Handle = FCoreUObjectDelegates::OnPackageReloaded.AddRaw(this, &FCheckpointMaterialReloadFixup::OnReloaded);
+		}
+
+		~FCheckpointMaterialReloadFixup()
+		{
+			FCoreUObjectDelegates::OnPackageReloaded.Remove(Handle);
+		}
+
+		void OnReloaded(EPackageReloadPhase Phase, FPackageReloadedEvent* Event)
+		{
+			if (Phase == EPackageReloadPhase::PostPackageFixup && Event)
+			{
+				for (const TPair<UObject*, UObject*>& Pair : Event->GetRepointedObjects())
+				{
+					if (UMaterialInterface* Material = Cast<UMaterialInterface>(Pair.Value)) Materials.Add(Material);
+					else if (UMaterialFunctionInterface* Function = Cast<UMaterialFunctionInterface>(Pair.Value)) Functions.AddUnique(Function);
+				}
+			}
+			else if (Phase == EPackageReloadPhase::PostBatchPreGC && Materials.Num() > 0)
+			{
+				TArray<UMaterialInstance*> Dependents;
+				for (TObjectIterator<UMaterialInstance> It; It; ++It)
+				{
+					UMaterialInstance* Instance = *It;
+					if (!IsValid(Instance) || Instance->HasAnyFlags(RF_NewerVersionExists | RF_ClassDefaultObject)) continue;
+					if (CheckpointParentIn(Instance, Materials)) Dependents.Add(Instance);
+				}
+				for (UMaterialInstance* Instance : Dependents)
+				{
+					Instance->PostEditChange();
+					++InstancesUpdated;
+				}
+				FlushRenderingCommands();
+			}
+		}
+
+		/**
+		 * After the reload: recompile what uses a reloaded function, and redraw
+		 * what drew a reloaded material. Components kept the render state built
+		 * from the old material's proxy, so the viewport went on drawing the
+		 * reverted look until the material was edited again (ue-mcp-studio#180).
+		 */
+		void Finish()
+		{
+			for (const TWeakObjectPtr<UMaterialFunctionInterface>& Function : Functions)
+			{
+				if (Function.IsValid()) UMaterialEditingLibrary::UpdateMaterialFunction(Function.Get(), nullptr);
+			}
+			if (Materials.Num() == 0 && Functions.Num() == 0) return;
+			FAssetCompilingManager::Get().FinishAllCompilation();
+			if (GShaderCompilingManager) GShaderCompilingManager->FinishAllCompilation();
+			{
+				FGlobalComponentRecreateRenderStateContext Recreate;
+			}
+			if (GEditor) GEditor->RedrawAllViewports();
+		}
+	};
 }
 
 void MCPCheckpointRecordBeforeWrite(const FString& Filename)
@@ -247,12 +359,21 @@ TSharedPtr<FJsonValue> FCheckpointHandlers::PrepareRestore(const TSharedPtr<FJso
 	TArray<FString> Detached;
 	if (FilesValue.IsValid() && FilesValue->Type == EJson::Array)
 	{
+		// A shader compile still running for a material about to be replaced
+		// finishes against an object the reload frees; let it land first.
+		bool bShadersFinished = false;
 		for (const TSharedPtr<FJsonValue>& V : FilesValue->AsArray())
 		{
 			const FString PackageName = CheckpointPackageOf(V->AsString());
 			if (PackageName.IsEmpty()) continue;
 			UPackage* Package = FindPackage(nullptr, *PackageName);
 			if (!Package) continue;
+			if (!bShadersFinished && GShaderCompilingManager && CheckpointHoldsMaterial(Package))
+			{
+				GShaderCompilingManager->FinishAllCompilation();
+				FlushRenderingCommands();
+				bShadersFinished = true;
+			}
 			for (UObject* Asset : CheckpointAssetsIn(Package))
 			{
 				if (Editors && Editors->FindEditorsForAsset(Asset).Num() > 0)
@@ -329,9 +450,37 @@ TSharedPtr<FJsonValue> FCheckpointHandlers::FinishRestore(const TSharedPtr<FJson
 	}
 
 	FText Error;
+	int32 InstancesUpdated = 0;
 	if (ToReload.Num() > 0)
 	{
+		FCheckpointMaterialReloadFixup MaterialFixup;
+		// Reloading the open map resets each level viewport's game view (G), which a restore must not change
+		// (ue-mcp-studio#181). Kept per viewport, by position where the reload replaced the clients.
+		TArray<bool> GameView;
+		TArray<FLevelEditorViewportClient*> ViewportsBefore;
+		if (GEditor)
+		{
+			for (FLevelEditorViewportClient* Client : GEditor->GetLevelViewportClients())
+			{
+				ViewportsBefore.Add(Client);
+				GameView.Add(Client && Client->IsInGameView());
+			}
+		}
 		UPackageTools::ReloadPackages(ToReload, Error, UPackageTools::EReloadPackagesInteractionMode::AssumePositive);
+		MaterialFixup.Finish();
+		if (GEditor)
+		{
+			const TArray<FLevelEditorViewportClient*>& ViewportsAfter = GEditor->GetLevelViewportClients();
+			for (int32 i = 0; i < ViewportsAfter.Num(); ++i)
+			{
+				FLevelEditorViewportClient* Client = ViewportsAfter[i];
+				if (!Client) continue;
+				int32 Was = ViewportsBefore.IndexOfByKey(Client);
+				if (Was == INDEX_NONE && ViewportsAfter.Num() == ViewportsBefore.Num()) Was = i;
+				if (GameView.IsValidIndex(Was) && Client->IsInGameView() != GameView[Was]) Client->SetGameView(GameView[Was]);
+			}
+		}
+		InstancesUpdated = MaterialFixup.InstancesUpdated;
 	}
 	if (ToUnload.Num() > 0)
 	{
@@ -360,6 +509,7 @@ TSharedPtr<FJsonValue> FCheckpointHandlers::FinishRestore(const TSharedPtr<FJson
 	Result->SetArrayField(TEXT("unloaded"), CheckpointStrings(Unloaded));
 	Result->SetArrayField(TEXT("configsReloaded"), CheckpointStrings(ConfigsReloaded));
 	Result->SetArrayField(TEXT("reopened"), CheckpointStrings(Reopened));
+	Result->SetNumberField(TEXT("materialInstancesUpdated"), InstancesUpdated);
 	if (!Error.IsEmpty()) Result->SetStringField(TEXT("warning"), Error.ToString());
 	return MCPResult(Result);
 }

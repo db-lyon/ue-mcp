@@ -108,9 +108,12 @@ namespace UEMCPEpicMCP
 	}
 
 	// The names Epic's tool-search mode registers; each dispatches into the registry.
+	// 5.8 registers describe_toolset; 5.9 replaced it with describe_toolsets and describe_tools.
+	// Epic keeps the name constants in a private header, so they are spelled out here.
 	static bool IsToolSearchMetaTool(const FString& Name)
 	{
-		return Name == TEXT("list_toolsets") || Name == TEXT("describe_toolset") || Name == TEXT("call_tool");
+		return Name == TEXT("list_toolsets") || Name == TEXT("describe_toolset") || Name == TEXT("describe_toolsets")
+			|| Name == TEXT("describe_tools") || Name == TEXT("call_tool");
 	}
 
 	/** Qualified names of every registry tool, which Epic's eager mode registers as adapters under the same name. */

@@ -79,6 +79,11 @@ describe("wiring", () => {
     });
     expect(res.connected).toBe(2);
     expect(res.failed).toBe(0);
+    // #2067: each new wire carries its disconnect_pins inverse.
+    for (const entry of rows(res, "results")) {
+      expect((entry.rollback as Json)?.method).toBe("disconnect_pins");
+    }
+    expect(String(res.rollbackNote)).toContain("disconnect_pins");
     const edges = await execEdges();
     expect(hasEdge(edges, eventId, branchId)).toBe(true);
     expect(hasEdge(edges, branchId, printId)).toBe(true);

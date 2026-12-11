@@ -3,7 +3,7 @@
  * `ue-mcp extension <install|use|remove|list>`, and `ue-mcp install`, which
  * is `extension install` under the name users are given.
  *
- *   install <name|zip|url> [--sha256 <hex>] [project] [--json]
+ *   install <name|zip|url> [--sha256 <hex>] [--bridge <binary|source|both>] [project] [--json]
  *   use <name> <version> [project] [--json]
  *   remove <name> [project] [--json]
  *   list [project] [--json]
@@ -26,6 +26,7 @@ import { installExtension, isManifestUrl, readExtensionManifest, removeExtension
 import { isInstallName, resolveInstallName } from "../daemon/install-names.js";
 import { installEditorPlugin, pickEditorPluginBuild } from "../editor/editor-plugin.js";
 import { ensurePluginsEnabled, ensureSetUp } from "./init-core.js";
+import type { InstallMode } from "../editor/install-marker.js";
 import { installedCopies, migrateLegacy, recordedVersion, versionsOf } from "../daemon/extension-versions.js";
 import { ensureDaemon } from "../daemon/shim.js";
 import { stopDaemon } from "../daemon/client.js";
@@ -51,7 +52,7 @@ async function restartDaemon(uproject: string): Promise<boolean> {
  * Install `target` (a short name, a zip, a URL or a release manifest) for
  * `uproject`, saying each step as it lands. Returns what --json prints.
  */
-async function install(target: string, sha256: string | undefined, uproject: string | undefined, say: (line: string) => void): Promise<Record<string, unknown>> {
+async function install(target: string, sha256: string | undefined, uproject: string | undefined, say: (line: string) => void, bridge?: InstallMode): Promise<Record<string, unknown>> {
   const named = isInstallName(target) ? await resolveInstallName(target) : null;
   const source = named?.manifest ?? target;
   const manifest = isManifestUrl(source) ? await readExtensionManifest(source) : null;
@@ -63,9 +64,9 @@ async function install(target: string, sha256: string | undefined, uproject: str
   // whose engine has none is left as it was instead of half set up.
   const picked = plugin && uproject ? await pickEditorPluginBuild(plugin, uproject, manifest.pluginMin) : undefined;
 
-  // An editor plugin needs the bridge beside it, so the project is set up first.
+  // An editor plugin needs the bridge beside it, so the project is set up first, in the install mode --bridge names.
   if (plugin && uproject) {
-    const setup = await ensureSetUp(uproject);
+    const setup = await ensureSetUp(uproject, bridge);
     if (setup && !setup.ok) throw new Error(`setting up ue-mcp in ${uproject} failed: ${setup.error}`);
     if (setup) {
       result.setup = setup.steps;
@@ -84,6 +85,7 @@ async function install(target: string, sha256: string | undefined, uproject: str
     ensurePluginsEnabled(uproject, [p.name]);
     result.editorPlugin = p;
     say(p.changed ? `installed the ${p.title} editor plugin ${p.version}` : `the ${p.title} editor plugin ${p.version} is already installed`);
+    if (p.compiles) say(`it has no build for this platform yet, so Unreal builds it from its source when the project opens`);
   } else if (plugin) {
     warn("no .uproject here, so no project was set up: run this again in the project folder or name its .uproject");
   }
@@ -98,6 +100,7 @@ async function install(target: string, sha256: string | undefined, uproject: str
 const FLAGS = [
   { name: "--json", description: "Print one JSON document" },
   { name: "--sha256", value: "<hex>", description: "install: expected archive digest" },
+  { name: "--bridge", value: "<binary|source|both>", description: "install: how the bridge is installed when the extension's editor plugin sets the project up; switches an installed bridge to it" },
 ];
 
 export const usage: CliUsage = {
@@ -125,7 +128,8 @@ export async function run(argv: string[]): Promise<number | void> {
     process.stdout.write(JSON.stringify(v, null, 2) + "\n");
   };
   const sha256 = flagValue(argv, "--sha256");
-  const positional = argv.filter((a, i) => !a.startsWith("--") && argv[i - 1] !== "--sha256");
+  const bridge = flagValue(argv, "--bridge");
+  const positional = argv.filter((a, i) => !a.startsWith("--") && argv[i - 1] !== "--sha256" && argv[i - 1] !== "--bridge");
   const [sub, target] = positional;
   // use takes a version before the project; list takes no target.
   const projectArg = sub === "use" ? positional[3] : sub === "list" ? positional[1] : positional[2];
@@ -148,10 +152,11 @@ export async function run(argv: string[]): Promise<number | void> {
       return 0;
     }
     if (sub === "install" && target) {
+      if (bridge !== undefined && bridge !== "binary" && bridge !== "source" && bridge !== "both") throw new Error(`--bridge must be binary, source or both, not '${bridge}'`);
       // Setup and warnings print as they go; with --json that goes to stderr.
       const restore = json ? redirectConsoleToStderr() : () => {};
       try {
-        const result = await install(target, sha256, uproject, json ? () => undefined : ok);
+        const result = await install(target, sha256, uproject, json ? () => undefined : ok, bridge);
         if (json) out({ ok: true, ...result });
       } finally {
         restore();

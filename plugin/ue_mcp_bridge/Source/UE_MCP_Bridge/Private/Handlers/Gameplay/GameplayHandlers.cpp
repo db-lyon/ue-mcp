@@ -341,7 +341,8 @@ void FGameplayHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 		MCPParam::Optional(TEXT("displayName"), EType::String, TEXT("Display name written onto UPlayerMappableKeySettings")),
 		MCPParam::Optional(TEXT("displayCategory"), EType::String, TEXT("Display category (Movement, Combat, ...) written onto UPlayerMappableKeySettings")),
 		MCPParam::Optional(TEXT("settingBehavior"), EType::String, TEXT("Per-mapping behavior: InheritSettingsFromAction, OverrideSettings or IgnoreSettings")).Enum({ TEXT("InheritSettingsFromAction"), TEXT("OverrideSettings"), TEXT("IgnoreSettings") }),
-		MCPParam::Optional(TEXT("playerMappableKeySettings"), EType::Object, TEXT("Per-mapping reflected settings fields; null clears the override subobject")).Nullable(),
+		MCPParam::Optional(TEXT("playerMappableKeySettings"), EType::Object, TEXT("Reflected settings fields, including a settingsClass subclass's own; null clears a per-mapping override subobject")).Nullable(),
+		MCPParam::Optional(TEXT("settingsClass"), EType::String, TEXT("UPlayerMappableKeySettings subclass to instance, by class path (/Script/Module.Class, a Blueprint's _C path) or name; a different class replaces the subobject, keeping the fields both share")),
 		MCPSharedParam::DryRun().Describe(TEXT("Validate and report proposed settings without changing the asset (default false)")),
 		SaveFlag(),
 	}, MCPSpec::ExactlyOne({ { TEXT("inputActionPath") }, { TEXT("imcPath"), TEXT("mappingIndex") } }));
@@ -444,6 +445,8 @@ void FGameplayHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 		LivePie(),
 		MCPParam::Optional(TEXT("includeAuxNodes"), EType::Boolean, TEXT("Include the decorators and services currently active (default true)")),
 		MCPParam::Optional(TEXT("includeDebugStrings"), EType::Boolean, TEXT("Include the engine's DescribeActiveTasks / DescribeActiveTrees dumps (default true)")),
+		MCPParam::Optional(TEXT("includeBlackboard"), EType::Boolean, TEXT("Include every blackboard key with its typed value (default true)")),
+		MCPParam::Optional(TEXT("includePawn"), EType::Boolean, TEXT("Include the controlled pawn's state: alive, possessed, health, moveStatus, focusActor, currentMontage (default true)")),
 	});
 	Registry.RegisterHandler(TEXT("get_live_blackboard"), &GetLiveBlackboard, {
 		LiveActorLabel(),
@@ -711,6 +714,12 @@ void FGameplayHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 		MCPParam::Optional(TEXT("nodeName"), EType::String, TEXT("Display name for the new node")),
 		MCPParam::Optional(TEXT("properties"), EType::Object, TEXT("UPROPERTY writes on the new node, as a map of property path to value")),
 		MCPParam::Optional(TEXT("blackboardKeys"), EType::Object, TEXT("Map of FBlackboardKeySelector property to blackboard key name, e.g. {BlackboardKey: 'TargetActor'}; resolved against the tree's blackboard")),
+	});
+	Registry.RegisterHandler(TEXT("build_behavior_tree"), &BuildBehaviorTree, {
+		BTAssetPath(TEXT("BehaviorTree asset path; created when missing")),
+		MCPParam::Optional(TEXT("blackboard"), EType::Object, TEXT("{path, keys: [{name, type?, baseClass?, enumType?}]}: the blackboard is created when missing, keys it lacks are added, and the tree is bound to it")),
+		MCPParam::Required(TEXT("tree"), EType::Object, TEXT("The root composite: {class, name?, decorators?: [{class, name?, keys?, properties?}], services?: [...], properties?, keys?: {selector property: key name}, children?: [nodes of the same shape]}")),
+		MCPParam::Optional(TEXT("onConflict"), EType::String, TEXT("replace (default): remove what is under the root first | fail: refuse a tree that already has nodes")),
 	});
 	Registry.RegisterHandler(TEXT("move_bt_node"), &MoveBTNode, {
 		BTAssetPath(TEXT("BehaviorTree asset path")),
@@ -2028,7 +2037,10 @@ TSharedPtr<FJsonValue> FGameplayHandlers::GetStateTreeRuntime(const TSharedPtr<F
 		return MCPResult(Result);
 	}
 
-	FStateTreeExecutionContext Context(*STComp, *StateTree, *InstanceData);
+	// The component runs its tree with its owning actor as the context owner, and the
+	// instance data checks that owner (#2063), so the read uses the same one.
+	UObject& ContextOwner = STComp->GetOwner() ? static_cast<UObject&>(*STComp->GetOwner()) : static_cast<UObject&>(*STComp);
+	FStateTreeExecutionContext Context(ContextOwner, *StateTree, *InstanceData);
 	const TArray<FName> ActiveNames = Context.GetActiveStateNames();
 	TArray<TSharedPtr<FJsonValue>> Names;
 	for (const FName& N : ActiveNames) Names.Add(MakeShared<FJsonValueString>(N.ToString()));

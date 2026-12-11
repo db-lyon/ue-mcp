@@ -55,13 +55,15 @@ An arrangement has a `level` (a map's package path), a `rate`, and:
 
 A run plays the audible tracks: none muted, and only the soloed ones when any track is soloed.
 
+While a track's clip drives the editor's own player, the person's keyboard, mouse and gamepad are kept out of the PIE game so only the clip moves it. Esc, Shift+F1 and F8 still pass. Before, between and after those spans, and in an arrangement with no track for client 0, the person plays as in any Play In Editor session.
+
 ### Performers
 
 `GET /v1/hub/performers` lists what a track can drive: the editor's player and the first remote clients.
 
 ### Auditions
 
-`POST /v1/hub/play` with `{ test, from?, loop? }` plays an arrangement or one region on the open editor so you can watch it while composing. `from` starts at that frame, the playhead, and skips checks that start before it. `loop` goes back to the loop start at the end until stopped: the playhead, else the region's start, else frame 0. Checks are judged so they show, manual ones are left out, and nothing goes into the run history. It is refused while the editor is in use. `GET /v1/hub/play` reads it, with the loop's `pass`, and `POST /v1/hub/play/stop` stops it.
+`POST /v1/hub/play` with `{ test, from?, to?, loop? }` plays an arrangement or one region on the open editor so you can watch it while composing. `from` starts at that frame, the playhead, and skips checks that start before it. `to` ends the play at that frame, at least one past `from`, so a loop over a range repeats only that range; checks that start at or after it are skipped. `loop` goes back to the loop start at the end until stopped: the playhead, else the region's start, else frame 0. Checks are judged so they show, manual ones are left out, and nothing goes into the run history. It is refused while the editor is in use. `GET /v1/hub/play` reads it, with the loop's `pass`, and `POST /v1/hub/play/stop` stops it.
 
 ### Recording
 
@@ -83,6 +85,8 @@ Queueing a test or a suite adds one item per test. Each plays on a runner:
 - **The open editor**, under the hub's lease: when the hidden editor does not fit, when the test has manual checks (a person judges them in the open editor), or when `runner: "editor"` is asked for. Each queued item's `runnerReason` says why it went where it did. An item starts only while nothing else holds the editor: Play In Editor the hub did not start, a dialog, an editor operation, another session's hold or transaction, or another client's calls. A scheduled item also waits for this computer and every other session to go quiet. `POST /v1/hub/release` stops the hub's run and pauses the queue.
 
 A client may bring its own headless runner through `api.hub.configure({ headless })`. `UE_MCP_HUB_HEADLESS=0` turns ue-mcp's own off.
+
+A run that does not end is stopped and recorded as an error, so it cannot hold the editor and the runs queued behind it. Its deadline is three times its length in real time, counting each hold check's timeout, plus a minute, plus two minutes to start on the open editor or fifteen to launch a hidden one. While a run waits for a verdict the clock stops: a person may take as long as they like.
 
 A run records its test, the runner, the source control revision it ran on, each check's status, frame and message, and any verdict with who gave it. Headless and editor runs go into the same history.
 

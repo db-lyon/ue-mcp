@@ -1210,6 +1210,7 @@ export interface MachineProject {
         bridge: {
             version: string;
             kind: "source" | "binary" | null;
+            mode?: "source" | "binary" | "both" | null;
         } | null;
         config: boolean;
     };
@@ -2124,6 +2125,7 @@ export interface PlayRequest {
     region?: string;
     from?: number;
     loop?: boolean;
+    to?: number;
 }
 export interface PlayStatus {
     runId: string;
@@ -2137,12 +2139,14 @@ export interface PlayStatus {
 export interface AuditionRequest {
     test: string;
     from?: number;
+    to?: number;
     loop?: boolean;
 }
 export interface AuditionState {
     playId: string;
     test: string;
     from: number;
+    to?: number;
     loop: boolean;
     startedAt: string;
     state: PlayStatus["state"];

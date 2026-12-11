@@ -285,7 +285,7 @@ void FPIEHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 	// Recording
 	Registry.RegisterHandler(TEXT("pie_record_arm"), &PieRecordArm, {
 		MCPParam::Optional(TEXT("actions"), EType::Array, TEXT("InputAction paths to record (default: every action bound on the pawn)")).Items(EType::String),
-		MCPParam::Optional(TEXT("track_values"), EType::Array, TEXT("Dotted value paths sampled each frame; sub:<Class>.<path> reads a subsystem, bone:/bonecs:<Bone>.<channel> a bone")).Items(EType::String),
+		MCPParam::Optional(TEXT("track_values"), EType::Array, TEXT("Dotted value paths sampled each frame; sub:<Class>.<path> reads a subsystem, bone:/bonecs:<Bone>.<channel> a bone, bb:<Actor>.<Key> a blackboard key on that actor's AI controller (.x/.y/.z for a vector)")).Items(EType::String),
 		MCPParam::Optional(TEXT("track_actors"), EType::Array, TEXT("Actor ids sampled for position, rotation and velocity")).Items(EType::String),
 		MCPParam::Optional(TEXT("axis_threshold"), EType::Number, TEXT("Axis change deadzone (default 0.15)")),
 		MCPParam::Optional(TEXT("sample_hz"), EType::Integer, TEXT("Sample rate (default 60)")).Min(1),
@@ -511,6 +511,21 @@ void FPIEHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 	Registry.RegisterHandler(TEXT("pie_anim_properties"), &GetPieAnimProperties, {
 		MCPParam::Required(TEXT("actorLabel"), EType::String, TEXT("Actor label or name in PIE")),
 		MCPParam::Optional(TEXT("propertyNames"), EType::Array, TEXT("Property names to read (default: all)")).Items(EType::String),
+	});
+	Registry.RegisterHandler(TEXT("pie_active_sounds"), &PieActiveSounds, {
+		MCPParam::Optional(TEXT("pieInstance"), EType::Integer, TEXT("PIE world to read; default the active one")),
+		MCPParam::Optional(TEXT("includeDevice"), EType::Boolean, TEXT("Also read the PIE audio device's active sounds, with playback time and resolved volume (default true)")),
+	});
+	Registry.RegisterHandler(TEXT("pie_montage"), &PieMontage, {
+		MCPParam::Required(TEXT("actorLabel"), EType::String, TEXT("Actor label or name in PIE")),
+		MCPParam::Optional(TEXT("componentName"), EType::String, TEXT("SkeletalMeshComponent to drive; default the first one with an anim instance")),
+		MCPParam::Optional(TEXT("op"), EType::String, TEXT("play | seek | pause | resume | stop | status (default status)")).Enum({ TEXT("play"), TEXT("seek"), TEXT("pause"), TEXT("resume"), TEXT("stop"), TEXT("status") }),
+		MCPParam::Optional(TEXT("montagePath"), EType::String, TEXT("AnimMontage asset; required for play, default the active montage otherwise")),
+		MCPParam::Optional(TEXT("position"), EType::Number, TEXT("play or seek: position in seconds to jump to")),
+		MCPParam::Optional(TEXT("section"), EType::String, TEXT("play or seek: section to jump to")),
+		MCPParam::Optional(TEXT("rate"), EType::Number, TEXT("play: play rate (default 1); resume or seek: a new play rate")),
+		MCPParam::Optional(TEXT("pause"), EType::Boolean, TEXT("play or seek: pause at the position in the same call, so the pose is held exactly (default false)")),
+		MCPParam::Optional(TEXT("blendOutTime"), EType::Number, TEXT("stop: blend-out seconds (default the montage's own)")),
 	});
 
 	// Session log

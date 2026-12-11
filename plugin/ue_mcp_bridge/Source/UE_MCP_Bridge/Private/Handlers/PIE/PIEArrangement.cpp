@@ -349,12 +349,30 @@ namespace MCPPIE
 		return true;
 	}
 
-	bool SetPlayhead(FArrangementPlan& Plan, double From, bool bLoop, FString& OutError)
+	bool SetPlayhead(FArrangementPlan& Plan, double From, bool bLoop, FString& OutError, double To)
 	{
 		if (From < 0.0 || (From > 0.0 && From >= Plan.End - TimelineEps))
 		{
 			OutError = FString::Printf(TEXT("from is a frame from 0 up to the end at %s, not %s"), *Num(Plan.End), *Num(From));
 			return false;
+		}
+		if (To >= 0.0)
+		{
+			if (To < From + 1.0)
+			{
+				OutError = FString::Printf(TEXT("to is the frame the play ends at, at least one frame past from (%s), not %s"), *Num(From), *Num(To));
+				return false;
+			}
+			if (To < Plan.End)
+			{
+				Plan.End = To;
+				for (FHubCheckRun& C : Plan.Checks)
+				{
+					if (C.IsSettled() || C.Def.At < To - TimelineEps) continue;
+					Settle(C, EHubCheckStatus::Skipped, -1.0, FString::Printf(TEXT("starts at or after the play's end at frame %s"), *Num(To)));
+					C.bOutOfPlay = true;
+				}
+			}
 		}
 		Plan.Start = From;
 		Plan.bLoop = bLoop;

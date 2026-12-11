@@ -1521,12 +1521,12 @@ TSharedPtr<FJsonValue> FAudioHandlers::ReadSoundRouting(const TSharedPtr<FJsonOb
 		// other: `maxCount` keeps meaning the authored field, and
 		// `effectiveMaxCount` is what the voice limiter actually applies.
 		const int32 AuthoredMaxCount = Conc->Concurrency.MaxCount;
-#if UE_MCP_HAS_5_5_API
+#if UE_MCP_HAS_CONCURRENCY_MAX_COUNT_ACCESSORS
 		const int32 EffectiveMaxCount = Conc->Concurrency.GetMaxCount();
 		const bool bPlatformScaled = Conc->Concurrency.IsMaxCountPlatformScalingEnabled();
 #else
-		// 5.4 has no platform scaling on concurrency and no accessor pair: the
-		// authored count is the one the voice limiter applies.
+		// Before 5.7 there is no accessor pair, so the authored count is
+		// reported as the one in force.
 		const int32 EffectiveMaxCount = AuthoredMaxCount;
 		const bool bPlatformScaled = false;
 #endif

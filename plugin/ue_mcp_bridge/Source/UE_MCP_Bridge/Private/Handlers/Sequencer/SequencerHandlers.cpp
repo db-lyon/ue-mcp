@@ -96,6 +96,10 @@ void FSequencerHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 		MCPParam::Required(TEXT("assetPath"), EType::String, TEXT("Level Sequence asset path")).Alias(TEXT("path")),
 		MCPParam::Optional(TEXT("includeSectionDetails"), EType::Boolean, TEXT("Add each section's blend type, attach socket, first-key transform values and channels with key times. Without it every section still lists its class, range, isActive and rowIndex")),
 	});
+	Registry.RegisterHandlerWithTimeout(TEXT("dump_sequence_keys"), &DumpSequenceKeys, 600.0f, {
+		MCPParam::Required(TEXT("paths"), EType::Array, TEXT("Level Sequences to dump (1 to 2000)")).Items(EType::String),
+		MCPParam::Required(TEXT("outputPath"), EType::String, TEXT("JSON file to write, absolute or project-relative")),
+	});
 	Registry.RegisterHandler(TEXT("add_sequence_track"), &AddTrack, {
 		MCPParam::Required(TEXT("assetPath"), EType::String, TEXT("Level Sequence asset path")).Alias(TEXT("path")),
 		TrackTypeParam(),
@@ -166,7 +170,7 @@ void FSequencerHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 		ActorPathParam(),
 		MCPParam::Optional(TEXT("sectionIndex"), EType::Integer, TEXT("Target section index (default 0)")),
 		MCPParam::Required(TEXT("channel"), EType::String, TEXT("Location.X/Y/Z or Rotation.X/Y/Z (also x/y/z, yaw/pitch/roll) on a Transform track; the float channel on Fade or Float")),
-		MCPParam::Required(TEXT("keyframes"), EType::Array, TEXT("Keys to add, as [{seconds, value, interpolation?}]")).Items(EType::Object),
+		MCPParam::Required(TEXT("keyframes"), EType::Array, TEXT("Keys to add, as [{seconds | frame | tick, value, interpolation?}]; frame is read at the display rate. A key with no time is refused")).Items(EType::Object),
 		MCPParam::Optional(TEXT("interpolation"), EType::String, TEXT("cubic (default) | linear | constant; a key's own interpolation wins")),
 	});
 
@@ -1712,6 +1716,39 @@ TSharedPtr<FJsonValue> FSequencerHandlers::SetKeyframes(const TSharedPtr<FJsonOb
 
 	const FString Canonical = UEMCP::SequencerTracks::CanonicalTransformChannel(ChannelName);
 	const FFrameRate Tick = MovieScene->GetTickResolution();
+
+	// #2066: every key's time and value is read before anything is written. A key
+	// with no time used to land at time 0 and overwrite whatever an earlier key put
+	// there; it is refused now, and frame (display rate) and tick are read as
+	// set_sequence_channel_keys reads them.
+	TArray<FFrameNumber> KeyFrames;
+	TArray<double> KeyValues;
+	TArray<TSharedPtr<FJsonObject>> KeyObjects;
+	for (int32 i = 0; i < Keyframes->Num(); ++i)
+	{
+		const TSharedPtr<FJsonObject>* Kf = nullptr;
+		if (!(*Keyframes)[i].IsValid() || !(*Keyframes)[i]->TryGetObject(Kf) || !Kf || !Kf->IsValid())
+		{
+			return MCPError(FString::Printf(TEXT("keyframes[%d] is not an object; pass {seconds, value, interpolation?}"), i));
+		}
+		FFrameNumber Frame;
+		if (!UEMCP::SequencerInfo::ReadKeyTime(*Kf, Tick, MovieScene->GetDisplayRate(), Frame))
+		{
+			TArray<FString> Keys;
+			for (const auto& Pair : (*Kf)->Values) Keys.Add(FString(*Pair.Key));
+			return MCPError(FString::Printf(TEXT("keyframes[%d] has no time. Pass seconds, frame (display rate) or tick; it carried [%s]. Nothing was written."),
+				i, *FString::Join(Keys, TEXT(", "))));
+		}
+		double Val = 0.0;
+		if (!(*Kf)->TryGetNumberField(TEXT("value"), Val))
+		{
+			return MCPError(FString::Printf(TEXT("keyframes[%d] has no numeric value. Nothing was written."), i));
+		}
+		KeyFrames.Add(Frame);
+		KeyValues.Add(Val);
+		KeyObjects.Add(*Kf);
+	}
+
 	Section->Modify();
 
 	int32 KeysAdded = 0;
@@ -1745,14 +1782,12 @@ TSharedPtr<FJsonValue> FSequencerHandlers::SetKeyframes(const TSharedPtr<FJsonOb
 	{
 		if (DoubleMeta.IsValidIndex(i) && DoubleMeta[i].Name.ToString().Equals(Canonical, ESearchCase::IgnoreCase))
 		{
-			for (const TSharedPtr<FJsonValue>& KfVal : *Keyframes)
+			for (int32 KeyIndex = 0; KeyIndex < KeyFrames.Num(); ++KeyIndex)
 			{
-				const TSharedPtr<FJsonObject>* Kf = nullptr;
-				if (!KfVal->TryGetObject(Kf) || !Kf) continue;
-				double Sec = 0.0, Val = 0.0;
-				(*Kf)->TryGetNumberField(TEXT("seconds"), Sec);
-				(*Kf)->TryGetNumberField(TEXT("value"), Val);
-				const FFrameNumber Frame = Tick.AsFrameNumber(Sec);
+				const TSharedPtr<FJsonObject>* Kf = &KeyObjects[KeyIndex];
+				const FFrameNumber Frame = KeyFrames[KeyIndex];
+				const double Val = KeyValues[KeyIndex];
+				const double Sec = Tick.AsSeconds(FFrameTime(Frame));
 
 				// Read what is on that frame before writing it, skipping a frame this
 				// call has already written: that key is this call's own work, not state
@@ -1804,14 +1839,12 @@ TSharedPtr<FJsonValue> FSequencerHandlers::SetKeyframes(const TSharedPtr<FJsonOb
 		if (ChosenIdx == INDEX_NONE && FloatChannels.Num() == 1) ChosenIdx = 0;
 		if (ChosenIdx != INDEX_NONE)
 		{
-			for (const TSharedPtr<FJsonValue>& KfVal : *Keyframes)
+			for (int32 KeyIndex = 0; KeyIndex < KeyFrames.Num(); ++KeyIndex)
 			{
-				const TSharedPtr<FJsonObject>* Kf = nullptr;
-				if (!KfVal->TryGetObject(Kf) || !Kf) continue;
-				double Sec = 0.0, Val = 0.0;
-				(*Kf)->TryGetNumberField(TEXT("seconds"), Sec);
-				(*Kf)->TryGetNumberField(TEXT("value"), Val);
-				const FFrameNumber Frame = Tick.AsFrameNumber(Sec);
+				const TSharedPtr<FJsonObject>* Kf = &KeyObjects[KeyIndex];
+				const FFrameNumber Frame = KeyFrames[KeyIndex];
+				const double Val = KeyValues[KeyIndex];
+				const double Sec = Tick.AsSeconds(FFrameTime(Frame));
 
 				// Same duplicate-frame guard as the double path above.
 				if (!FramesWrittenHere.Contains(Frame.Value))

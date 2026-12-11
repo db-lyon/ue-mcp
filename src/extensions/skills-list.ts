@@ -12,7 +12,7 @@ import * as path from "node:path";
 import { packageVersion } from "../core/package-root.js";
 import { findInstalledPackage } from "./resolver.js";
 import { CORE_OWNER, listSkills, packagedSkillsRoot, readSkillOwnership } from "./skills.js";
-import { PROJECT_SKILLS_DIR, parseSkillFile } from "./skill-file.js";
+import { PROJECT_SKILLS_DIR, parseSkillFile, projectSkillsDir } from "./skill-file.js";
 import type { DaemonSkill, DaemonSkillOwner, ProjectSkillFolder } from "../contract/daemon.js";
 
 /** The project folders skills are read from, in the order a same-named skill wins. */
@@ -83,7 +83,8 @@ function pluginVersion(pkg: string, projectDir: string): string | null {
  * `.agents/skills`; the winner lists what it hides in `shadows`.
  *
  * Owners come from `.ue-mcp/skills.json`, which records only what ue-mcp
- * installed into `.claude/skills`. A directory there that the record names
+ * installed into its install folder (`.claude/skills`, or `skills.dir` when the
+ * project sets it). A directory there that the record names
  * under `ue-mcp` is an installed copy of a packaged skill; under a plugin's
  * package name it is that plugin's; anything else, and everything in
  * `.agents/skills`, belongs to the project.
@@ -110,10 +111,13 @@ export function listDaemonSkills(projectDir: string, opts: { packagedRoot?: stri
     winner.shadows = [...(winner.shadows ?? []), { location: skill.location, ...(skill.folder ? { folder: skill.folder } : {}), dir: skill.dir }];
   };
 
+  // The folder ue-mcp installs into is the one the ownership record speaks for:
+  // .claude/skills unless skills.dir moved it (#2056).
+  const installDir = projectSkillsDir(projectDir);
   for (const folder of PROJECT_SKILL_FOLDERS) {
     const root = path.join(projectDir, ...folder.split("/"));
     for (const id of listSkills(root)) {
-      add(readSkill(path.join(root, id), id, folder === PROJECT_SKILLS_DIR ? ownerOf(id) : { kind: "project" }, "project", folder));
+      add(readSkill(path.join(root, id), id, folder === installDir ? ownerOf(id) : { kind: "project" }, "project", folder));
     }
   }
   const packaged = opts.packagedRoot ?? packagedSkillsRoot();

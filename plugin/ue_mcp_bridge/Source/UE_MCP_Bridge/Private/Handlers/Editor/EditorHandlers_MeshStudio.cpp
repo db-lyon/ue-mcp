@@ -1,5 +1,6 @@
 #include "EditorHandlers.h"
 #include "HandlerUtils.h"
+#include "HandlerEngineVersion.h"
 #include "HandlerSceneCapture.h"
 
 #include "AssetCompilingManager.h"
@@ -483,7 +484,7 @@ namespace MeshStudioRender
 			{
 				// A shader map that compiled without errors is what draws; one never completed is never
 				// finalized, so HasValidGameThreadShaderMap reads false for it.
-				const FMaterialResource* Resource = Material->GetMaterialResource(GMaxRHIShaderPlatform);
+				const FMaterialResource* Resource = Material->GetMaterialResource(UE_MCP_MATERIAL_RESOURCE_ARG);
 				if (!Resource || !Resource->GetGameThreadShaderMap() || Resource->GetCompileErrors().Num() > 0)
 				{
 					WaitingOn = FString::Printf(TEXT("material %s, which has no valid shader map and would draw as the default material"), *Material->GetPathName());
