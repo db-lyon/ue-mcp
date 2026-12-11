@@ -99,7 +99,7 @@ Both `auto-approve` and `defer` skip the approval prompt. The scrubs still run. 
 npx ue-mcp feedback review           # walk the queue: approve, discard, skip or quit per entry (experimental)
 npx ue-mcp feedback list             # pending entries
 npx ue-mcp feedback show <id>        # full title, body, labels and tracker
-npx ue-mcp feedback approve <id>     # post, then delete
+npx ue-mcp feedback approve <id>     # post, then delete (--without-log leaves out the Session Workaround Log)
 npx ue-mcp feedback discard <id>     # delete without posting
 ```
 
@@ -201,6 +201,7 @@ Paths match with either slash direction. Class, component and actor names are no
 | `title` | Yes | The specific gap. At least 10 characters, not a placeholder. |
 | `summary` | Yes | What was attempted and why the native tool fell short. At least 40 characters, and more than the title. |
 | `pythonWorkaround` | No | The `execute_python` code used as a workaround. Optional: a crash or a missing action is a valid report. |
+| `includeWorkarounds` | No | `"session"` (default) bundles the Session Workaround Log; `"none"` leaves it out, so `pythonWorkaround` alone carries the call. |
 | `idealTool` | No | The tool or action that should handle this, such as `blueprint(action='set_variable_default')`. Also the strongest routing signal. |
 | `author` | No | `"user"` (default) or `"bot"`. See [Authorship](#authorship). |
 | `repo` | No | `owner/name` tracker override. Routing normally picks it. |
@@ -244,7 +245,7 @@ Issues carry the `agent-feedback` label and these sections, all scrubbed:
 - **Summary**
 - **Ideal Tool/Action**, when supplied
 - **Python Workaround Used**, when supplied
-- **Session Workaround Log**: every `execute_python` call recorded in the session
+- **Session Workaround Log**: the `execute_python` calls the reporting MCP session made on that editor since its last report. Other sessions' calls are never included, and saving a report clears the calls it carries.
 - **Routing**: the plugin that matched and the evidence, when one did
 
 `npx ue-mcp resolve <issue-number>` fetches an issue, creates a branch, has Claude Code implement the fix and opens a PR. See [Development](development.md#resolving-an-issue-with-claude-code).
