@@ -257,6 +257,8 @@ npx ue-mcp build
 
 Stop the editor first. Pass a `.uproject` path if you are not in the project directory. Agents can build with `editor(action="build_project")`.
 
+A Blueprint-only project has no editor target of its own, so the build compiles the engine's `UnrealEditor` target for the project, which builds its plugins, the bridge included, as the editor's own rebuild prompt does. The build uses the engine the project's `EngineAssociation` names, found through the Epic launcher on Windows and macOS.
+
 ## Unattended agent sessions
 
 `feedback(submit)` waits for your approval before it posts anything, which stalls an agent left running alone. For unattended runs, change your feedback mode:
