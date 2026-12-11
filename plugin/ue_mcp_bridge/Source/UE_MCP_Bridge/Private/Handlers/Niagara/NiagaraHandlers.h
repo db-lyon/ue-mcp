@@ -51,6 +51,9 @@ private:
 	static TSharedPtr<FJsonValue> ListDynamicInputs(const TSharedPtr<FJsonObject>& Params);
 	static TSharedPtr<FJsonValue> SetDynamicInput(const TSharedPtr<FJsonObject>& Params);
 	static TSharedPtr<FJsonValue> RemoveDynamicInput(const TSharedPtr<FJsonObject>& Params);
+	static TSharedPtr<FJsonValue> SetModuleInputLink(const TSharedPtr<FJsonObject>& Params);
+	static TSharedPtr<FJsonValue> AddUserParameter(const TSharedPtr<FJsonObject>& Params);
+	static TSharedPtr<FJsonValue> RemoveUserParameter(const TSharedPtr<FJsonObject>& Params);
 	static TSharedPtr<FJsonValue> AddSimulationStage(const TSharedPtr<FJsonObject>& Params);
 	static TSharedPtr<FJsonValue> RemoveSimulationStage(const TSharedPtr<FJsonObject>& Params);
 	static TSharedPtr<FJsonValue> AddEventHandler(const TSharedPtr<FJsonObject>& Params);

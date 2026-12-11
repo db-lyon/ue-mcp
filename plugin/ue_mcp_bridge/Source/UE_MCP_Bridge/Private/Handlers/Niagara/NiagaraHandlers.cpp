@@ -360,6 +360,28 @@ void FNiagaraHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 		EmitterNameParam(),
 		EmitterIndexParam(),
 	});
+	Registry.RegisterHandler(TEXT("set_niagara_module_input_link"), &SetModuleInputLink, {
+		SystemPathParam(),
+		StackContextParam(),
+		ModuleNameParam(),
+		MCPParam::Required(TEXT("inputName"), EType::String, TEXT("Module input pin name")),
+		MCPParam::Optional(TEXT("linkTo"), EType::String, TEXT("Parameter to read the input from, e.g. User.Tint or Particles.NormalizedAge")),
+		MCPParam::Optional(TEXT("hlslExpression"), EType::String, TEXT("Inline HLSL expression whose value the input takes, e.g. Particles.NormalizedAge * 2")),
+		EmitterNameParam(),
+		EmitterIndexParam(),
+	}, MCPSpec::ExactlyOne({ { TEXT("linkTo") }, { TEXT("hlslExpression") } }));
+	Registry.RegisterHandlerWithTimeout(TEXT("add_niagara_user_parameter"), &AddUserParameter, 300.0f, {
+		SystemPathParam(),
+		MCPParam::Required(TEXT("name"), EType::String, TEXT("Parameter name, with or without the User. prefix")),
+		MCPParam::Optional(TEXT("type"), EType::String, TEXT("float (default) | int | bool | vector2 | vector | position | vector4 | color")),
+		MCPParam::Optional(TEXT("defaultValue"), EType::Any, TEXT("A number, a bool, [x,y,z(,w)], {x,y,z(,w)} or {r,g,b(,a)}; default zero (alpha 1)")),
+		MCPParam::Optional(TEXT("save"), EType::Boolean, TEXT("Save the system (default true)")),
+	});
+	Registry.RegisterHandlerWithTimeout(TEXT("remove_niagara_user_parameter"), &RemoveUserParameter, 300.0f, {
+		SystemPathParam(),
+		MCPParam::Required(TEXT("name"), EType::String, TEXT("Parameter name, with or without the User. prefix")),
+		MCPParam::Optional(TEXT("save"), EType::Boolean, TEXT("Save the system (default true)")),
+	});
 	Registry.RegisterHandler(TEXT("remove_niagara_dynamic_input"), &RemoveDynamicInput, {
 		SystemPathParam(),
 		StackContextParam(),
