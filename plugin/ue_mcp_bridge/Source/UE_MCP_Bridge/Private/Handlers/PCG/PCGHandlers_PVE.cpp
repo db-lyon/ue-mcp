@@ -124,6 +124,10 @@ TSharedPtr<FJsonValue> FPCGHandlers::PveExport(const TSharedPtr<FJsonObject>& Pa
 	Result->SetStringField(TEXT("op"), Op);
 	if (!AssetPath.IsEmpty()) Result->SetStringField(TEXT("assetPath"), AssetPath);
 	Result->SetField(TEXT("result"), Return.IsValid() ? Return : MakeShared<FJsonValueNull>());
+	// The subsystem runs the work over later frames and reports no changed
+	// flag of its own, so this call cannot say whether anything changed.
+	Result->SetBoolField(TEXT("idempotencyObservable"), false);
+	Result->SetStringField(TEXT("idempotencyNote"), TEXT("The Procedural Vegetation subsystem does the work on later frames; read op='state' for what it did."));
 	if (Op == TEXT("export") || Op == TEXT("execute"))
 	{
 		// Both run over later editor frames; the state op reports progress and,
