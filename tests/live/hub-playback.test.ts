@@ -1,4 +1,5 @@
 // @live-editor headless
+// @live-extra-editor headless
 /**
  * Playtest Hub playback end to end through the shipped server (#2146): the hub category over a daemon of the
  * sandbox's own, against a real editor. A clip alone, a region, a whole arrangement waiting on a manual verdict, an
@@ -232,12 +233,14 @@ describe("hub playback through the shipped server", () => {
     expect(file.lanes).toBeUndefined();
   }, 240_000);
 
-  it("runs a test on a hidden editor on its own copy of the project, into the same history", async (ctx) => {
+  it("runs a test on a hidden editor on its own copy of the project, into the same history", async () => {
     const mb = (n: number) => Math.round(n / 1048576);
-    // A second editor needs memory the other shards may be using; wait for it, and say so if it never frees (#2200).
+    // The header's @live-extra-editor line has the sharded runner hold this editor's memory back
+    // while the file runs, so no shard starts into it. Editors already running can still be
+    // finishing a case, so give them time before calling the room missing (#2200).
     const fits = () => editorFits("headless", mb(os.freemem()), mb(os.totalmem()));
     for (let waited = 0; !fits() && waited < 300_000; waited += 5_000) await sleep(5_000);
-    if (!fits()) ctx.skip(`skipped for memory: a hidden editor does not fit, ${mb(os.freemem())} MB free of ${mb(os.totalmem())} MB after waiting 300 s`);
+    expect(fits(), `a hidden editor does not fit: ${mb(os.freemem())} MB free of ${mb(os.totalmem())} MB after waiting 300 s`).toBe(true);
     const [run] = await runToEnd({ test: "door:walk", runner: "headless" }, 1, 900_000);
     expect(run!.runner).toBe("headless");
     expect(run!.state, JSON.stringify(run)).toBe("passed");

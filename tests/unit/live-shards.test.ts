@@ -8,7 +8,7 @@ import * as path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   balance, buildOutputFilter, editorFits, launchOrder, liveFiles, mirror, nextBatch, overBudget, runVerdict, planFixedShards, planShards, poolQueue,
-  poolWantsEditor, readKind, splitAtDeath, timingFromReports, undeployedSources,
+  poolWantsEditor, readKind, splitAtDeath, timingFromReports, undeployedSources, readExtraEditor, extraEditorMB, EDITOR_PEAK_MB,
 } from "../../scripts/live-shards.mjs";
 import { liveShardProjectDir, LIVE_SHARD_ROOT } from "../../scripts/bridge-target.mjs";
 
@@ -24,6 +24,16 @@ describe("live test kinds", () => {
   it("reads the kind from the file header only", () => {
     expect(readKind("// @live-editor render\n/** doc */")).toBe("render");
     expect(readKind("/** doc */\nconst x = 1;")).toBeNull();
+  });
+
+  it("reads the extra editor a file launches, and holds its peak back while it runs (#2200)", () => {
+    expect(readExtraEditor("// @live-editor headless\n// @live-extra-editor headless\n/** doc */")).toBe("headless");
+    expect(readExtraEditor("// @live-editor headless\n/** doc */")).toBeNull();
+    const files = liveFiles(REPO_ROOT);
+    expect(files.find((f) => f.file.endsWith("hub-playback.test.ts"))?.extra).toBe("headless");
+    const extra = new Map(files.filter((f) => f.extra).map((f) => [f.file, f.extra]));
+    expect(extraEditorMB(["tests/live/hub-playback.test.ts", "tests/live/clip-record.test.ts"], extra)).toBe(EDITOR_PEAK_MB.headless);
+    expect(extraEditorMB(["tests/live/clip-record.test.ts"], extra)).toBe(0);
   });
 });
 
