@@ -207,6 +207,24 @@ describe("feedback(submit, confirmToken)", () => {
     expect(mockSubmitFeedback).not.toHaveBeenCalled();
   });
 
+  it("refuses a saved report whose title the signing service would refuse (#1995)", async () => {
+    const report = writeFallbackReport({
+      title: `${realTitle} ${"x".repeat(220)}`,
+      body: realSummary,
+      labels: ["agent-feedback"],
+      repo: CORE_REPO,
+      routing: "db-lyon/ue-mcp (routing disabled)",
+      project: null,
+      author: "bot",
+      reason: "test",
+    });
+    const r = await call(makeCtx(undefined), { confirmToken: report.token });
+    if (!isDirectiveResponse(r)) throw new Error("expected a directive");
+    expect((r.result as { code?: string }).code).toBe("title_too_long");
+    expect(mockSubmitFeedback).not.toHaveBeenCalled();
+    expect(listDeferred()).toHaveLength(1);
+  });
+
   it("keeps the report and the token alive when the post fails", async () => {
     const token = await saveOne();
     mockSubmitFeedback.mockResolvedValue({ kind: "repo_unavailable", repo: "db-lyon/ue-mcp", status: 410 });
