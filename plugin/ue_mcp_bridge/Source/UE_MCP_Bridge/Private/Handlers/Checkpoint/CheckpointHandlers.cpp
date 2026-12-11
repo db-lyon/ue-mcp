@@ -4,8 +4,11 @@
 #include "HandlerCheckpoint.h"
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "AssetRegistry/IAssetRegistry.h"
+#include "AssetCompilingManager.h"
+#include "ComponentRecreateRenderStateContext.h"
 #include "Editor.h"
 #include "FileHelpers.h"
+#include "LevelEditorViewport.h"
 #include "MaterialEditingLibrary.h"
 #include "Materials/MaterialFunctionInterface.h"
 #include "Materials/MaterialInstance.h"
@@ -203,13 +206,25 @@ namespace
 			}
 		}
 
-		/** After the reload: recompile what uses a reloaded function. */
+		/**
+		 * After the reload: recompile what uses a reloaded function, and redraw
+		 * what drew a reloaded material. Components kept the render state built
+		 * from the old material's proxy, so the viewport went on drawing the
+		 * reverted look until the material was edited again (ue-mcp-studio#180).
+		 */
 		void Finish()
 		{
 			for (const TWeakObjectPtr<UMaterialFunctionInterface>& Function : Functions)
 			{
 				if (Function.IsValid()) UMaterialEditingLibrary::UpdateMaterialFunction(Function.Get(), nullptr);
 			}
+			if (Materials.Num() == 0 && Functions.Num() == 0) return;
+			FAssetCompilingManager::Get().FinishAllCompilation();
+			if (GShaderCompilingManager) GShaderCompilingManager->FinishAllCompilation();
+			{
+				FGlobalComponentRecreateRenderStateContext Recreate;
+			}
+			if (GEditor) GEditor->RedrawAllViewports();
 		}
 	};
 }
@@ -439,8 +454,32 @@ TSharedPtr<FJsonValue> FCheckpointHandlers::FinishRestore(const TSharedPtr<FJson
 	if (ToReload.Num() > 0)
 	{
 		FCheckpointMaterialReloadFixup MaterialFixup;
+		// Reloading the open map resets each level viewport's game view (G), which a restore must not change
+		// (ue-mcp-studio#181). Kept per viewport, by position where the reload replaced the clients.
+		TArray<bool> GameView;
+		TArray<FLevelEditorViewportClient*> ViewportsBefore;
+		if (GEditor)
+		{
+			for (FLevelEditorViewportClient* Client : GEditor->GetLevelViewportClients())
+			{
+				ViewportsBefore.Add(Client);
+				GameView.Add(Client && Client->IsInGameView());
+			}
+		}
 		UPackageTools::ReloadPackages(ToReload, Error, UPackageTools::EReloadPackagesInteractionMode::AssumePositive);
 		MaterialFixup.Finish();
+		if (GEditor)
+		{
+			const TArray<FLevelEditorViewportClient*>& ViewportsAfter = GEditor->GetLevelViewportClients();
+			for (int32 i = 0; i < ViewportsAfter.Num(); ++i)
+			{
+				FLevelEditorViewportClient* Client = ViewportsAfter[i];
+				if (!Client) continue;
+				int32 Was = ViewportsBefore.IndexOfByKey(Client);
+				if (Was == INDEX_NONE && ViewportsAfter.Num() == ViewportsBefore.Num()) Was = i;
+				if (GameView.IsValidIndex(Was) && Client->IsInGameView() != GameView[Was]) Client->SetGameView(GameView[Was]);
+			}
+		}
 		InstancesUpdated = MaterialFixup.InstancesUpdated;
 	}
 	if (ToUnload.Num() > 0)

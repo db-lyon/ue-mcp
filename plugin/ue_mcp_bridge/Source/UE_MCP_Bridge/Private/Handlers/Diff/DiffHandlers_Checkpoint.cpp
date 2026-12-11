@@ -1031,6 +1031,10 @@ namespace
 		FThumbnailRenderingInfo* Info = (Asset && !bLevel) ? UThumbnailManager::Get().GetRenderingInfo(Asset) : nullptr;
 		if (Info && Info->Renderer)
 		{
+			// A material in a package loaded for diff (PKG_ForDiffing) skips caching its shaders on load, so the
+			// renderer drew the default material's grey sphere for it (ue-mcp-studio#179). An instance draws
+			// through its parent, which is the project's own compiled material, so it never showed this.
+			if (UMaterial* Material = Cast<UMaterial>(Asset)) Material->ForceRecompileForRendering();
 			FAssetCompilingManager::Get().FinishAllCompilation();
 			if (GShaderCompilingManager) GShaderCompilingManager->FinishAllCompilation();
 			FObjectThumbnail Thumb;
