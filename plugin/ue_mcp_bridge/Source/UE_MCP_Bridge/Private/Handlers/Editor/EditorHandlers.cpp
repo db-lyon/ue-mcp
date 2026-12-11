@@ -578,6 +578,13 @@ void FEditorHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 	Registry.RegisterHandler(TEXT("get_frame_timing"), &GetFrameTiming, {
 		MCPParam::Optional(TEXT("cpuGpuMarginPercent"), EType::Number, TEXT("How far ahead one side must be before the frame is called bound by it (default 10)")),
 	});
+	// Waits for the profiled frame behind a deferred answer, up to timeoutSeconds (max 60).
+	Registry.RegisterHandlerWithTimeout(TEXT("profile_gpu"), &ProfileGpu, 90.0f, {
+		MCPParam::Optional(TEXT("minInclusiveMs"), EType::Number, TEXT("Drop passes, and everything under them, below this many milliseconds; queue roots stay (default 0.05, 0 keeps every pass)")),
+		MCPParam::Optional(TEXT("maxDepth"), EType::Integer, TEXT("Deepest level kept, the queue root being 0 (default every level)")),
+		MCPParam::Optional(TEXT("topPasses"), EType::Integer, TEXT("Rows in topPasses, the passes with the most exclusive time across every queue (default 20, max 200)")),
+		MCPParam::Optional(TEXT("timeoutSeconds"), EType::Number, TEXT("How long to wait for the profiled frame (default 10, 1 to 60)")),
+	});
 	// trigger_hitch blocks the game thread for up to 5 seconds by design, which
 	// is longer than a default handler budget allows for.
 	Registry.RegisterHandlerWithTimeout(TEXT("trigger_hitch"), &TriggerHitch, 30.0f, {
