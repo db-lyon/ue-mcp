@@ -38,6 +38,13 @@ private:
 	// Answers isBlueprint=false for any other package.
 	static TSharedPtr<FJsonValue> DiffCheckpointBlueprint(const TSharedPtr<FJsonObject>& Params);
 
+	// blueprint(export_nodes_t3d, against=checkpoint): the T3D of a graph of the
+	// Blueprint in a checkpoint's copy (fromFile), loaded as checkpoint_diff_blueprint
+	// loads it and unloaded on return. Params: originalFile, fromFile, graphName?,
+	// nodeIds?, label? (what an error calls the checkpoint). Answers isBlueprint=false
+	// for any other package.
+	static TSharedPtr<FJsonValue> ExportCheckpointNodesT3D(const TSharedPtr<FJsonObject>& Params);
+
 	// editor(diff_checkpoint_asset): any package's versions (fromFile, toFile; a missing
 	// one did not exist) loaded with DiffUtils::LoadPackageForDiff, with the engine's diff
 	// records for the class serialized, facts about each version, and a thumbnail of each

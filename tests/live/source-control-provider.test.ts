@@ -201,6 +201,91 @@ describe("source control with a provider (#1357)", () => {
     expect(reverted.success, String(reverted.error)).toBe(true);
   });
 
+  it("blueprint export_nodes_t3d against a submitted revision exports the graph as it was then", async (ctx) => {
+    if (!ready) ctx.skip(skipReason);
+    const bp = "/Game/MCPTest/ScmExport/BP_ScmExport";
+    const hex = (id: unknown): string => String(id).replace(/[^0-9a-f]/gi, "").toLowerCase();
+    await callBridge(bridge, "delete_asset", { assetPath: bp, force: true });
+    const created = await call("create_blueprint", { assetPath: bp, parentClass: "Actor" });
+    expect(created.success, String(created.error)).toBe(true);
+    const first = await call("add_node", {
+      assetPath: bp,
+      graphName: "EventGraph",
+      nodeClass: "CallFunction",
+      nodeParams: { functionName: "PrintString", targetClass: "/Script/Engine.KismetSystemLibrary" },
+    });
+    expect(first.success, String(first.error)).toBe(true);
+    const saved = await call("save_asset", { assetPath: bp });
+    expect(saved.success, String(saved.error)).toBe(true);
+    // What the asset in place exports at the state about to be submitted.
+    const atSubmit = await call("export_nodes_t3d", { assetPath: bp, graphName: "EventGraph" });
+    expect(atSubmit.success, String(atSubmit.error)).toBe(true);
+    expect(atSubmit.against).toBeUndefined();
+
+    const added = await call("source_control_add", { paths: [bp] });
+    expect(added.success, String(added.error)).toBe(true);
+    const description = `ue-mcp live blueprint export revision ${Date.now()}`;
+    const submitted = await call("source_control_submit", { paths: [bp], description });
+    expect(submitted.success, String(submitted.error)).toBe(true);
+    const history = await call("source_control_history", { path: bp, limit: 1 });
+    const revision = String((history.revisions as Json[])[0].revision);
+    expect(revision).not.toBe("");
+
+    const later = await call("add_node", { assetPath: bp, graphName: "EventGraph", nodeClass: "Branch" });
+    expect(later.success, String(later.error)).toBe(true);
+    const laterFn = await call("create_function", { assetPath: bp, functionName: "LaterFn" });
+    expect(laterFn.success, String(laterFn.error)).toBe(true);
+    const now = await call("export_nodes_t3d", { assetPath: bp, graphName: "EventGraph" });
+    expect(String(now.t3d).toLowerCase()).toContain(hex(later.nodeId));
+
+    const before = await call("export_nodes_t3d", { assetPath: bp, graphName: "EventGraph", against: `revision:${revision}` });
+    expect(before.success, String(before.error)).toBe(true);
+    const against = before.against as Json;
+    expect(against.kind).toBe("revision");
+    expect(against.revision).toBe(revision);
+    expect(String(against.description)).toContain(description);
+    expect(String(against.provider)).not.toBe("");
+    expect(typeof against.user).toBe("string");
+    expect(String(against.date)).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+    const text = String(before.t3d);
+    // The revision is loaded into a /Temp package; the text names the package the asset lives in instead,
+    // so it is what the asset in place exported at that state, and differs from now only by the node added since.
+    expect(String(before.loadedPackage)).toMatch(/^\/Temp\//);
+    expect(text).not.toContain("/Temp/");
+    expect(before.packageReferencesRewritten as number).toBeGreaterThanOrEqual(before.count as number);
+    expect(text).toBe(String(atSubmit.t3d));
+    expect(text.toLowerCase()).toContain(hex(first.nodeId));
+    expect(text.toLowerCase()).not.toContain(hex(later.nodeId));
+
+    const head = await call("export_nodes_t3d", { assetPath: bp, graphName: "EventGraph", against: "head" });
+    expect((head.against as Json).revision).toBe(revision);
+    expect(String(head.t3d)).toBe(text);
+
+    const one = await call("export_nodes_t3d", { assetPath: bp, graphName: "EventGraph", nodeIds: [String(first.nodeId)], against: `revision:${revision}` });
+    expect(one.success, String(one.error)).toBe(true);
+    expect(one.count).toBe(1);
+
+    const noNode = await call("export_nodes_t3d", { assetPath: bp, graphName: "EventGraph", nodeIds: [String(later.nodeId)], against: `revision:${revision}` });
+    expect(noNode.success).toBe(false);
+    expect(String(noNode.error)).toContain("did not exist");
+    expect(String(noNode.error)).toContain(`revision ${revision}`);
+    const noGraph = await call("export_nodes_t3d", { assetPath: bp, graphName: "LaterFn", against: `revision:${revision}` });
+    expect(noGraph.success).toBe(false);
+    expect(String(noGraph.error)).toContain("'LaterFn' did not exist");
+    expect(String(noGraph.error)).toContain(`revision ${revision}`);
+    const missing = await call("export_nodes_t3d", { assetPath: bp, graphName: "EventGraph", against: "revision:no-such-revision" });
+    expect(missing.success).toBe(false);
+    expect(String(missing.error)).toContain("No revision");
+
+    // The asset as loaded now is as it was before the calls: it still exports the node added since.
+    const after = await call("export_nodes_t3d", { assetPath: bp, graphName: "EventGraph" });
+    expect(String(after.t3d)).toBe(String(now.t3d));
+
+    // The edits since the submit saved the Blueprint; the sync case pulls with rebase, which refuses a dirty workspace.
+    const reverted = await call("source_control_revert", { paths: [bp] });
+    expect(reverted.success, String(reverted.error)).toBe(true);
+  });
+
   it("sync brings a change made upstream into the workspace file", async (ctx) => {
     if (!ready) ctx.skip(skipReason);
     const content = `upstream change ${Date.now()}\n`;

@@ -1,4 +1,5 @@
 #include "DiffHandlers.h"
+#include "Handlers/Blueprint/BlueprintHandlers.h"
 #include "HandlerRegistry.h"
 #include "HandlerUtils.h"
 #include "Engine/Blueprint.h"
@@ -229,6 +230,13 @@ void FDiffHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 			MCPParam::Required(TEXT("fromFile"), EType::String, TEXT("Stored copy of the earlier version")),
 			ToFile,
 		}, MCPSpec::ServerInternal(CheckpointService));
+		Registry.RegisterHandler(TEXT("checkpoint_export_nodes_t3d"), &FDiffHandlers::ExportCheckpointNodesT3D, {
+			OriginalFile,
+			MCPParam::Required(TEXT("fromFile"), EType::String, TEXT("Stored copy of the earlier version")),
+			MCPParam::Optional(TEXT("graphName"), EType::String, TEXT("Graph name or the selector list_graphs reports (default EventGraph)")),
+			MCPParam::Optional(TEXT("nodeIds"), EType::Array, TEXT("Node GUIDs or names to export (omit for the whole graph)")).Items(EType::String),
+			MCPParam::Optional(TEXT("label"), EType::String, TEXT("What an error calls the earlier version, such as checkpoint 1a2b3c4d5e")),
+		}, MCPSpec::ServerInternal(CheckpointService));
 		const TArray<FMCPParamField> AssetDiffFields = {
 			MCPParam::RequiredField(TEXT("originalFile"), EType::String, TEXT("The package's file on disk")),
 			MCPParam::OptionalField(TEXT("fromFile"), EType::String, TEXT("Stored copy of the earlier version")),
@@ -297,71 +305,24 @@ TSharedPtr<FJsonValue> FDiffHandlers::DiffBlueprint(const TSharedPtr<FJsonObject
 
 TSharedPtr<FJsonValue> FDiffHandlers::DiffBlueprintAgainstRevision(const FString& AssetPath, const FString& InAgainst)
 {
-	FString Wanted = InAgainst;
-	if (Wanted.StartsWith(TEXT("checkpoint:"), ESearchCase::IgnoreCase))
-	{
-		return MCPError(TEXT("Checkpoints live in the ue-mcp server's shadow history, which the editor cannot read. Call blueprint(diff) through the server to diff against a checkpoint."));
-	}
-	if (Wanted.StartsWith(TEXT("revision:"), ESearchCase::IgnoreCase))
-	{
-		Wanted = Wanted.Mid(9).TrimStartAndEnd();
-	}
-	if (Wanted.IsEmpty()) return MCPError(TEXT("against names no revision."));
-
 	UBlueprint* Current = LoadAssetByPath<UBlueprint>(AssetPath);
 	if (!Current) return MCPError(FString::Printf(TEXT("Blueprint not found: %s"), *AssetPath));
-	const FString File = FPaths::ConvertRelativePathToFull(SourceControlHelpers::PackageFilename(Current->GetPackage()));
-
-	ISourceControlModule& Module = ISourceControlModule::Get();
-	if (!Module.IsEnabled() || !Module.GetProvider().IsAvailable())
-	{
-		TSharedPtr<FJsonObject> Error = MCPErrorObject(TEXT("No source control provider is enabled and available in this editor, so there is no revision to diff against."));
-		Error->SetStringField(TEXT("errorCode"), TEXT("source_control_not_enabled"));
-		return MCPResult(Error);
-	}
-	ISourceControlProvider& Provider = Module.GetProvider();
-	TSharedRef<FUpdateStatus, ESPMode::ThreadSafe> Update = ISourceControlOperation::Create<FUpdateStatus>();
-	Update->SetUpdateHistory(true);
-	if (Provider.Execute(Update, File) != ECommandResult::Succeeded)
-	{
-		return MCPError(FString::Printf(TEXT("The %s provider could not read the history of %s."), *Provider.GetName().ToString(), *File));
-	}
-	const FSourceControlStatePtr State = Provider.GetState(File, EStateCacheUsage::Use);
-	if (!State.IsValid() || !State->IsSourceControlled())
-	{
-		return MCPError(FString::Printf(TEXT("%s is not under source control, so it has no revision to diff against."), *File));
-	}
-	FString FindError;
-	const TSharedPtr<ISourceControlRevision, ESPMode::ThreadSafe> Revision = MCPDiffPackage::FindRevision(*State, Wanted, FindError);
-	if (!Revision.IsValid()) return MCPError(FindError);
 
 	// Loaded as a diff package under /Temp and unloaded before returning, so no /Temp Blueprint is left behind.
-	MCPDiffPackage::FRevisionPackage Loaded = MCPDiffPackage::LoadRevision(Revision.ToSharedRef(), Current->GetPackage()->GetName());
-	ON_SCOPE_EXIT
-	{
-		if (Loaded.Package) MCPDiffPackage::Unload({ Loaded.Package });
-		if (!Loaded.TempFile.IsEmpty()) IFileManager::Get().Delete(*Loaded.TempFile, false, true, true);
-	};
-	if (!Loaded.Error.IsEmpty()) return MCPError(Loaded.Error);
-	UBlueprint* Earlier = Cast<UBlueprint>(Loaded.Asset);
+	MCPDiffPackage::FAgainstRevision Revision = MCPDiffPackage::LoadAgainstRevision(Current, InAgainst);
+	ON_SCOPE_EXIT { MCPDiffPackage::Release(Revision.Loaded); };
+	if (!Revision.Error.IsEmpty()) return MCPDiffPackage::AgainstError(Revision);
+	UBlueprint* Earlier = Cast<UBlueprint>(Revision.Loaded.Asset);
 	if (!Earlier)
 	{
-		return MCPError(FString::Printf(TEXT("Revision %s of %s did not load as a Blueprint."), *Revision->GetRevision(), *AssetPath));
+		return MCPError(FString::Printf(TEXT("Revision %s of %s did not load as a Blueprint."), *Revision.Loaded.Revision, *AssetPath));
 	}
 
-	const FString Label = FString::Printf(TEXT("%s@%s"), *AssetPath, *Revision->GetRevision());
+	const FString Label = FString::Printf(TEXT("%s@%s"), *AssetPath, *Revision.Loaded.Revision);
 	TSharedPtr<FJsonValue> Diff = DiffBlueprintObjects(Earlier, Current, Label, AssetPath);
 	if (Diff.IsValid() && Diff->Type == EJson::Object)
 	{
-		TSharedPtr<FJsonObject> Info = MakeShared<FJsonObject>();
-		Info->SetStringField(TEXT("kind"), TEXT("revision"));
-		Info->SetStringField(TEXT("provider"), Provider.GetName().ToString());
-		Info->SetStringField(TEXT("revision"), Revision->GetRevision());
-		Info->SetNumberField(TEXT("revisionNumber"), Revision->GetRevisionNumber());
-		Info->SetStringField(TEXT("user"), Revision->GetUserName());
-		Info->SetStringField(TEXT("date"), Revision->GetDate().ToIso8601());
-		Info->SetStringField(TEXT("description"), Revision->GetDescription());
-		Diff->AsObject()->SetObjectField(TEXT("against"), Info);
+		Diff->AsObject()->SetObjectField(TEXT("against"), MCPDiffPackage::AgainstJson(Revision));
 	}
 	return Diff;
 }
@@ -798,4 +759,43 @@ TSharedPtr<FJsonValue> FDiffHandlers::DiffCheckpointBlueprint(const TSharedPtr<F
 		Diff->AsObject()->SetBoolField(TEXT("isBlueprint"), true);
 	}
 	return Diff;
+}
+
+TSharedPtr<FJsonValue> FDiffHandlers::ExportCheckpointNodesT3D(const TSharedPtr<FJsonObject>& Params)
+{
+	// The export reads graphName and nodeIds after the load (#1057).
+	MCPReadParamsAhead(Params, { TEXT("graphName"), TEXT("nodeIds"), TEXT("label") });
+	FString OriginalFile;
+	if (TSharedPtr<FJsonValue> Err = RequireString(Params, TEXT("originalFile"), OriginalFile)) return Err;
+	FString FromFile;
+	if (TSharedPtr<FJsonValue> Err = RequireString(Params, TEXT("fromFile"), FromFile)) return Err;
+
+	FString PackageName;
+	if (!FPackageName::TryConvertFilenameToLongPackageName(OriginalFile, PackageName))
+	{
+		return MCPError(FString::Printf(TEXT("%s is not under a mounted content folder"), *OriginalFile));
+	}
+
+	// The checkpoint's copy loads as a diff package, the way checkpoint_diff_blueprint loads it, and is unloaded on return.
+	FBlueprintDiffSnapshots Snapshots;
+	UBlueprint* Earlier = Snapshots.Load(FromFile, FPackagePath::FromLocalPath(OriginalFile));
+	if (!Earlier)
+	{
+		TSharedPtr<FJsonObject> NotBlueprint = MCPSuccess();
+		NotBlueprint->SetBoolField(TEXT("isBlueprint"), false);
+		return MCPResult(NotBlueprint);
+	}
+
+	FMCPEarlierBlueprint State;
+	State.Label = OptionalString(Params, TEXT("label"), TEXT("that checkpoint"));
+	State.OriginalPackage = PackageName;
+	const TArray<TSharedPtr<FJsonValue>>* NodeIds = nullptr;
+	TryGetArrayParam(Params, TEXT("nodeIds"), NodeIds);
+	TSharedPtr<FJsonValue> Exported = FBlueprintHandlers::ExportBlueprintNodesT3D(
+		Earlier, PackageName, OptionalString(Params, TEXT("graphName"), TEXT("EventGraph")), NodeIds, &State);
+	if (Exported.IsValid() && Exported->Type == EJson::Object)
+	{
+		Exported->AsObject()->SetBoolField(TEXT("isBlueprint"), true);
+	}
+	return Exported;
 }

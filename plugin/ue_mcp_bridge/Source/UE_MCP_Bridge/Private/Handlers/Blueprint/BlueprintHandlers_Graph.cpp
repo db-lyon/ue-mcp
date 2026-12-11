@@ -9,12 +9,15 @@
 #include "HandlerUtils.h"
 #include "HandlerJsonProperty.h"
 #include "HandlerDslPreflight.h"
+#include "HandlerDiffPackage.h"
 #include "Handlers/Animation/HandlerAnimStateGraph.h"
 #include "Kismet2/BlueprintEditorUtils.h"
 #include "Kismet2/KismetEditorUtilities.h"
 #include "Kismet2/CompilerResultsLog.h"
 #include "BlueprintEditorLibrary.h"
 #include "Engine/Blueprint.h"
+#include "Engine/LevelScriptBlueprint.h"
+#include "Misc/ScopeExit.h"
 #include "EdGraph/EdGraph.h"
 #include "EdGraph/EdGraphPin.h"
 #include "EdGraphSchema_K2.h"
@@ -2731,7 +2734,54 @@ TSharedPtr<FJsonValue> FBlueprintHandlers::ExportNodesT3D(const TSharedPtr<FJson
 	const TArray<TSharedPtr<FJsonValue>>* IdsArrayPtr = nullptr;
 	TryGetArrayParam(Params, TEXT("nodeIds"), IdsArrayPtr);
 
+	FString Against;
+	TryGetStringParam(Params, TEXT("against"), Against);
+	Against.TrimStartAndEndInline();
+
 	UBlueprint* Blueprint = LoadBlueprint(AssetPath);
+	if (!Blueprint)
+	{
+		return BlueprintNotFoundError(AssetPath);
+	}
+	if (Against.IsEmpty())
+	{
+		return ExportBlueprintNodesT3D(Blueprint, AssetPath, GraphName, IdsArrayPtr, nullptr);
+	}
+
+	// A map's package holds a World, and its level script is not what a diff load of it returns.
+	if (Blueprint->IsA<ULevelScriptBlueprint>())
+	{
+		return MCPError(FString::Printf(
+			TEXT("against is not supported for a level script Blueprint: %s lives in a map package, which is not loaded for diff."),
+			*Blueprint->GetPathName()));
+	}
+
+	// The revision is loaded the way blueprint(diff) loads it, into a /Temp
+	// package that is unloaded before this returns, so nothing is left loaded.
+	MCPDiffPackage::FAgainstRevision Revision = MCPDiffPackage::LoadAgainstRevision(Blueprint, Against);
+	ON_SCOPE_EXIT { MCPDiffPackage::Release(Revision.Loaded); };
+	if (!Revision.Error.IsEmpty()) return MCPDiffPackage::AgainstError(Revision);
+	UBlueprint* EarlierBlueprint = Cast<UBlueprint>(Revision.Loaded.Asset);
+	if (!EarlierBlueprint)
+	{
+		return MCPError(FString::Printf(TEXT("Revision %s of %s did not load as a Blueprint."), *Revision.Loaded.Revision, *AssetPath));
+	}
+
+	FMCPEarlierBlueprint Earlier;
+	Earlier.Label = FString::Printf(TEXT("revision %s"), *Revision.Loaded.Revision);
+	Earlier.OriginalPackage = Blueprint->GetPackage()->GetName();
+	TSharedPtr<FJsonValue> Exported = ExportBlueprintNodesT3D(EarlierBlueprint, AssetPath, GraphName, IdsArrayPtr, &Earlier);
+	if (Exported.IsValid() && Exported->Type == EJson::Object && Exported->AsObject()->HasField(TEXT("t3d")))
+	{
+		Exported->AsObject()->SetObjectField(TEXT("against"), MCPDiffPackage::AgainstJson(Revision));
+	}
+	return Exported;
+}
+
+TSharedPtr<FJsonValue> FBlueprintHandlers::ExportBlueprintNodesT3D(
+	UBlueprint* Blueprint, const FString& AssetPath, const FString& GraphName,
+	const TArray<TSharedPtr<FJsonValue>>* IdsArrayPtr, const FMCPEarlierBlueprint* Earlier)
+{
 	if (!Blueprint)
 	{
 		return BlueprintNotFoundError(AssetPath);
@@ -2740,6 +2790,19 @@ TSharedPtr<FJsonValue> FBlueprintHandlers::ExportNodesT3D(const TSharedPtr<FJson
 	UEdGraph* TargetGraph = FindGraph(Blueprint, GraphName);
 	if (!TargetGraph)
 	{
+		if (Earlier)
+		{
+			TArray<UEdGraph*> AllGraphs;
+			Blueprint->GetAllGraphs(AllGraphs);
+			TArray<FString> Names;
+			for (const UEdGraph* Graph : AllGraphs)
+			{
+				if (Graph) Names.Add(Graph->GetName());
+			}
+			return MCPError(FString::Printf(
+				TEXT("Graph '%s' did not exist in %s at %s. Its graphs then: %s"),
+				*GraphName, *AssetPath, *Earlier->Label, Names.Num() > 0 ? *FString::Join(Names, TEXT(", ")) : TEXT("none")));
+		}
 		return MCPError(FString::Printf(TEXT("Graph not found: %s"), *GraphName));
 	}
 
@@ -2756,6 +2819,12 @@ TSharedPtr<FJsonValue> FBlueprintHandlers::ExportNodesT3D(const TSharedPtr<FJson
 			UEdGraphNode* Node = FindNodeByGuidOrName(TargetGraph, NodeId);
 			if (!Node)
 			{
+				if (Earlier)
+				{
+					return MCPError(FString::Printf(
+						TEXT("Node '%s' did not exist in graph '%s' of %s at %s."),
+						*NodeId, *GraphName, *AssetPath, *Earlier->Label));
+				}
 				return MCPError(FString::Printf(TEXT("Node not found: %s"), *NodeId));
 			}
 			SelectedNodes.AddUnique(Node);
@@ -2771,6 +2840,12 @@ TSharedPtr<FJsonValue> FBlueprintHandlers::ExportNodesT3D(const TSharedPtr<FJson
 
 	if (SelectedNodes.Num() == 0)
 	{
+		if (Earlier)
+		{
+			return MCPError(FString::Printf(
+				TEXT("Graph '%s' of %s held no nodes at %s, so there is nothing to export."),
+				*GraphName, *AssetPath, *Earlier->Label));
+		}
 		return MCPError(TEXT("No nodes to export"));
 	}
 
@@ -2878,6 +2953,19 @@ TSharedPtr<FJsonValue> FBlueprintHandlers::ExportNodesT3D(const TSharedPtr<FJson
 			"result, transition result, state machine entry) answer false."));
 	}
 
+	// An earlier state is loaded into a /Temp package, and every reference to
+	// the Blueprint's own package (each node's ExportPath, a pin typed as the
+	// Blueprint's class) is exported under that name. The engine mapped the
+	// asset's package to the /Temp one for the load; this is that mapping
+	// undone, so the text reads as an export of the asset in place would and
+	// differs from one only where the Blueprint does.
+	const FString LoadedPackage = Blueprint->GetPackage()->GetName();
+	int32 PackageReferencesRewritten = 0;
+	if (Earlier)
+	{
+		PackageReferencesRewritten = MCPDiffPackage::RewritePackageName(ExportedText, LoadedPackage, Earlier->OriginalPackage);
+	}
+
 	auto Result = MCPSuccess();
 	Result->SetStringField(TEXT("path"), AssetPath);
 	Result->SetStringField(TEXT("graphName"), GraphName);
@@ -2885,6 +2973,12 @@ TSharedPtr<FJsonValue> FBlueprintHandlers::ExportNodesT3D(const TSharedPtr<FJson
 	Result->SetNumberField(TEXT("count"), ExportedCount);
 	Result->SetNumberField(TEXT("skipped"), SkippedCount);
 	Result->SetArrayField(TEXT("singularNodes"), SingularNodes);
+	if (Earlier)
+	{
+		// What the text was exported under, should a caller need to tell a rewritten path from an authored one.
+		Result->SetStringField(TEXT("loadedPackage"), LoadedPackage);
+		Result->SetNumberField(TEXT("packageReferencesRewritten"), PackageReferencesRewritten);
+	}
 	if (SingularNodes.Num() > 0)
 	{
 		Result->SetStringField(TEXT("warning"), FString::Printf(TEXT(

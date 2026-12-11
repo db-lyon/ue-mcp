@@ -130,8 +130,29 @@ describe("diff package lifetime in the bridge", () => {
 
   it("blueprint(diff) against a revision finds and loads it with the same shared helper", () => {
     const diffHandlers = read("Private/Handlers/Diff/DiffHandlers.cpp");
-    expect(diffHandlers).toContain("MCPDiffPackage::FindRevision(*State, Wanted, FindError)");
-    expect(diffHandlers).toContain("MCPDiffPackage::LoadRevision(Revision.ToSharedRef(),");
+    const against = helper.slice(helper.indexOf("FAgainstRevision LoadAgainstRevision("));
+    expect(against).toContain("FindRevision(*State, Wanted, Out.Error)");
+    expect(against).toContain("LoadRevision(Revision.ToSharedRef(), Package->GetName())");
+    expect(diffHandlers).toContain("MCPDiffPackage::LoadAgainstRevision(Current, InAgainst)");
+    expect(diffHandlers).toContain("ON_SCOPE_EXIT { MCPDiffPackage::Release(Revision.Loaded); }");
     expect(diffHandlers).not.toContain("FindBlueprintDiffRevision");
+  });
+
+  it("blueprint(export_nodes_t3d) against a revision or a checkpoint loads it as the diff does, and unloads it", () => {
+    const graph = read("Private/Handlers/Blueprint/BlueprintHandlers_Graph.cpp");
+    const exported = graph.slice(graph.indexOf("FBlueprintHandlers::ExportNodesT3D("), graph.indexOf("FBlueprintHandlers::ImportNodesT3D("));
+    // One revision loader, shared with the diff, and no second way to load a package for diff.
+    expect(exported).toContain("MCPDiffPackage::LoadAgainstRevision(Blueprint, Against)");
+    expect(exported).toContain("ON_SCOPE_EXIT { MCPDiffPackage::Release(Revision.Loaded); }");
+    expect(exported).not.toContain("LoadPackageForDiff");
+    expect(exported).not.toMatch(/ISourceControl|FUpdateStatus/);
+    // The text names the asset's package where it would name the /Temp one.
+    expect(exported).toContain("MCPDiffPackage::RewritePackageName(ExportedText, LoadedPackage, Earlier->OriginalPackage)");
+
+    const diffHandlers = read("Private/Handlers/Diff/DiffHandlers.cpp");
+    const checkpointExport = diffHandlers.slice(diffHandlers.indexOf("FDiffHandlers::ExportCheckpointNodesT3D("));
+    expect(checkpointExport).toContain("FBlueprintDiffSnapshots Snapshots;");
+    expect(checkpointExport).toContain("FBlueprintHandlers::ExportBlueprintNodesT3D(");
+    expect(checkpointExport).not.toContain("LoadPackageForDiff");
   });
 });

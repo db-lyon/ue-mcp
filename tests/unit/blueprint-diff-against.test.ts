@@ -3,6 +3,7 @@
  * names, the package file an asset path is recorded under, the bytes a
  * checkpoint holds for a path including a save not yet folded into a
  * checkpoint, which forms are answered in process, and the bridge intercept.
+ * blueprint(export_nodes_t3d) reads against the same way.
  */
 import * as fs from "node:fs";
 import * as os from "node:os";
@@ -10,7 +11,7 @@ import * as path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ShadowRepo } from "../../src/checkpoints/shadow-repo.js";
 import { blueprintPackageKey } from "../../src/checkpoints/service.js";
-import { interceptCheckpointDiff, resolveAgainst } from "../../src/tools/blueprint-diff.js";
+import { interceptCheckpointDiff, interceptCheckpointExport, resolveAgainst } from "../../src/tools/blueprint-diff.js";
 import { runBridge } from "../../src/flow/run-action.js";
 import type { FlowContext } from "../../src/flow/context.js";
 import { blueprintTool } from "../../src/tools/blueprint.js";
@@ -132,6 +133,50 @@ describe("blueprint(diff) dispatch", () => {
   it("refuses a checkpoint without an editor session", async () => {
     await expect(interceptCheckpointDiff(ctx(), { assetPath: "/Game/A", against: "checkpoint:abcd123" }))
       .rejects.toThrow(/needs an editor session/);
+  });
+});
+
+describe("blueprint(export_nodes_t3d) dispatch with against", () => {
+  const ctx = (call = vi.fn(async () => ({ success: true }))) => ({ bridge: { call } } as unknown as ToolContext);
+
+  it("stays the export_nodes_t3d bridge action, with against among its recorded parameters and an intercept", () => {
+    const spec = blueprintTool.actions.export_nodes_t3d;
+    expect(spec.kind).toBe("bridge");
+    expect(spec.kind === "bridge" && spec.bridge).toBe("export_nodes_t3d");
+    expect(spec.kind === "bridge" && typeof spec.intercept).toBe("function");
+    expect(spec.effect).toBe("read");
+    expect(spec.paramSpec?.map((p) => p.name)).toEqual(["assetPath", "graphName", "nodeIds", "against"]);
+    expect(spec.paramSpec?.find((p) => p.name === "against")?.required).toBeFalsy();
+  });
+
+  it("leaves an export of the asset as it is now, and every revision form, to the editor", async () => {
+    expect(await interceptCheckpointExport(ctx(), { assetPath: "/Game/A", graphName: "EventGraph" })).toBeUndefined();
+    expect(await interceptCheckpointExport(ctx(), { assetPath: "/Game/A", against: "  " })).toBeUndefined();
+    expect(await interceptCheckpointExport(ctx(), { assetPath: "/Game/A", against: "revision:1a2b3c4d" })).toBeUndefined();
+    // No session, so no checkpoint history to try a bare id against.
+    expect(await interceptCheckpointExport(ctx(), { assetPath: "/Game/A", against: "head" })).toBeUndefined();
+  });
+
+  it("sends against through to the editor unchanged when it names a revision", async () => {
+    const call = vi.fn(async () => ({ success: true, t3d: "Begin Object" }));
+    await blueprintTool.handler(ctx(call), { action: "export_nodes_t3d", assetPath: "/Game/A", graphName: "Fn", nodeIds: ["N1"], against: "revision:1a2b3c4d" });
+    expect(call).toHaveBeenCalledTimes(1);
+    const [method, params] = call.mock.calls[0] as unknown as [string, Record<string, unknown>];
+    expect(method).toBe("export_nodes_t3d");
+    expect(params).toMatchObject({ assetPath: "/Game/A", graphName: "Fn", nodeIds: ["N1"], against: "revision:1a2b3c4d" });
+  });
+
+  it("sends nothing new without against", async () => {
+    const call = vi.fn(async () => ({ success: true, t3d: "Begin Object" }));
+    await blueprintTool.handler(ctx(call), { action: "export_nodes_t3d", assetPath: "/Game/A" });
+    const [method, params] = call.mock.calls[0] as unknown as [string, Record<string, unknown>];
+    expect(method).toBe("export_nodes_t3d");
+    expect(params).not.toHaveProperty("against");
+  });
+
+  it("refuses a checkpoint without an editor session", async () => {
+    await expect(interceptCheckpointExport(ctx(), { assetPath: "/Game/A", against: "checkpoint:abcd123" }))
+      .rejects.toThrow(/Exporting against a checkpoint needs an editor session/);
   });
 });
 
