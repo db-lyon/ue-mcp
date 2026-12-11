@@ -1016,6 +1016,45 @@ TSharedPtr<FJsonValue> FGameplayHandlers::ListBTTasks(const TSharedPtr<FJsonObje
 // set_bt_node_property / set_bt_task_property (#919 / #940)
 // -----------------------------------------------------------------
 
+void FGameplayHandlers::NotifyBTNodePropertiesChanged(UBTNode* Node, const TArray<FString>& PropertyPaths)
+{
+	if (!Node) return;
+	auto Fire = [Node](FProperty* Leaf, FProperty* Member)
+	{
+		FPropertyChangedEvent Event(Leaf, EPropertyChangeType::ValueSet);
+		Event.SetActiveMemberProperty(Member ? Member : Leaf);
+		Node->PostEditChangeProperty(Event);
+	};
+
+	for (const FString& Path : PropertyPaths)
+	{
+		FProperty* Leaf = nullptr;
+		void* Addr = nullptr;
+		UObject* LeafOwner = nullptr;
+		FString ResolveError;
+		if (!MCPJsonProperty::ResolveDottedPath(Node, Path, Leaf, Addr, LeafOwner, ResolveError) || !Leaf || LeafOwner != Node)
+		{
+			continue;
+		}
+		FString Root = Path;
+		int32 Cut = INDEX_NONE;
+		if (Root.FindChar(TEXT('.'), Cut)) Root.LeftInline(Cut);
+		if (Root.FindChar(TEXT('['), Cut)) Root.LeftInline(Cut);
+		Fire(Leaf, Node->GetClass()->FindPropertyByName(FName(*Root)));
+	}
+
+	FProperty* KeyTypeProp = FBlackboardKeySelector::StaticStruct()->FindPropertyByName(
+		GET_MEMBER_NAME_CHECKED(FBlackboardKeySelector, SelectedKeyType));
+	if (!KeyTypeProp) return;
+	for (TFieldIterator<FStructProperty> It(Node->GetClass()); It; ++It)
+	{
+		if (It->Struct == FBlackboardKeySelector::StaticStruct())
+		{
+			Fire(KeyTypeProp, *It);
+		}
+	}
+}
+
 TSharedPtr<FJsonValue> FGameplayHandlers::SetBTNodeProperty(const TSharedPtr<FJsonObject>& Params)
 {
 	FString AssetPath;
@@ -1154,7 +1193,10 @@ TSharedPtr<FJsonValue> FGameplayHandlers::SetBTNodeProperty(const TSharedPtr<FJs
 			*Writes[i].Key, *Matches[0].Path, *Node->GetClass()->GetName(), *WriteError));
 	}
 
+	TArray<FString> WrittenPaths;
+	for (const TPair<FString, TSharedPtr<FJsonValue>>& Write : Writes) WrittenPaths.Add(Write.Key);
 	Node->PostEditChange();
+	NotifyBTNodePropertiesChanged(Node, WrittenPaths);
 	BT->PostEditChange();
 	FString SaveError;
 	const bool bSaved = SaveAssetPackageChecked(BT, SaveError);

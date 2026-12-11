@@ -2028,7 +2028,10 @@ TSharedPtr<FJsonValue> FGameplayHandlers::GetStateTreeRuntime(const TSharedPtr<F
 		return MCPResult(Result);
 	}
 
-	FStateTreeExecutionContext Context(*STComp, *StateTree, *InstanceData);
+	// The component runs its tree with its owning actor as the context owner, and the
+	// instance data checks that owner (#2063), so the read uses the same one.
+	UObject& ContextOwner = STComp->GetOwner() ? static_cast<UObject&>(*STComp->GetOwner()) : static_cast<UObject&>(*STComp);
+	FStateTreeExecutionContext Context(ContextOwner, *StateTree, *InstanceData);
 	const TArray<FName> ActiveNames = Context.GetActiveStateNames();
 	TArray<TSharedPtr<FJsonValue>> Names;
 	for (const FName& N : ActiveNames) Names.Add(MakeShared<FJsonValueString>(N.ToString()));

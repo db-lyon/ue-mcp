@@ -855,6 +855,31 @@
         },
         {
           "suite": "live",
+          "file": "tests/live/blueprint-add-node-params.test.ts",
+          "test": "MakeStruct and BreakStruct take their pins from nodeParams.structType"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/blueprint-add-node-params.test.ts",
+          "test": "a Linked Anim Graph given instanceClass grows the target's input pose pin"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/blueprint-add-node-params.test.ts",
+          "test": "connect_pins_batch returns disconnect_pins as the inverse of the wire it made (#2067)"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/blueprint-add-node-params.test.ts",
+          "test": "names a nodeParams key the node class does not take"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/blueprint-add-node-params.test.ts",
+          "test": "refuses a struct node with no structType instead of placing it without pins"
+        },
+        {
+          "suite": "live",
           "file": "tests/live/blueprint-defaults-timeline-wires.test.ts",
           "test": "connect_pins reports the data wire a single-link input gave up"
         },
@@ -3265,6 +3290,16 @@
       "tests": [
         {
           "suite": "live",
+          "file": "tests/live/capture-pie-world.test.ts",
+          "test": "captures the editor world with no PIE running, and says so"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/capture-pie-world.test.ts",
+          "test": "defaults to the PIE world while PIE runs, and warns when told to capture the editor"
+        },
+        {
+          "suite": "live",
           "file": "tests/live/editor-warm-capture.test.ts",
           "test": "refuses invalid bounds and incompatible force-loading before starting"
         },
@@ -4615,6 +4650,11 @@
         },
         {
           "suite": "live",
+          "file": "tests/live/blueprint-add-node-params.test.ts",
+          "test": "a Linked Anim Graph given instanceClass grows the target's input pose pin"
+        },
+        {
+          "suite": "live",
           "file": "tests/live/blueprint-component-default-propagation.test.ts",
           "test": "moves instances on the old default, keeps overrides, and a level save keeps both"
         },
@@ -5080,6 +5120,11 @@
         },
         {
           "suite": "live",
+          "file": "tests/live/blueprint-add-node-params.test.ts",
+          "test": "connect_pins_batch returns disconnect_pins as the inverse of the wire it made (#2067)"
+        },
+        {
+          "suite": "live",
           "file": "tests/live/blueprint-defaults-timeline-wires.test.ts",
           "test": "connect_pins_batch lists the wire each connection replaced"
         }
@@ -5175,6 +5220,11 @@
           "suite": "live",
           "file": "tests/live/bcov-animation-b-motion.test.ts",
           "test": "set_motion_matching_chooser drives the node's database pin from a chooser"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/blueprint-add-node-params.test.ts",
+          "test": "a Linked Anim Graph given instanceClass grows the target's input pose pin"
         }
       ]
     },
@@ -6279,6 +6329,11 @@
         {
           "suite": "live",
           "file": "tests/live/bcov-material-graph.test.ts",
+          "test": "create_material_simple takes a coloured emission (#2008)"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/bcov-material-graph.test.ts",
           "test": "create_material_simple wires constants into BaseColor, Roughness and Metallic"
         }
       ]
@@ -6394,6 +6449,16 @@
           "suite": "live",
           "file": "tests/live/unsaved-map-switch.test.ts",
           "test": "refuses without a flag, names the map, and creates nothing"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/wp-nested-map-guard.test.ts",
+          "test": "refuses a map inside an existing map's path, and the editor stays up"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/wp-nested-map-guard.test.ts",
+          "test": "refuses an outer map over an existing inner one"
         }
       ]
     },
@@ -7254,6 +7319,11 @@
           "suite": "live",
           "file": "tests/live/unsaved-map-switch.test.ts",
           "test": "refuses without a flag, names the map, and creates nothing"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/wp-nested-map-guard.test.ts",
+          "test": "refuses an outer map over an existing inner one"
         }
       ]
     },
@@ -7606,6 +7676,16 @@
           "suite": "live",
           "file": "tests/live/unsaved-map-switch.test.ts",
           "test": "refuses without discardUnsaved, names the map, and leaves the editor on it"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/wp-nested-map-guard.test.ts",
+          "test": "refuses a map inside an existing map's path, and the editor stays up"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/wp-nested-map-guard.test.ts",
+          "test": "refuses an outer map over an existing inner one"
         }
       ]
     },
@@ -8683,6 +8763,31 @@
           "suite": "live",
           "file": "tests/live/pie-notify.test.ts",
           "test": "pushes started and ended for a session begun and ended outside the bridge's pie actions"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/python-scope.test.ts",
+          "test": "drops the variables an isolated script binds, after its result is read"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/python-scope.test.ts",
+          "test": "keeps every name a shared script binds"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/python-scope.test.ts",
+          "test": "keeps the modules and functions an isolated script defines, for a callback it registered"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/python-scope.test.ts",
+          "test": "refuses a scope it does not know"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/python-scope.test.ts",
+          "test": "releases a UObject an isolated script held, so nothing in __main__ keeps it"
         },
         {
           "suite": "live",
@@ -10152,6 +10257,11 @@
         },
         {
           "suite": "live",
+          "file": "tests/live/blueprint-add-node-params.test.ts",
+          "test": "connect_pins_batch returns disconnect_pins as the inverse of the wire it made (#2067)"
+        },
+        {
+          "suite": "live",
           "file": "tests/live/blueprint-defaults-timeline-wires.test.ts",
           "test": "connect_pins reports the data wire a single-link input gave up"
         },
@@ -10774,6 +10884,11 @@
           "suite": "live",
           "file": "tests/live/unsaved-map-switch.test.ts",
           "test": "refuses without the flag and names the never-saved map"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/wp-nested-map-guard.test.ts",
+          "test": "refuses a map inside an existing map's path, and the editor stays up"
         }
       ]
     },
@@ -10810,6 +10925,11 @@
           "suite": "live",
           "file": "tests/live/bcov-editor-diagnostics.test.ts",
           "test": "set_scalability writes every sg.* group, as get_cvars reads them"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/bcov-statetree-runtime.test.ts",
+          "test": "read_state_tree_runtime builds its context on the component's owner, so the engine's owner check holds (#2063)"
         },
         {
           "suite": "live",
@@ -12404,6 +12524,11 @@
         {
           "suite": "live",
           "file": "tests/live/bcov-editor-sequence.test.ts",
+          "test": "set_sequence_keyframes places frame-timed keys and refuses a key with no time (#2066)"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/bcov-editor-sequence.test.ts",
           "test": "set_sequence_keyframes writes keys get_sequence_channel_keys reads back"
         },
         {
@@ -12690,6 +12815,11 @@
           "suite": "automation",
           "file": "plugin/ue_mcp_bridge/Source/UE_MCP_Bridge/Private/Tests/StaticMeshInspectionTests.cpp",
           "test": "UE.MCP.Asset.StaticMeshInspection.SourceAttributesAndSnapshot"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/bcov-asset-a-import.test.ts",
+          "test": "import_static_mesh imports an FBX the editor exported"
         }
       ]
     },
@@ -17506,6 +17636,11 @@
         },
         {
           "suite": "live",
+          "file": "tests/live/capture-pie-world.test.ts",
+          "test": "defaults to the PIE world while PIE runs, and warns when told to capture the editor"
+        },
+        {
+          "suite": "live",
           "file": "tests/live/checkpoints.test.ts",
           "test": "checkpoint_prepare_restore refuses during PIE"
         },
@@ -17583,6 +17718,11 @@
           "suite": "live",
           "file": "tests/live/hub-playback.test.ts",
           "test": "runs a suite and rolls its health up"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/hub-playback.test.ts",
+          "test": "runs a test on a hidden editor on its own copy of the project, into the same history"
         },
         {
           "suite": "live",
@@ -19635,6 +19775,11 @@
           "suite": "live",
           "file": "tests/live/unsaved-map-switch.test.ts",
           "test": "refuses without a flag, names the map, and creates nothing"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/wp-nested-map-guard.test.ts",
+          "test": "refuses a map inside an existing map's path, and the editor stays up"
         }
       ]
     },
@@ -20464,6 +20609,11 @@
         },
         {
           "suite": "live",
+          "file": "tests/live/bcov-material-graph.test.ts",
+          "test": "create_material_simple takes a coloured emission (#2008)"
+        },
+        {
+          "suite": "live",
           "file": "tests/live/bcov-material-rvt.test.ts",
           "test": "add_rvt_output adds an output node fed by the material's own BaseColor"
         },
@@ -21198,6 +21348,11 @@
       "registeredIn": "StateTreeHandlers.cpp",
       "status": "covered",
       "tests": [
+        {
+          "suite": "live",
+          "file": "tests/live/bcov-statetree-runtime.test.ts",
+          "test": "read_state_tree_runtime builds its context on the component's owner, so the engine's owner check holds (#2063)"
+        },
         {
           "suite": "live",
           "file": "tests/live/bcov-statetree-runtime.test.ts",
@@ -24146,6 +24301,16 @@
           "suite": "live",
           "file": "tests/live/rerun-construction-dirty.test.ts",
           "test": "a rerun that changes the actor leaves its package dirty and names it"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/wp-nested-map-guard.test.ts",
+          "test": "refuses a map inside an existing map's path, and the editor stays up"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/wp-nested-map-guard.test.ts",
+          "test": "refuses an outer map over an existing inner one"
         }
       ]
     },
@@ -24412,6 +24577,11 @@
           "suite": "live",
           "file": "tests/live/bcov-editor-diagnostics.test.ts",
           "test": "get_output_log and search_log find a line a Python script just logged"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/bcov-statetree-runtime.test.ts",
+          "test": "read_state_tree_runtime builds its context on the component's owner, so the engine's owner check holds (#2063)"
         },
         {
           "suite": "live",
@@ -25402,6 +25572,11 @@
           "suite": "live",
           "file": "tests/live/bcov-editor-diagnostics.test.ts",
           "test": "set_scalability writes every sg.* group, as get_cvars reads them"
+        },
+        {
+          "suite": "live",
+          "file": "tests/live/bcov-statetree-runtime.test.ts",
+          "test": "read_state_tree_runtime builds its context on the component's owner, so the engine's owner check holds (#2063)"
         }
       ]
     },
@@ -27208,6 +27383,11 @@
       "registeredIn": "SequencerHandlers.cpp",
       "status": "covered",
       "tests": [
+        {
+          "suite": "live",
+          "file": "tests/live/bcov-editor-sequence.test.ts",
+          "test": "set_sequence_keyframes places frame-timed keys and refuses a key with no time (#2066)"
+        },
         {
           "suite": "live",
           "file": "tests/live/bcov-editor-sequence.test.ts",

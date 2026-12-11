@@ -9361,7 +9361,7 @@
           "name": "world",
           "type": "string",
           "required": false,
-          "description": "World scope: editor (default) | pie"
+          "description": "World scope: editor | pie (default pie while PIE runs, else editor)"
         },
         {
           "name": "pieInstance",
@@ -14839,9 +14839,15 @@
         },
         {
           "name": "emissive",
-          "type": "number",
+          "type": "any",
           "required": false,
-          "description": "Emissive strength"
+          "description": "Emission: a colour {r,g,b} or [r,g,b] (HDR values above 1 allowed), or a number. A number alone is white emission of that strength; with emissiveColor it scales that colour"
+        },
+        {
+          "name": "emissiveColor",
+          "type": "color",
+          "required": false,
+          "description": "Emission colour {r,g,b}, scaled by a numeric emissive (default strength 1)"
         },
         {
           "name": "usages",
@@ -24602,6 +24608,23 @@
           "type": "number",
           "required": false,
           "description": "Uniform import scale; 100 fixes metre-authored FBX"
+        },
+        {
+          "name": "vertexColorImportOption",
+          "type": "string",
+          "required": false,
+          "description": "FBX/OBJ vertex colours: replace keeps the file's (default), ignore keeps an existing mesh's or white, override paints vertexOverrideColor",
+          "enum": [
+            "replace",
+            "ignore",
+            "override"
+          ]
+        },
+        {
+          "name": "vertexOverrideColor",
+          "type": "object",
+          "required": false,
+          "description": "Colour for vertexColorImportOption=override, as {r,g,b,a} 0-1 (default white)"
         }
       ]
     },
@@ -49084,7 +49107,7 @@
           "name": "keyframes",
           "type": "array",
           "required": true,
-          "description": "Keys to add, as [{seconds, value, interpolation?}]",
+          "description": "Keys to add, as [{seconds | frame | tick, value, interpolation?}]; frame is read at the display rate. A key with no time is refused",
           "items": "object"
         },
         {

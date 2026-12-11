@@ -34,6 +34,8 @@
 #include "HAL/PlatformProcess.h"
 #include "HAL/PlatformTime.h"
 #include "Materials/MaterialInterface.h"
+#include "Materials/MaterialInstance.h"
+#include "Materials/Material.h"
 #include "EditorScriptingUtilities/Public/EditorAssetLibrary.h"
 #include "RenderingThread.h"
 #include "BridgeRequestContext.h"
@@ -45,6 +47,18 @@
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "AssetToolsModule.h"
 #include "IAssetTools.h"
+
+// Names a freshly created layer info. 5.7 added the setter and deprecated the
+// field, and 5.9.0 made the field private, so only older engines write it.
+// bInModify stays false: the object is new and has nothing to transact.
+static void SetNewLayerInfoName(ULandscapeLayerInfoObject* LayerInfo, const FString& LayerName)
+{
+#if UE_MCP_HAS_5_7_API
+	LayerInfo->SetLayerName(FName(*LayerName), /*bInModify=*/false);
+#else
+	LayerInfo->LayerName = FName(*LayerName);
+#endif
+}
 
 // Records a paint layer on the landscape actor so it survives refreshes and reloads. Returns true when it was missing.
 static bool PersistLandscapeTargetLayer(ALandscapeProxy* Proxy, FName LayerName, ULandscapeLayerInfoObject* LayerInfo)
@@ -1035,10 +1049,10 @@ TSharedPtr<FJsonValue> FLandscapeHandlers::SampleLandscape(const TSharedPtr<FJso
 			LayerObj->SetNumberField(TEXT("weight"), Weight);
 			LayerObj->SetNumberField(TEXT("weight255"), RawWeight);
 			LayerObj->SetStringField(TEXT("layerInfo"), LayerInfo->GetPathName());
-#if UE_MCP_HAS_5_5_API
+#if UE_MCP_HAS_LANDSCAPE_LAYER_INFO_ACCESSORS
 			UPhysicalMaterial* const LayerPhysMaterial = LayerInfo->GetPhysicalMaterial();
 #else
-			// 5.4 keeps PhysMaterial as a public member with no accessor.
+			// Before 5.7 the engine keeps PhysMaterial as a public member with no accessor.
 			UPhysicalMaterial* const LayerPhysMaterial = LayerInfo->PhysMaterial;
 #endif
 			if (UPhysicalMaterial* PhysMat = LayerPhysMaterial)
@@ -1180,6 +1194,30 @@ TSharedPtr<FJsonValue> FLandscapeHandlers::GetLandscapeComponent(const TSharedPt
 	return MCPResult(Result);
 }
 
+static int32 MCPLandscapeComponentCount(ALandscapeProxy* Proxy)
+{
+	TArray<ULandscapeComponent*> Components;
+	Proxy->GetComponents<ULandscapeComponent>(Components);
+	return Components.Num();
+}
+
+// Components whose render material instance is built on Material: proof the
+// assignment reached the renderer, where GetMaterial(0) only echoes the field.
+static int32 MCPLandscapeComponentsRendering(ALandscapeProxy* Proxy, const UMaterialInterface* Material)
+{
+	TArray<ULandscapeComponent*> Components;
+	Proxy->GetComponents<ULandscapeComponent>(Components);
+	const UMaterial* WantedBase = Material ? Material->GetMaterial() : nullptr;
+	int32 Rendering = 0;
+	for (const ULandscapeComponent* Comp : Components)
+	{
+		const UMaterialInstance* Instance = (Comp && Comp->GetMaterialInstanceCount(/*InDynamic=*/false) > 0)
+			? Comp->GetMaterialInstance(0, /*InDynamic=*/false) : nullptr;
+		if (Instance && WantedBase && Instance->GetMaterial() == WantedBase) ++Rendering;
+	}
+	return Rendering;
+}
+
 TSharedPtr<FJsonValue> FLandscapeHandlers::SetLandscapeMaterial(const TSharedPtr<FJsonObject>& Params)
 {
 	// path and assetPath are spec aliases, renamed to materialPath before this runs.
@@ -1203,7 +1241,9 @@ TSharedPtr<FJsonValue> FLandscapeHandlers::SetLandscapeMaterial(const TSharedPtr
 
 	// Capture previous material for rollback and idempotency
 	UMaterialInterface* PrevMaterial = TargetLandscape->LandscapeMaterial;
-	if (PrevMaterial == Material)
+	// The same material is a no-op only when the components already render it:
+	// an assignment by an earlier build left them on the checkerboard (#2147).
+	if (PrevMaterial == Material && MCPLandscapeComponentsRendering(TargetLandscape, Material) == MCPLandscapeComponentCount(TargetLandscape))
 	{
 		auto Noop = MCPSuccess();
 		MCPSetExisted(Noop);
@@ -1212,23 +1252,27 @@ TSharedPtr<FJsonValue> FLandscapeHandlers::SetLandscapeMaterial(const TSharedPtr
 		return MCPResult(Noop);
 	}
 
-	// Set the landscape material
+	// The components render through material instances the proxy builds from
+	// LandscapeMaterial, and only the property-change path rebuilds them (and
+	// copies the material to streaming proxies). ULandscapeComponent::SetMaterial
+	// writes the proxy field and nothing else, which left every component on
+	// the checkerboard while the call reported success (#2147).
+	TargetLandscape->Modify();
 	TargetLandscape->LandscapeMaterial = Material;
+	if (FProperty* MaterialProperty = FindFProperty<FProperty>(ALandscapeProxy::StaticClass(), TEXT("LandscapeMaterial")))
+	{
+		FPropertyChangedEvent Event(MaterialProperty, EPropertyChangeType::ValueSet);
+		TargetLandscape->PostEditChangeProperty(Event);
+	}
+	else
+	{
+		TargetLandscape->UpdateAllComponentMaterialInstances(/*bInInvalidateCombinationMaterials=*/true);
+	}
+	TargetLandscape->MarkPackageDirty();
 
-	// Update all landscape components to use the new material
 	TArray<ULandscapeComponent*> LandscapeComponents;
 	TargetLandscape->GetComponents<ULandscapeComponent>(LandscapeComponents);
-	for (ULandscapeComponent* Comp : LandscapeComponents)
-	{
-		if (Comp)
-		{
-			Comp->SetMaterial(0, Material);
-			Comp->MarkRenderStateDirty();
-		}
-	}
-
-	// Mark the landscape as modified
-	TargetLandscape->MarkPackageDirty();
+	const int32 ComponentsRendering = MCPLandscapeComponentsRendering(TargetLandscape, Material);
 
 	auto Result = MCPSuccess();
 	MCPSetUpdated(Result);
@@ -1236,6 +1280,13 @@ TSharedPtr<FJsonValue> FLandscapeHandlers::SetLandscapeMaterial(const TSharedPtr
 	Result->SetStringField(TEXT("materialPath"), MaterialPath);
 	Result->SetStringField(TEXT("materialName"), Material->GetName());
 	Result->SetNumberField(TEXT("componentsUpdated"), LandscapeComponents.Num());
+	Result->SetNumberField(TEXT("componentsRenderingMaterial"), ComponentsRendering);
+	if (ComponentsRendering < LandscapeComponents.Num())
+	{
+		Result->SetStringField(TEXT("warning"), FString::Printf(
+			TEXT("%d of %d components do not render a material built on %s yet. Recompile it with material(recompile) and call set_landscape_material again."),
+			LandscapeComponents.Num() - ComponentsRendering, LandscapeComponents.Num(), *Material->GetName()));
+	}
 
 	// Rollback: restore previous material path if any
 	if (PrevMaterial)
@@ -1318,9 +1369,7 @@ TSharedPtr<FJsonValue> FLandscapeHandlers::AddLandscapeLayerInfo(const TSharedPt
 			return MCPError(TEXT("Failed to create LandscapeLayerInfoObject"));
 		}
 
-PRAGMA_DISABLE_DEPRECATION_WARNINGS
-		LayerInfoObj->LayerName = FName(*LayerName);
-PRAGMA_ENABLE_DEPRECATION_WARNINGS
+		SetNewLayerInfoName(LayerInfoObj, LayerName);
 
 		// There is no weight-blend toggle to set here any more: bNoWeightBlend
 		// was removed in 5.7 and blending is controlled per-layer through
@@ -1552,9 +1601,7 @@ TSharedPtr<FJsonValue> FLandscapeHandlers::CreateLandscapeLayerInfo(const TShare
 		return MCPError(TEXT("Failed to create LandscapeLayerInfoObject"));
 	}
 
-PRAGMA_DISABLE_DEPRECATION_WARNINGS
-	LayerInfo->LayerName = FName(*LayerName);
-PRAGMA_ENABLE_DEPRECATION_WARNINGS
+	SetNewLayerInfoName(LayerInfo, LayerName);
 
 	// physMaterial was documented here and never applied - the caller had to
 	// discover for themselves that it needed a second call. PhysicsCore is not
@@ -1586,12 +1633,12 @@ PRAGMA_ENABLE_DEPRECATION_WARNINGS
 	double Hardness = 0.0;
 	if (TryGetNumberParam(Params, TEXT("hardness"), Hardness))
 	{
-#if UE_MCP_HAS_5_5_API
+#if UE_MCP_HAS_LANDSCAPE_LAYER_INFO_ACCESSORS
 		// Hardness is becoming private; the setter also handles Modify() and the
 		// property-change notification the direct write skipped.
 		LayerInfo->SetHardness(static_cast<float>(Hardness), /*bInModify=*/true, EPropertyChangeType::ValueSet);
 #else
-		// 5.4 has no setter: Hardness is a public member, so the Modify() and
+		// No setter before 5.7: Hardness is a public member, so the Modify() and
 		// the change notification are done here instead of by the engine.
 		LayerInfo->Modify();
 		LayerInfo->Hardness = static_cast<float>(Hardness);

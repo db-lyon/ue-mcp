@@ -7,7 +7,7 @@
  * replaces the punched range with the take, which pie(clip_record_stop) answers.
  * Refs #2146
  */
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { callBridge, disconnectBridge, getBridge, type TestResult } from "../setup.js";
 import type { EditorBridge } from "../../src/bridge/bridge.js";
 import { setupProbeArena, teardownProbeArena, type ProbeActions } from "./clip-fixture.js";
@@ -23,7 +23,11 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 let bridge: EditorBridge;
 let ia: ProbeActions;
 
+/** Runs this file started, so a case that stalls cannot leave one playing for the next (#2200). */
+const playedRuns = new Set<string>();
+
 async function call(method: string, params: Json = {}): Promise<Json> {
+  if (method === "pie_arrangement_play" && typeof params.runId === "string") playedRuns.add(params.runId);
   const r = await callBridge(bridge, method, params);
   expect(succeeded(r), `${method}: ${r.error ?? JSON.stringify(r.result)}`).toBe(true);
   return body(r);
@@ -94,6 +98,18 @@ afterAll(async () => {
 }, 120_000);
 
 describe("arrangement player", () => {
+  // Stop whatever a case left playing, and its PIE, so one stall costs one case (#2200).
+  afterEach(async () => {
+    for (const runId of playedRuns) {
+      const s = body(await callBridge(bridge, "pie_arrangement_status", { runId }));
+      if (!["finished", "stopped", "error"].includes(String(s.state))) {
+        await callBridge(bridge, "pie_arrangement_stop", { runId, reason: "the case ended" });
+      }
+    }
+    playedRuns.clear();
+    await stopPie();
+  }, 60_000);
+
   it("drives the player, judges every check mode, waits on a manual verdict and ends its PIE", async () => {
     const checks = [
       WALKED,

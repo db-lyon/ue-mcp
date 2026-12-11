@@ -248,7 +248,9 @@ namespace
 		// Same 5.8 addition, mirrored in the system-status enum.
 		case FTraceAuxiliary::ETraceSystemStatus::TracingToSecureNetwork: return TEXT("tracingToSecureNetwork");
 #endif
+#if UE_MCP_HAS_TRACE_CUSTOM_RELAY
 		case FTraceAuxiliary::ETraceSystemStatus::TracingToCustomRelay:   return TEXT("tracingToCustomRelay");
+#endif
 		default:                                                          return TEXT("unknown");
 		}
 #else
@@ -965,11 +967,11 @@ TSharedPtr<FJsonValue> FEditorHandlers::SetTraceChannels(const TSharedPtr<FJsonO
 		{
 			const FMCPProfilingChannelRow* Row = FindRow(Name);
 			const bool bBefore = Row ? Row->bEnabled : false;
-#if UE_MCP_HAS_5_5_API
+#if UE_MCP_HAS_TRACE_ENABLE_CHANNELS_LIST
 			if (bWantEnabled) FTraceAuxiliary::EnableChannels(*Name);
 			else              FTraceAuxiliary::DisableChannels(*Name);
 #else
-			// 5.4's EnableChannels takes no channel list, so the ToggleChannel
+			// EnableChannels takes no channel list before 5.7, so the ToggleChannel
 			// call below is the only apply on that engine. DisableChannels does
 			// take one and is kept, so a disable still goes through the same
 			// path it does everywhere else.
