@@ -15,6 +15,15 @@ describe("paramsNotRead alias groups", () => {
     expect(out.paramsNotRead).toBeUndefined();
   });
 
+  it("removes the bridge's raw list when only a mirrored alias was unread (#1998)", () => {
+    // The result is the editor's own answer, so it carries the raw array too.
+    const answered = { success: true, tree: [], paramsNotRead: ["path"] };
+    const out = attachNotRead({ ...answered }, answered,
+      pipeline(["assetPath", "path"])) as Record<string, unknown>;
+    expect(out).not.toHaveProperty("paramsNotRead");
+    expect(out.tree).toEqual([]);
+  });
+
   it("reports the group when no member was read", () => {
     const out = attachNotRead({ success: true }, { paramsNotRead: ["assetPath", "path"] },
       pipeline(["assetPath", "path"])) as { paramsNotRead?: { params: string[] } };

@@ -123,6 +123,20 @@ describe("StateTree runtime in PIE", () => {
     expect(typeof rt.debugInfo).toBe("string");
   }, 120_000);
 
+  it("read_state_tree_runtime builds its context on the component's owner, so the engine's owner check holds (#2063)", async (ctx) => {
+    if (!playing) ctx.skip("PIE did not start");
+    // The owner check turns this cvar off when it fails, so its value after the
+    // reads says whether any read used a different owner than the component.
+    const CVAR = "StateTree.RuntimeValidation.Context";
+    await call("set_cvars", { cvars: [{ name: CVAR, value: "1" }] });
+    for (let i = 0; i < 3; i++) await call("read_state_tree_runtime", { actorLabel: ACTOR });
+    await sleep(300);
+    const after = (await call("get_cvars", { name: CVAR })).cvars as Json[];
+    expect(String(after[0].value)).toMatch(/^(1|true)$/i);
+    const hits = await call("search_log", { query: "is different from the previously set" });
+    expect((hits.matches as Json[] | undefined) ?? [], JSON.stringify(hits.matches)).toHaveLength(0);
+  }, 120_000);
+
   it("send_state_tree_event fires the OnEvent transition out of the waiting state", async (ctx) => {
     if (!playing) ctx.skip("PIE did not start");
     expect(await waitForActive("Wait")).toContain("Wait");
