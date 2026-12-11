@@ -16,6 +16,8 @@
 #include "Materials/MaterialInstance.h"
 #include "Materials/MaterialInstanceConstant.h"
 #include "Materials/MaterialFunction.h"
+#include "Materials/MaterialFunctionInterface.h"
+#include "Materials/MaterialExpressionMaterialFunctionCall.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialParameterCollection.h"
 #include "Materials/MaterialParameterCollectionInstance.h"
@@ -2236,15 +2238,51 @@ TSharedPtr<FJsonValue> FMaterialHandlers::AddMaterialExpression(const TSharedPtr
 	}
 
 	UClass* ExpressionClass = ResolveExpressionClass(ExpressionType);
+	// #2277: several nodes the palette lists, DitherTemporalAA among them, are
+	// engine Material Functions rather than expression classes. An unknown type
+	// that names one becomes a Material Function Call to it, as the palette does.
+	UMaterialFunctionInterface* PaletteFunction = nullptr;
 	if (!ExpressionClass)
 	{
-		return MCPError(FString::Printf(TEXT("Unknown expression type: '%s'"), *ExpressionType));
+		FString FunctionName = ExpressionType.TrimStartAndEnd();
+		FunctionName.RemoveFromStart(TEXT("MaterialExpression"));
+		if (FunctionName.StartsWith(TEXT("/")))
+		{
+			PaletteFunction = LoadObject<UMaterialFunctionInterface>(nullptr, *FunctionName);
+		}
+		else if (!FunctionName.IsEmpty())
+		{
+			IAssetRegistry& AssetRegistry = FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry")).Get();
+			FARFilter Filter;
+			Filter.PackagePaths.Add(FName(TEXT("/Engine/Functions")));
+			Filter.bRecursivePaths = true;
+			Filter.ClassPaths.Add(UMaterialFunction::StaticClass()->GetClassPathName());
+			TArray<FAssetData> Found;
+			AssetRegistry.GetAssets(Filter, Found);
+			for (const FAssetData& Asset : Found)
+			{
+				if (Asset.AssetName.ToString().Equals(FunctionName, ESearchCase::IgnoreCase))
+				{
+					PaletteFunction = Cast<UMaterialFunctionInterface>(Asset.GetAsset());
+					break;
+				}
+			}
+		}
+		if (!PaletteFunction)
+		{
+			return MCPError(FString::Printf(TEXT("Unknown expression type: '%s'. It is neither an expression class nor an engine Material Function under /Engine/Functions; list_expression_types lists the classes, and a Material Function asset path is accepted too."), *ExpressionType));
+		}
+		ExpressionClass = UMaterialExpressionMaterialFunctionCall::StaticClass();
 	}
 
 	Material->PreEditChange(nullptr);
 
 	UMaterialExpression* NewExpression = NewObject<UMaterialExpression>(Material, ExpressionClass);
 	Material->GetExpressionCollection().AddExpression(NewExpression);
+	if (PaletteFunction)
+	{
+		Cast<UMaterialExpressionMaterialFunctionCall>(NewExpression)->SetMaterialFunction(PaletteFunction);
+	}
 
 	ApplyExpressionSpec(NewExpression, Params);
 
@@ -2285,6 +2323,7 @@ TSharedPtr<FJsonValue> FMaterialHandlers::AddMaterialExpression(const TSharedPtr
 	MCPSetCreated(Result);
 	Result->SetStringField(TEXT("expressionType"), ExpressionType);
 	Result->SetStringField(TEXT("expressionClass"), NewExpression->GetClass()->GetName());
+	if (PaletteFunction) Result->SetStringField(TEXT("materialFunction"), PaletteFunction->GetPathName());
 	Result->SetNumberField(TEXT("expressionIndex"), NodeIndex);
 	Result->SetStringField(TEXT("nodeId"), FString::FromInt(NodeIndex));
 	Result->SetStringField(TEXT("description"), NewExpression->GetDescription());

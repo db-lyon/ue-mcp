@@ -189,6 +189,19 @@ describe("material graph edits", () => {
     expect(connections.BaseColor?.expressionClass).toBe("MaterialExpressionMultiply");
   }, 120_000);
 
+  it("add_material_expression adds the DitherTemporalAA palette node, an engine Material Function, by name (#2277)", async () => {
+    const added = await call("add_material_expression", { materialPath: M_WIRE, expressionType: "DitherTemporalAA", name: "Dither" });
+    expect(added.expressionClass).toBe("MaterialExpressionMaterialFunctionCall");
+    expect(String(added.materialFunction)).toMatch(/\/Engine\/Functions\/.*DitherTemporalAA/);
+    const { expressions } = await readMaterial(M_WIRE);
+    const dither = expressions.find((e) => e.index === Number(added.expressionIndex));
+    expect(dither?.class).toBe("MaterialExpressionMaterialFunctionCall");
+    expect((dither?.inputs ?? []).length).toBeGreaterThan(0);
+    const bad = await callBridge(bridge, "add_material_expression", { materialPath: M_WIRE, expressionType: "NoSuchPaletteNode" });
+    expect(succeeded(bad)).toBe(false);
+    await call("delete_material_expression", { materialPath: M_WIRE, expressionName: "Dither" });
+  }, 120_000);
+
   it("connect_material_expressions wires one node into another's input", async () => {
     await call("connect_material_expressions", { materialPath: M_WIRE, sourceExpression: "K", targetExpression: "Mul", targetInput: "A" });
     const { expressions } = await readMaterial(M_WIRE);
