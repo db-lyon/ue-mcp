@@ -8,6 +8,7 @@
 #include "Engine/StaticMesh.h"
 #include "HandlerSkinnedAsset.h"
 #include "HandlerUtils.h"
+#include "HandlerEngineVersion.h"
 
 // A static mesh component's mesh is written through SetStaticMesh, never by a
 // raw property write. The raw write leaves the bounds of the old mesh in place
@@ -58,7 +59,7 @@ namespace MCPStaticMeshAsset
 		{
 			OutError = FString::Printf(
 				TEXT("SetStaticMesh refused the change on %s. Its mobility is %s and its world has begun play; a Static component's mesh cannot change at runtime."),
-				*Comp->GetPathName(), *StaticEnum<EComponentMobility::Type>()->GetNameStringByValue(static_cast<int64>(Comp->GetMobility())));
+				*Comp->GetPathName(), *StaticEnum<EComponentMobility::Type>()->GetNameStringByValue(static_cast<int64>(MCPGetMobility(Comp))));
 			return false;
 		}
 		return true;

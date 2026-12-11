@@ -9,9 +9,12 @@ using UnrealBuildTool;
 // ModelViewViewModel enabled. It registers its backend with UE_MCP_Bridge
 // (Public/HandlerMVVMBackend.h) and the handlers call it through that.
 //
-// The descriptor does not list ModelViewViewModel as a plugin dependency on
-// purpose: listing it would enable the plugin in every project that has the
-// bridge. UBT notes the unlisted dependency with a warning.
+// The descriptor lists ModelViewViewModel as a disabled, optional reference:
+// UBT's plugin dependency validation matches by name and the Optional flag
+// alone, so the unlisted-dependency warning is silenced, while Enabled:
+// false keeps the reference inert at build and runtime. A real (Enabled:
+// true) reference would enable the plugin in every project that has the
+// bridge, so the module stays loaded on demand only.
 public class UE_MCP_BridgeMVVM : ModuleRules
 {
 	public UE_MCP_BridgeMVVM(ReadOnlyTargetRules Target) : base(Target)
@@ -32,7 +35,12 @@ public class UE_MCP_BridgeMVVM : ModuleRules
 		// that tells the handlers the plugin is unavailable.
 		bool bMVVMPresent = System.IO.File.Exists(System.IO.Path.Combine(
 			EngineDirectory, "Plugins", "Runtime", "ModelViewViewModel", "Source", "ModelViewViewModelEditor", "Public", "MVVMEditorSubsystem.h"));
-		if (bMVVMPresent && Target.bBuildEditor)
+		// UE 5.4's viewmodel editor API differs from what this module is written
+		// against (SetDestinationPathForBinding takes three arguments, and there is
+		// no GetDefaultViewModelName or CreateDefaultResolver), so on 5.4 it builds
+		// as the stub too. Viewmodel authoring answers "unavailable" there.
+		bool bEngineHasCurrentMVVMApi = Target.Version.MajorVersion > 5 || (Target.Version.MajorVersion == 5 && Target.Version.MinorVersion >= 5);
+		if (bMVVMPresent && Target.bBuildEditor && bEngineHasCurrentMVVMApi)
 		{
 			PrivateDependencyModuleNames.AddRange(new string[]
 			{

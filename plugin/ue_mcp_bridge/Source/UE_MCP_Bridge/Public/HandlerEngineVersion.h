@@ -104,6 +104,9 @@
 // GetDatabaseAnimationAsset pair. 5.4 exposes the clip list as the
 // AnimationAssets array of FInstancedStruct with GetAnimationAssetBase.
 #define UE_MCP_HAS_POSESEARCH_DATABASE_ASSET_API UE_MCP_HAS_5_5_API
+// FPoseSearchDatabaseAnimationAsset, the one clip struct that replaced the
+// per-type FInstancedStruct entries; before it AddAnimationAsset takes those.
+#define UE_MCP_HAS_POSESEARCH_UNIFIED_ASSET UE_MCP_HAS_5_7_API
 
 // Profiling: timing regions reach a trace from 5.7. Below that the bracket
 // still measures wall clock; it just does not appear in a trace.
@@ -168,18 +171,91 @@
 #define UE_MCP_SKELANIM_PLAYRATE_IS_TIMEWARP 0
 #endif
 
+// ── UE 5.4 compatibility ─────────────────────────────────────────────────────
+//
+// Each macro is true from the engine that added the API, checked against the
+// 5.4, 5.5, 5.6 and 5.7 engine headers.
+
+// GetMaterialResource(EShaderPlatform); the feature-level overload is
+// UE_DEPRECATED(5.7). Before 5.7 only the ERHIFeatureLevel overloads exist.
+#define UE_MCP_HAS_MATERIAL_RESOURCE_SHADER_PLATFORM UE_MCP_HAS_5_7_API
+#if UE_MCP_HAS_MATERIAL_RESOURCE_SHADER_PLATFORM
+#define UE_MCP_MATERIAL_RESOURCE_ARG GMaxRHIShaderPlatform
+#else
+#define UE_MCP_MATERIAL_RESOURCE_ARG GMaxRHIFeatureLevel
+#endif
+// ULandscapeSplineControlPoint/Segment::GetOuterSafe().
+#define UE_MCP_HAS_LANDSCAPE_SPLINE_GET_OUTER_SAFE UE_MCP_HAS_5_7_API
+// EDiffType::CUSTOM_OBJECT.
+#define UE_MCP_HAS_DIFF_CUSTOM_OBJECT UE_MCP_HAS_5_7_API
+// USceneComponent::GetMobility(); before 5.6 only the Mobility member.
+#define UE_MCP_HAS_SCENE_COMPONENT_GET_MOBILITY UE_MCP_HAS_5_6_API
+// GetSubsystemArrayCopy() on UWorld, UGameInstance, ULocalPlayer.
+#define UE_MCP_HAS_SUBSYSTEM_ARRAY_COPY UE_MCP_HAS_5_5_API
+// SEditableText::SetEditableText; before 5.6 only SetText.
+#define UE_MCP_HAS_SEDITABLETEXT_SET_EDITABLE_TEXT UE_MCP_HAS_5_6_API
+// FText::FromStringTable(FName, const FTextKey&); 5.4 takes an FString key.
+#define UE_MCP_HAS_STRINGTABLE_TEXTKEY_API UE_MCP_HAS_5_5_API
+// FPropertySoftPath::GetRootProperty(int32) and ToDisplayName(int32).
+#define UE_MCP_HAS_PROPERTY_SOFT_PATH_ROOT UE_MCP_HAS_5_5_API
+// FThumbnailRenderingInfo::bUseClassDefaultObject.
+#define UE_MCP_HAS_THUMBNAIL_CLASS_DEFAULT_OBJECT UE_MCP_HAS_5_5_API
+// UMaterialExpressionCustom::RebuildOutputs() exported (ENGINE_API).
+#define UE_MCP_HAS_CUSTOM_EXPRESSION_REBUILD_OUTPUTS UE_MCP_HAS_5_6_API
+// FInstancedPropertyBag::AddProperty(..., const UObject*, bool bOverwrite).
+#define UE_MCP_HAS_PROPERTY_BAG_ADD_OVERWRITE UE_MCP_HAS_5_6_API
+// UPCGGraph::UpdateUserParametersStruct(TFunctionRef<...>).
+#define UE_MCP_HAS_PCG_UPDATE_USER_PARAMETERS UE_MCP_HAS_5_5_API
+// UPCGComponent::AddComponentsToManagedResources(const TArray<UActorComponent*>&).
+#define UE_MCP_HAS_PCG_ADD_COMPONENTS_TO_MANAGED_RESOURCES UE_MCP_HAS_5_5_API
+// UMaterialExpressionSetMaterialAttributes::ConnectInputAttribute.
+#define UE_MCP_HAS_SET_MATERIAL_ATTRIBUTES_CONNECT UE_MCP_HAS_5_5_API
+// FProperty::GetElementSize(); the ElementSize member is UE_DEPRECATED(5.5).
+#define UE_MCP_HAS_PROPERTY_GET_ELEMENT_SIZE UE_MCP_HAS_5_5_API
+// FPropertySoftPath(const FPropertySoftPath& Main, const FPropertySoftPath& Sub).
+#define UE_MCP_HAS_PROPERTY_SOFT_PATH_JOIN UE_MCP_HAS_5_5_API
+// Misc/StringOutputDevice.h; before 5.7 FStringOutputDevice is in Containers/UnrealString.h.
+#define UE_MCP_HAS_STRING_OUTPUT_DEVICE_HEADER UE_MCP_HAS_5_7_API
+
+// ── UE 5.5 and 5.6 compatibility ─────────────────────────────────────────────
+//
+// APIs once gated at 5.5 that a 5.6.1 compile (#2081) shows arrived in 5.7.
+// Each falls back to the path older engines already took.
+
+// UStaticMesh::GetNaniteSettings / SetNaniteSettings.
+#define UE_MCP_HAS_STATIC_MESH_NANITE_ACCESSORS UE_MCP_HAS_5_7_API
+// UAnimStateEntryNode::GetOutputPin().
+#define UE_MCP_HAS_ANIM_STATE_ENTRY_OUTPUT_PIN UE_MCP_HAS_5_7_API
+// USkeleton::Get/SetCurveMetaDataMaterial and Get/SetCurveMetaDataMorphTarget.
+#define UE_MCP_HAS_SKELETON_CURVE_FLAG_ACCESSORS UE_MCP_HAS_5_7_API
+// FSoundConcurrencySettings::GetMaxCount / IsMaxCountPlatformScalingEnabled.
+#define UE_MCP_HAS_CONCURRENCY_MAX_COUNT_ACCESSORS UE_MCP_HAS_5_7_API
+// UMetaSoundBuilderBase::ConnectGraphInputToNode / ConnectNodeToGraphOutput by
+// vertex name; before them only the vertex-handle forms exist.
+#define UE_MCP_HAS_METASOUND_NAMED_GRAPH_CONNECT UE_MCP_HAS_5_7_API
+// FValidateAssetsResults::NumExternalObjects.
+#define UE_MCP_HAS_VALIDATE_EXTERNAL_OBJECT_COUNT UE_MCP_HAS_5_7_API
+// FTraceAuxiliary::ETraceSystemStatus::TracingToCustomRelay.
+#define UE_MCP_HAS_TRACE_CUSTOM_RELAY UE_MCP_HAS_5_7_API
+// FTraceAuxiliary::EnableChannels(const TCHAR* ChannelList).
+#define UE_MCP_HAS_TRACE_ENABLE_CHANNELS_LIST UE_MCP_HAS_5_7_API
+// ULandscapeLayerInfoObject::GetPhysicalMaterial / SetHardness.
+#define UE_MCP_HAS_LANDSCAPE_LAYER_INFO_ACCESSORS UE_MCP_HAS_5_7_API
+// UNiagaraComponent::GetVariableFloat / Vec3 / Bool / Int.
+#define UE_MCP_HAS_NIAGARA_COMPONENT_VARIABLE_GETTERS UE_MCP_HAS_5_7_API
+
 // ── Engine API shims ─────────────────────────────────────────────────────────
 //
 // Where an engine API was renamed or wrapped between 5.4 and 5.8, the shim goes
 // here rather than in a handler, so two handlers cannot end up with two
 // spellings of the same rule. Headers that moved live in MCPEngineCompat.h.
 
-/** UStaticMesh Nanite settings. 5.5 added the accessor pair; 5.4 has only the
- *  member, which 5.7 in turn deprecated direct access to. */
+/** UStaticMesh Nanite settings. 5.7 added the accessor pair and deprecated
+ *  direct access to the member, which is all older engines have. */
 inline FMeshNaniteSettings MCPGetNaniteSettings(const UStaticMesh* Mesh)
 {
 	if (!Mesh) return FMeshNaniteSettings();
-#if UE_MCP_HAS_5_5_API
+#if UE_MCP_HAS_STATIC_MESH_NANITE_ACCESSORS
 	return Mesh->GetNaniteSettings();
 #else
 	return Mesh->NaniteSettings;
@@ -190,7 +266,7 @@ inline FMeshNaniteSettings MCPGetNaniteSettings(const UStaticMesh* Mesh)
 inline void MCPSetNaniteSettings(UStaticMesh* Mesh, const FMeshNaniteSettings& InSettings)
 {
 	if (!Mesh) return;
-#if UE_MCP_HAS_5_5_API
+#if UE_MCP_HAS_STATIC_MESH_NANITE_ACCESSORS
 	Mesh->SetNaniteSettings(InSettings);
 #else
 	Mesh->NaniteSettings = InSettings;
@@ -239,4 +315,14 @@ template <typename RigType>
 inline FName MCPIKRigRetargetRootBone(const RigType* Rig)
 {
 	return Rig ? MCPIKRigRetargetRootBoneImpl(Rig, 0) : NAME_None;
+}
+
+/** A scene component's mobility, through GetMobility() where the engine has it. */
+inline EComponentMobility::Type MCPGetMobility(const USceneComponent* Component)
+{
+#if UE_MCP_HAS_SCENE_COMPONENT_GET_MOBILITY
+	return Component->GetMobility();
+#else
+	return Component->Mobility;
+#endif
 }

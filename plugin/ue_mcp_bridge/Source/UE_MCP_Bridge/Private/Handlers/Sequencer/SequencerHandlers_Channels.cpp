@@ -129,28 +129,6 @@ namespace UEMCP::SequencerChannels
 		Result->SetStringField(TEXT("sectionClass"), R.Section ? R.Section->GetClass()->GetName() : FString());
 	}
 
-	/** One time field of a keyframe entry as a tick: tick, frame (display) or seconds. */
-	bool ReadKeyTime(const TSharedPtr<FJsonObject>& Kf, const FFrameRate& Tick, const FFrameRate& Display, FFrameNumber& Out)
-	{
-		double V = 0.0;
-		if (Kf->TryGetNumberField(TEXT("tick"), V))
-		{
-			Out = FFrameNumber(static_cast<int32>(FMath::RoundToDouble(V)));
-			return true;
-		}
-		if (Kf->TryGetNumberField(TEXT("frame"), V))
-		{
-			Out = FFrameRate::TransformTime(FFrameTime::FromDecimal(V), Display, Tick).RoundToFrame();
-			return true;
-		}
-		if (Kf->TryGetNumberField(TEXT("seconds"), V))
-		{
-			Out = Tick.AsFrameTime(V).RoundToFrame();
-			return true;
-		}
-		return false;
-	}
-
 	TSharedPtr<FJsonObject> KeyObject(const FKeyRead& Key, EChannelKind Kind, const FFrameRate& Tick, const FFrameRate& Display)
 	{
 		TSharedPtr<FJsonObject> Obj = UEMCP::SequencerInfo::MakeKeyTimeObject(Key.Time, Tick, Display);
@@ -414,7 +392,7 @@ TSharedPtr<FJsonValue> FSequencerHandlers::SetChannelKeys(const TSharedPtr<FJson
 				return MCPError(FString::Printf(TEXT("keyframes[%d] is not an object"), i));
 			}
 			FPendingKey Key;
-			if (!ReadKeyTime(*Kf, Tick, Display, Key.Time))
+			if (!UEMCP::SequencerInfo::ReadKeyTime(*Kf, Tick, Display, Key.Time))
 			{
 				return MCPError(FString::Printf(TEXT("keyframes[%d] needs a time: seconds, frame (display rate) or tick"), i));
 			}

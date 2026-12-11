@@ -13,6 +13,7 @@
 #include "PCGGraph.h"
 #include "PCGNode.h"
 #include "PCGPin.h"
+#include "PCGSettings.h"
 #include "UObject/Package.h"
 #include "Tests/MCPScopedTestMount.h"
 
@@ -30,10 +31,14 @@ bool FMCPPCGDisconnectNotifiesTest::RunTest(const FString& Parameters)
 	UPCGGraph* Graph = NewObject<UPCGGraph>(Package, TEXT("PG_DisconnectProbe"), RF_Public | RF_Standalone | RF_Transactional);
 	if (!TestNotNull(TEXT("PCG graph fixture created"), Graph)) return false;
 
-	UPCGAddTagSettings* FromSettings = nullptr;
-	UPCGAddTagSettings* ToSettings = nullptr;
-	UPCGNode* From = Graph->AddNodeOfType(FromSettings);
-	UPCGNode* To = Graph->AddNodeOfType(ToSettings);
+	// UPCGAddTagSettings is not exported from the PCG module before 5.6, so referencing its
+	// StaticClass() fails to link there; look the class up by path instead.
+	UClass* AddTagClass = FindObject<UClass>(nullptr, TEXT("/Script/PCG.PCGAddTagSettings"));
+	if (!TestNotNull(TEXT("PCGAddTagSettings class found"), AddTagClass)) return false;
+	UPCGSettings* FromSettings = nullptr;
+	UPCGSettings* ToSettings = nullptr;
+	UPCGNode* From = Graph->AddNodeOfType(AddTagClass, FromSettings);
+	UPCGNode* To = Graph->AddNodeOfType(AddTagClass, ToSettings);
 	if (!TestTrue(TEXT("two nodes added"), From && To)) return false;
 	if (!TestNotNull(TEXT("edge added"), Graph->AddEdge(From, PCGPinConstants::DefaultOutputLabel, To, PCGPinConstants::DefaultInputLabel))) return false;
 

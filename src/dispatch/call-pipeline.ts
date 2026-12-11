@@ -355,11 +355,18 @@ export function attachNotRead<T>(result: T, answered: unknown, pipeline?: Pick<C
     (pipeline?.paramGroups ?? []).some((group) =>
       group.includes(key) && group.some((member) => sent.has(member) && !unreadSet.has(member)));
   const names = unread.filter((key) => !groupRead(key));
-  if (names.length === 0) return result;
   if (result === null || typeof result !== "object" || Array.isArray(result)) return result;
   const record = result as Record<string, unknown>;
   if (isDirectiveResponse(record)) {
     return { ...record, result: attachNotRead(record.result, answered, pipeline) } as T;
+  }
+  if (names.length === 0) {
+    // Every name the editor listed belongs to a group another member of which
+    // it read, such as the path the server mirrors from assetPath (#1998). The
+    // bridge's raw list would still read as a mistyped parameter, so it goes.
+    if (!Array.isArray(record.paramsNotRead)) return result;
+    const { paramsNotRead: _dropped, ...rest } = record;
+    return rest as T;
   }
   return {
     ...record,

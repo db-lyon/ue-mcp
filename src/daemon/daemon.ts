@@ -15,6 +15,7 @@ import * as path from "node:path";
 import { WebSocketServer } from "ws";
 import { debug, info, warn, error, stampLogs } from "../core/log.js";
 import { editorStepFailure } from "./editor-step.js";
+import { buildFailedOnHeldLog } from "../editor/editor-build.js";
 import { readEnv } from "../core/env.js";
 import { packageVersion } from "../core/package-root.js";
 import { compareVersions } from "../core/semver.js";
@@ -67,6 +68,7 @@ import { watchDir, type DirWatch, type WatchFn } from "./dir-watch.js";
 import { drainInflight, watchSupersede } from "./supersede-watch.js";
 import { describeToolCall, resultError, type CallLabel } from "./activity.js";
 import { openUrl } from "../core/open-url.js";
+import { dropHolderWorkarounds } from "../tools/editor/workaround-tracker.js";
 import { handleFlowRoute } from "../flow/http-server.js";
 import { userDir } from "../core/user-dir.js";
 import { readRegistryAuth } from "../extensions/registry-auth.js";
@@ -494,6 +496,8 @@ export async function startDaemon(opts: DaemonOptions): Promise<Daemon> {
       if (released > 0) events.publish("leases.released", { session: sessionId, count: released });
       // And its hold and votes, so nobody waits on a session that is gone.
       rt.sessions.disruptions.closed(sessionId);
+      // Its execute_python log can never be reported now, so it goes too.
+      dropHolderWorkarounds(sessionId);
       dispose();
       void server.close().catch(() => {});
       events.publish("client.disconnected", { client: client(), clients, session: sessionId });
@@ -617,7 +621,13 @@ export async function startDaemon(opts: DaemonOptions): Promise<Daemon> {
         events.publish("editor.operation", { op, step: name, phase: "failed", reason: failure });
       }
       // `reason` is the failure in one paragraph, so a UI can show it without parsing `result`.
-      return { step: name, ok: failure === null, result: body, ...(failure === null ? {} : { reason: failure }) };
+      return {
+        step: name,
+        ok: failure === null,
+        result: body,
+        ...(failure === null ? {} : { reason: failure }),
+        ...(failure !== null && buildFailedOnHeldLog(served.outcome.data) ? { logHeld: true } : {}),
+      };
     };
     if (op === "start") return { op, steps: [await step("editor", "start_editor")] };
     if (op === "stop") return { op, steps: [await step("editor", "stop_editor")] };
@@ -635,7 +645,9 @@ export async function startDaemon(opts: DaemonOptions): Promise<Daemon> {
     const built = await step("project", "build");
     steps.push(built);
     // A failed build leaves the editor down rather than launching it on modules that were never built.
-    if (built.ok) steps.push(await step("editor", "start_editor"));
+    // One that stopped on UnrealBuildTool's held log compiled nothing and left the binaries the
+    // editor last ran on, so the editor comes back on them and only the build is reported failed (#1903).
+    if (built.ok || built.logHeld) steps.push(await step("editor", "start_editor"));
     else expected.clear();
     return { op, steps };
   };

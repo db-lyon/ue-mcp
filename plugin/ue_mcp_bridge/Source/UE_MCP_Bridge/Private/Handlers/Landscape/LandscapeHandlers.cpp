@@ -46,6 +46,18 @@
 #include "AssetToolsModule.h"
 #include "IAssetTools.h"
 
+// Names a freshly created layer info. 5.7 added the setter and deprecated the
+// field, and 5.9.0 made the field private, so only older engines write it.
+// bInModify stays false: the object is new and has nothing to transact.
+static void SetNewLayerInfoName(ULandscapeLayerInfoObject* LayerInfo, const FString& LayerName)
+{
+#if UE_MCP_HAS_5_7_API
+	LayerInfo->SetLayerName(FName(*LayerName), /*bInModify=*/false);
+#else
+	LayerInfo->LayerName = FName(*LayerName);
+#endif
+}
+
 // Records a paint layer on the landscape actor so it survives refreshes and reloads. Returns true when it was missing.
 static bool PersistLandscapeTargetLayer(ALandscapeProxy* Proxy, FName LayerName, ULandscapeLayerInfoObject* LayerInfo)
 {
@@ -1035,10 +1047,10 @@ TSharedPtr<FJsonValue> FLandscapeHandlers::SampleLandscape(const TSharedPtr<FJso
 			LayerObj->SetNumberField(TEXT("weight"), Weight);
 			LayerObj->SetNumberField(TEXT("weight255"), RawWeight);
 			LayerObj->SetStringField(TEXT("layerInfo"), LayerInfo->GetPathName());
-#if UE_MCP_HAS_5_5_API
+#if UE_MCP_HAS_LANDSCAPE_LAYER_INFO_ACCESSORS
 			UPhysicalMaterial* const LayerPhysMaterial = LayerInfo->GetPhysicalMaterial();
 #else
-			// 5.4 keeps PhysMaterial as a public member with no accessor.
+			// Before 5.7 the engine keeps PhysMaterial as a public member with no accessor.
 			UPhysicalMaterial* const LayerPhysMaterial = LayerInfo->PhysMaterial;
 #endif
 			if (UPhysicalMaterial* PhysMat = LayerPhysMaterial)
@@ -1318,9 +1330,7 @@ TSharedPtr<FJsonValue> FLandscapeHandlers::AddLandscapeLayerInfo(const TSharedPt
 			return MCPError(TEXT("Failed to create LandscapeLayerInfoObject"));
 		}
 
-PRAGMA_DISABLE_DEPRECATION_WARNINGS
-		LayerInfoObj->LayerName = FName(*LayerName);
-PRAGMA_ENABLE_DEPRECATION_WARNINGS
+		SetNewLayerInfoName(LayerInfoObj, LayerName);
 
 		// There is no weight-blend toggle to set here any more: bNoWeightBlend
 		// was removed in 5.7 and blending is controlled per-layer through
@@ -1552,9 +1562,7 @@ TSharedPtr<FJsonValue> FLandscapeHandlers::CreateLandscapeLayerInfo(const TShare
 		return MCPError(TEXT("Failed to create LandscapeLayerInfoObject"));
 	}
 
-PRAGMA_DISABLE_DEPRECATION_WARNINGS
-	LayerInfo->LayerName = FName(*LayerName);
-PRAGMA_ENABLE_DEPRECATION_WARNINGS
+	SetNewLayerInfoName(LayerInfo, LayerName);
 
 	// physMaterial was documented here and never applied - the caller had to
 	// discover for themselves that it needed a second call. PhysicsCore is not
@@ -1586,12 +1594,12 @@ PRAGMA_ENABLE_DEPRECATION_WARNINGS
 	double Hardness = 0.0;
 	if (TryGetNumberParam(Params, TEXT("hardness"), Hardness))
 	{
-#if UE_MCP_HAS_5_5_API
+#if UE_MCP_HAS_LANDSCAPE_LAYER_INFO_ACCESSORS
 		// Hardness is becoming private; the setter also handles Modify() and the
 		// property-change notification the direct write skipped.
 		LayerInfo->SetHardness(static_cast<float>(Hardness), /*bInModify=*/true, EPropertyChangeType::ValueSet);
 #else
-		// 5.4 has no setter: Hardness is a public member, so the Modify() and
+		// No setter before 5.7: Hardness is a public member, so the Modify() and
 		// the change notification are done here instead of by the engine.
 		LayerInfo->Modify();
 		LayerInfo->Hardness = static_cast<float>(Hardness);

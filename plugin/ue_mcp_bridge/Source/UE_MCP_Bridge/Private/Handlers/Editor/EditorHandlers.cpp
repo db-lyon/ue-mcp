@@ -32,7 +32,10 @@
 #include "Editor.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Kismet/GameplayStatics.h"
+#if UE_MCP_HAS_STRING_OUTPUT_DEVICE_HEADER
 #include "Misc/StringOutputDevice.h"
+#endif
+// UE 5.4: FStringOutputDevice is declared in Containers/UnrealString.h, which CoreMinimal.h includes.
 #include "Kismet/BlueprintFunctionLibrary.h"
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "EditorScriptingUtilities/Public/EditorAssetLibrary.h"
