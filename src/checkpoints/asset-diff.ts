@@ -31,8 +31,10 @@ export const ASSET_DIFF_FORMAT = 5;
  * loaded for diff is not compiled, so its renderer drew nothing but black).
  * 3: an Actor Blueprint loaded for diff is drawn, rather than its saved thumbnail.
  * 4: a level is drawn from the level, framed on the actors that changed.
+ * 5: a material loaded for diff has its shaders compiled first, so it is not
+ * drawn as the default material's grey sphere.
  */
-export const THUMBNAIL_FORMAT = 4;
+export const THUMBNAIL_FORMAT = 5;
 
 /** Where the picture (png) of a version, or what is known about it (json), is kept. */
 export function thumbnailFile(dir: string, version: string, ext: "png" | "json" = "png"): string {

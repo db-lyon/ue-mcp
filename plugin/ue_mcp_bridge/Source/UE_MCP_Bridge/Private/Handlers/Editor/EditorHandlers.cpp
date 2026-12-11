@@ -9,6 +9,7 @@
 #include "HandlerPagination.h"
 #include "HandlerLevelSwitch.h"
 #include "HandlerSkinnedAsset.h"
+#include "HandlerGeometryCollectionAsset.h"
 #include "HandlerSceneCapture.h"
 #include "Handlers/Editor/HandlerWindowPick.h"
 #include "Handlers/Editor/HandlerSlateCapture.h"
@@ -879,7 +880,7 @@ void FEditorHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 		MCPParam::Optional(TEXT("focusActorPath"), EType::String, TEXT("Full object path of the actor to frame. Wins over focusActorLabel")),
 		MCPParam::Optional(TEXT("focusDirection"), EType::Vec3, TEXT("Framing direction from the focus actor (default front and above)")),
 		MCPParam::Optional(TEXT("focusMargin"), EType::Number, TEXT("Positive bounds fill margin; higher pulls back (default 1.5)")),
-		MCPSharedParam::World().Describe(TEXT("World scope: editor (default) | pie")),
+		MCPSharedParam::World().Describe(TEXT("World scope: editor | pie (default pie while PIE runs, else editor)")),
 		PieInstanceParam(),
 		MCPParam::Optional(TEXT("width"), EType::Number, TEXT("Capture width in pixels (default 1280)")),
 		MCPParam::Optional(TEXT("height"), EType::Number, TEXT("Capture height in pixels (default 720)")),
@@ -1278,6 +1279,34 @@ TSharedPtr<FJsonValue> FEditorHandlers::ExecutePython(const TSharedPtr<FJsonObje
 		return MCPError(TEXT("Python scripting is not available: the Python Editor Script Plugin is not running. ") + MCPEnablePluginStep(TEXT("PythonScriptPlugin")));
 	}
 
+	// #1913: every script runs in the interpreter's one __main__, so a name it
+	// bound outlived the call and kept whatever it held alive: a deleted asset
+	// stayed loaded, and one session's names reached another's scripts.
+	// isolated (the default) drops the names this script added once its result
+	// is read, except the modules, functions and classes it imported or defined:
+	// a callback the script registered (a slate tick, a delegate) runs later
+	// against these same globals and still needs them. shared keeps every name
+	// for a later call, as before.
+	const FString Scope = OptionalString(Params, TEXT("scope"), TEXT("isolated")).TrimStartAndEnd().ToLower();
+	if (Scope != TEXT("isolated") && Scope != TEXT("shared"))
+	{
+		return MCPError(FString::Printf(
+			TEXT("scope must be 'isolated' (names the script binds are dropped after the call) or 'shared' (they stay for later calls); got '%s'."), *Scope));
+	}
+	const bool bIsolated = Scope == TEXT("isolated");
+	auto RunInMain = [PythonPlugin](const TCHAR* Source)
+	{
+		FPythonCommandEx Command;
+		Command.Command = Source;
+		Command.ExecutionMode = EPythonCommandExecutionMode::ExecuteFile;
+		Command.FileExecutionScope = EPythonFileExecutionScope::Public;
+		PythonPlugin->ExecPythonCommandEx(Command);
+	};
+	if (bIsolated)
+	{
+		RunInMain(TEXT("__import__('builtins').__uemcp_names_before__ = set(globals())\n"));
+	}
+
 	FPythonCommandEx PythonCommand;
 	PythonCommand.Command = Code;
 	PythonCommand.ExecutionMode = EPythonCommandExecutionMode::ExecuteFile;
@@ -1319,9 +1348,22 @@ TSharedPtr<FJsonValue> FEditorHandlers::ExecutePython(const TSharedPtr<FJsonObje
 		}
 	}
 
+	// Read before the names go: resultVariable is one of them.
+	if (bIsolated)
+	{
+		RunInMain(TEXT(
+			"for __uemcp_name in [n for n, v in list(globals().items()) if n not in __import__('builtins').__uemcp_names_before__\n"
+			"        and not isinstance(v, (type(__import__('builtins')), type(lambda: 0), type(len), type))]:\n"
+			"    globals().pop(__uemcp_name, None)\n"
+			"globals().pop('__uemcp_name', None)\n"
+			"del __import__('builtins').__uemcp_names_before__\n"
+			"__import__('gc').collect()\n"));
+	}
+
 	TSharedPtr<FJsonObject> Result = MakeShared<FJsonObject>();
 	Result->SetBoolField(TEXT("success"), bSuccess);
 	Result->SetStringField(TEXT("result"), ResultText);
+	Result->SetStringField(TEXT("scope"), Scope);
 	if (!ResultVariable.IsEmpty())
 	{
 		Result->SetBoolField(TEXT("resultVariableResolved"), bResultVariableResolved);
@@ -1938,6 +1980,42 @@ TSharedPtr<FJsonValue> FEditorHandlers::SetProperty(const TSharedPtr<FJsonObject
 		Payload->SetBoolField(TEXT("save"), bSaveMesh);
 		MCPSetRollback(MeshResult, TEXT("set_property"), Payload);
 		return MCPResult(MeshResult);
+	}
+
+	// A Geometry Collection component's RestCollection goes through
+	// SetRestCollection; the raw write crashes the renderer (#2234).
+	if (MCPGeometryCollectionAsset::IsRestCollectionProperty(Property))
+	{
+		UObject* CollectionComp = LeafOwner ? LeafOwner : Asset;
+		Asset->Modify();
+		FString PreviousCollection;
+		FString CollectionErr;
+		if (!MCPGeometryCollectionAsset::AssignFromJson(CollectionComp, Property, ValueJsonRef, PreviousCollection, CollectionErr))
+		{
+			return MCPError(FString::Printf(TEXT("Failed to set '%s': %s"), *PropertyName, *CollectionErr));
+		}
+		Asset->MarkPackageDirty();
+
+		auto CollectionResult = MCPSuccess();
+		CollectionResult->SetStringField(TEXT("path"), AssetPath);
+		CollectionResult->SetStringField(TEXT("resolvedPath"), Asset->GetPathName());
+		CollectionResult->SetStringField(TEXT("resolvedKind"), ResolvedKind);
+		CollectionResult->SetStringField(TEXT("propertyName"), PropertyName);
+		CollectionResult->SetStringField(TEXT("resolvedPropertyName"), PathInfo.IndexedPath);
+		CollectionResult->SetStringField(TEXT("type"), Property->GetCPPType());
+		if (bSave) EditorSetPropertyPersist(Asset, AssetPath, PathInfo.IndexedPath, CollectionResult);
+		else CollectionResult->SetBoolField(TEXT("saved"), false);
+		MCPGeometryCollectionAsset::Report(CollectionResult, CollectionComp, Property, PreviousCollection);
+		CollectionResult->SetBoolField(TEXT("changeDetected"), true);
+		MCPSetUpdated(CollectionResult);
+
+		TSharedPtr<FJsonObject> Payload = MakeShared<FJsonObject>();
+		Payload->SetStringField(TEXT("objectPath"), AssetPath);
+		Payload->SetStringField(TEXT("propertyName"), RollbackPropertyName);
+		Payload->SetStringField(TEXT("value"), PreviousCollection.IsEmpty() ? FString(TEXT("None")) : PreviousCollection);
+		Payload->SetBoolField(TEXT("save"), bSave);
+		MCPSetRollback(CollectionResult, TEXT("set_property"), Payload);
+		return MCPResult(CollectionResult);
 	}
 
 	// Capture what is about to be overwritten. This is the only value an
@@ -4449,6 +4527,50 @@ TSharedPtr<FJsonValue> FEditorHandlers::CreateNewLevel(const TSharedPtr<FJsonObj
 		return MCPError(TEXT("worldPartition applies to a blank level; a templateLevel decides partitioning itself. Pass one or the other. Nothing was created."));
 	}
 
+	// #2043: a map keeps its external actors under __ExternalActors__/<map
+	// path>, so a map at <Outer>/<Name> shares that folder with the map at
+	// <Outer>. Creating the inner one while the outer exists asserted in
+	// WorldPartitionHandle.cpp and took the editor down, and creating the outer
+	// one over an inner map cleared the inner map's actors. Both are refused
+	// before the level switch, with the path that collides. A blank level
+	// without World Partition keeps its actors in the map, so it is left alone.
+	if (bWorldPartition || bHasTemplate)
+	{
+		IAssetRegistry& Registry = FAssetRegistryModule::GetRegistry();
+		FString Collision;
+		FString Ancestor = FPackageName::GetLongPackagePath(LevelPath);
+		while (Collision.IsEmpty() && Ancestor.Len() > 1 && Ancestor.Find(TEXT("/"), ESearchCase::CaseSensitive, ESearchDir::FromEnd) > 0)
+		{
+			TArray<FAssetData> AtAncestor;
+			Registry.GetAssetsByPackageName(FName(*Ancestor), AtAncestor);
+			for (const FAssetData& Data : AtAncestor)
+			{
+				if (Data.AssetClassPath == UWorld::StaticClass()->GetClassPathName()) { Collision = Ancestor; break; }
+			}
+			Ancestor = FPackageName::GetLongPackagePath(Ancestor);
+		}
+		if (!Collision.IsEmpty())
+		{
+			return MCPError(FString::Printf(
+				TEXT("'%s' sits inside the map '%s', whose external actor folder it would share; the engine asserts on that layout. ")
+				TEXT("Create it beside that map instead, e.g. '%s_%s'. Nothing was created."),
+				*LevelPath, *Collision, *Collision, *FPackageName::GetShortName(LevelPath)));
+		}
+		TArray<FAssetData> Inner;
+		FARFilter InnerFilter;
+		InnerFilter.PackagePaths.Add(FName(*LevelPath));
+		InnerFilter.bRecursivePaths = true;
+		InnerFilter.ClassPaths.Add(UWorld::StaticClass()->GetClassPathName());
+		Registry.GetAssets(InnerFilter, Inner);
+		if (Inner.Num() > 0)
+		{
+			return MCPError(FString::Printf(
+				TEXT("The map '%s' already sits under '%s'. A map at '%s' would share its external actor folder and clear its actors. ")
+				TEXT("Pick a path no other map sits under. Nothing was created."),
+				*Inner[0].PackageName.ToString(), *LevelPath, *LevelPath));
+		}
+	}
+
 	// The new level replaces the editor world. NewLevel drops the open map's
 	// unsaved changes without asking (it runs as an unattended script) and
 	// fails outright during play, so both are answered for here, the same way
@@ -5193,9 +5315,28 @@ TSharedPtr<FJsonValue> FEditorHandlers::CaptureScenePng(const TSharedPtr<FJsonOb
 		return MCPError(TEXT("Warm captures use normal camera streaming; omit fullyLoadTextures or set it to false"));
 	// #599: allow capturing the PIE world (not just the editor world) so a
 	// framed shot reflects the running game.
-	const FString WorldScope = OptionalString(Params, TEXT("world"), TEXT("editor"));
+	// #1863: with PIE running, an omitted world captured the editor world and
+	// said nothing, so what PIE had spawned was missing from a frame that looked
+	// complete. It now defaults to the PIE world, and an explicit editor capture
+	// during PIE says what it left out.
+	UWorld* const PlayWorld = GEditor ? GEditor->PlayWorld.Get() : nullptr;
+	const FString WorldScope = OptionalString(Params, TEXT("world"), PlayWorld ? TEXT("pie") : TEXT("editor"));
 	UWorld* World = ResolveWorldFromParams(Params, *WorldScope);
 	if (!World) return MCPWorldUnavailableError(WorldScope);
+	const FString WorldWarning = (PlayWorld && World != PlayWorld && World->WorldType != EWorldType::PIE)
+		? FString::Printf(TEXT("PIE is running (%s) and this captured the editor world, which does not show what the game spawned. Pass world=pie to capture the game."), *PlayWorld->GetName())
+		: FString();
+	auto AnnotateWorld = [World, &WorldWarning](TSharedPtr<FJsonValue> Response)
+	{
+		const TSharedPtr<FJsonObject>* Obj = nullptr;
+		if (Response.IsValid() && Response->TryGetObject(Obj) && Obj && (*Obj).IsValid() && (*Obj)->HasField(TEXT("success")))
+		{
+			(*Obj)->SetStringField(TEXT("capturedWorld"), World->WorldType == EWorldType::PIE ? TEXT("pie") : TEXT("editor"));
+			(*Obj)->SetStringField(TEXT("worldPath"), World->GetPathName());
+			if (!WorldWarning.IsEmpty()) (*Obj)->SetStringField(TEXT("worldWarning"), WorldWarning);
+		}
+		return Response;
+	};
 
 	// #966: both capture actions take both names. filename reaches this one
 	// as outputPath, renamed by the registry (#1057).
@@ -5282,8 +5423,8 @@ TSharedPtr<FJsonValue> FEditorHandlers::CaptureScenePng(const TSharedPtr<FJsonOb
 	if (Location.ContainsNaN() || Rotation.ContainsNaN()) return MCPError(TEXT("Capture camera location and rotation must be finite"));
 	if (WarmupFrames > 0)
 	{
-		return UEMCP::SceneCapture::StartWarmCapture(World, Location, Rotation, Width, Height, CaptureFov,
-			static_cast<int32>(WarmupFrames), WarmupTimeout, OutputPath, FocusMetadata);
+		return AnnotateWorld(UEMCP::SceneCapture::StartWarmCapture(World, Location, Rotation, Width, Height, CaptureFov,
+			static_cast<int32>(WarmupFrames), WarmupTimeout, OutputPath, FocusMetadata));
 	}
 
 	// #966: a capture must leave the level exactly as it found it. Sweep any
@@ -5406,7 +5547,7 @@ TSharedPtr<FJsonValue> FEditorHandlers::CaptureScenePng(const TSharedPtr<FJsonOb
 	Result->SetStringField(TEXT("rollbackNote"), bOverwrote
 		? TEXT("No bridge call deletes a file from disk, and this capture replaced a file that was already at that path. Neither the new file nor the one it overwrote can be restored. Capture to a fresh path when a flow may need to roll back.")
 		: TEXT("No bridge call deletes a file from disk, so the captured image cannot be removed again. The capture actor and render target were transient and are already gone."));
-	return MCPResult(Result);
+	return AnnotateWorld(MCPResult(Result));
 }
 
 // #455: enumerate UBlueprintFunctionLibrary subclasses. Filters by pattern

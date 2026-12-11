@@ -135,6 +135,11 @@
 			"Name": "SemanticSearch",
 			"Enabled": false,
 			"Optional": true
+		},
+		{
+			"Name": "PixelStreaming2",
+			"Enabled": false,
+			"Optional": true
 		}
 	]
 }

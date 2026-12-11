@@ -10,8 +10,10 @@
  * `npx vitest run tests/integration/call-outcomes.test.ts -u` and read the
  * diff before committing it.
  */
+import * as fs from "node:fs";
 import * as path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { bridgeStateDir } from "../../src/bridge/wire-contract.js";
 import { FakeBridge } from "../fake-bridge.js";
 import { McpServer, runCli, Sandbox, stopSandboxDaemons, waitFor, type CallResult } from "./harness.js";
 import { call, startDaemonCli } from "./daemon-fakes.js";
@@ -41,9 +43,34 @@ let gameBridge: FakeBridge;
 let otherBridge: FakeBridge;
 let dialogUp = false;
 
+/**
+ * Raise or lower the modal on both fake editors, everywhere a real editor
+ * reports it: list_dialogs, and the status file the plugin rewrites from its
+ * modal-loop tick. With list_dialogs alone the server's watcher read no
+ * status file once a second, cleared what the probe had learned, and a tick
+ * landing inside a call dropped the blocked-editor stamp from its answer.
+ */
+function showDialog(up: boolean): void {
+  dialogUp = up;
+  for (const uproject of [game, other]) {
+    const file = path.join(bridgeStateDir(path.dirname(uproject)), "status.json");
+    if (up) {
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, JSON.stringify({ modal: { ...MODAL, blocksGameThread: true } }));
+    } else {
+      fs.rmSync(file, { force: true });
+    }
+  }
+}
+
 function handlers(): Record<string, (p: Record<string, unknown>) => unknown> {
   return {
-    list_dialogs: () => ({ success: true, dialogs: dialogUp ? [MODAL] : [] }),
+    // Answered slower than the server's once-a-second status watcher while a
+    // dialog is up, so a watcher tick always lands inside the call and the
+    // recording proves the status file and the probe agree.
+    list_dialogs: () => (dialogUp
+      ? new Promise((r) => setTimeout(() => r({ success: true, dialogs: [MODAL] }), 1300))
+      : { success: true, dialogs: [] }),
     get_world_outliner: () => ({ success: true, actors: [{ label: "Floor", class: "StaticMeshActor" }], count: 1 }),
     place_actor: (p) => ({ success: true, actorLabel: String(p.label ?? "Cube"), actorPath: "/Game/Map.Map:PersistentLevel.Cube" }),
     delete_asset: () => ({ success: false, error: "The editor refused to delete /Game/Refused." }),
@@ -120,13 +147,13 @@ async function categoryMatrix(call: Caller): Promise<Record<string, unknown>> {
   out.disabled = record(await call("foliage", "list_types"));
   out.playtest = record(await call("pie", "arrangement_play", { runId: "smoke", arrangement: { id: "smoke", rate: 60, tracks: [], checks: [], regions: [] }, clips: {} }));
   out.staleEditor = record(await call("level", "get_outliner", { editor: "Nowhere" }));
-  dialogUp = true;
+  showDialog(true);
   try {
     out.dialogRead = record(await call("level", "get_outliner"));
     out.dialogMutate = record(await call("level", "place_actor", { actorClass: "StaticMeshActor" }));
     out.dialogList = record(await call("editor", "list_dialogs"));
   } finally {
-    dialogUp = false;
+    showDialog(false);
   }
   return out;
 }
@@ -136,11 +163,11 @@ async function flowMatrix(server: McpServer): Promise<Record<string, unknown>> {
   out.plan = record(await server.callFlow({ action: "plan", flowName: "outline" }));
   out.planUnknown = record(await server.callFlow({ action: "plan", flowName: "nope" }));
   out.run = record(await server.callFlow({ action: "run", flowName: "outline" }));
-  dialogUp = true;
+  showDialog(true);
   try {
     out.runUnderDialog = record(await server.callFlow({ action: "run", flowName: "outline" }));
   } finally {
-    dialogUp = false;
+    showDialog(false);
   }
   return out;
 }
@@ -219,12 +246,12 @@ describe("call outcomes", () => {
       out.plan = await http("GET", "/v1/flows/outline/plan");
       out.run = await http("POST", "/v1/flows/outline/run", {});
       out.runStaleEditor = await http("POST", "/v1/flows/outline/run", { editor: "Nowhere" });
-      dialogUp = true;
+      showDialog(true);
       try {
         await waitFor(async () => (await call(d, "GET", "/v1/flows")).status === 409, 20_000, "the daemon to see the dialog");
         out.runUnderDialog = await http("POST", "/v1/flows/outline/run", {});
       } finally {
-        dialogUp = false;
+        showDialog(false);
       }
       outcomes.daemon = out;
     } finally {

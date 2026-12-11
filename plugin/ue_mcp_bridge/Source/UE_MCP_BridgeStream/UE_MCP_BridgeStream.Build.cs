@@ -9,9 +9,9 @@ using UnrealBuildTool;
 // UE_MCP_Bridge (Public/HandlerStreamBackend.h) and the handlers call it
 // through that.
 //
-// The descriptor does not list PixelStreaming2 as a plugin dependency on
-// purpose: listing it would enable the plugin in every project that has the
-// bridge. UBT notes the unlisted dependency with a warning.
+// The descriptor lists PixelStreaming2 as a disabled, optional reference: UBT's
+// dependency check accepts an Optional reference by name, and Enabled: false
+// keeps it from enabling the plugin in every project that has the bridge.
 public class UE_MCP_BridgeStream : ModuleRules
 {
 	public UE_MCP_BridgeStream(ReadOnlyTargetRules Target) : base(Target)

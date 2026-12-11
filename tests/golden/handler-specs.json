@@ -9361,7 +9361,7 @@
           "name": "world",
           "type": "string",
           "required": false,
-          "description": "World scope: editor (default) | pie"
+          "description": "World scope: editor | pie (default pie while PIE runs, else editor)"
         },
         {
           "name": "pieInstance",
@@ -24608,6 +24608,23 @@
           "type": "number",
           "required": false,
           "description": "Uniform import scale; 100 fixes metre-authored FBX"
+        },
+        {
+          "name": "vertexColorImportOption",
+          "type": "string",
+          "required": false,
+          "description": "FBX/OBJ vertex colours: replace keeps the file's (default), ignore keeps an existing mesh's or white, override paints vertexOverrideColor",
+          "enum": [
+            "replace",
+            "ignore",
+            "override"
+          ]
+        },
+        {
+          "name": "vertexOverrideColor",
+          "type": "object",
+          "required": false,
+          "description": "Colour for vertexColorImportOption=override, as {r,g,b,a} 0-1 (default white)"
         }
       ]
     },
