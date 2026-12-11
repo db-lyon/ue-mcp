@@ -69,6 +69,15 @@ describe("lights", () => {
     expect(String(values.LightColor)).toContain("R=255");
     expect(String(values.LightColor)).toContain("G=0");
   }, 120_000);
+
+  it("set_light_properties stores a straight-down rotation as given, not a gimbal equivalent (#2261)", async () => {
+    await call("set_light_properties", { actorLabel: LIGHT, rotation: { pitch: -90, yaw: 45, roll: 0 } });
+    const raw = String((await componentValues(LIGHT, "PointLightComponent", ["RelativeRotation"])).RelativeRotation);
+    const axis = (name: string) => Number(new RegExp(`${name}=(-?[\\d.]+)`).exec(raw)?.[1]);
+    expect(axis("Pitch"), raw).toBeCloseTo(-90, 3);
+    expect(axis("Yaw"), raw).toBeCloseTo(45, 3);
+    expect(axis("Roll"), raw).toBeCloseTo(0, 3);
+  }, 120_000);
 });
 
 describe("volumes and post process", () => {

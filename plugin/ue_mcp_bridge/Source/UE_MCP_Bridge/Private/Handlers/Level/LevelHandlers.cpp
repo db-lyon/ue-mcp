@@ -261,7 +261,7 @@ void FLevelHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 	});
 	Registry.RegisterHandler(TEXT("set_light_properties"), &SetLightProperties, {
 		SpecActorLabel, SpecActorPath, SpecIntensity, SpecColor,
-		MCPParam::Optional(TEXT("rotation"), EType::Rotator, TEXT("DirectionalLight sun angle")),
+		MCPParam::Optional(TEXT("rotation"), EType::Rotator, TEXT("Light actor rotation (a DirectionalLight's sun angle), stored as given")),
 		SpecMobility,
 		MCPParam::Optional(TEXT("recaptureSky"), EType::Boolean, TEXT("Recapture a SkyLight after the change")),
 		MCPParam::Optional(TEXT("volumetricScatteringIntensity"), EType::Number, TEXT("Volumetric scattering intensity")),
