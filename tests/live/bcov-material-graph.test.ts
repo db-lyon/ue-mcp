@@ -232,6 +232,27 @@ describe("material graph edits", () => {
     const row = (listed.expressions as Array<{ nodeId: string; inputs: Array<{ inputName: string }> }>).find((e) => e.nodeId === String(index));
     expect(row?.inputs.map((i) => i.inputName)).toEqual(["Alpha", "Beta"]);
   }, 120_000);
+
+  it("set_custom_expression finds the node by description and reads its code from a file (#2150)", async () => {
+    const added = await call("add_material_expression", { materialPath: M_WIRE, expressionType: "Custom" });
+    const index = Number(added.expressionIndex);
+    await call("set_custom_expression", { materialPath: M_WIRE, expressionIndex: index, description: "BCovFromFile", outputType: "float1" });
+    const file = path.join(os.tmpdir(), "bcov-custom-node.hlsl");
+    fs.writeFileSync(file, "// header kept out of the node\r\n// second header line\r\nfloat k = 2.0;\r\nreturn k;\r\n");
+    const set = await call("set_custom_expression", {
+      materialPath: M_WIRE, nodeDescription: "BCovFromFile", codeFile: file.replace(/\\/g, "/"),
+      stripLeadingCommentLines: true, headerLine: "// Source: bcov-custom-node.hlsl",
+    });
+    expect(set.expressionIndex).toBe(index);
+    expect(set.code).toBe("// Source: bcov-custom-node.hlsl\nfloat k = 2.0;\nreturn k;");
+    const again = await call("set_custom_expression", { materialPath: M_WIRE, nodeDescription: "BCovFromFile" });
+    expect(again.code).toBe(set.code);
+
+    const missing = await callBridge(bridge, "set_custom_expression", { materialPath: M_WIRE, nodeDescription: "BCovNoSuchNode" });
+    expect(succeeded(missing)).toBe(false);
+    expect(JSON.stringify(missing.result ?? missing.error)).toContain("BCovFromFile");
+    fs.rmSync(file, { force: true });
+  }, 120_000);
 });
 
 describe("replacing a Custom node with native expressions (#1461)", () => {

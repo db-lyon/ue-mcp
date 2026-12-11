@@ -403,8 +403,12 @@ void FMaterialHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 	}, GraphChoice);
 	Registry.RegisterHandler(TEXT("set_custom_expression"), &SetCustomExpression, {
 		SpecGraphMaterialPath, SpecGraphFunctionPath,
-		SpecExpressionIndex,
+		MCPParam::Optional(TEXT("expressionIndex"), EType::Number, TEXT("Node position in the graph's expression list, as list_expressions reports it")),
+		MCPParam::Optional(TEXT("nodeDescription"), EType::String, TEXT("Find the Custom node by its Description instead of expressionIndex; must match exactly one Custom node (#2150)")),
 		MCPParam::Optional(TEXT("code"), EType::String, TEXT("HLSL code body (#617)")),
+		MCPParam::Optional(TEXT("codeFile"), EType::String, TEXT("Read the HLSL code from this file instead of code: an absolute path or one relative to the project folder (#2150)")),
+		MCPParam::Optional(TEXT("stripLeadingCommentLines"), EType::Boolean, TEXT("With codeFile, drop the file's leading // comment lines (default false)")),
+		MCPParam::Optional(TEXT("headerLine"), EType::String, TEXT("With codeFile, a line written above the file's code, such as // Source: M_Sky.hlsl")),
 		MCPParam::Optional(TEXT("inputs"), EType::Array, TEXT("Named input pins; rebuilds the node's inputs, and an input that keeps its name keeps its wire (#617, #1907)")).Items(EType::String),
 		MCPParam::Optional(TEXT("preserveConnections"), EType::Boolean, TEXT("Carry each wire to the new input of the same name (default true); false disconnects every input")),
 		MCPParam::Optional(TEXT("outputType"), EType::String, TEXT("float1 | float2 | float3 | float4 | materialAttributes (#617)")),
@@ -412,7 +416,7 @@ void FMaterialHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 		MCPParam::Optional(TEXT("additionalOutputs"), EType::Array, TEXT("Extra outputs: names, or {name, type}; replaces the list (#1948)")),
 		MCPParam::Optional(TEXT("additionalDefines"), EType::Array, TEXT("Defines: {name, value} or 'NAME=VALUE'; replaces the list (#1948)")),
 		MCPParam::Optional(TEXT("includeFilePaths"), EType::Array, TEXT("Include files as virtual shader paths; replaces the list (#1948)")).Items(EType::String),
-	}, GraphChoice);
+	}, GraphChoice.ExactlyOne({ { TEXT("expressionIndex") }, { TEXT("nodeDescription") } }));
 
 	// Expression graph operations
 	Registry.RegisterHandler(TEXT("connect_texture_to_material"), &ConnectTextureToMaterial, {
@@ -4689,18 +4693,76 @@ TSharedPtr<FJsonValue> FMaterialHandlers::SetCustomExpression(const TSharedPtr<F
 	// Read after the graph load and the node lookup.
 	MCPReadParamsAhead(Params, { TEXT("expressionIndex"), TEXT("code"), TEXT("description"), TEXT("outputType"), TEXT("inputs"), TEXT("preserveConnections"),
 		TEXT("additionalOutputs"), TEXT("additionalDefines"), TEXT("includeFilePaths") });
+	// #2150: the node by description, and its code from a file.
+	const FString NodeDescription = OptionalString(Params, TEXT("nodeDescription"));
+	const FString CodeFile = OptionalString(Params, TEXT("codeFile"));
+	const bool bStripLeadingComments = OptionalBool(Params, TEXT("stripLeadingCommentLines"), false);
+	const FString HeaderLine = OptionalString(Params, TEXT("headerLine"));
 	// #1138: functionPath targets a Custom node inside a MaterialFunction.
 	FMaterialGraphTarget Target;
 	if (auto Err = ResolveMaterialGraphTarget(Params, Target)) return Err;
 	const FString MaterialPath = Target.GetPathName();
 
-	int32 ExpressionIndex = -1;
-	if (!TryGetNumberParam(Params, TEXT("expressionIndex"), ExpressionIndex))
+	FString FileCode;
+	FString CodeFileFullPath;
+	if (!CodeFile.IsEmpty())
 	{
-		return MCPError(TEXT("Missing required parameter 'expressionIndex' (index from list_expressions, or list_function_expressions for a MaterialFunction)"));
+		if (HasParam(Params, TEXT("code")))
+		{
+			return MCPError(TEXT("Pass code or codeFile, not both."));
+		}
+		CodeFileFullPath = FPaths::IsRelative(CodeFile)
+			? FPaths::ConvertRelativePathToFull(FPaths::ProjectDir(), CodeFile)
+			: FPaths::ConvertRelativePathToFull(CodeFile);
+		FPaths::NormalizeFilename(CodeFileFullPath);
+		if (!FFileHelper::LoadFileToString(FileCode, *CodeFileFullPath))
+		{
+			return MCPError(FString::Printf(TEXT("Could not read codeFile '%s' (resolved to %s)."), *CodeFile, *CodeFileFullPath));
+		}
+		FileCode.ReplaceInline(TEXT("\r\n"), TEXT("\n"));
+		TArray<FString> Lines;
+		FileCode.ParseIntoArray(Lines, TEXT("\n"), false);
+		int32 First = 0;
+		if (bStripLeadingComments)
+		{
+			while (First < Lines.Num() && Lines[First].TrimStart().StartsWith(TEXT("//"))) ++First;
+		}
+		TArray<FString> Kept;
+		if (!HeaderLine.IsEmpty()) Kept.Add(HeaderLine);
+		for (int32 i = First; i < Lines.Num(); ++i) Kept.Add(Lines[i]);
+		FileCode = FString::Join(Kept, TEXT("\n"));
+		while (FileCode.EndsWith(TEXT("\n"))) FileCode.LeftChopInline(1);
+	}
+	else if (bStripLeadingComments || !HeaderLine.IsEmpty())
+	{
+		return MCPError(TEXT("stripLeadingCommentLines and headerLine apply to codeFile; pass codeFile."));
 	}
 
 	auto Expressions = Target.GetExpressions();
+	int32 ExpressionIndex = -1;
+	if (!NodeDescription.IsEmpty())
+	{
+		TArray<int32> Matches;
+		TArray<FString> Descriptions;
+		for (int32 i = 0; i < Expressions.Num(); ++i)
+		{
+			const UMaterialExpressionCustom* C = Cast<UMaterialExpressionCustom>(Expressions[i]);
+			if (!C) continue;
+			Descriptions.Add(FString::Printf(TEXT("%d: '%s'"), i, *C->Description));
+			if (C->Description == NodeDescription) Matches.Add(i);
+		}
+		if (Matches.Num() != 1)
+		{
+			return MCPError(FString::Printf(TEXT("%d Custom nodes have the description '%s'; it must match exactly one. Custom nodes: [%s]. Pass expressionIndex to pick one."),
+				Matches.Num(), *NodeDescription, *FString::Join(Descriptions, TEXT(", "))));
+		}
+		ExpressionIndex = Matches[0];
+	}
+	else if (!TryGetNumberParam(Params, TEXT("expressionIndex"), ExpressionIndex))
+	{
+		return MCPError(TEXT("Pass expressionIndex (index from list_expressions, or list_function_expressions for a MaterialFunction) or nodeDescription"));
+	}
+
 	if (ExpressionIndex < 0 || ExpressionIndex >= Expressions.Num())
 	{
 		return MCPError(FString::Printf(TEXT("Expression index %d out of range (0-%d)"), ExpressionIndex, Expressions.Num() - 1));
@@ -4747,7 +4809,8 @@ TSharedPtr<FJsonValue> FMaterialHandlers::SetCustomExpression(const TSharedPtr<F
 	bool bInputsRebuilt = false;
 
 	FString Code;
-	if (TryGetStringParam(Params, TEXT("code"), Code) && Code != PreviousCode)
+	const bool bHasCode = CodeFile.IsEmpty() ? TryGetStringParam(Params, TEXT("code"), Code) : (Code = FileCode, true);
+	if (bHasCode && Code != PreviousCode)
 	{
 		Custom->Code = Code;
 		bChanged = true;
@@ -4938,6 +5001,7 @@ TSharedPtr<FJsonValue> FMaterialHandlers::SetCustomExpression(const TSharedPtr<F
 	Result->SetStringField(Target.GetPathKey(), MaterialPath);
 	Result->SetNumberField(TEXT("expressionIndex"), ExpressionIndex);
 	Result->SetStringField(TEXT("code"), Custom->Code);
+	if (!CodeFileFullPath.IsEmpty()) Result->SetStringField(TEXT("codeFile"), CodeFileFullPath);
 	Result->SetStringField(TEXT("description"), Custom->Description);
 	Result->SetNumberField(TEXT("outputType"), (int32)Custom->OutputType);
 	TArray<TSharedPtr<FJsonValue>> InNames;
