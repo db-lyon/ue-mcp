@@ -5216,8 +5216,8 @@ TSharedPtr<FJsonValue> FMaterialHandlers::CreateMaterialSimple(const TSharedPtr<
 			}
 			return false;
 		};
-		const TSharedPtr<FJsonValue> EmissiveValue = Params->TryGetField(TEXT("emissive"));
-		const TSharedPtr<FJsonValue> EmissiveColorValue = Params->TryGetField(TEXT("emissiveColor"));
+		const TSharedPtr<FJsonValue> EmissiveValue = TryGetParam(Params, TEXT("emissive"));
+		const TSharedPtr<FJsonValue> EmissiveColorValue = TryGetParam(Params, TEXT("emissiveColor"));
 		const bool bHasEmissive = EmissiveValue.IsValid() && !EmissiveValue->IsNull();
 		const bool bHasEmissiveColor = EmissiveColorValue.IsValid() && !EmissiveColorValue->IsNull();
 		if (bHasEmissive || bHasEmissiveColor)
