@@ -77,6 +77,16 @@ const ROUTES = [
   // UE 5.9 toolsets, ahead of the broader patterns below so a name such as
   // LevelSequenceEditor reaches animation rather than level.
   [/levelsequence|templatesequence|sequencevalidator|deformergraph|optimus/i, "animation"],
+  // UE 5.9.0 moved the console and log toolsets onto engine subsystems, and
+  // added IK Rig, Mutable, Doodle, shell and World Partition toolsets.
+  [/^engine\.(?:console|log)subsystem$|doodleeditor/i, "editor"],
+  // The AnimBlueprint DSL shares Docs, Read, Write and Edit with the Blueprint
+  // DSL; in blueprint it would take epic_write and push the Blueprint DSL's
+  // actions to qualified names.
+  [/^ikrigeditor\.|easecurvetool|animblueprintdsl/i, "animation"],
+  [/customizableobject/i, "asset"],
+  [/^engine\.worldpartitionblueprintlibrary$|^unrealed\.editoractorsubsystem$/i, "level"],
+  [/shelltoolset/i, "project"],
   [/pcgeditor/i, "pcg"],
   [/environmentquery|navmesh|inputtoolset/i, "gameplay"],
   [/mvvm|commonui|slatedebugger/i, "widget"],
