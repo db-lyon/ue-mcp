@@ -2,7 +2,7 @@
 /**
  * Prebuilt bridge binaries, built on this machine and attached to a release.
  *
- *   node scripts/binaries.mjs build [--engines 5.7,5.8] [--out dist-binaries] [--from-test-build]
+ *   node scripts/binaries.mjs build [--engines 5.7,5.8] [--out dist-binaries] [--from-test-build] [--allow-unreleased-engine]
  *   node scripts/binaries.mjs upload [--out dist-binaries]
  *
  * build compiles the plugin's editor modules once per installed engine, in a
@@ -21,6 +21,11 @@
  * engine at a time instead of all at once, for a machine whose memory will not hold two engine
  * compiles beside the release's editors.
  *
+ * build checks each engine first (release-binaries.mjs, engineProblems): a preview BuildId, or a
+ * Fab plugin missing or built for another engine build, stops the build for an engine every
+ * release needs and leaves out one shipped only when built. --allow-unreleased-engine compiles
+ * them anyway, for a compile check.
+ *
  * upload attaches the zips and the manifest to the draft GitHub release for the
  * version in package.json. It refuses a published release: binaries ship with
  * the release that carries them, never after it.
@@ -33,7 +38,7 @@ import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { isSameOrUnder, protectedEngineRoots, resolveTestEngine } from "./build-utils.js";
 import { undeployedSources } from "./live-shards.mjs";
-import { ENGINES, modulesBuildId } from "./release-binaries.mjs";
+import { ENGINES, engineProblems, modulesBuildId } from "./release-binaries.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PLUGIN = path.join(ROOT, "plugin", "ue_mcp_bridge", "UE_MCP_Bridge.uplugin");
@@ -271,7 +276,7 @@ async function build() {
   const wanted = arg("--engines", null)?.split(",");
   // UE_MCP_PROTECTED_ENGINE_ROOTS outranks everything, as it does for the test builds.
   const denied = protectedEngineRoots();
-  const found = engines()
+  let found = engines()
     .filter((e) => !wanted || wanted.includes(e.version))
     .filter((e) => {
       const blocked = denied.some((root) => isSameOrUnder(e.root, root));
@@ -279,6 +284,31 @@ async function build() {
       return !blocked;
     });
   if (found.length === 0) throw new Error("no engines to build against; set UE_MCP_BINARY_ENGINES or install one");
+
+  // A preview engine, or one without a matching Fab plugin, makes zips that install nowhere or
+  // lack Fab's features. An engine every release needs stops the build; one shipped only when
+  // built is left out, so the release carries no zip for it rather than a wrong one.
+  // --allow-unreleased-engine builds them all anyway, for a compile check; the publish gate
+  // still refuses a preview's zips.
+  const allowUnreleased = process.argv.includes("--allow-unreleased-engine");
+  const blocking = [];
+  const skippedEngines = new Set();
+  for (const e of found) {
+    const problems = engineProblems(e.root, e.version, platform);
+    if (problems.length === 0) continue;
+    const required = ENGINES.some((x) => x.version === e.version && x.required === "always");
+    if (allowUnreleased) for (const p of problems) console.warn(`warning: ${p}`);
+    else if (required) blocking.push(...problems);
+    else {
+      for (const p of problems) console.warn(`skip UE ${e.version}: ${p}`);
+      skippedEngines.add(e);
+    }
+  }
+  if (blocking.length) {
+    throw new Error(`these engines cannot build release binaries:\n  ${blocking.join("\n  ")}\nPass --allow-unreleased-engine to compile anyway; the release will not publish a preview's zips.`);
+  }
+  found = found.filter((e) => !skippedEngines.has(e));
+  if (found.length === 0) throw new Error("no engine left that can build release binaries");
   fs.mkdirSync(out, { recursive: true });
 
   // Engines in parallel: each is one editor target, and an incremental one is mostly linking.
