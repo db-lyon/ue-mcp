@@ -48,6 +48,23 @@ level(action="query_components", world="pie", actorLabelContains="Cable", compon
 
 With `includeCollision=true`, each primitive component row gains `collisionEnabled`, `objectType`, `blocksVisibility`, and owner label/class. `collisionChannel` accepts the same channel names as a trace and adds `responseOnChannel` and the resolved `collisionChannel`. Omitting it returns `defaultResponse="Block"` and a `responses` list of named channels whose response differs from Block, capped at 32 with `responsesTruncated`. This is an encoding baseline, independent of the component's collision profile. Non-primitive components report null collision fields. Existing row filters, grouping and pagination still apply; no components are changed.
 
+## Instances below the ground
+
+`level.audit_instance_ground_contact` samples the instances of every instanced
+static mesh (ISM, HISM and PCG partition output, filtered by `meshContains`),
+traces the ground under each one, and reports per mesh how deep the pivots sit
+(median, p90, max), the share of instances whose scaled bounds are entirely
+below ground, the mean visible fraction, and the deepest instances. The ground
+is a landscape by default; `landscapeOnly: false` takes the first hit that is
+not an instanced mesh.
+
+## One-frame actor snapshot
+
+`editor.snapshot_actor_hierarchy` reads an actor's bones, its child actors with
+their attach sockets and distance to the socket, and the collision of every
+primitive on the actor and its child actors in one game-thread call, so every
+value describes the same frame. Use it on a ragdoll in PIE (`world: "pie"`).
+
 ## Python scripts
 
 The bridge plugin exposes `unreal.MCPTraceLibrary.line_trace` and `shape_trace` for scripts. Shape traces share the native handler's shape validation, channel resolution and actor selectors:

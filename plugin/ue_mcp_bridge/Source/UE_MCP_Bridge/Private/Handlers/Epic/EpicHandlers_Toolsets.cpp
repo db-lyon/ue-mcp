@@ -357,6 +357,28 @@ TSharedPtr<FJsonValue> FEpicHandlers::GetToolsetStates(const TSharedPtr<FJsonObj
 	{
 		Res->SetStringField(TEXT("unlistedNote"), UEMCPEpicToolsets::UnlistedNote);
 	}
+
+	// The Unreal Canvas Bridge registers its sidecar's /mcp toolset only once
+	// the Canvas frontend attaches, which happens when the Unreal Canvas panel
+	// opens. Until then the toolset is absent by design, not broken (#1882).
+	// The Bridge's own render tools are registered with Unreal MCP from startup.
+	bool bCanvasListed = false;
+	for (const TSharedPtr<FJsonValue>& V : Out)
+	{
+		if (V->AsObject()->GetStringField(TEXT("name")).Contains(TEXT("UnrealCanvasBridge"))) { bCanvasListed = true; break; }
+	}
+	if (!bCanvasListed && FModuleManager::Get().IsModuleLoaded(TEXT("UnrealCanvasBridge"))
+		&& (Filter.IsEmpty() || FString(TEXT("UnrealCanvasBridge")).Contains(Filter)))
+	{
+		TSharedPtr<FJsonObject> Absent = MakeShared<FJsonObject>();
+		Absent->SetStringField(TEXT("name"), TEXT("UnrealCanvasBridge"));
+		Absent->SetStringField(TEXT("reason"),
+			TEXT("The Unreal Canvas frontend toolset registers once the Canvas frontend attaches, which happens when the Unreal Canvas panel opens. "
+			     "The Canvas render, stencil, splat and cutout tools (canvas(*), epic(call_mcp_tool)) do not depend on it."));
+		Absent->SetStringField(TEXT("fix"),
+			TEXT("Open the Unreal Canvas panel, or run the console command UnrealCanvas.RefreshToolset after it has opened."));
+		Res->SetArrayField(TEXT("absentToolsets"), { MakeShared<FJsonValueObject>(Absent) });
+	}
 	return MCPResult(Res);
 }
 

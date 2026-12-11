@@ -63,7 +63,7 @@ While a track's clip drives the editor's own player, the person's keyboard, mous
 
 ### Auditions
 
-`POST /v1/hub/play` with `{ test, from?, loop? }` plays an arrangement or one region on the open editor so you can watch it while composing. `from` starts at that frame, the playhead, and skips checks that start before it. `loop` goes back to the loop start at the end until stopped: the playhead, else the region's start, else frame 0. Checks are judged so they show, manual ones are left out, and nothing goes into the run history. It is refused while the editor is in use. `GET /v1/hub/play` reads it, with the loop's `pass`, and `POST /v1/hub/play/stop` stops it.
+`POST /v1/hub/play` with `{ test, from?, to?, loop? }` plays an arrangement or one region on the open editor so you can watch it while composing. `from` starts at that frame, the playhead, and skips checks that start before it. `to` ends the play at that frame, at least one past `from`, so a loop over a range repeats only that range; checks that start at or after it are skipped. `loop` goes back to the loop start at the end until stopped: the playhead, else the region's start, else frame 0. Checks are judged so they show, manual ones are left out, and nothing goes into the run history. It is refused while the editor is in use. `GET /v1/hub/play` reads it, with the loop's `pass`, and `POST /v1/hub/play/stop` stops it.
 
 ### Recording
 

@@ -156,6 +156,26 @@ immutable capture and must be used for pagination.
   incomplete CPU buffers, non-finite attributes and invalid topology are errors.
   An in-progress mesh compile is refused instead of forcing compilation.
 
+## Topology, normals and derived meshes
+
+Three actions answer the questions that follow an import or a vertex edit
+without reading the geometry itself:
+
+- `asset.analyze_mesh_topology` reads a source LOD, optionally only some
+  material slots (`keepMaterialSlots`, `excludeMaterialSlots`). Vertices are
+  welded by position first, so UV and normal seams are not counted as holes.
+  It returns triangle, vertex and edge counts, `boundaryEdges`,
+  `nonManifoldEdges`, `holes`, `closed`, `area`, `volume` and bounds.
+- `asset.read_mesh_normals_report` reads a StaticMesh or SkeletalMesh LOD's
+  shading-normal state: hard edges, vertices whose instances carry different
+  normals (`normalSplitVertices`, by `splitAngleDeg`), the sharpest
+  discontinuities with positions, and whether the build recomputes normals
+  and tangents or keeps the imported ones.
+- `asset.derive_static_meshes` duplicates meshes in batch, keeps only some
+  material slots in LOD 0, sets the normals, tangents, degenerates and CPU
+  access settings you name, rebuilds, and reports each new mesh's topology.
+  The rollback deletes the new meshes.
+
 These are editor asset reads, not component instance colors, deformed geometry,
 collision baking, texture residency, or proof that all Nanite triangles are in
 the fallback mesh.

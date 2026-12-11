@@ -96,6 +96,10 @@ void FSequencerHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 		MCPParam::Required(TEXT("assetPath"), EType::String, TEXT("Level Sequence asset path")).Alias(TEXT("path")),
 		MCPParam::Optional(TEXT("includeSectionDetails"), EType::Boolean, TEXT("Add each section's blend type, attach socket, first-key transform values and channels with key times. Without it every section still lists its class, range, isActive and rowIndex")),
 	});
+	Registry.RegisterHandlerWithTimeout(TEXT("dump_sequence_keys"), &DumpSequenceKeys, 600.0f, {
+		MCPParam::Required(TEXT("paths"), EType::Array, TEXT("Level Sequences to dump (1 to 2000)")).Items(EType::String),
+		MCPParam::Required(TEXT("outputPath"), EType::String, TEXT("JSON file to write, absolute or project-relative")),
+	});
 	Registry.RegisterHandler(TEXT("add_sequence_track"), &AddTrack, {
 		MCPParam::Required(TEXT("assetPath"), EType::String, TEXT("Level Sequence asset path")).Alias(TEXT("path")),
 		TrackTypeParam(),

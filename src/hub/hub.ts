@@ -138,7 +138,7 @@ export class Hub {
   private timer: NodeJS.Timeout | null = null;
   private lastScheduleMinute = "";
   private recording: RecordingState | null = null;
-  private audition: { playId: string; test: string; startedAt: string; from: number; loop: boolean; last: AuditionState | null } | null = null;
+  private audition: { playId: string; test: string; startedAt: string; from: number; to?: number; loop: boolean; last: AuditionState | null } | null = null;
   private ticking = false;
   private pumping: Promise<void> | null = null;
 
@@ -657,7 +657,7 @@ export class Hub {
   private auditionView(): AuditionState | null {
     const a = this.audition;
     if (!a) return null;
-    return a.last ?? { playId: a.playId, test: a.test, from: a.from, loop: a.loop, startedAt: a.startedAt, state: "starting", checks: [] };
+    return a.last ?? { playId: a.playId, test: a.test, from: a.from, ...(a.to !== undefined ? { to: a.to } : {}), loop: a.loop, startedAt: a.startedAt, state: "starting", checks: [] };
   }
 
   /**
@@ -673,6 +673,8 @@ export class Hub {
     if ("missing" in t) throw notFound(t.missing);
     if (o.from !== undefined && (typeof o.from !== "number" || !Number.isFinite(o.from) || o.from < 0)) throw bad("from is the playhead, a frame of 0 or more");
     const from = typeof o.from === "number" ? o.from : 0;
+    if (o.to !== undefined && (typeof o.to !== "number" || !Number.isFinite(o.to) || o.to < from + 1)) throw bad("to is the frame the play ends at, at least one frame past from");
+    const to = typeof o.to === "number" ? o.to : undefined;
     const loop = o.loop === true;
     if (this.recording) throw conflict("a recording is under way; stop it first");
     if (this.auditionLive()) throw conflict(`an audition of ${this.audition!.test} is playing; stop it first`);
@@ -691,13 +693,13 @@ export class Hub {
     const arrangement: Arrangement = { ...t.a, tracks: audible, checks: t.a.checks.filter((c) => c.mode !== "manual") };
     this.lease.take({ purpose: `Audition ${t.title}`, item: playId, runId: playId });
     try {
-      const started = await this.editorRunner.play({ runId: playId, arrangement, clips, ...(t.region ? { region: t.region } : {}), ...(from > 0 ? { from } : {}), ...(loop ? { loop } : {}) });
+      const started = await this.editorRunner.play({ runId: playId, arrangement, clips, ...(t.region ? { region: t.region } : {}), ...(from > 0 ? { from } : {}), ...(to !== undefined ? { to } : {}), ...(loop ? { loop } : {}) });
       if (started.pieStarted) this.lease.update({ pie: true });
     } catch (e) {
       this.lease.release();
       throw conflict(`the audition did not start: ${e instanceof Error ? e.message : String(e)}`);
     }
-    this.audition = { playId, test: o.test, startedAt: this.now(), from, loop, last: null };
+    this.audition = { playId, test: o.test, startedAt: this.now(), from, ...(to !== undefined ? { to } : {}), loop, last: null };
     this.changed(["play"]);
     return { play: this.auditionView()! };
   }
@@ -725,7 +727,7 @@ export class Hub {
     if (!a || !this.auditionLive()) return;
     try {
       const s = await this.editorRunner.status(a.playId);
-      const next: AuditionState = { playId: a.playId, test: a.test, from: a.from, loop: a.loop, startedAt: a.startedAt, state: s.state, checks: s.checks, ...(s.frame !== undefined ? { frame: s.frame } : {}), ...(s.pass !== undefined ? { pass: s.pass } : {}), ...(s.error ? { error: s.error } : {}) };
+      const next: AuditionState = { playId: a.playId, test: a.test, from: a.from, ...(a.to !== undefined ? { to: a.to } : {}), loop: a.loop, startedAt: a.startedAt, state: s.state, checks: s.checks, ...(s.frame !== undefined ? { frame: s.frame } : {}), ...(s.pass !== undefined ? { pass: s.pass } : {}), ...(s.error ? { error: s.error } : {}) };
       const was = JSON.stringify(a.last);
       a.last = next;
       if (s.pieStarted) this.lease.update({ pie: true });

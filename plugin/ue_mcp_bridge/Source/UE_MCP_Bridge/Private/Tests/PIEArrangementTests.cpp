@@ -259,6 +259,21 @@ bool FPIEArrangementPlayheadTest::RunTest(const FString& /*Parameters*/)
 	Play(R, 200, [](double F) { return F; });
 	TestTrue(TEXT("it looped"), R.Pass > 1);
 	TestEqual(TEXT("a check before the region stays skipped"), CheckOf(R, TEXT("early")).Status, EHubCheckStatus::Skipped);
+
+	// An end frame (#2133): the play, and a loop range, stop there; a check starting at or after it is skipped.
+	FArrangementTimeline E = Timeline(*this, Checks);
+	if (!TestTrue(TEXT("a range from 0 to 50"), SetPlayhead(E.Plan, 0.0, false, Err, 50.0))) return false;
+	TestEqual(TEXT("the play ends at the range's end"), E.Plan.End, 50.0);
+	TestEqual(TEXT("a check after the range is skipped"), CheckOf(E, TEXT("late")).Status, EHubCheckStatus::Skipped);
+	Play(E, 1000, [](double F) { return F; });
+	TestTrue(TEXT("and the play stops there"), E.Done() && E.Position <= 50.0 + 1.0);
+	TestEqual(TEXT("the check inside it is judged"), CheckOf(E, TEXT("early")).Status, EHubCheckStatus::Passed);
+	FArrangementTimeline EL = Timeline(*this, Checks);
+	if (!TestTrue(TEXT("a loop range 5..40"), SetPlayhead(EL.Plan, 5.0, true, Err, 40.0))) return false;
+	Play(EL, 200, [](double F) { return F; });
+	TestTrue(TEXT("it loops inside the range"), EL.Pass > 1 && EL.Position <= 40.0 + 1.0);
+	FArrangementTimeline EB = Timeline(*this, Checks);
+	TestFalse(TEXT("an end before the start is refused"), SetPlayhead(EB.Plan, 30.0, false, Err, 20.0));
 	return true;
 }
 

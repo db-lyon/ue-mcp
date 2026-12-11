@@ -45,6 +45,8 @@ namespace MCPPIE
 		FString At;
 		FVector Offset = FVector(300, 0, 0);
 		bool bFace = true;
+		// With bFace, also pitch the view at the centre of the target's colliding bounds (#1927).
+		bool bFacePitch = true;
 		TOptional<double> Yaw;
 		// Capture: the composited game viewport, UMG and Slate included (#1934).
 		bool bIncludeUI = false;

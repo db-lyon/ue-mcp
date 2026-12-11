@@ -18,6 +18,10 @@
 #include "UObject/UObjectGlobals.h"
 #include "UObject/UObjectHash.h"
 #include "UObject/UObjectIterator.h"
+#include "Elements/Framework/EngineElementsLibrary.h"
+#if UE_MCP_HAS_5_8_API
+#include "Elements/Framework/TypedElementRegistry.h"
+#endif
 
 namespace UEMCPTests
 {
@@ -59,6 +63,11 @@ namespace UEMCPTests
 #endif
 			for (UObject* Object : Objects)
 			{
+				// Release the editor's typed element for the object while it is
+				// still alive. Left to GC, the element is destroyed at end of
+				// frame, and if anything still references it the registry builds
+				// a debug name from the freed object (#1859).
+				UEngineElementsLibrary::DestroyEditorObjectElement(Object);
 				if (Object->IsRooted())
 				{
 					Object->RemoveFromRoot();
@@ -73,6 +82,13 @@ namespace UEMCPTests
 			Package->SetDirtyFlag(false);
 			ResetLoaders(Package);
 		}
+
+#if UE_MCP_HAS_5_8_API
+		if (UTypedElementRegistry* Registry = UTypedElementRegistry::GetInstance())
+		{
+			Registry->ProcessDeferredElementsToDestroy();
+		}
+#endif
 
 		CollectGarbage(GARBAGE_COLLECTION_KEEPFLAGS);
 

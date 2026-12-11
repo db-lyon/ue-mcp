@@ -95,6 +95,13 @@ export const handlerSpecs: HandlerSpecs = {
         "type": "boolean",
         "required": false,
         "description": "At the end go back to the loop start (from, else the region's start, else 0) and judge the checks there again, until arrangement_stop"
+      },
+      {
+        "name": "to",
+        "type": "number",
+        "required": false,
+        "description": "End the play, and a loop range, at this frame; checks that start at or after it are skipped",
+        "minimum": 0
       }
     ],
     "contractExempt": "Loads the arrangement's level, starts PIE and plays it"
@@ -1096,7 +1103,7 @@ export const handlerSpecs: HandlerSpecs = {
         "name": "track_values",
         "type": "array",
         "required": false,
-        "description": "Dotted value paths sampled each frame; sub:<Class>.<path> reads a subsystem, bone:/bonecs:<Bone>.<channel> a bone",
+        "description": "Dotted value paths sampled each frame; sub:<Class>.<path> reads a subsystem, bone:/bonecs:<Bone>.<channel> a bone, bb:<Actor>.<Key> a blackboard key on that actor's AI controller (.x/.y/.z for a vector)",
         "items": "string"
       },
       {
@@ -2395,9 +2402,10 @@ export const schema: Record<string, z.ZodType> = {
   threshold: z.number().optional().describe("series: report the first frame where |value| exceeds this"),
   time_scale: z.number().optional().describe("Playback speed multiplier (default 1)"),
   timeoutSeconds: z.number().min(0).optional().describe("Longest wait=true waits (default durationSeconds + 30)"),
+  to: z.number().min(0).optional().describe("End the play, and a loop range, at this frame; checks that start at or after it are skipped"),
   traceComplex: z.boolean().optional().describe("Trace per-triangle collision (default false)"),
   track_actors: z.array(z.string()).optional().describe("Actor ids sampled for position, rotation and velocity"),
-  track_values: z.array(z.string()).optional().describe("Dotted value paths sampled each frame; sub:<Class>.<path> reads a subsystem, bone:/bonecs:<Bone>.<channel> a bone"),
+  track_values: z.array(z.string()).optional().describe("Dotted value paths sampled each frame; sub:<Class>.<path> reads a subsystem, bone:/bonecs:<Bone>.<channel> a bone, bb:<Actor>.<Key> a blackboard key on that actor's AI controller (.x/.y/.z for a vector)"),
   tracked_actors: z.array(z.string()).optional().describe("Actor ids to track (pie_profile_create). Replaces the tracked actors (pie_profile_update)"),
   tracked_default: z.number().optional().describe("Default tracked-value threshold"),
   tracked_thresholds: z.record(z.string(), z.unknown()).optional().describe("Per-path tracked-value thresholds {path: threshold}"),

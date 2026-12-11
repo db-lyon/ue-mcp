@@ -17,6 +17,7 @@
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/Pawn.h"
 #include "Components/SceneComponent.h"
+#include "Misc/ScopeExit.h"
 
 namespace
 {
@@ -186,6 +187,17 @@ bool FViewTraceGeometryTest::RunTest(const FString& Parameters)
 	// ULocalPlayer is ClassWithin UEngine; UGameInstance::CreateLocalPlayer uses the engine as its outer too.
 	ULocalPlayer* Player = NewObject<ULocalPlayer>(GEngine);
 	GameInstance->AddLocalPlayer(Player, FPlatformUserId::CreateFromInternalId(0));
+	// Remove the player before the world goes, so its local player subsystems
+	// are deinitialized. A player left behind keeps plugin state alive past its
+	// collection; with CommonUI its analog cursor ticks against a dead player.
+	ON_SCOPE_EXIT
+	{
+		if (IsValid(GameInstance) && IsValid(Player))
+		{
+			Player->PlayerController = nullptr;
+			GameInstance->RemoveLocalPlayer(Player);
+		}
+	};
 	APlayerController* Controller = Fixture.World->SpawnActor<APlayerController>();
 	if (!TestNotNull(TEXT("controller"), Controller)) return false;
 	Player->PlayerController = Controller;

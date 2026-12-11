@@ -191,6 +191,62 @@ describe("behavior tree authoring", () => {
   }, 120_000);
 });
 
+describe("build_behavior_tree (#1899)", () => {
+  const BB_BUILT = `${DIR}/BB_BCovBuilt`;
+  const BT_BUILT = `${DIR}/BT_BCovBuilt`;
+  const spec = (waitName: string) => ({
+    assetPath: BT_BUILT,
+    blackboard: { path: BB_BUILT, keys: [{ name: "TargetActor", type: "Object", baseClass: "/Script/Engine.Actor" }, { name: "IsAlert", type: "Bool" }] },
+    tree: {
+      class: "BTComposite_Selector",
+      name: "Brain",
+      children: [
+        {
+          class: "BTComposite_Sequence",
+          name: "Chase",
+          decorators: [{ class: "BTDecorator_Blackboard", name: "HasTarget", keys: { BlackboardKey: "TargetActor" } }],
+          children: [{ class: "BTTask_MoveTo", name: "MoveToTarget", keys: { BlackboardKey: "TargetActor" } }],
+        },
+        { class: "BTTask_Wait", name: waitName, properties: { WaitTime: 2.5 } },
+      ],
+    },
+  });
+
+  it("creates the blackboard, its keys and the whole tree from one spec, and a second call rebuilds it", async () => {
+    const built = await call("build_behavior_tree", spec("Idle"));
+    expect(built.treeCreated).toBe(true);
+    expect(built.keysAdded).toEqual(["TargetActor", "IsAlert"]);
+    expect(built.nodeCount).toBe(5);
+
+    const bb = await call("read_blackboard", { blackboardPath: BB_BUILT });
+    expect(names(bb.ownKeys)).toEqual(expect.arrayContaining(["TargetActor", "IsAlert"]));
+    const info = await call("get_behavior_tree_info", { assetPath: BT_BUILT });
+    expect(String(info.blackboardAsset)).toContain("BB_BCovBuilt");
+
+    const graph = await call("read_behavior_tree_graph", { assetPath: BT_BUILT, includeProperties: true });
+    const root = graph.root as Row;
+    expect(root.class).toBe("BTComposite_Selector");
+    const top = rows(root.children);
+    expect(top.map((c) => (c.child as Row).nodeName)).toEqual(["Chase", "Idle"]);
+    expect(rows(top[0].decorators).map((d) => d.nodeName)).toEqual(["HasTarget"]);
+    const move = rows((top[0].child as Row).children)[0].child as Row;
+    expect((move.blackboardKey as Row).selectedKeyName).toBe("TargetActor");
+
+    const again = await call("build_behavior_tree", spec("Rest"));
+    expect(again.treeCreated).toBe(false);
+    expect(again.keysKept).toEqual(["TargetActor", "IsAlert"]);
+    expect(Number(again.removedFromRoot)).toBeGreaterThan(0);
+    const rebuilt = await call("read_behavior_tree_graph", { assetPath: BT_BUILT });
+    expect(rows((rebuilt.root as Row).children).map((c) => (c.child as Row).nodeName)).toEqual(["Chase", "Rest"]);
+
+    const refused = await callBridge(bridge, "build_behavior_tree", { ...spec("Rest"), onConflict: "fail" });
+    expect(succeeded(refused)).toBe(false);
+    const bad = await callBridge(bridge, "build_behavior_tree", { assetPath: BT_BUILT, tree: { class: "BTComposite_Selector", children: [{ class: "NotABTClass" }] } });
+    expect(succeeded(bad)).toBe(false);
+    expect(String(bad.error ?? JSON.stringify(bad.result))).toContain("tree.children[0]");
+  }, 180_000);
+});
+
 describe("EQS authoring", () => {
   it("remove_eqs_test and remove_eqs_option shrink the query read_eqs_query reports, and list_eqs_queries lists it", async () => {
     await call("create_eqs_query", { name: "EQS_BCov", packagePath: DIR });

@@ -799,6 +799,53 @@ export const handlerSpecs: HandlerSpecs = {
       }
     ]
   },
+  "dump_sequence_keys": {
+    "category": "editor",
+    "params": [
+      {
+        "name": "paths",
+        "type": "array",
+        "required": true,
+        "description": "Level Sequences to dump (1 to 2000)",
+        "items": "string"
+      },
+      {
+        "name": "outputPath",
+        "type": "string",
+        "required": true,
+        "description": "JSON file to write, absolute or project-relative"
+      }
+    ]
+  },
+  "dump_tool_menus": {
+    "category": "editor",
+    "params": [
+      {
+        "name": "menuPath",
+        "type": "string",
+        "required": false,
+        "description": "One menu, with every section and entry (e.g. ContentBrowser.ToolBar, LevelEditor.MainMenu.Window)"
+      },
+      {
+        "name": "namePattern",
+        "type": "string",
+        "required": false,
+        "description": "Filter the registered menu names by wildcard or substring"
+      },
+      {
+        "name": "includeEntries",
+        "type": "boolean",
+        "required": false,
+        "description": "Also list sections and entries for every matched menu (default false)"
+      },
+      {
+        "name": "limit",
+        "type": "number",
+        "required": false,
+        "description": "Most menus to return (default 200)"
+      }
+    ]
+  },
   "end_editor_transaction": {
     "category": "editor",
     "params": [],
@@ -821,8 +868,21 @@ export const handlerSpecs: HandlerSpecs = {
       {
         "name": "command",
         "type": "string",
-        "required": true,
+        "required": false,
         "description": "Console command to run"
+      },
+      {
+        "name": "commands",
+        "type": "array",
+        "required": false,
+        "description": "Several console commands, run in order in the same world; results[] reports each one",
+        "items": "string"
+      },
+      {
+        "name": "continueOnError",
+        "type": "boolean",
+        "required": false,
+        "description": "With commands: keep going after a command fails (default false, stop at the first failure)"
       },
       {
         "name": "world",
@@ -842,6 +902,19 @@ export const handlerSpecs: HandlerSpecs = {
         "type": "number",
         "required": false,
         "description": "Local player whose console runs a PIE command (default 0)"
+      }
+    ],
+    "choices": [
+      {
+        "mode": "exactlyOne",
+        "branches": [
+          [
+            "command"
+          ],
+          [
+            "commands"
+          ]
+        ]
       }
     ],
     "contractExempt": "runs a console command"
@@ -1907,6 +1980,10 @@ export const handlerSpecs: HandlerSpecs = {
     ],
     "contractExempt": "launches a game process"
   },
+  "list_content_browser_data_sources": {
+    "category": "editor",
+    "params": []
+  },
   "list_crashes": {
     "category": "editor",
     "params": [
@@ -2592,6 +2669,61 @@ export const handlerSpecs: HandlerSpecs = {
     "category": "editor",
     "params": [],
     "contractExempt": "reloads the Python bridge handlers from disk"
+  },
+  "remove_menu_entries": {
+    "category": "editor",
+    "params": [
+      {
+        "name": "menuPath",
+        "type": "string",
+        "required": true,
+        "description": "Registered menu name, as dump_tool_menus lists it"
+      },
+      {
+        "name": "entryNames",
+        "type": "array",
+        "required": false,
+        "description": "Entries to remove",
+        "items": "string"
+      },
+      {
+        "name": "section",
+        "type": "string",
+        "required": false,
+        "description": "Section to remove whole, or the section the entries are in"
+      },
+      {
+        "name": "wholeMenu",
+        "type": "boolean",
+        "required": false,
+        "description": "Remove the whole menu"
+      },
+      {
+        "name": "restore",
+        "type": "boolean",
+        "required": false,
+        "description": "Put back the entries earlier calls removed from this menu in this session (the rollback of an entry removal)"
+      }
+    ],
+    "choices": [
+      {
+        "mode": "atLeastOne",
+        "branches": [
+          [
+            "entryNames"
+          ],
+          [
+            "section"
+          ],
+          [
+            "wholeMenu"
+          ],
+          [
+            "restore"
+          ]
+        ]
+      }
+    ]
   },
   "remove_python_path": {
     "category": "editor",
@@ -4178,6 +4310,18 @@ export const handlerSpecs: HandlerSpecs = {
         "type": "number",
         "required": false,
         "description": "Orthographic zoom, within the engine's own limits"
+      },
+      {
+        "name": "gameView",
+        "type": "boolean",
+        "required": false,
+        "description": "Game view on or off: hides editor-only sprites, icons and selection, as G does"
+      },
+      {
+        "name": "showFlags",
+        "type": "object",
+        "required": false,
+        "description": "Show flag name to true or false, such as {\"Fog\": false, \"Bloom\": false}; names as the ShowFlag.<Name> console variables spell them"
       }
     ]
   },
@@ -4300,6 +4444,61 @@ export const handlerSpecs: HandlerSpecs = {
       }
     ],
     "contractExempt": "shows an editor toast"
+  },
+  "snapshot_actor_hierarchy": {
+    "category": "editor",
+    "params": [
+      {
+        "name": "actorLabel",
+        "type": "string",
+        "required": false,
+        "description": "Actor editor label. Labels are not unique, so a label naming several actors is refused; pass actorPath then"
+      },
+      {
+        "name": "actorPath",
+        "type": "string",
+        "required": false,
+        "description": "Full actor object path, the unambiguous selector; wins over actorLabel"
+      },
+      {
+        "name": "componentName",
+        "type": "string",
+        "required": false,
+        "description": "SkeletalMeshComponent whose bones are read; omit for the first one"
+      },
+      {
+        "name": "bones",
+        "type": "array",
+        "required": false,
+        "description": "Bone or socket names; omit for every bone (up to 300)",
+        "items": "string"
+      },
+      {
+        "name": "includeChildActors",
+        "type": "boolean",
+        "required": false,
+        "description": "List each ChildActorComponent with its attach socket, child actor and distance to the socket (default true)"
+      },
+      {
+        "name": "includeCollision",
+        "type": "boolean",
+        "required": false,
+        "description": "Collision of every primitive on the actor and its child actors (default true)"
+      },
+      {
+        "name": "world",
+        "type": "string",
+        "required": false,
+        "description": "World scope: editor | pie | auto. Each action names its own default"
+      },
+      {
+        "name": "pieInstance",
+        "type": "integer",
+        "required": false,
+        "description": "PIE world to target: 0 = server/primary, 1..N = clients. See list_pie_instances",
+        "minimum": 0
+      }
+    ]
   },
   "stage_game_input": {
     "category": "editor",
@@ -4465,6 +4664,111 @@ export const handlerSpecs: HandlerSpecs = {
       }
     ]
   },
+  "time_function_calls": {
+    "category": "editor",
+    "params": [
+      {
+        "name": "functionName",
+        "type": "string",
+        "required": true,
+        "description": "BlueprintCallable or Exec UFUNCTION to call on each actor (or on component)"
+      },
+      {
+        "name": "actorLabels",
+        "type": "array",
+        "required": false,
+        "description": "Actors to call it on",
+        "items": "string"
+      },
+      {
+        "name": "actorClass",
+        "type": "string",
+        "required": false,
+        "description": "Every actor of this class instead (up to maxActors)"
+      },
+      {
+        "name": "labelContains",
+        "type": "string",
+        "required": false,
+        "description": "Only actors whose label or name contains this"
+      },
+      {
+        "name": "component",
+        "type": "string",
+        "required": false,
+        "description": "Component subobject to call the function on instead of the actor"
+      },
+      {
+        "name": "args",
+        "type": "any",
+        "required": false,
+        "description": "Function arguments: an object mapping parameter name to value (a struct value takes a JSON object such as {X,Y,Z} or export text), an entry list [{name, value}], or a JSON string of either",
+        "forms": [
+          "argMap",
+          "stringList",
+          "argEntryList",
+          "string"
+        ]
+      },
+      {
+        "name": "actorArgs",
+        "type": "object",
+        "required": false,
+        "description": "UObject* parameter name -> actor label"
+      },
+      {
+        "name": "repeat",
+        "type": "integer",
+        "required": false,
+        "description": "Calls per actor (default 1, at most 1000)",
+        "minimum": 1
+      },
+      {
+        "name": "maxActors",
+        "type": "integer",
+        "required": false,
+        "description": "Most actors matched by actorClass or labelContains (default 100)",
+        "minimum": 1
+      },
+      {
+        "name": "readProperties",
+        "type": "array",
+        "required": false,
+        "description": "Actor properties to read back after the calls, as export text",
+        "items": "string"
+      },
+      {
+        "name": "world",
+        "type": "string",
+        "required": false,
+        "description": "editor (default) | pie | auto"
+      },
+      {
+        "name": "pieInstance",
+        "type": "integer",
+        "required": false,
+        "description": "PIE world to target: 0 = server/primary, 1..N = clients. See list_pie_instances",
+        "minimum": 0
+      }
+    ],
+    "choices": [
+      {
+        "mode": "atLeastOne",
+        "branches": [
+          [
+            "actorLabels"
+          ],
+          [
+            "actorClass"
+          ],
+          [
+            "labelContains"
+          ]
+        ]
+      }
+    ],
+    "contractExempt": "calls a UFUNCTION"
+  },
   "trigger_hitch": {
     "category": "editor",
     "params": [
@@ -4533,18 +4837,18 @@ export const handlerSpecs: HandlerSpecs = {
 
 /** Every key the spec'd editor handlers declare, aliases included. */
 export const schema: Record<string, z.ZodType> = {
-  actorArgs: z.record(z.string(), z.unknown()).optional().describe("UObject* parameter name -> actor label, resolved against live actors in the selected world"),
-  actorClass: z.string().optional().describe("Every actor of this class in the PIE world, bounded by maxTargets"),
-  actorLabel: z.string().optional().describe("Actor editor label. Labels are not unique, so a label naming several actors is refused; pass actorPath then (add_sequence_section, add_sequence_track, focus_viewport_on_actor, get_runtime_value, get_sequence_channel_keys, invoke_function, read_bone_transforms, rebind_possessable, remove_sequence_section, set_movement_mode, set_pie_view_target, set_sequence_channel_keys, set_sequence_keyframes, teleport_runtime_actor). Report only the LevelSequenceActor with this label or name (get_sequence_runtime_bindings). Actor the message is about; the Message Log links to it (log_map_check_message)"),
-  actorLabels: z.array(z.string()).optional().describe("Explicit actor labels; a label matching several actors is refused"),
-  actorPath: z.string().optional().describe("Full actor object path, the unambiguous selector; wins over actorLabel (add_sequence_section, add_sequence_track, focus_viewport_on_actor, get_runtime_value, get_sequence_channel_keys, invoke_function, read_bone_transforms, rebind_possessable, remove_sequence_section, set_movement_mode, set_pie_view_target, set_sequence_channel_keys, set_sequence_keyframes, teleport_runtime_actor). Object path of that actor; preferred over actorLabel when known (log_map_check_message)"),
+  actorArgs: z.record(z.string(), z.unknown()).optional().describe("UObject* parameter name -> actor label, resolved against live actors in the selected world (invoke_function, invoke_static_function). UObject* parameter name -> actor label (time_function_calls)"),
+  actorClass: z.string().optional().describe("Every actor of this class in the PIE world, bounded by maxTargets (set_runtime_visibility). Every actor of this class instead (up to maxActors) (time_function_calls)"),
+  actorLabel: z.string().optional().describe("Actor editor label. Labels are not unique, so a label naming several actors is refused; pass actorPath then (add_sequence_section, add_sequence_track, focus_viewport_on_actor, get_runtime_value, get_sequence_channel_keys, invoke_function, read_bone_transforms, rebind_possessable, remove_sequence_section, set_movement_mode, set_pie_view_target, set_sequence_channel_keys, set_sequence_keyframes, snapshot_actor_hierarchy, teleport_runtime_actor). Report only the LevelSequenceActor with this label or name (get_sequence_runtime_bindings). Actor the message is about; the Message Log links to it (log_map_check_message)"),
+  actorLabels: z.array(z.string()).optional().describe("Explicit actor labels; a label matching several actors is refused (set_runtime_visibility). Actors to call it on (time_function_calls)"),
+  actorPath: z.string().optional().describe("Full actor object path, the unambiguous selector; wins over actorLabel (add_sequence_section, add_sequence_track, focus_viewport_on_actor, get_runtime_value, get_sequence_channel_keys, invoke_function, read_bone_transforms, rebind_possessable, remove_sequence_section, set_movement_mode, set_pie_view_target, set_sequence_channel_keys, set_sequence_keyframes, snapshot_actor_hierarchy, teleport_runtime_actor). Object path of that actor; preferred over actorLabel when known (log_map_check_message)"),
   actorPaths: z.array(z.string()).optional().describe("Explicit actor object paths, the unambiguous selector"),
   affectActor: z.boolean().optional().describe("Hide or show the actor itself (default true only without a component filter)"),
   affectComponents: z.boolean().optional().describe("Hide or show matched components (default true with a component filter)"),
   allowContent: z.boolean().optional().describe("Also clear project and plugin content, including never-saved /Temp maps, whose unsaved edits are then lost when the editor closes (default false)"),
   allViewports: z.boolean().optional().describe("Redraw every level viewport rather than one (default false)"),
   animation: z.string().optional().describe("AnimSequence, AnimComposite or AnimStreamable a SkeletalAnimation section plays. Without endSeconds the section spans the clip after offsets and play rate"),
-  args: z.union([z.record(z.string(), z.union([z.union([z.string(), z.number(), z.boolean(), z.null()]), z.object({}).passthrough().meta({ additionalProperties: true }), z.array(z.union([z.union([z.string(), z.number(), z.boolean(), z.null()]), z.object({}).passthrough().meta({ additionalProperties: true }), z.array(z.union([z.string(), z.number(), z.boolean(), z.null()]))]))])), z.array(z.string()), z.array(z.object({ name: z.string(), value: z.union([z.union([z.string(), z.number(), z.boolean(), z.null()]), z.object({}).passthrough().meta({ additionalProperties: true }), z.array(z.union([z.union([z.string(), z.number(), z.boolean(), z.null()]), z.object({}).passthrough().meta({ additionalProperties: true }), z.array(z.union([z.string(), z.number(), z.boolean(), z.null()]))]))]).optional() })), z.string()], { error: "args must be an object mapping parameter name to value (e.g. {\"bEnabled\": true}), an array of positional strings, an entry list ([{\"name\": \"bEnabled\", \"value\": true}]), or a string" }).optional().describe("Function arguments: an object mapping parameter name to value (a struct value takes a JSON object such as {X,Y,Z} or export text), an entry list [{name, value}], or a JSON string of either (invoke_function, invoke_object_function, invoke_static_function). Positional arguments, as sys.argv[1:] or, with entryPoint, the call's arguments: a list of strings, a JSON array string, or one string. A parameter map is refused (run_python_file)"),
+  args: z.union([z.record(z.string(), z.union([z.union([z.string(), z.number(), z.boolean(), z.null()]), z.object({}).passthrough().meta({ additionalProperties: true }), z.array(z.union([z.union([z.string(), z.number(), z.boolean(), z.null()]), z.object({}).passthrough().meta({ additionalProperties: true }), z.array(z.union([z.string(), z.number(), z.boolean(), z.null()]))]))])), z.array(z.string()), z.array(z.object({ name: z.string(), value: z.union([z.union([z.string(), z.number(), z.boolean(), z.null()]), z.object({}).passthrough().meta({ additionalProperties: true }), z.array(z.union([z.union([z.string(), z.number(), z.boolean(), z.null()]), z.object({}).passthrough().meta({ additionalProperties: true }), z.array(z.union([z.string(), z.number(), z.boolean(), z.null()]))]))]).optional() })), z.string()], { error: "args must be an object mapping parameter name to value (e.g. {\"bEnabled\": true}), an array of positional strings, an entry list ([{\"name\": \"bEnabled\", \"value\": true}]), or a string" }).optional().describe("Function arguments: an object mapping parameter name to value (a struct value takes a JSON object such as {X,Y,Z} or export text), an entry list [{name, value}], or a JSON string of either (invoke_function, invoke_object_function, invoke_static_function, time_function_calls). Positional arguments, as sys.argv[1:] or, with entryPoint, the call's arguments: a list of strings, a JSON array string, or one string. A parameter map is refused (run_python_file)"),
   asMain: z.boolean().optional().describe("Shorthand for runName __main__ (default false)"),
   assetPath: z.string().optional().describe("Alias for sequencePath (add_sequence_section, get_sequence_binding_components, get_sequence_channel_keys, play_sequence, rebind_possessable, remove_sequence_section, render_sequence_frames, resolve_sequence_bindings, scrub_sequence, set_sequence_channel_keys, set_sequence_display_rate, set_sequence_keyframes, set_sequence_playback_range). Level Sequence asset path (add_sequence_track, get_sequence_info). Alias for objectPath (describe_object, get_property, set_property). Asset to open in its editor (open_asset). One exact package or object path to validate (validate_assets)"),
   assetPaths: z.array(z.string()).optional().describe("Exact package or object paths to validate"),
@@ -4553,7 +4857,7 @@ export const schema: Record<string, z.ZodType> = {
   bindingGuid: z.string().optional().describe("Report only this binding (get_sequence_binding_components, resolve_sequence_bindings). Look in this binding's tracks instead of the root tracks (get_sequence_channel_keys, remove_sequence_section, set_sequence_channel_keys). The possessable to retarget. Pass this or bindingName (rebind_possessable)"),
   bindingName: z.string().optional().describe("Report only the binding with this name (get_sequence_binding_components, resolve_sequence_bindings). Look in the binding with this name (get_sequence_channel_keys, remove_sequence_section, set_sequence_channel_keys). The possessable's name, when it is unique (rebind_possessable)"),
   blendTime: z.number().optional().describe("Seconds to blend from the current view (default 0, a cut)"),
-  bones: z.array(z.string()).optional().describe("Bone or socket names; omit for every bone up to limit"),
+  bones: z.array(z.string()).optional().describe("Bone or socket names; omit for every bone up to limit (read_bone_transforms). Bone or socket names; omit for every bone (up to 300) (snapshot_actor_hierarchy)"),
   bookmark: z.boolean().optional().describe("Also drop a trace bookmark at the stall (default true)"),
   bookmarkName: z.string().optional().describe("Label for the timeline marker"),
   buffer: z.string().optional().describe("Buffer to show full screen: Velocity, SceneDepth, BaseColor, WorldNormal and the rest this engine defines (an unknown name lists them); Overview for the grid of all buffers; off to leave buffer visualization"),
@@ -4582,14 +4886,16 @@ export const schema: Record<string, z.ZodType> = {
   clientWindowWidth: z.number().optional().describe("Width of each additional multiplayer client window"),
   combos: z.array(z.object({ index: z.number().describe("Picker index from list_dialogs"), option: z.string().optional().describe("Option to select, by its label, matched exactly first, then ignoring case"), optionIndex: z.number().optional().describe("Option to select, by its index in the picker's options") })).optional().describe("The dialog's pickers to set before anything else, through each picker's own list; indices and options come from list_dialogs, and the value each picker then shows is checked"),
   command: z.string().optional().describe("Console command to run (execute_command). Full console command; wins over name (run_stat_command)"),
+  commands: z.array(z.string()).optional().describe("Several console commands, run in order in the same world; results[] reports each one"),
   commitDeletes: z.boolean().optional().describe("Use the editor's dirty-package save, which deletes the packages of deleted World Partition actors and reports written and deleted files (default false)"),
-  component: z.string().optional().describe("Component subobject name to call the function on instead of the actor"),
+  component: z.string().optional().describe("Component subobject name to call the function on instead of the actor (invoke_function). Component subobject to call the function on instead of the actor (time_function_calls)"),
   componentClass: z.string().optional().describe("Report only components of this class or a subclass (ImagePlateComponent, CineCameraComponent, PrimitiveComponent)"),
   componentClasses: z.array(z.string()).optional().describe("Only SceneComponents of these classes; implies affectComponents"),
   componentMap: z.record(z.string(), z.unknown()).optional().describe("{childBindingNameOrGuid: componentName} for children whose component name differs from the binding name"),
-  componentName: z.string().optional().describe("Root every path at the component with this instance name (get_runtime_values). SkeletalMeshComponent to read; omit for the first one (read_bone_transforms)"),
+  componentName: z.string().optional().describe("Root every path at the component with this instance name (get_runtime_values). SkeletalMeshComponent to read; omit for the first one (read_bone_transforms). SkeletalMeshComponent whose bones are read; omit for the first one (snapshot_actor_hierarchy)"),
   componentNames: z.array(z.string()).optional().describe("Only SceneComponents with these names; implies affectComponents"),
   container: z.string().optional().describe("Project (default) | Editor"),
+  continueOnError: z.boolean().optional().describe("With commands: keep going after a command fails (default false, stop at the first failure)"),
   cpuGpuMarginPercent: z.number().optional().describe("How far ahead one side must be before the frame is called bound by it (default 10)"),
   crashFolder: z.string().optional().describe("Crash folder name, as list_crashes reports it"),
   cubemapPath: z.string().optional().describe("Skylight TextureCube (default /Engine/MapTemplates/Sky/DaylightAmbientCubemap.DaylightAmbientCubemap)"),
@@ -4615,6 +4921,7 @@ export const schema: Record<string, z.ZodType> = {
   endFrameOffset: z.number().int().optional().describe("SkeletalAnimation only: ticks trimmed from the clip's end"),
   endPIE: z.boolean().optional().describe("End a running play session (Play, Simulate, ejected or queued) and create the level; without it the call is refused while one is up (default false) (create_new_level). For a map: end a running play session and switch; without it the switch is refused while one is up (default false) (open_asset)"),
   endSeconds: z.number().optional().describe("Section end in seconds (default one second after the start) (add_sequence_section). Window end, seconds from the start of the trace (default the end) (analyze_insights_trace). Range end in seconds, exclusive (render_sequence_frames). Range end in seconds (set_sequence_playback_range)"),
+  entryNames: z.array(z.string()).optional().describe("Entries to remove"),
   entryPoint: z.string().optional().describe("Function in the file to call after loading it under runName (default ue_mcp_entry, so its main guard does not fire); its return value comes back as result"),
   ev100: z.number().optional().describe("Fixed EV100 to pin the viewport to; implies fixed exposure"),
   exactClass: z.boolean().optional().describe("Match className exactly instead of including subclasses (default false)"),
@@ -4640,7 +4947,8 @@ export const schema: Record<string, z.ZodType> = {
   frameStep: z.number().optional().describe("Render every Nth frame (default 1)"),
   frameType: z.enum(["game","rendering"]).optional().describe("Frames to measure: game (default) or rendering"),
   fullyLoadTextures: z.boolean().optional().describe("Stream textures in and flush the render thread before the capture (default true) (capture_scene_png). Wait across real editor frames for requested texture mips (default true); a 60s item timeout reports blocked (render_mesh_studio). Stream textures in before each capture (default true) (render_sequence_frames)"),
-  functionName: z.string().optional().describe("BlueprintCallable or Exec UFUNCTION on the actor, or on component (invoke_function). UFUNCTION to call; an unknown name lists the available ones (invoke_object_function). Static UFUNCTION on the class (invoke_static_function)"),
+  functionName: z.string().optional().describe("BlueprintCallable or Exec UFUNCTION on the actor, or on component (invoke_function). UFUNCTION to call; an unknown name lists the available ones (invoke_object_function). Static UFUNCTION on the class (invoke_static_function). BlueprintCallable or Exec UFUNCTION to call on each actor (or on component) (time_function_calls)"),
+  gameView: z.boolean().optional().describe("Game view on or off: hides editor-only sprites, icons and selection, as G does"),
   graph: z.string().optional().describe("MovieGraphConfig asset: render through Movie Render Graph instead of a preset"),
   height: z.number().optional().describe("Capture height in pixels (default 720) (capture_scene_png). Viewport height to read y against, when picking from a screenshot of another resolution (hit_test_viewport_pixel). Output height in pixels (with width) (mrq_create_job). Frame height in pixels (default 720) (render_sequence_frames)"),
   hidden: z.boolean().optional().describe("true hides the target, false shows it"),
@@ -4650,9 +4958,12 @@ export const schema: Record<string, z.ZodType> = {
   hyperlinkText: z.string().optional().describe("Link label on the toast. Needs hyperlinkUrl"),
   hyperlinkUrl: z.string().optional().describe("http or https URL the link opens in the default browser"),
   ignoreActors: z.array(z.string()).optional().describe("Actor labels to skip"),
+  includeChildActors: z.boolean().optional().describe("List each ChildActorComponent with its attach socket, child actor and distance to the socket (default true)"),
   includeChildren: z.boolean().optional().describe("Also retarget the binding's component possessables to the new actor's components (default true)"),
+  includeCollision: z.boolean().optional().describe("Collision of every primitive on the actor and its child actors (default true)"),
   includeContent: z.boolean().optional().describe("Include content packages (default true)"),
   includeDefaults: z.boolean().optional().describe("Include class default objects and archetypes (default false)"),
+  includeEntries: z.boolean().optional().describe("Also list sections and entries for every matched menu (default false)"),
   includeFunctions: z.boolean().optional().describe("Include each library's static BlueprintCallable functions (default true)"),
   includeMaps: z.boolean().optional().describe("Include map packages (default true)"),
   includeProperties: z.boolean().optional().describe("Include reflected property metadata (default true)"),
@@ -4670,13 +4981,14 @@ export const schema: Record<string, z.ZodType> = {
   keyframes: z.array(z.record(z.string(), z.unknown())).optional().describe("Keys as [{seconds | frame | tick, value, interpolation?}]; frame is a display frame, value a number or boolean (set_sequence_channel_keys). Keys to add, as [{seconds | frame | tick, value, interpolation?}]; frame is read at the display rate. A key with no time is refused (set_sequence_keyframes)"),
   kwargs: z.record(z.string(), z.unknown()).optional().describe("Keyword arguments for the entryPoint call"),
   label: z.string().optional().describe("Alias for description"),
+  labelContains: z.string().optional().describe("Only actors whose label or name contains this"),
   lastN: z.number().int().optional().describe("Alias for maxLines"),
   latentTimeoutSeconds: z.number().optional().describe("How long one test's latent command queue may take before it is reported abandoned (default 5, max 120)"),
   launchSeparateServer: z.boolean().optional().describe("Launch a separate dedicated server"),
   level: z.string().optional().describe("Low | Medium | High | Epic | Cinematic (default Epic)"),
   levelPath: z.string().optional().describe("Long package path of the new level, e.g. /Game/Maps/MyLevel. Validated before the engine is asked"),
   lightingPreset: z.enum(["studio"]).optional().describe("Studio lighting preset (default studio)"),
-  limit: z.number().optional().describe("Objects on this page (default 50, max 1000) (find_object). Max rows for a pattern search (default 100, max 1000) (get_cvars). Max properties returned (default 200) (get_object_properties). Lines on this page (default 200, max 4096) (get_output_log). Crash folders on this page (default 50, max 500) (list_crashes). Files to return, newest first (default 200, max 5000) (mrq_list_outputs). Max bones when bones is omitted (default 200) (read_bone_transforms). Matches on this page (default 100, max 4096) (search_log)"),
+  limit: z.number().optional().describe("Most menus to return (default 200) (dump_tool_menus). Objects on this page (default 50, max 1000) (find_object). Max rows for a pattern search (default 100, max 1000) (get_cvars). Max properties returned (default 200) (get_object_properties). Lines on this page (default 200, max 4096) (get_output_log). Crash folders on this page (default 50, max 500) (list_crashes). Files to return, newest first (default 200, max 5000) (mrq_list_outputs). Max bones when bones is omitted (default 200) (read_bone_transforms). Matches on this page (default 100, max 4096) (search_log)"),
   location: z.object({ x: z.number(), y: z.number(), z: z.number() }).optional().describe("Camera location (capture_scene_png, set_viewport_camera). Camera location; omit to keep the current one (pose_debug_camera). Fixed camera location, when no camera actor is given (render_sequence_frames). Destination; omit to keep the current location (teleport_runtime_actor)"),
   logName: z.string().optional().describe("Listing to read (MapCheck, AssetCheck, PIE, LoadErrors...); omit to list the registered ones"),
   lookAtActorLabel: z.string().optional().describe("Aim at this PIE actor's bounds center; wins over rotation"),
@@ -4685,6 +4997,7 @@ export const schema: Record<string, z.ZodType> = {
   mapName: z.string().optional().describe("Map to open in the standalone process"),
   matchSubclasses: z.boolean().optional().describe("Match subclasses of actorClass and componentClasses (default true)"),
   materialParameterCollection: z.string().optional().describe("Material Parameter Collection asset a MaterialParameterCollection track animates (required for that track type)"),
+  maxActors: z.number().int().min(1).optional().describe("Most actors matched by actorClass or labelContains (default 100)"),
   maxBookmarks: z.number().int().optional().describe("Bookmark rows returned; count covers them all (default 100, max 1000)"),
   maxButtons: z.number().int().optional().describe("Buttons reported per window (default 200)"),
   maxDistance: z.number().optional().describe("Max ray length in cm (default 200000)"),
@@ -4700,12 +5013,14 @@ export const schema: Record<string, z.ZodType> = {
   maxTextChars: z.number().int().optional().describe("Characters kept per text (default 2000)"),
   maxTexts: z.number().int().optional().describe("Texts reported per window (default 200)"),
   maxValueLength: z.number().optional().describe("Truncate each exported value past this many characters (default 2000)"),
+  menuPath: z.string().optional().describe("One menu, with every section and entry (e.g. ContentBrowser.ToolBar, LevelEditor.MainMenu.Window) (dump_tool_menus). Registered menu name, as dump_tool_menus lists it (remove_menu_entries)"),
   message: z.string().optional().describe("Message text"),
   mode: z.string().optional().describe("none | walking | navwalking | falling | swimming | flying | custom (set_movement_mode). game (default): the game's own pause, as SetGamePaused | debug: the editor's Pause/Resume play buttons, for every PIE world (set_pie_paused). fixed | auto (set_viewport_exposure)"),
   modify: z.object({ argument: z.string().describe("Struct parameter of functionName to fill"), getter: z.string().describe("Zero-argument UFUNCTION on the same object that returns that struct"), patch: z.record(z.string(), z.unknown()).optional().describe("Field name or dotted path to structured JSON value, applied to the struct the getter returned") }).optional().describe("Read-modify-write of a struct argument: the zero-argument getter's struct, with patch applied, is passed as that argument"),
   mountPointRoot: z.string().optional().describe("Package root, such as /MyPlugin/Python/Extra, that gives Python types generated from this path stable names"),
   name: z.string().optional().describe("Name of the new Level Sequence asset (create_level_sequence). Console variable to read (get_cvars). Bare stat name such as unit, fps, game or gpu, prefixed with 'stat ' (default fps) (run_stat_command)"),
   nameContains: z.string().optional().describe("Case-insensitive substring of the object name"),
+  namePattern: z.string().optional().describe("Filter the registered menu names by wildcard or substring"),
   names: z.array(z.string()).optional().describe("Console variables to read"),
   nearClip: z.number().optional().describe("Near clip plane; negative clears the override"),
   netMode: z.string().optional().describe("standalone | listen | client"),
@@ -4719,17 +5034,17 @@ export const schema: Record<string, z.ZodType> = {
   outerPath: z.string().optional().describe("Only objects somewhere under this outer, such as one level or world"),
   outputDir: z.string().optional().describe("Absolute or project-relative directory for <id>.png and a job-specific JSON manifest (render_mesh_studio). Absolute or project-relative directory for the frames (default Saved/SequenceFrames/<sequence>) (render_sequence_frames)"),
   outputDirectory: z.string().optional().describe("Output folder; {project_dir} and the other Movie Render Queue tokens are kept as written (default {project_dir}/Saved/MovieRenders/) (mrq_create_job). List the files under this folder instead (mrq_list_outputs)"),
-  outputPath: z.string().optional().describe("File for dumpToFile; relative paths resolve under Saved/ (default Saved/UE_MCP/TraceAnalysis/<trace>.analysis.json) (analyze_insights_trace). Absolute or project-relative PNG path to write; required when starting a capture (capture_scene_png). Alias for filename (capture_screenshot)"),
+  outputPath: z.string().optional().describe("File for dumpToFile; relative paths resolve under Saved/ (default Saved/UE_MCP/TraceAnalysis/<trace>.analysis.json) (analyze_insights_trace). Absolute or project-relative PNG path to write; required when starting a capture (capture_scene_png). Alias for filename (capture_screenshot). JSON file to write, absolute or project-relative (dump_sequence_keys)"),
   owner: z.string().optional().describe("Name of what owns the path; remove_python_path with only owner removes all of its paths (add_python_path). Only the paths of this owner (default: every owner) (list_python_paths). Owner it was added under; alone, removes every path of that owner (remove_python_path)"),
   packagePath: z.string().optional().describe("Destination folder (default /Game/Cinematics)"),
   packages: z.array(z.string()).optional().describe("Long package names to clear, as editor(list_dirty_packages) reports them (e.g. /Engine/Maps/Entry). Only these are touched"),
   parameterType: z.string().optional().describe("scalar | bool | vector | vector2d | color: adds a missing parameter to a parameter section. Inferred from the collection on a Material Parameter Collection track"),
   path: z.string().optional().describe("Absolute path of an existing folder to put on sys.path (add_python_path). Alias for sequencePath (add_sequence_section, get_sequence_binding_components, get_sequence_channel_keys, play_sequence, rebind_possessable, remove_sequence_section, render_sequence_frames, resolve_sequence_bindings, scrub_sequence, set_sequence_channel_keys, set_sequence_display_rate, set_sequence_keyframes, set_sequence_playback_range). Alias for assetPath (add_sequence_track, get_sequence_info, open_asset). Alias for objectPath (describe_object, get_property, set_property). Path to remove, as it was added (remove_python_path). Alias for filePath (run_python_file)"),
-  paths: z.array(z.string()).optional().describe("Dotted property or function paths to evaluate per match. A function segment may carry literal arguments, e.g. GetBalance(gold, 2)"),
+  paths: z.array(z.string()).optional().describe("Level Sequences to dump (1 to 2000) (dump_sequence_keys). Dotted property or function paths to evaluate per match. A function segment may carry literal arguments, e.g. GetBalance(gold, 2) (get_runtime_values)"),
   pattern: z.string().optional().describe("Exact pattern of the policy to clear; omit to clear every policy (clear_dialog_policy). Substring matched against every registered console variable. Pass at least one of name, names and pattern (get_cvars). Case-insensitive substring of the library class name or its Python name (list_function_libraries). Substring matched case-insensitively against the dialog title and message (set_dialog_policy)"),
   paused: z.boolean().optional().describe("true pauses the running trace, false resumes it (default true) (pause_insights_trace). true pauses, false resumes (set_pie_paused)"),
   pieAction: z.string().optional().describe("start | stop | status (default status)"),
-  pieInstance: z.number().int().min(0).optional().describe("PIE world to target: 0 = server/primary, 1..N = clients. See list_pie_instances (capture_scene_png, capture_screenshot, execute_command, find_object, get_object_properties, get_runtime_value, get_runtime_values, invoke_function, invoke_object_function, invoke_object_functions, invoke_static_function, pose_debug_camera, read_bone_transforms, restore_runtime_visibility, set_buffer_visualization, set_movement_mode, set_object_property, set_pie_paused, set_pie_view_target, set_runtime_visibility, teleport_runtime_actor). PIE world to read (default: the primary world, or the first client world when the primary is a dedicated server). See list_pie_instances (get_pie_pawn). Which PIE world: 0 = server or primary, 1..N = clients. See editor(list_pie_instances) (get_sequence_runtime_bindings). PIE client whose player controller gets the input mode: its FWorldContext::PIEInstance (see pie(clients)). Omitted: the editor's own player, never the first world context, which is the server on a dedicated session (stage_game_input)"),
+  pieInstance: z.number().int().min(0).optional().describe("PIE world to target: 0 = server/primary, 1..N = clients. See list_pie_instances (capture_scene_png, capture_screenshot, execute_command, find_object, get_object_properties, get_runtime_value, get_runtime_values, invoke_function, invoke_object_function, invoke_object_functions, invoke_static_function, pose_debug_camera, read_bone_transforms, restore_runtime_visibility, set_buffer_visualization, set_movement_mode, set_object_property, set_pie_paused, set_pie_view_target, set_runtime_visibility, snapshot_actor_hierarchy, teleport_runtime_actor, time_function_calls). PIE world to read (default: the primary world, or the first client world when the primary is a dedicated server). See list_pie_instances (get_pie_pawn). Which PIE world: 0 = server or primary, 1..N = clients. See editor(list_pie_instances) (get_sequence_runtime_bindings). PIE client whose player controller gets the input mode: its FWorldContext::PIEInstance (see pie(clients)). Omitted: the editor's own player, never the first world context, which is the server on a dedicated session (stage_game_input)"),
   pitch: z.number().optional().describe("Control-rotation pitch"),
   platform: z.string().optional().describe("Target platform (default Windows)"),
   playerIndex: z.number().optional().describe("Local player whose console runs a PIE command (default 0) (execute_command). Player index for target=playercontroller, playerpawn, or a LocalPlayer subsystem (default 0) (get_object_properties, invoke_object_function, set_object_property). 0-based player index (default 0) (get_pie_pawn). Local player whose debug camera is used (default 0) (pose_debug_camera). Player whose view target is set (default 0) (set_pie_view_target)"),
@@ -4745,12 +5060,15 @@ export const schema: Record<string, z.ZodType> = {
   propertyPath: z.string().optional().describe("Dotted chain of object-reference properties followed from objectPath or target to the object actually used, e.g. GameSettings.Game Settings; a segment may index an array (Items[2]) or name a component on an actor"),
   quality: z.string().optional().describe("Preview (default) | Medium | High | Production"),
   query: z.string().optional().describe("Case-insensitive substring to search the captured log for"),
+  readProperties: z.array(z.string()).optional().describe("Actor properties to read back after the calls, as export text"),
   regionCategory: z.string().optional().describe("Category shown alongside the region in Unreal Insights"),
   regionName: z.string().optional().describe("Name the bracket is keyed by; end_profile_region closes it (begin_profile_region). Name the region was opened under (end_profile_region)"),
   relativeTo: z.string().optional().describe("Bone or socket whose live frame every sample is expressed in; supersedes space"),
   renameBinding: z.boolean().optional().describe("Rename the binding to the new actor's label (default false)"),
+  repeat: z.number().int().min(1).optional().describe("Calls per actor (default 1, at most 1000)"),
   resolution: z.number().int().min(64).max(4096).optional().describe("Longest image edge in pixels (default 512); shorter edge at least 32"),
   response: z.string().optional().describe("yes | no | ok | cancel | retry | continue | yesall | noall. On a Slate modal it presses whichever button carries that meaning; an unknown keyword is refused"),
+  restore: z.boolean().optional().describe("Put back the entries earlier calls removed from this menu in this session (the rollback of an entry removal)"),
   resultVariable: z.string().optional().describe("Top-level Python variable to return as result, separate from the log (default result with entryPoint)"),
   resX: z.number().optional().describe("Window width (default 1280)"),
   resY: z.number().optional().describe("Window height (default 720)"),
@@ -4765,13 +5083,14 @@ export const schema: Record<string, z.ZodType> = {
   save: z.boolean().optional().describe("Save the package to disk after the write (default true; false leaves it dirty)"),
   saveFirst: z.boolean().optional().describe("Save the open map and its dirty external actor packages before replacing it (default false) (create_new_level). For a map: save the open map's unsaved packages before switching (default false) (open_asset)"),
   seconds: z.number().optional().describe("Playhead position in seconds. Pass exactly one of seconds and frame"),
-  section: z.string().optional().describe("Settings section, e.g. Physics, or a combined Engine.Physics"),
+  section: z.string().optional().describe("Settings section, e.g. Physics, or a combined Engine.Physics (open_settings). Section to remove whole, or the section the entries are in (remove_menu_entries)"),
   sectionIndex: z.number().int().optional().describe("Section index on the track (default 0) (get_sequence_channel_keys, set_sequence_channel_keys). Index of the section to remove, as get_sequence_info lists them (remove_sequence_section). Target section index (default 0) (set_sequence_keyframes)"),
   sequence: z.string().optional().describe("Level Sequence asset path to render"),
   sequenceAction: z.string().optional().describe("play (default) | pause | stop"),
   sequencePath: z.string().optional().describe("Level Sequence asset path (add_sequence_section, get_sequence_binding_components, get_sequence_channel_keys, rebind_possessable, remove_sequence_section, resolve_sequence_bindings, set_sequence_channel_keys, set_sequence_display_rate, set_sequence_keyframes, set_sequence_playback_range). Report only actors playing this sequence (get_sequence_runtime_bindings). Level Sequence to open and drive; omit to drive the one already open (play_sequence). Level Sequence to render (render_sequence_frames). Level Sequence to open and scrub; omit to scrub the one already open (scrub_sequence)"),
   set: z.array(z.object({ row: z.string().optional().describe("Id of a table row from form.tables[].rows[].id"), checkbox: z.string().optional().describe("Id of a checkbox from form.checkboxes[].id"), checked: z.boolean().optional().describe("Whether the row or checkbox ends up ticked"), textField: z.number().optional().describe("Index of a text field from form.textFields[].index"), text: z.string().optional().describe("The text the field ends up holding"), combo: z.number().optional().describe("Index of a combo from form.combos[].index"), option: z.string().optional().describe("Combo option to select, by its label"), optionIndex: z.number().optional().describe("Combo option to select, by its index") })).optional().describe("The dialog's form controls to set before the button is pressed, named as list_dialogs reports them under form: a table row or checkbox by id, a text field or combo by index. Each is read back under setApplied, and a row id the dialog no longer has refuses the call with its current rows"),
   severity: z.string().optional().describe("Severity-name substring: Error | Warning | PerformanceWarning | Info (get_message_log, run_map_check). error | warning | info (log_map_check_message). Icon and colour of the toast (default info) (show_notification)"),
+  showFlags: z.record(z.string(), z.unknown()).optional().describe("Show flag name to true or false, such as {\"Fog\": false, \"Bloom\": false}; names as the ShowFlag.<Name> console variables spell them"),
   showMouseCursor: z.boolean().optional().describe("Show the mouse cursor (default false for gameOnly, true otherwise)"),
   space: z.string().optional().describe("world (default) | component"),
   startFrame: z.number().optional().describe("First display frame of a custom range (with endFrame) (mrq_create_job). First display frame to render. Not with startSeconds (render_sequence_frames)"),
@@ -4809,10 +5128,11 @@ export const schema: Record<string, z.ZodType> = {
   waitUntilIdle: z.boolean().optional().describe("Poll between game-thread ticks until shaders are idle; timeoutMs is the server routing budget (default 60000)"),
   warmupFrames: z.number().optional().describe("0 (default) keeps synchronous capture; 1-240 starts a tick-driven normal-streaming capture and returns captureId"),
   warmupTimeoutSeconds: z.number().optional().describe("Warm capture deadline checked between frames and before export, 1-120 seconds (default 60)"),
+  wholeMenu: z.boolean().optional().describe("Remove the whole menu"),
   width: z.number().optional().describe("Capture width in pixels (default 1280) (capture_scene_png). Viewport width to read x against, when picking from a screenshot of another resolution (hit_test_viewport_pixel). Output width in pixels (with height) (mrq_create_job). Frame width in pixels (default 1280) (render_sequence_frames)"),
   windowed: z.boolean().optional().describe("Run windowed rather than fullscreen (default true)"),
   windowId: z.number().int().optional().describe("Window to close, by the id list_windows reported (close_window). Describe only this window, by the id list_windows or list_dialogs reported (list_windows). Window to press a button on, by the id list_windows reported (press_window_button)"),
-  world: z.string().optional().describe("World scope: editor | pie (default pie while PIE runs, else editor) (capture_scene_png). editor (default) | pie | auto: pie runs it as a PIE player, through that player's console, cheat manager and world (execute_command). World scope: any (default) | editor | pie. A scoped search includes objects outered to that world's GameInstance or LocalPlayers (UMG widgets, LocalPlayer subsystems) (find_object). World scope: editor | pie | auto. Each action names its own default (get_object_properties, get_runtime_value, get_runtime_values, invoke_object_function, invoke_object_functions, pose_debug_camera, read_bone_transforms, restore_runtime_visibility, set_movement_mode, set_object_property, set_pie_paused, set_pie_view_target, set_runtime_visibility, teleport_runtime_actor). auto (default: PIE when running, else editor) | pie | editor (get_sequence_runtime_bindings). editor (default) | pie | auto (invoke_function). editor (default) | pie | game | auto (invoke_static_function)"),
+  world: z.string().optional().describe("World scope: editor | pie (default pie while PIE runs, else editor) (capture_scene_png). editor (default) | pie | auto: pie runs it as a PIE player, through that player's console, cheat manager and world (execute_command). World scope: any (default) | editor | pie. A scoped search includes objects outered to that world's GameInstance or LocalPlayers (UMG widgets, LocalPlayer subsystems) (find_object). World scope: editor | pie | auto. Each action names its own default (get_object_properties, get_runtime_value, get_runtime_values, invoke_object_function, invoke_object_functions, pose_debug_camera, read_bone_transforms, restore_runtime_visibility, set_movement_mode, set_object_property, set_pie_paused, set_pie_view_target, set_runtime_visibility, snapshot_actor_hierarchy, teleport_runtime_actor). auto (default: PIE when running, else editor) | pie | editor (get_sequence_runtime_bindings). editor (default) | pie | auto (invoke_function, time_function_calls). editor (default) | pie | game | auto (invoke_static_function)"),
   worldContextParam: z.string().optional().describe("UObject* parameter to fill with the selected world; detected from WorldContext metadata and for WorldContextObject when omitted"),
   worldPartition: z.boolean().optional().describe("Create a blank World Partition level with one file per actor (default false); a templateLevel decides this itself"),
   worldPath: z.string().optional().describe("Exact PIE UWorld path or name to capture"),

@@ -339,11 +339,13 @@ void FEditorHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 	};
 
 	Registry.RegisterHandler(TEXT("execute_command"), &ExecuteCommand, {
-		MCPParam::Required(TEXT("command"), EType::String, TEXT("Console command to run")),
+		MCPParam::Optional(TEXT("command"), EType::String, TEXT("Console command to run")),
+		MCPParam::Optional(TEXT("commands"), EType::Array, TEXT("Several console commands, run in order in the same world; results[] reports each one")).Items(EType::String),
+		MCPParam::Optional(TEXT("continueOnError"), EType::Boolean, TEXT("With commands: keep going after a command fails (default false, stop at the first failure)")),
 		MCPSharedParam::World().Describe(TEXT("editor (default) | pie | auto: pie runs it as a PIE player, through that player's console, cheat manager and world")),
 		MCPSharedParam::PieInstance().Describe(TEXT("PIE world to target: 0 = server/primary, 1..N = clients. See list_pie_instances")),
 		MCPParam::Optional(TEXT("playerIndex"), EType::Number, TEXT("Local player whose console runs a PIE command (default 0)")),
-	}, MCPSpec::ContractExempt(TEXT("runs a console command")));
+	}, MCPSpec::ExactlyOne({ { TEXT("command") }, { TEXT("commands") } }).ContractExempt(TEXT("runs a console command")));
 	Registry.RegisterHandler(TEXT("execute_python"), &ExecutePython);
 	// `args` on run_python_file and the invoke_* handlers takes one of four
 	// forms. One category key has one type, so all five declare the same forms;
@@ -477,6 +479,8 @@ void FEditorHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 		MCPParam::Optional(TEXT("projection"), EType::String, TEXT("perspective | top | bottom | left | right | front | back | orthoFreelook. Switched before the pose is applied")),
 		MCPParam::Optional(TEXT("viewportType"), EType::String, TEXT("Perspective | Top | Bottom | Left | Right | Front | Back | OrthoFreelook")),
 		MCPParam::Optional(TEXT("orthoZoom"), EType::Number, TEXT("Orthographic zoom, within the engine's own limits")),
+		MCPParam::Optional(TEXT("gameView"), EType::Boolean, TEXT("Game view on or off: hides editor-only sprites, icons and selection, as G does")),
+		MCPParam::Optional(TEXT("showFlags"), EType::Object, TEXT("Show flag name to true or false, such as {\"Fog\": false, \"Bloom\": false}; names as the ShowFlag.<Name> console variables spell them")),
 	});
 	// A batch is one undo transaction, so nothing that walks or splits the undo
 	// stack can run inside one.
@@ -690,6 +694,30 @@ void FEditorHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 		MCPParam::Optional(TEXT("relativeTo"), EType::String, TEXT("Bone or socket whose live frame every sample is expressed in; supersedes space")),
 		MCPParam::Optional(TEXT("space"), EType::String, TEXT("world (default) | component")),
 		LimitParam(TEXT("Max bones when bones is omitted (default 200)")),
+		WorldParam(),
+		PieInstanceParam(),
+	});
+	Registry.RegisterHandler(TEXT("dump_tool_menus"), &DumpToolMenus, {
+		MCPParam::Optional(TEXT("menuPath"), EType::String, TEXT("One menu, with every section and entry (e.g. ContentBrowser.ToolBar, LevelEditor.MainMenu.Window)")),
+		MCPParam::Optional(TEXT("namePattern"), EType::String, TEXT("Filter the registered menu names by wildcard or substring")),
+		MCPParam::Optional(TEXT("includeEntries"), EType::Boolean, TEXT("Also list sections and entries for every matched menu (default false)")),
+		MCPParam::Optional(TEXT("limit"), EType::Number, TEXT("Most menus to return (default 200)")),
+	});
+	Registry.RegisterHandler(TEXT("remove_menu_entries"), &RemoveMenuEntries, {
+		MCPParam::Required(TEXT("menuPath"), EType::String, TEXT("Registered menu name, as dump_tool_menus lists it")),
+		MCPParam::Optional(TEXT("entryNames"), EType::Array, TEXT("Entries to remove")).Items(EType::String),
+		MCPParam::Optional(TEXT("section"), EType::String, TEXT("Section to remove whole, or the section the entries are in")),
+		MCPParam::Optional(TEXT("wholeMenu"), EType::Boolean, TEXT("Remove the whole menu")),
+		MCPParam::Optional(TEXT("restore"), EType::Boolean, TEXT("Put back the entries earlier calls removed from this menu in this session (the rollback of an entry removal)")),
+	}, MCPSpec::AtLeastOne({ { TEXT("entryNames") }, { TEXT("section") }, { TEXT("wholeMenu") }, { TEXT("restore") } }));
+	Registry.RegisterHandler(TEXT("list_content_browser_data_sources"), &ListContentBrowserDataSources, {});
+	Registry.RegisterHandler(TEXT("snapshot_actor_hierarchy"), &SnapshotActorHierarchy, {
+		ActorLabelParam(),
+		ActorPathParam(),
+		MCPParam::Optional(TEXT("componentName"), EType::String, TEXT("SkeletalMeshComponent whose bones are read; omit for the first one")),
+		MCPParam::Optional(TEXT("bones"), EType::Array, TEXT("Bone or socket names; omit for every bone (up to 300)")).Items(EType::String),
+		MCPParam::Optional(TEXT("includeChildActors"), EType::Boolean, TEXT("List each ChildActorComponent with its attach socket, child actor and distance to the socket (default true)")),
+		MCPParam::Optional(TEXT("includeCollision"), EType::Boolean, TEXT("Collision of every primitive on the actor and its child actors (default true)")),
 		WorldParam(),
 		PieInstanceParam(),
 	});
@@ -937,6 +965,20 @@ void FEditorHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 		PieInstanceParam(),
 		MCPParam::Optional(TEXT("deferToNextTick"), EType::Boolean, TEXT("Queue the call for the next engine tick, outside the editor script-execution guard, so a replicated UFUNCTION routes normally; return and out values are not reported")),
 	}, MCPSpec::AtLeastOne({ { TEXT("actorLabel") }, { TEXT("actorPath") } }).ContractExempt(TEXT("calls a UFUNCTION")));
+	Registry.RegisterHandlerWithTimeout(TEXT("time_function_calls"), &TimeFunctionCalls, 300.0f, {
+		MCPParam::Required(TEXT("functionName"), EType::String, TEXT("BlueprintCallable or Exec UFUNCTION to call on each actor (or on component)")),
+		MCPParam::Optional(TEXT("actorLabels"), EType::Array, TEXT("Actors to call it on")).Items(EType::String),
+		MCPParam::Optional(TEXT("actorClass"), EType::String, TEXT("Every actor of this class instead (up to maxActors)")),
+		MCPParam::Optional(TEXT("labelContains"), EType::String, TEXT("Only actors whose label or name contains this")),
+		MCPParam::Optional(TEXT("component"), EType::String, TEXT("Component subobject to call the function on instead of the actor")),
+		FunctionArgsParam(),
+		MCPParam::Optional(TEXT("actorArgs"), EType::Object, TEXT("UObject* parameter name -> actor label")),
+		MCPParam::Optional(TEXT("repeat"), EType::Integer, TEXT("Calls per actor (default 1, at most 1000)")).Min(1),
+		MCPParam::Optional(TEXT("maxActors"), EType::Integer, TEXT("Most actors matched by actorClass or labelContains (default 100)")).Min(1),
+		MCPParam::Optional(TEXT("readProperties"), EType::Array, TEXT("Actor properties to read back after the calls, as export text")).Items(EType::String),
+		MCPSharedParam::World().Describe(TEXT("editor (default) | pie | auto")),
+		PieInstanceParam(),
+	}, MCPSpec::AtLeastOne({ { TEXT("actorLabels") }, { TEXT("actorClass") }, { TEXT("labelContains") } }).ContractExempt(TEXT("calls a UFUNCTION")));
 	Registry.RegisterHandler(TEXT("invoke_static_function"), &InvokeStaticFunction, {
 		MCPParam::Required(TEXT("className"), EType::String, TEXT("Reflected class declaring the static function, including project component classes: short name or /Script/Module.Class path")),
 		MCPParam::Required(TEXT("functionName"), EType::String, TEXT("Static UFUNCTION on the class")),
@@ -1028,6 +1070,55 @@ void FEditorHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 
 TSharedPtr<FJsonValue> FEditorHandlers::ExecuteCommand(const TSharedPtr<FJsonObject>& Params)
 {
+	// #2224: commands runs several console commands in order, each as its own
+	// call with the same world, and reports every result in one answer.
+	const TArray<TSharedPtr<FJsonValue>>* Batch = nullptr;
+	if (TryGetArrayParam(Params, TEXT("commands"), Batch) && Batch)
+	{
+		const bool bContinue = OptionalBool(Params, TEXT("continueOnError"), false);
+		if (Batch->Num() == 0 || Batch->Num() > 200) return MCPError(TEXT("commands holds 1 to 200 console commands"));
+		TArray<TSharedPtr<FJsonValue>> Rows;
+		int32 Failed = 0;
+		for (int32 i = 0; i < Batch->Num(); ++i)
+		{
+			TSharedPtr<FJsonObject> One = MakeShared<FJsonObject>();
+			if (const TSharedPtr<FJsonValue> World = TryGetParam(Params, TEXT("world"))) One->SetField(TEXT("world"), World);
+			if (const TSharedPtr<FJsonValue> Pie = TryGetParam(Params, TEXT("pieInstance"))) One->SetField(TEXT("pieInstance"), Pie);
+			if (const TSharedPtr<FJsonValue> Player = TryGetParam(Params, TEXT("playerIndex"))) One->SetField(TEXT("playerIndex"), Player);
+			One->SetStringField(TEXT("command"), (*Batch)[i]->AsString());
+			const TSharedPtr<FJsonValue> Answer = ExecuteCommand(One);
+			const TSharedPtr<FJsonObject>* AnswerObj = nullptr;
+			TSharedPtr<FJsonObject> Row = MakeShared<FJsonObject>();
+			Row->SetNumberField(TEXT("index"), i);
+			Row->SetStringField(TEXT("command"), (*Batch)[i]->AsString());
+			bool bOk = false;
+			if (Answer.IsValid() && Answer->TryGetObject(AnswerObj) && AnswerObj && AnswerObj->IsValid())
+			{
+				bool bSuccess = false;
+				bOk = (*AnswerObj)->TryGetBoolField(TEXT("success"), bSuccess) && bSuccess;
+				FString Text;
+				if ((*AnswerObj)->TryGetStringField(TEXT("output"), Text)) Row->SetStringField(TEXT("output"), Text);
+				if (!bOk && (*AnswerObj)->TryGetStringField(TEXT("error"), Text)) Row->SetStringField(TEXT("error"), Text);
+			}
+			Row->SetBoolField(TEXT("success"), bOk);
+			Rows.Add(MakeShared<FJsonValueObject>(Row));
+			if (!bOk)
+			{
+				++Failed;
+				if (!bContinue) break;
+			}
+		}
+		auto BatchResult = MCPSuccess();
+		BatchResult->SetNumberField(TEXT("requested"), Batch->Num());
+		BatchResult->SetNumberField(TEXT("ran"), Rows.Num());
+		BatchResult->SetNumberField(TEXT("failed"), Failed);
+		BatchResult->SetArrayField(TEXT("results"), Rows);
+		BatchResult->SetBoolField(TEXT("changed"), Rows.Num() > Failed);
+		BatchResult->SetBoolField(TEXT("rollbackPossible"), false);
+		if (Failed > 0 && !bContinue) BatchResult->SetStringField(TEXT("stoppedAt"), FString::FromInt(Rows.Num() - 1));
+		return MCPResult(BatchResult);
+	}
+
 	// Every parameter is read before anything can fail (#1057).
 	FString Command;
 	TSharedPtr<FJsonValue> CommandErr = RequireString(Params, TEXT("command"), Command);
@@ -1087,7 +1178,15 @@ TSharedPtr<FJsonValue> FEditorHandlers::ExecuteCommand(const TSharedPtr<FJsonObj
 		{
 			return MCPError(TEXT("The Open console command does not switch the editor's map. Use level(load, levelPath), with saveFirst or discardUnsaved when the open map has unsaved changes."));
 		}
-		UKismetSystemLibrary::ExecuteConsoleCommand(World, Command, nullptr);
+		// The command's own console output comes back as output (#2224), so reading a cvar
+		// ("r.ScreenPercentage" alone) answers its value; it is still written to the log.
+		FStringOutputDevice Captured;
+		if (GEngine) GEngine->Exec(World, *Command, Captured);
+		if (!Captured.IsEmpty())
+		{
+			GLog->Log(TEXT("Cmd"), ELogVerbosity::Display, Captured);
+			Result->SetStringField(TEXT("output"), FString(Captured).Left(20000));
+		}
 		Result->SetStringField(TEXT("world"), World->GetPathName());
 	}
 
@@ -3538,6 +3637,42 @@ TSharedPtr<FJsonValue> FEditorHandlers::SetViewportCamera(const TSharedPtr<FJson
 				}
 		}
 
+		// #2224: game view and show flags, validated before anything is written.
+		const bool bHasGameView = HasParam(Params, TEXT("gameView"));
+		const bool bGameView = OptionalBool(Params, TEXT("gameView"), false);
+		TArray<TPair<int32, bool>> FlagWrites;
+		TArray<FString> FlagNames;
+		if (HasParam(Params, TEXT("showFlags")))
+		{
+				const TSharedPtr<FJsonObject>* Flags = nullptr;
+				if (!TryGetObjectParam(Params, TEXT("showFlags"), Flags) || !Flags || !Flags->IsValid())
+				{
+						return MCPError(TEXT("'showFlags' is an object of show flag name to true or false, such as {\"Fog\": false, \"PostProcessing\": false}"));
+				}
+				for (const auto& Pair : (*Flags)->Values)
+				{
+						const FString FlagKey(Pair.Key);
+						const int32 Index = FEngineShowFlags::FindIndexByName(*FlagKey);
+						bool bValue = false;
+						if (Index == INDEX_NONE)
+						{
+								return MCPError(FString::Printf(TEXT("'%s' is not a show flag. Use the engine's names, as the ShowFlag.<Name> console variables spell them, such as Fog, Lighting, PostProcessing, Bloom, AntiAliasing"), *FlagKey));
+						}
+						if (!Pair.Value.IsValid() || !Pair.Value->TryGetBool(bValue))
+						{
+								return MCPError(FString::Printf(TEXT("showFlags.%s must be true or false"), *FlagKey));
+						}
+						FlagWrites.Add(TPair<int32, bool>(Index, bValue));
+						FlagNames.Add(FlagKey);
+				}
+		}
+		const bool bPreviousGameView = ViewportClient->IsInGameView();
+		TSharedPtr<FJsonObject> PreviousFlags = MakeShared<FJsonObject>();
+		for (int32 i = 0; i < FlagWrites.Num(); ++i)
+		{
+				PreviousFlags->SetBoolField(FlagNames[i], ViewportClient->EngineShowFlags.GetSingleFlag(static_cast<uint32>(FlagWrites[i].Key)));
+		}
+
 		// Read the camera that is about to be replaced. This is the only state an
 	// inverse call could restore, and it is unreadable once the write lands.
 		const FVector PreviousLocation = ViewportClient->GetViewLocation();
@@ -3562,6 +3697,14 @@ TSharedPtr<FJsonValue> FEditorHandlers::SetViewportCamera(const TSharedPtr<FJson
 		{
 				ViewportClient->SetOrthoZoom(static_cast<float>(RequestedOrthoZoom));
 		}
+		if (bHasGameView && bGameView != bPreviousGameView)
+		{
+				ViewportClient->SetGameView(bGameView);
+		}
+		for (const TPair<int32, bool>& Write : FlagWrites)
+		{
+				ViewportClient->EngineShowFlags.SetSingleFlag(static_cast<uint32>(Write.Key), Write.Value);
+		}
 		ViewportClient->Invalidate();
 
 	auto Result = MCPSuccess();
@@ -3580,7 +3723,19 @@ TSharedPtr<FJsonValue> FEditorHandlers::SetViewportCamera(const TSharedPtr<FJson
 		Result->SetBoolField(TEXT("changed"),
 				!CurrentLocation.Equals(PreviousLocation) || !CurrentRotation.Equals(PreviousRotation)
 				|| ViewportClient->GetViewportType() != PreviousViewportType
-				|| !FMath::IsNearlyEqual(ViewportClient->GetOrthoZoom(), PreviousOrthoZoom));
+				|| !FMath::IsNearlyEqual(ViewportClient->GetOrthoZoom(), PreviousOrthoZoom)
+				|| ViewportClient->IsInGameView() != bPreviousGameView || FlagWrites.Num() > 0);
+		Result->SetBoolField(TEXT("gameView"), ViewportClient->IsInGameView());
+		if (FlagWrites.Num() > 0)
+		{
+				TSharedPtr<FJsonObject> NowFlags = MakeShared<FJsonObject>();
+				for (int32 i = 0; i < FlagWrites.Num(); ++i)
+				{
+						NowFlags->SetBoolField(FlagNames[i], ViewportClient->EngineShowFlags.GetSingleFlag(static_cast<uint32>(FlagWrites[i].Key)));
+				}
+				Result->SetObjectField(TEXT("showFlags"), NowFlags);
+				Result->SetObjectField(TEXT("previousShowFlags"), PreviousFlags);
+		}
 		if (TSharedPtr<FJsonObject> Lock = DescribeViewportCameraLock(ViewportClient))
 		{
 			Result->SetObjectField(TEXT("cameraLock"), Lock);
@@ -3603,6 +3758,8 @@ TSharedPtr<FJsonValue> FEditorHandlers::SetViewportCamera(const TSharedPtr<FJson
 		Payload->SetObjectField(TEXT("rotation"), PrevRot);
 		Payload->SetStringField(TEXT("projection"), ViewportTypeName(PreviousViewportType));
 		Payload->SetNumberField(TEXT("orthoZoom"), PreviousOrthoZoom);
+		if (bHasGameView) Payload->SetBoolField(TEXT("gameView"), bPreviousGameView);
+		if (FlagWrites.Num() > 0) Payload->SetObjectField(TEXT("showFlags"), PreviousFlags);
 	MCPSetRollback(Result, TEXT("set_viewport_camera"), Payload);
 	Result->SetBoolField(TEXT("rollbackLossy"), false);
 	Result->SetStringField(TEXT("rollbackNote"),

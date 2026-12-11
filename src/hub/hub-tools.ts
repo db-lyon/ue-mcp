@@ -92,7 +92,7 @@ const ACTIONS: { [A in HubAction]: (hub: Hub, p: Record<string, unknown>) => unk
   read_run: (hub, p) => hub.run(str(p, "run_id")),
   verdict: (hub, p) => hub.verdict(str(p, "run_id"), { check: p.check, verdict: p.verdict, note: p.note }, "agent"),
   stop_run: (hub, p) => hub.stopRun(str(p, "run_id"), "stopped by an agent"),
-  play: (hub, p) => hub.play({ test: p.test, from: p.from, loop: p.loop }),
+  play: (hub, p) => hub.play({ test: p.test, from: p.from, to: p.to, loop: p.loop }),
   read_play: (hub) => hub.readPlay(),
   stop_play: (hub) => hub.stopPlay(),
 };
