@@ -1278,9 +1278,15 @@ export const handlerSpecs: HandlerSpecs = {
       },
       {
         "name": "emissive",
-        "type": "number",
+        "type": "any",
         "required": false,
-        "description": "Emissive strength"
+        "description": "Emission: a colour {r,g,b} or [r,g,b] (HDR values above 1 allowed), or a number. A number alone is white emission of that strength; with emissiveColor it scales that colour"
+      },
+      {
+        "name": "emissiveColor",
+        "type": "color",
+        "required": false,
+        "description": "Emission colour {r,g,b}, scaled by a numeric emissive (default strength 1)"
       },
       {
         "name": "usages",
@@ -3110,7 +3116,8 @@ export const schema: Record<string, z.ZodType> = {
   destinationPath: z.string().optional().describe("Package path of the copy, including its name; a missing folder is created"),
   domain: z.string().optional().describe("Alias for materialDomain"),
   dryRun: z.boolean().optional().describe("List the orphans without deleting them (default false)"),
-  emissive: z.number().optional().describe("Emissive strength"),
+  emissive: z.unknown().optional().describe("Emission: a colour {r,g,b} or [r,g,b] (HDR values above 1 allowed), or a number. A number alone is white emission of that strength; with emissiveColor it scales that colour"),
+  emissiveColor: z.object({ r: z.number(), g: z.number(), b: z.number(), a: z.number().optional() }).optional().describe("Emission colour {r,g,b}, scaled by a numeric emissive (default strength 1)"),
   expressionIndex: z.number().optional().describe("Read just this node (a nodeId) and the source expressions its inputs link to, unpaged (read_material_graph). Node position in the graph's expression list, as list_expressions reports it (set_custom_expression, set_expression_value)"),
   expressionName: z.string().optional().describe("Alias for name (add_material_expression). Node name; an existing node of that name is reused (add_rvt_output, add_rvt_sampler). Expression to wire (connect_to_material_property). A description, class, parameter name, FunctionInput/FunctionOutput name, index or engine name (delete_material_expression). Inserted node name from the rollback record (restore_expression_insertion)"),
   expressionType: z.string().optional().describe("Expression type, e.g. Constant3Vector, FunctionInput, FunctionOutput, If (add_expression_in_function). Expression type: Constant, TextureSample, Multiply, Lerp, ScalarParameter, etc. (add_material_expression). New material expression class or short name (insert_expression_between)"),

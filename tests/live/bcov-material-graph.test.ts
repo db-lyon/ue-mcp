@@ -17,6 +17,8 @@ const M_PROPS = `${DIR}/M_BCov_Props`;
 const M_WIRE = `${DIR}/M_BCov_Wire`;
 const M_SIMPLE = `${DIR}/M_BCov_Simple`;
 const M_TEX = `${DIR}/M_BCov_Tex`;
+const M_GLOW = `${DIR}/M_BCov_Glow`;
+const M_GLOW_SCALED = `${DIR}/M_BCov_GlowScaled`;
 const M_VALIDATE = `${DIR}/M_BCov_Validate`;
 const M_STATS = `${DIR}/M_BCov_Stats`;
 const M_IMPORT = `${DIR}/M_BCov_Import`;
@@ -26,7 +28,7 @@ const MI_BUILT = `${DIR}/MI_BCov_Built`;
 const M_REPLACE = `${DIR}/M_BCov_Replace`;
 const TEXTURE = "/Engine/EngineResources/DefaultTexture";
 const PREVIEW_FILE = path.join(os.tmpdir(), "bcov-material-preview.png").replace(/\\/g, "/");
-const ALL_ASSETS = [M_REPLACE, MI_BUILT, M_BUILT, M_DUP, M_IMPORT, M_STATS, M_VALIDATE, M_TEX, M_SIMPLE, M_WIRE, M_PROPS];
+const ALL_ASSETS = [M_GLOW, M_GLOW_SCALED, `${DIR}/M_BCov_GlowBad`, M_REPLACE, MI_BUILT, M_BUILT, M_DUP, M_IMPORT, M_STATS, M_VALIDATE, M_TEX, M_SIMPLE, M_WIRE, M_PROPS];
 
 type Json = Record<string, unknown>;
 type Expr = { index: number; class: string; value?: unknown; texturePath?: string; inputs?: Array<Json> };
@@ -111,6 +113,33 @@ describe("material settings", () => {
     expect(connections.Metallic?.expressionClass).toBe("MaterialExpressionConstant");
     const base = expressions.find((e) => e.index === connections.BaseColor?.expressionIndex);
     expect((base?.value as { g: number }).g).toBeCloseTo(0.2, 3);
+  }, 120_000);
+
+  it("create_material_simple takes a coloured emission (#2008)", async () => {
+    type Rgb = { r: number; g: number; b: number };
+    const emission = async (assetPath: string): Promise<Rgb> => {
+      const { expressions, connections } = await readMaterial(assetPath);
+      expect(connections.EmissiveColor?.expressionClass).toBe("MaterialExpressionConstant3Vector");
+      return expressions.find((e) => e.index === connections.EmissiveColor?.expressionIndex)?.value as Rgb;
+    };
+
+    await call("create_material_simple", { name: "M_BCov_Glow", packagePath: DIR, emissive: { r: 20, g: 6, b: 0.3 } });
+    const glow = await emission(M_GLOW);
+    expect(glow.r).toBeCloseTo(20, 3);
+    expect(glow.g).toBeCloseTo(6, 3);
+    expect(glow.b).toBeCloseTo(0.3, 3);
+
+    await call("create_material_simple", { name: "M_BCov_GlowScaled", packagePath: DIR, emissiveColor: { r: 1, g: 0.35, b: 0.02 }, emissive: 20 });
+    const scaled = await emission(M_GLOW_SCALED);
+    expect(scaled.r).toBeCloseTo(20, 3);
+    expect(scaled.g).toBeCloseTo(7, 3);
+    expect(scaled.b).toBeCloseTo(0.4, 3);
+
+    // A value that is neither refuses the call before the asset is made.
+    const bad = await callBridge(bridge, "create_material_simple", { name: "M_BCov_GlowBad", packagePath: DIR, emissive: "orange" });
+    expect(succeeded(bad)).toBe(false);
+    const left = await callBridge(bridge, "read_material", { assetPath: `${DIR}/M_BCov_GlowBad` });
+    expect(succeeded(left)).toBe(false);
   }, 120_000);
 
   it("connect_texture_to_material adds a TextureSample on the property", async () => {
