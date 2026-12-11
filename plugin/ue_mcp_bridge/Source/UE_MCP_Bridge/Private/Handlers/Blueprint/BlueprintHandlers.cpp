@@ -299,6 +299,24 @@ void FBlueprintHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 		MCPParam::Optional(TEXT("linkedNodeId"), EType::String, TEXT("Break only links to this node (GUID or name). Omit to break every link on the pin")),
 		MCPParam::Optional(TEXT("linkedPinName"), EType::String, TEXT("With linkedNodeId, break only the link to this pin")),
 	});
+	// #1916: Split Struct Pin and Recombine Struct Pin.
+	const FMCPParamSpec SpecDeferCompile = MCPParam::Optional(TEXT("deferCompile"), EType::Boolean, TEXT("Skip this write's compile (default false) so a sequence of node writes compiles once, with blueprint(compile), at the end"));
+	Registry.RegisterHandler(TEXT("split_pin"), &SplitPin, {
+		SpecAssetPath,
+		SpecGraphName,
+		SpecGraphSelector,
+		SpecNodeId,
+		MCPParam::Required(TEXT("pinName"), EType::String, TEXT("The struct pin to split, such as ReturnValue or InVector")),
+		SpecDeferCompile,
+	});
+	Registry.RegisterHandler(TEXT("recombine_pin"), &RecombinePin, {
+		SpecAssetPath,
+		SpecGraphName,
+		SpecGraphSelector,
+		SpecNodeId,
+		MCPParam::Required(TEXT("pinName"), EType::String, TEXT("The split struct pin, or any of its sub-pins (ReturnValue_X)")),
+		SpecDeferCompile,
+	});
 	Registry.RegisterHandler(TEXT("set_node_property"), &SetNodeProperty, {
 		SpecAssetPath,
 		SpecGraphName,
