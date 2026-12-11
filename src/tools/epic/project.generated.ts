@@ -27,6 +27,7 @@ const S_epic_get_section_schema = {"properties":{"containerName":{"type":"string
 const S_epic_get_supported_platforms = {"properties":{}} as const;
 const S_epic_get_test_results = {"properties":{}} as const;
 const S_epic_get_test_status = {"properties":{}} as const;
+const S_epic_get_working_directory = {"properties":{}} as const;
 const S_epic_is_live_coding_ready = {"properties":{}} as const;
 const S_epic_list_available_platforms = {"properties":{}} as const;
 const S_epic_list_categories = {"properties":{"containerName":{"type":"string"}},"required":["containerName"]} as const;
@@ -37,6 +38,8 @@ const S_epic_list_tests = {"properties":{"nameFilter":{"type":"string"},"tagFilt
 const S_epic_read_text_file = {"properties":{"path":{"type":"string"},"firstLine":{"type":"integer"},"maximumLines":{"type":"integer"},"continuationCursor":{"type":"string"},"maximumResponseCharacters":{"type":"integer"}},"required":["path"]} as const;
 const S_epic_reset_section_to_defaults = {"properties":{"containerName":{"type":"string"},"categoryName":{"type":"string"},"sectionName":{"type":"string"}},"required":["containerName","categoryName","sectionName"]} as const;
 const S_epic_resolve_path = {"properties":{"path":{"type":"string"}},"required":["path"]} as const;
+const S_epic_run_process = {"properties":{"executable":{"type":"string"},"arguments":{"type":"array","items":{"type":"string"}},"workingDirectory":{"type":"string"},"timeoutMilliseconds":{"type":"integer"}},"required":["executable","arguments"]} as const;
+const S_epic_run_shell_command = {"properties":{"command":{"type":"string"},"workingDirectory":{"type":"string"},"timeoutMilliseconds":{"type":"integer"}},"required":["command"]} as const;
 const S_epic_run_tests = {"properties":{"testNames":{"type":"array","items":{"type":"string"}}},"required":["testNames"]} as const;
 const S_epic_run_tests_by_filter = {"properties":{"filterExpression":{"type":"string"}},"required":["filterExpression"]} as const;
 const S_epic_save_section = {"properties":{"containerName":{"type":"string"},"categoryName":{"type":"string"},"sectionName":{"type":"string"}},"required":["containerName","categoryName","sectionName"]} as const;
@@ -46,7 +49,7 @@ const S_epic_set_supported_platforms = {"properties":{"platforms":{"type":"array
 const S_epic_stop_tests = {"properties":{}} as const;
 const S_epic_write_text_file = {"properties":{"path":{"type":"string"},"contents":{"type":"string"},"bOverwrite":{"type":"boolean"}},"required":["path","contents","bOverwrite"]} as const;
 
-/** 31 wrapped engine tools routed to the `project` category. */
+/** 34 wrapped engine tools routed to the `project` category. */
 export const actions: Record<string, ActionSpec> = {
   epic_compile_live_coding: {
     epicSchema: S_epic_compile_live_coding,
@@ -113,6 +116,11 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "AutomationTestToolset.AutomationTestToolset", name: "AutomationTestToolset.AutomationTestToolset.GetTestStatus", engines: ["5.8","5.9"] },
     ...bp("read", "[Epic AutomationTestToolset.AutomationTestToolset] Get a lightweight status snapshot of the automation controller. Requires DiscoverTests() to have completed.", "epic_call_tool"),
   },
+  epic_get_working_directory: {
+    epicSchema: S_epic_get_working_directory,
+    epicTool: { toolset: "ShellToolset.ShellToolset", name: "ShellToolset.ShellToolset.GetWorkingDirectory", engines: ["5.9"] },
+    ...bp("read", "[Epic ShellToolset.ShellToolset] Returns the current tool working directory. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_is_live_coding_ready: {
     epicSchema: S_epic_is_live_coding_ready,
     epicTool: { toolset: "LiveCodingToolset.LiveCodingToolset", name: "LiveCodingToolset.LiveCodingToolset.IsLiveCodingReady", engines: ["5.9"] },
@@ -163,6 +171,16 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "FileSystemToolset.FileSystemToolset", name: "FileSystemToolset.FileSystemToolset.ResolvePath", engines: ["5.9"] },
     ...bp("read", "[Epic FileSystemToolset.FileSystemToolset] Resolves a native path, Unreal virtual-content path, or plugin path that the plugin manager finds to an absolute native path. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_run_process: {
+    epicSchema: S_epic_run_process,
+    epicTool: { toolset: "ShellToolset.ShellToolset", name: "ShellToolset.ShellToolset.RunProcess", engines: ["5.9"] },
+    ...bp("unknown", "[Epic ShellToolset.ShellToolset] Runs an executable with literal arguments. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_run_shell_command: {
+    epicSchema: S_epic_run_shell_command,
+    epicTool: { toolset: "ShellToolset.ShellToolset", name: "ShellToolset.ShellToolset.RunShellCommand", engines: ["5.9"] },
+    ...bp("unknown", "[Epic ShellToolset.ShellToolset] Runs a command through Windows PowerShell. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_run_tests: {
     epicSchema: S_epic_run_tests,
     epicTool: { toolset: "AutomationTestToolset.AutomationTestToolset", name: "AutomationTestToolset.AutomationTestToolset.RunTests", engines: ["5.8","5.9"] },
@@ -208,14 +226,17 @@ export const actions: Record<string, ActionSpec> = {
 /** The parameters those actions accept, declared so the MCP layer stops stripping them. */
 export const schema: Record<string, z.ZodType> = {
   anchorText: z.string().optional().describe("Text locating the edit. It cannot be empty and must be unique."),
+  arguments: z.array(z.unknown()).optional().describe("Individual process arguments."),
   bForceRediscover: z.boolean().optional().describe("When true, bypass the cached report tree and re-poll workers. Used after reloading Python test modules mid-session."),
   bOverwrite: z.boolean().optional().describe("Whether an existing file can be replaced."),
   categoryName: z.string().optional().describe("The name of the category (e.g. \"Engine\")."),
+  command: z.string().optional().describe("Shell script that can contain pipes, redirects, and shell built-ins."),
   containerName: z.string().optional().describe("The name of the container (e.g. \"Project\")."),
   contents: z.string().optional().describe("New file contents."),
   continuationCursor: z.string().optional().describe("Cursor from the previous result, or empty for a new read. Detectable size/timestamp changes invalidate it; it is not a snapshot."),
   destinationPath: z.string().optional().describe("Native, Unreal virtual-content, or plugin destination path."),
   editMode: z.string().optional().describe("Whether to replace the anchor or insert around its line."),
+  executable: z.string().optional().describe("Absolute path or executable name."),
   filterExpression: z.string().optional().describe("Filter expression as described above."),
   firstEntry: z.number().optional().describe("One-based first entry to return after sorting by path."),
   firstLine: z.number().optional().describe("One-based first line in the selected range."),
@@ -234,5 +255,7 @@ export const schema: Record<string, z.ZodType> = {
   sectionName: z.string().optional().describe("The name of the section (e.g. \"General\")."),
   tagFilter: z.string().optional().describe("Optional substring filter applied to the test's tags."),
   testNames: z.array(z.unknown()).optional().describe("Array of full test paths as returned by ListTests."),
+  timeoutMilliseconds: z.number().optional().describe("Positive maximum runtime in milliseconds."),
   url: z.string().optional().describe("HTTPS URL to download."),
+  workingDirectory: z.string().optional().describe("Directory for the process. Relative paths use the current tool working directory. Empty uses that directory."),
 };

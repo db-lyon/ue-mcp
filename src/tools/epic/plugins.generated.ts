@@ -24,7 +24,7 @@ const S_epic_get_configured_additional_metadata_keys = {"properties":{}} as cons
 const S_epic_get_disallowed_plugins = {"properties":{"pluginName":{"type":"string"}},"required":["pluginName"]} as const;
 const S_epic_get_game_feature_plugin_details = {"properties":{"pluginName":{"type":"string"}},"required":["pluginName"]} as const;
 const S_epic_get_game_feature_state = {"properties":{"pluginName":{"type":"string"}},"required":["pluginName"]} as const;
-const S_epic_get_plugin_dependencies = {"properties":{"pluginName":{"type":"string"}},"required":["pluginName"]} as const;
+const S_epic_get_plugin_dependencies = {"properties":{"pluginName":{"type":"string"},"bEffectiveOnly":{"type":"boolean"}},"required":["pluginName"]} as const;
 const S_epic_get_plugin_dependents = {"properties":{"pluginName":{"type":"string"}},"required":["pluginName"]} as const;
 const S_epic_get_plugin_descriptor = {"properties":{"pluginName":{"type":"string"}},"required":["pluginName"]} as const;
 const S_epic_get_plugin_for_asset = {"properties":{"assetPath":{"type":"string"}},"required":["assetPath"]} as const;
@@ -130,7 +130,7 @@ export const actions: Record<string, ActionSpec> = {
   epic_get_plugin_info: {
     epicSchema: S_epic_get_plugin_info,
     epicTool: { toolset: "PluginToolset.PluginToolset", name: "PluginToolset.PluginToolset.GetPluginInfo", engines: ["5.8","5.9"] },
-    ...bp("read", "[Epic PluginToolset.PluginToolset] Gets metadata for a discovered plugin, including description, version, base directory, content directory, descriptor path, and mounted asset path.", "epic_call_tool"),
+    ...bp("read", "[Epic PluginToolset.PluginToolset] Gets metadata for a discovered plugin, including description, version, base directory, content directory, descriptor path, mounted asset path, and whether it is a root plugin.", "epic_call_tool"),
   },
   epic_get_plugin_template_descriptions: {
     epicSchema: S_epic_get_plugin_template_descriptions,
@@ -263,6 +263,7 @@ export const actions: Record<string, ActionSpec> = {
 export const schema: Record<string, z.ZodType> = {
   assetPath: z.string().optional().describe("The asset or mount point path to look up."),
   bActivate: z.boolean().optional().describe("Whether the dependency is activated along with this plugin. Only applies when the dependency is a Game Feature plugin."),
+  bEffectiveOnly: z.boolean().optional().describe("Whether to return only the entries in effect in this editor: enabled, applying to its platform, configuration and target, and naming an enabled plugin."),
   bEnabled: z.boolean().optional().describe("Whether the dependency should be enabled."),
   bKeepRegistered: z.boolean().optional().describe("Leave the plugin registered so its assets stay discoverable and it can be reloaded without rescanning. Pass false to also unregister it, which is what makes th…"),
   bOptional: z.boolean().optional().describe("Whether the dependency is optional."),

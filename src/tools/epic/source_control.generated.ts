@@ -34,10 +34,14 @@ const S_epic_merge_branch = {"properties":{"branch":{"type":"string"},"repositor
 const S_epic_move_files_to_changelist = {"properties":{"changelistId":{"type":"string"},"files":{"type":"array","items":{"type":"string"}}},"required":["changelistId","files"]} as const;
 const S_epic_push_branch = {"properties":{"branch":{"type":"string"},"repository":{"type":"string"}},"required":["branch"]} as const;
 const S_epic_query_branch = {"properties":{"branch":{"type":"string"},"repository":{"type":"string"}}} as const;
+const S_epic_query_changed_files = {"properties":{"files":{"type":"array","items":{"type":"string"}},"baseRevision":{"type":"string"},"targetRevision":{"type":"string"}},"required":["files","baseRevision","targetRevision"]} as const;
 const S_epic_query_changelist_details = {"properties":{"revision":{"type":"string"},"repository":{"type":"string"}},"required":["revision"]} as const;
+const S_epic_query_file_locations = {"properties":{"files":{"type":"array","items":{"type":"string"}}},"required":["files"]} as const;
 const S_epic_query_history = {"properties":{"file":{"type":"string"}},"required":["file"]} as const;
 const S_epic_query_provider = {"properties":{"repository":{"type":"string"}}} as const;
+const S_epic_query_revision_order = {"properties":{"revision":{"type":"string"},"otherRevision":{"type":"string"},"repository":{"type":"string"}},"required":["revision","otherRevision"]} as const;
 const S_epic_query_states = {"properties":{"files":{"type":"array","items":{"type":"string"}}},"required":["files"]} as const;
+const S_epic_query_workspace_revision = {"properties":{"repository":{"type":"string"}}} as const;
 const S_epic_resolve = {"properties":{"files":{"type":"array","items":{"type":"string"}}},"required":["files"]} as const;
 const S_epic_resolve_complete = {"properties":{"files":{"type":"array","items":{"type":"string"}}},"required":["files"]} as const;
 const S_epic_resolve_mine = {"properties":{"files":{"type":"array","items":{"type":"string"}}},"required":["files"]} as const;
@@ -53,7 +57,7 @@ const S_epic_sync = {"properties":{"revision":{"type":"string"},"repository":{"t
 const S_epic_validate_changelist = {"properties":{"changelistId":{"type":"string"}},"required":["changelistId"]} as const;
 const S_epic_validate_changes = {"properties":{}} as const;
 
-/** 38 wrapped engine tools routed to the `source_control` category. */
+/** 42 wrapped engine tools routed to the `source_control` category. */
 export const actions: Record<string, ActionSpec> = {
   epic_add: {
     epicSchema: S_epic_add,
@@ -155,10 +159,20 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "SourceControl.SourceControlHelpers", name: "SourceControl.SourceControlHelpers.QueryBranch", engines: ["5.9"] },
     ...bp("read", "[Epic SourceControl.SourceControlHelpers] Gets the details of a branch. Async: await the result. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_query_changed_files: {
+    epicSchema: S_epic_query_changed_files,
+    epicTool: { toolset: "SourceControl.SourceControlHelpers", name: "SourceControl.SourceControlHelpers.QueryChangedFiles", engines: ["5.9"] },
+    ...bp("read", "[Epic SourceControl.SourceControlHelpers] Lists the files that changed between two revisions, for example as listed by ListSubmittedChangelists. Async: await the result. A move is reported as the old file being deleted and the new file being added. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_query_changelist_details: {
     epicSchema: S_epic_query_changelist_details,
     epicTool: { toolset: "SourceControl.SourceControlHelpers", name: "SourceControl.SourceControlHelpers.QueryChangelistDetails", engines: ["5.9"] },
     ...bp("read", "[Epic SourceControl.SourceControlHelpers] Gets the details of a submitted changelist, such as its description, author and date. Async: await the result. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_query_file_locations: {
+    epicSchema: S_epic_query_file_locations,
+    epicTool: { toolset: "SourceControl.SourceControlHelpers", name: "SourceControl.SourceControlHelpers.QueryFileLocations", engines: ["5.9"] },
+    ...bp("read", "[Epic SourceControl.SourceControlHelpers] Gets where files are in revision control: their path on the revision control server. Async: await the result. A provider without a separate remote form reports the absolute local path. The files don't need to be tracked, or even exist. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_query_history: {
     epicSchema: S_epic_query_history,
@@ -170,10 +184,20 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "SourceControl.SourceControlHelpers", name: "SourceControl.SourceControlHelpers.QueryProvider", engines: ["5.9"] },
     ...bp("read", "[Epic SourceControl.SourceControlHelpers] Gets the status the provider reports for a repository, for example the current branch, user and workspace. Async: await the result. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_query_revision_order: {
+    epicSchema: S_epic_query_revision_order,
+    epicTool: { toolset: "SourceControl.SourceControlHelpers", name: "SourceControl.SourceControlHelpers.QueryRevisionOrder", engines: ["5.9"] },
+    ...bp("read", "[Epic SourceControl.SourceControlHelpers] Compares two revisions to know which one is older. Async: await the result. Revisions are passed to the provider as-is, so any form it understands works, not just the identifiers other functions return. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_query_states: {
     epicSchema: S_epic_query_states,
     epicTool: { toolset: "SourceControl.SourceControlHelpers", name: "SourceControl.SourceControlHelpers.QueryStates", engines: ["5.9"] },
     ...bp("read", "[Epic SourceControl.SourceControlHelpers] Gets the current source control states of files, refreshing them from the provider first. Async: await the result. A file that is not tracked is not an error: its state reports bIsSourceControlled as false. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_query_workspace_revision: {
+    epicSchema: S_epic_query_workspace_revision,
+    epicTool: { toolset: "SourceControl.SourceControlHelpers", name: "SourceControl.SourceControlHelpers.QueryWorkspaceRevision", engines: ["5.9"] },
+    ...bp("read", "[Epic SourceControl.SourceControlHelpers] Gets the revision the workspace is synced to, for example to pass to QueryChangedFiles. Async: await the result. The revision is opaque: don't assume anything about its format. This can be slow for providers that look at every synced file. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_resolve: {
     epicSchema: S_epic_resolve,
@@ -251,6 +275,7 @@ export const actions: Record<string, ActionSpec> = {
 export const schema: Record<string, z.ZodType> = {
   assetPath: z.string().optional().describe("Content path of the asset."),
   assetPaths: z.array(z.unknown()).optional().describe("Files to move into the new changelist, as content paths or absolute local file paths. Each must have something pending. May be empty to create an empty changel…"),
+  baseRevision: z.string().optional().describe("The revision to compare from. Must be older than TargetRevision."),
   branch: z.string().optional().describe("The name or id of the branch to delete. Must not be empty."),
   branchName: z.string().optional().describe("The name of the new branch. Must not be empty."),
   changelistId: z.string().optional().describe("The identifier of a pending changelist."),
@@ -259,6 +284,8 @@ export const schema: Record<string, z.ZodType> = {
   file: z.string().optional().describe("The file, as an absolute or relative file path, or a content path. Must not be empty."),
   files: z.array(z.unknown()).optional().describe("Files to add, as absolute or relative file paths, or content paths. Must not be empty."),
   length: z.number().optional().describe("The most identifiers to return. Must be positive."),
+  otherRevision: z.string().optional().describe("The revision to compare it to. Must not be empty."),
   repository: z.string().optional().describe("The root directory of the repository to create the branch in. Empty uses the repository of the project."),
   revision: z.string().optional().describe("The revision to download, for example a Revision value from the history. Empty downloads the latest revision."),
+  targetRevision: z.string().optional().describe("The revision to compare to."),
 };

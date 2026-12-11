@@ -89,15 +89,22 @@ function seedEffect(tool) {
   return "unknown";
 }
 
+// An entry's comment is part of the reviewed judgement (a person may have
+// rewritten Epic's sentence to say why the effect is what it is), so a kept
+// entry keeps the comment above it rather than taking the newer description.
 function existingEntries(src) {
   const map = new Map();
-  for (const m of src.matchAll(/^\s*"([^"]+)":\s*"(read|mutate|unknown)",(?:\s*\/\/ (SEEDED|EPIC accessMode=(\w+)))?/gm)) {
-    map.set(m[1], { effect: m[2], seeded: m[3] === "SEEDED", mode: m[4] ?? null });
+  for (const m of src.matchAll(/^(?:  \/\/ (.*)\r?\n)?\s*"([^"]+)":\s*"(read|mutate|unknown)",(?:\s*\/\/ (SEEDED|EPIC accessMode=(\w+)))?/gm)) {
+    map.set(m[2], { comment: m[1] ?? null, effect: m[3], seeded: m[4] === "SEEDED", mode: m[5] ?? null });
   }
   return map;
 }
 
-const HEADER = `/**
+// The module inventory test reads every src module's first line for its
+// session placement, so the tag has to survive a reseed.
+const SESSION_TAG = "// @session per-session: Every category tool is cloned per session and dispatches against the addressed editor.\n";
+
+const HEADER = `${SESSION_TAG}/**
  * What each wrapped engine tool does to the editor it is addressed to.
  *
  * This file is the reviewed half of the Epic action surface. The catalog in
@@ -152,7 +159,7 @@ function main() {
       // Epic's prose uses em dashes freely and these lines land in a tracked
       // source file, where this repository's prose rule applies. Sanitised the
       // same way the generator sanitises a description it emits.
-      const summary = String(tool.description ?? "")
+      const summary = prior?.comment ?? String(tool.description ?? "")
         .split(/\n\s*(?:Args|Arguments|Returns|Raises|Note):/)[0]
         .replace(/\s*—\s*/g, " - ") // em-dash-allowed: the literal is the character being stripped
         .replace(/\s+/g, " ")

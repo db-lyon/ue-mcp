@@ -26,6 +26,7 @@ const S_epic_add_auto_bake_with_anim_sequences = {"properties":{"inBindings":{"t
 const S_epic_add_backward_solve_graph = {"properties":{"control_rig":{"type":"object","properties":{"refPath":{}}},"name":{"type":"string"}},"required":["control_rig"]} as const;
 const S_epic_add_binding_to_folder = {"properties":{"folder":{"type":"object","properties":{"refPath":{}}},"binding":{"type":"object","properties":{"bindingId":{"type":"string"},"sequence":{"type":"object","properties":{"refPath":{}}}}}},"required":["folder","binding"]} as const;
 const S_epic_add_bone = {"properties":{"control_rig":{"type":"object","properties":{"refPath":{}}},"name":{"type":"string"},"parent":{"type":"object","properties":{"type":{"type":"string","enum":["None","Bone","Null","Space","Control","Curve","Reference","Connector","Socket","All"]},"name":{"type":"string"}}},"transform":{"type":"object","properties":{"translation":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"rotation":{"type":"object","properties":{"pitch":{"type":"number"},"yaw":{"type":"number"},"roll":{"type":"number"}}},"scale3D":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}}}}},"required":["control_rig","name"]} as const;
+const S_epic_add_bone_setting = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"boneName":{"type":"string"},"solverIndex":{"type":"integer"}},"required":["iKRig","boneName","solverIndex"]} as const;
 const S_epic_add_bool_key = {"properties":{"section":{"type":"object","properties":{"refPath":{}}},"channelName":{"type":"string"},"frame":{"type":"integer"},"value":{"type":"boolean"}},"required":["section","channelName","frame","value"]} as const;
 const S_epic_add_channel_override = {"properties":{"section":{"type":"object","properties":{"refPath":{}}},"channelName":{"type":"string"},"overrideClass":{"type":"object","properties":{"refPath":{}}}},"required":["section","channelName","overrideClass"]} as const;
 const S_epic_add_child_folder = {"properties":{"targetFolder":{"type":"object","properties":{"refPath":{}}},"folderToAdd":{"type":"object","properties":{"refPath":{}}}},"required":["targetFolder","folderToAdd"]} as const;
@@ -37,6 +38,8 @@ const S_epic_add_constraint = {"properties":{"world":{"type":"object","propertie
 const S_epic_add_constraint_between = {"properties":{"world":{"type":"object","properties":{"refPath":{}}},"type":{"type":"string","enum":["Translation","Rotation","Scale","Parent","LookAt"]},"childObject":{"type":"object","properties":{"refPath":{}}},"childAttachment":{"type":"string"},"parentObject":{"type":"object","properties":{"refPath":{}}},"parentAttachment":{"type":"string"},"bMaintainOffset":{"type":"boolean"},"creationTime":{"type":"string","enum":["CurrentFrame","FromStart","Infinite"]}},"required":["world","type","childObject","childAttachment","parentObject","parentAttachment","bMaintainOffset"]} as const;
 const S_epic_add_control = {"properties":{"control_rig":{"type":"object","properties":{"refPath":{}}},"name":{"type":"string"},"parent":{"type":"object","properties":{"type":{"type":"string","enum":["None","Bone","Null","Space","Control","Curve","Reference","Connector","Socket","All"]},"name":{"type":"string"}}},"settings":{"type":"object","properties":{"animationType":{"type":"string","enum":["AnimationControl","AnimationChannel","ProxyControl","VisualCue"]},"controlType":{"type":"string","enum":["Bool","Float","Integer","Vector2D","Position","Scale","Rotator","EulerTransform","ScaleFloat"]},"layeredCombineMode":{"type":"string","enum":["Default","Override"]},"displayName":{"type":"string"},"primaryAxis":{"type":"string","enum":["X","Y","Z"]},"bIsCurve":{"type":"boolean"},"limitEnabled":{"type":"array","items":{"type":"object","properties":{"bMinimum":{"type":"boolean"},"bMaximum":{"type":"boolean"}}}},"bDrawLimits":{"type":"boolean"},"minimumValue":{"type":"object","properties":{"floatStorage":{"type":"object","properties":{"float00":{"type":"number"},"float01":{"type":"number"},"float02":{"type":"number"},"float03":{"type":"number"},"float10":{"type":"number"},"float11":{"type":"number"},"float12":{"type":"number"},"float13":{"type":"number"},"float20":{"type":"number"},"float21":{"type":"number"},"float22":{"type":"number"},"float23":{"type":"number"},"float30":{"type":"number"},"float31":{"type":"number"},"float32":{"type":"number"},"float33":{"type":"number"},"float00_2":{"type":"number"},"float01_2":{"type":"number"},"float02_2":{"type":"number"},"float03_2":{"type":"number"},"float10_2":{"type":"number"},"float11_2":{"type":"number"},"float12_2":{"type":"number"},"float13_2":{"type":"number"},"float20_2":{"type":"number"},"float21_2":{"type":"number"},"float22_2":{"type":"number"},"float23_2":{"type":"number"},"float30_2":{"type":"number"},"float31_2":{"type":"number"},"float32_2":{"type":"number"},"float33_2":{"type":"number"},"bValid":{"type":"boolean"}}}}},"maximumValue":{"type":"object","properties":{"floatStorage":{"type":"object","properties":{"float00":{"type":"number"},"float01":{"type":"number"},"float02":{"type":"number"},"float03":{"type":"number"},"float10":{"type":"number"},"float11":{"type":"number"},"float12":{"type":"number"},"float13":{"type":"number"},"float20":{"type":"number"},"float21":{"type":"number"},"float22":{"type":"number"},"float23":{"type":"number"},"float30":{"type":"number"},"float31":{"type":"number"},"float32":{"type":"number"},"float33":{"type":"number"},"float00_2":{"type":"number"},"float01_2":{"type":"number"},"float02_2":{"type":"number"},"float03_2":{"type":"number"},"float10_2":{"type":"number"},"float11_2":{"type":"number"},"float12_2":{"type":"number"},"float13_2":{"type":"number"},"float20_2":{"type":"number"},"float21_2":{"type":"number"},"float22_2":{"type":"number"},"float23_2":{"type":"number"},"float30_2":{"type":"number"},"float31_2":{"type":"number"},"float32_2":{"type":"number"},"float33_2":{"type":"number"},"bValid":{"type":"boolean"}}}}},"bShapeVisible":{"type":"boolean"},"shapeVisibility":{"type":"string","enum":["UserDefined","BasedOnSelection"]},"shapeName":{"type":"string"},"shapeColor":{"type":"object","properties":{"r":{"type":"number"},"g":{"type":"number"},"b":{"type":"number"},"a":{"type":"number"}}},"bIsTransientControl":{"type":"boolean"},"controlEnum":{"type":"object","properties":{"refPath":{}}},"customization":{"type":"object","properties":{"availableSpaces":{"type":"array","items":{"type":"object","properties":{"key":{"type":"object"},"label":{"type":"string"}}}},"removedSpaces":{"type":"array","items":{"type":"object","properties":{"type":{"type":"string","enum":["None","Bone","Null","Space","Control","Curve","Reference","Connector","Socket","All"]},"name":{"type":"string"}}}}}},"drivenControls":{"type":"array","items":{"type":"object","properties":{"type":{"type":"string","enum":["None","Bone","Null","Space","Control","Curve","Reference","Connector","Socket","All"]},"name":{"type":"string"}}}},"bGroupWithParentControl":{"type":"boolean"},"bRestrictSpaceSwitching":{"type":"boolean"},"filteredChannels":{"type":"array","items":{"type":"string","enum":["TranslationX","TranslationY","TranslationZ","Pitch","Yaw","Roll","ScaleX","ScaleY","ScaleZ"]}},"preferredRotationOrder":{"type":"string","enum":["XYZ","XZY","YXZ","YZX","ZXY","ZYX"]},"bUsePreferredRotationOrder":{"type":"boolean"},"shapeTransform":{"type":"object","properties":{"translation":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"rotation":{"type":"object","properties":{"pitch":{"type":"number"},"yaw":{"type":"number"},"roll":{"type":"number"}}},"scale3D":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}}}}}}},"required":["control_rig","name"]} as const;
 const S_epic_add_control_rig_available_space = {"properties":{"controlRig":{"type":"object","properties":{"refPath":{}}},"controlName":{"type":"string"},"space":{"type":"object","properties":{"type":{"type":"string","enum":["None","Bone","Null","Space","Control","Curve","Reference","Connector","Socket","All"]},"name":{"type":"string"}}}},"required":["controlRig","controlName","space"]} as const;
+const S_epic_add_copy_base_pose_op_bone_to_exclude = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"},"inBoneName":{"type":"string"}},"required":["retargeter","opName","inBoneName"]} as const;
+const S_epic_add_default_ops = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}}},"required":["retargeter"]} as const;
 const S_epic_add_double_key = {"properties":{"channel":{"type":"object","properties":{"section":{"type":"object","properties":{"refPath":{}}},"channelType":{"type":"string","enum":["Float","Double"]},"channelIndex":{"type":"integer"},"channelName":{"type":"string"}}},"inTime":{"type":"object","properties":{"value":{"type":"integer"}}},"newValue":{"type":"number"},"subFrame":{"type":"number"},"timeUnit":{"type":"string","enum":["DisplayRate","TickResolution"]},"inInterpolation":{"type":"string","enum":["Auto","User","Break","Linear","Constant","SmartAuto"]}},"required":["channel","inTime","newValue"]} as const;
 const S_epic_add_element = {"properties":{"control_rig":{"type":"object","properties":{"refPath":{}}},"name":{"type":"string"},"element_type":{"type":"string"},"parent":{"type":"object","properties":{"type":{"type":"string","enum":["None","Bone","Null","Space","Control","Curve","Reference","Connector","Socket","All"]},"name":{"type":"string"}}},"transform":{"type":"object","properties":{"translation":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"rotation":{"type":"object","properties":{"pitch":{"type":"number"},"yaw":{"type":"number"},"roll":{"type":"number"}}},"scale3D":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}}}}},"required":["control_rig","name","element_type"]} as const;
 const S_epic_add_empty_binding = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"name":{"type":"string"}},"required":["sequence"]} as const;
@@ -47,6 +50,7 @@ const S_epic_add_event_repeater_section = {"properties":{"track":{"type":"object
 const S_epic_add_event_repeater_section__movie_scene_event_track_extensions = {"properties":{"inTrack":{"type":"object","properties":{"refPath":{}}}},"required":["inTrack"]} as const;
 const S_epic_add_event_trigger_section = {"properties":{"track":{"type":"object","properties":{"refPath":{}}}},"required":["track"]} as const;
 const S_epic_add_event_trigger_section__movie_scene_event_track_extensions = {"properties":{"inTrack":{"type":"object","properties":{"refPath":{}}}},"required":["inTrack"]} as const;
+const S_epic_add_filter_bone_op_bone_to_filter = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"},"inTargetBone":{"type":"string"}},"required":["retargeter","opName","inTargetBone"]} as const;
 const S_epic_add_float_key = {"properties":{"channel":{"type":"object","properties":{"section":{"type":"object","properties":{"refPath":{}}},"channelType":{"type":"string","enum":["Float","Double"]},"channelIndex":{"type":"integer"},"channelName":{"type":"string"}}},"inTime":{"type":"object","properties":{"value":{"type":"integer"}}},"newValue":{"type":"number"},"subFrame":{"type":"number"},"timeUnit":{"type":"string","enum":["DisplayRate","TickResolution"]},"inInterpolation":{"type":"string","enum":["Auto","User","Break","Linear","Constant","SmartAuto"]}},"required":["channel","inTime","newValue"]} as const;
 const S_epic_add_graph = {"properties":{"control_rig":{"type":"object","properties":{"refPath":{}}},"name":{"type":"string"}},"required":["control_rig","name"]} as const;
 const S_epic_add_graph__deformer_graph_scripting_subsystem = {"properties":{"deformer":{"type":"object","properties":{"refPath":{}}},"graphType":{"type":"string"},"graphName":{"type":"string"}},"required":["deformer","graphType","graphName"]} as const;
@@ -66,11 +70,18 @@ const S_epic_add_link_with_new_pin = {"properties":{"deformer":{"type":"object",
 const S_epic_add_loop_binding = {"properties":{"deformer":{"type":"object","properties":{"refPath":{}}},"nodePath":{"type":"string"},"bindingName":{"type":"string"},"dataType":{"type":"string"},"dataDomain":{"type":"string"}},"required":["deformer","nodePath","bindingName","dataType","dataDomain"]} as const;
 const S_epic_add_marked_frame = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"frame":{"type":"integer"}},"required":["sequence","frame"]} as const;
 const S_epic_add_marked_frame_range_to_sequence = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"startFrame":{"type":"object","properties":{"value":{"type":"integer"}}},"endFrame":{"type":"object","properties":{"value":{"type":"integer"}}},"timeUnit":{"type":"string","enum":["DisplayRate","TickResolution"]},"label":{"type":"string"}},"required":["sequence","startFrame","endFrame"]} as const;
+const S_epic_add_material_slot = {"properties":{"skeletalMesh":{"type":"object","properties":{"refPath":{}}},"slotName":{"type":"string"},"materialPath":{"type":"string"}},"required":["skeletalMesh","slotName","materialPath"]} as const;
 const S_epic_add_mirrored_controls_to_selection = {"properties":{}} as const;
+const S_epic_add_new_goal = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"goalName":{"type":"string"},"boneName":{"type":"string"}},"required":["iKRig","goalName","boneName"]} as const;
+const S_epic_add_new_retarget_override_set = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"inOverrideSetName":{"type":"string"}},"required":["retargeter","inOverrideSetName"]} as const;
+const S_epic_add_new_variable = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"inVariableName":{"type":"string"}},"required":["retargeter","inVariableName"]} as const;
 const S_epic_add_node = {"properties":{"deformer":{"type":"object","properties":{"refPath":{}}},"graphPath":{"type":"string"},"nodeType":{"type":"string"},"position":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"}}}},"required":["deformer","graphPath","nodeType","position"]} as const;
 const S_epic_add_nodes_to_node_group = {"properties":{"group":{"type":"object","properties":{"refPath":{}}},"nodes":{"type":"array","items":{"type":"object","properties":{"sessionId":{"type":"string"},"rootSequencePath":{"type":"string"},"focusedSequencePath":{"type":"string"},"focusedTemplateId":{"type":"integer"},"nodePath":{"type":"string"},"nodeType":{"type":"string"},"label":{"type":"string"}}}}},"required":["group","nodes"]} as const;
 const S_epic_add_null = {"properties":{"control_rig":{"type":"object","properties":{"refPath":{}}},"name":{"type":"string"},"parent":{"type":"object","properties":{"type":{"type":"string","enum":["None","Bone","Null","Space","Control","Curve","Reference","Connector","Socket","All"]},"name":{"type":"string"}}},"transform":{"type":"object","properties":{"translation":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"rotation":{"type":"object","properties":{"pitch":{"type":"number"},"yaw":{"type":"number"},"roll":{"type":"number"}}},"scale3D":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}}}}},"required":["control_rig","name"]} as const;
+const S_epic_add_property_override_to_op = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"inOverrideSetName":{"type":"string"},"inOpName":{"type":"string"},"inPropertyPath":{"type":"string"}},"required":["retargeter","inOverrideSetName","inOpName","inPropertyPath"]} as const;
 const S_epic_add_resource = {"properties":{"deformer":{"type":"object","properties":{"refPath":{}}},"resourceName":{"type":"string"},"dataType":{"type":"string"},"dataDomain":{"type":"string"}},"required":["deformer","resourceName","dataType","dataDomain"]} as const;
+const S_epic_add_retarget_chain = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"chainName":{"type":"string"},"startBoneName":{"type":"string"},"endBoneName":{"type":"string"},"goalName":{"type":"string"}},"required":["iKRig","chainName","startBoneName","endBoneName","goalName"]} as const;
+const S_epic_add_retarget_op = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"inIKRetargetOpType":{"type":"string"}},"required":["retargeter","inIKRetargetOpType"]} as const;
 const S_epic_add_root_folder = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"name":{"type":"string"}},"required":["sequence","name"]} as const;
 const S_epic_add_root_folder_to_sequence = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"newFolderName":{"type":"string"}},"required":["sequence","newFolderName"]} as const;
 const S_epic_add_section = {"properties":{"track":{"type":"object","properties":{"refPath":{}}}},"required":["track"]} as const;
@@ -80,6 +91,8 @@ const S_epic_add_selected_to_anim_layer = {"properties":{"index":{"type":"intege
 const S_epic_add_selection_to_selection_set = {"properties":{"id":{"type":"string"}},"required":["id"]} as const;
 const S_epic_add_socket = {"properties":{"mesh":{"type":"object","properties":{"refPath":{}}},"socket_name":{"type":"string"},"bone_name":{"type":"string"}},"required":["mesh","socket_name","bone_name"]} as const;
 const S_epic_add_socket__1 = {"properties":{"mesh":{"type":"object","properties":{"refPath":{}}},"socketName":{"type":"string"},"boneName":{"type":"string"}},"required":["mesh","socketName","boneName"]} as const;
+const S_epic_add_socket__skeletal_mesh_editor_subsystem = {"properties":{"skeletalMesh":{"type":"object","properties":{"refPath":{}}},"socketName":{"type":"string"},"boneName":{"type":"string"},"transform":{"type":"object","properties":{"translation":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"rotation":{"type":"object","properties":{"pitch":{"type":"number"},"yaw":{"type":"number"},"roll":{"type":"number"}}},"scale3D":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}}}},"bAddToSkeleton":{"type":"boolean"}},"required":["skeletalMesh","socketName","boneName","transform"]} as const;
+const S_epic_add_solver = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"inIKRigSolverType":{"type":"string"}},"required":["iKRig","inIKRigSolverType"]} as const;
 const S_epic_add_spawnable_from_class = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"actor_class_path":{"type":"string"}},"required":["sequence","actor_class_path"]} as const;
 const S_epic_add_spawnable_from_class__level_sequence_editor_subsystem = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"classToSpawn":{"type":"object","properties":{"refPath":{}}}},"required":["sequence","classToSpawn"]} as const;
 const S_epic_add_spawnable_from_instance = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"obj":{"type":"object","properties":{"refPath":{}}}},"required":["sequence","obj"]} as const;
@@ -94,17 +107,33 @@ const S_epic_add_variable = {"properties":{"control_rig":{"type":"object","prope
 const S_epic_add_variable__deformer_graph_scripting_subsystem = {"properties":{"deformer":{"type":"object","properties":{"refPath":{}}},"variableName":{"type":"string"},"dataType":{"type":"string"},"defaultValue":{"type":"string"}},"required":["deformer","variableName","dataType","defaultValue"]} as const;
 const S_epic_add_variable_node = {"properties":{"control_rig":{"type":"object","properties":{"refPath":{}}},"graph":{"type":"object","properties":{"refPath":{}}},"variable_name":{"type":"string"},"is_getter":{"type":"boolean"},"position":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"}}}},"required":["control_rig","graph","variable_name"]} as const;
 const S_epic_adjustment_blend_anim_layer = {"properties":{"index":{"type":"integer"}},"required":["index"]} as const;
+const S_epic_apply_auto_fbik = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}}},"required":["iKRig"]} as const;
+const S_epic_apply_auto_fbikwith_report = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}}},"required":["iKRig"]} as const;
+const S_epic_apply_auto_generated_retarget_definition = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}}},"required":["iKRig"]} as const;
+const S_epic_apply_buffered_curves = {"properties":{}} as const;
+const S_epic_apply_curve_editor_filter = {"properties":{"filterClass":{"type":"object","properties":{"refPath":{}}},"filterSettings":{"type":"object"}},"required":["filterClass","filterSettings"]} as const;
+const S_epic_apply_preset_to_selected_keys = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"library":{"type":"object","properties":{"refPath":{}}},"category":{"type":"string"},"name":{"type":"string"},"operation":{"type":"string","enum":["InOut","In","Out"]}},"required":["sequence","library","category","name"]} as const;
+const S_epic_apply_retarget_definition = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"retargetDefinition":{"type":"object","properties":{"rootBone":{"type":"string"},"pelvisBone":{"type":"string"},"boneChains":{"type":"array","items":{"type":"object","properties":{"chainName":{"type":"string"},"startBone":{"type":"object","properties":{"boneName":{"type":"string"}}},"endBone":{"type":"object","properties":{"boneName":{"type":"string"}}},"iKGoalName":{"type":"string"}}}}}}},"required":["iKRig","retargetDefinition"]} as const;
+const S_epic_apply_tangents_to_selected_keys = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"tangents":{"type":"object","properties":{"start":{"type":"number"},"startWeight":{"type":"number"},"end":{"type":"number"},"endWeight":{"type":"number"}}},"operation":{"type":"string","enum":["InOut","In","Out"]}},"required":["sequence","tangents"]} as const;
 const S_epic_are_marked_frames_shown_globally = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}}},"required":["sequence"]} as const;
 const S_epic_are_motion_trails_visible = {"properties":{}} as const;
+const S_epic_assign_ikrig_to_all_ops = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"inSourceOrTarget":{"type":"string","enum":["Source","Target"]},"inIKRig":{"type":"object","properties":{"refPath":{}}}},"required":["retargeter","inSourceOrTarget","inIKRig"]} as const;
 const S_epic_assign_physics_asset = {"properties":{"mesh":{"type":"object","properties":{"refPath":{}}},"physics_asset":{"type":"object","properties":{"refPath":{}}}},"required":["mesh","physics_asset"]} as const;
 const S_epic_assign_physics_asset__1 = {"properties":{"mesh":{"type":"object","properties":{"refPath":{}}},"physicsAsset":{"type":"object","properties":{"refPath":{}}}},"required":["mesh","physicsAsset"]} as const;
+const S_epic_auto_align_all_bones = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"sourceOrTarget":{"type":"string","enum":["Source","Target"]},"method":{"type":"string","enum":["ChainToChain","MeshToMesh","LocalRotationAxes","GlobalRotationAxes"]}},"required":["retargeter","sourceOrTarget"]} as const;
+const S_epic_auto_align_bones = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"bonesToAlign":{"type":"array","items":{"type":"string"}},"method":{"type":"string","enum":["ChainToChain","MeshToMesh","LocalRotationAxes","GlobalRotationAxes"]},"sourceOrTarget":{"type":"string","enum":["Source","Target"]}},"required":["retargeter","bonesToAlign","method","sourceOrTarget"]} as const;
+const S_epic_auto_generate_retarget_assets = {"properties":{"sourceMesh":{"type":"object","properties":{"refPath":{}}},"targetMesh":{"type":"object","properties":{"refPath":{}}},"sourceIKRig":{"type":"object","properties":{"refPath":{}}},"targetIKRig":{"type":"object","properties":{"refPath":{}}},"retargeter":{"type":"object","properties":{"refPath":{}}}},"required":["sourceMesh","targetMesh","sourceIKRig","targetIKRig","retargeter"]} as const;
+const S_epic_auto_map_chains = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"autoMapType":{"type":"string","enum":["Exact","Fuzzy","Clear"]},"bForceRemap":{"type":"boolean"},"inOpName":{"type":"string"}},"required":["retargeter","autoMapType","bForceRemap"]} as const;
 const S_epic_bake_channel_keys = {"properties":{"section":{"type":"object","properties":{"refPath":{}}},"channel_name":{"type":"string"},"start_frame":{"type":"integer"},"end_frame":{"type":"integer"}},"required":["section","channel_name","start_frame","end_frame"]} as const;
 const S_epic_bake_constraint = {"properties":{"world":{"type":"object","properties":{"refPath":{}}},"constraint":{"type":"object","properties":{"refPath":{}}},"frames":{"type":"array","items":{"type":"object","properties":{"value":{"type":"integer"}}}},"timeUnit":{"type":"string","enum":["DisplayRate","TickResolution"]}},"required":["world","constraint","frames"]} as const;
 const S_epic_bake_constraints_with_settings = {"properties":{"world":{"type":"object","properties":{"refPath":{}}},"constraints":{"type":"array","items":{"type":"object","properties":{"refPath":{}}}},"settings":{"type":"object","properties":{"startFrame":{"type":"object","properties":{"value":{"type":"integer"}}},"endFrame":{"type":"object","properties":{"value":{"type":"integer"}}},"bakingKeySettings":{"type":"string","enum":["KeysOnly","AllFrames"]},"frameIncrement":{"type":"integer"},"bReduceKeys":{"type":"boolean"},"tolerance":{"type":"number"},"bTimeWarp":{"type":"boolean"}}}},"required":["world","constraints","settings"]} as const;
 const S_epic_bake_constraints_with_settings_async = {"properties":{"world":{"type":"object","properties":{"refPath":{}}},"constraints":{"type":"array","items":{"type":"object","properties":{"refPath":{}}}},"settings":{"type":"object","properties":{"startFrame":{"type":"object","properties":{"value":{"type":"integer"}}},"endFrame":{"type":"object","properties":{"value":{"type":"integer"}}},"bakingKeySettings":{"type":"string","enum":["KeysOnly","AllFrames"]},"frameIncrement":{"type":"integer"},"bReduceKeys":{"type":"boolean"},"tolerance":{"type":"number"},"bTimeWarp":{"type":"boolean"}}}},"required":["world","constraints","settings"]} as const;
 const S_epic_bake_control_rig_space = {"properties":{"inSequence":{"type":"object","properties":{"refPath":{}}},"inControlRig":{"type":"object","properties":{"refPath":{}}},"inControlNames":{"type":"array","items":{"type":"string"}},"inSettings":{"type":"object","properties":{"targetSpace":{"type":"object","properties":{"type":{"type":"string","enum":["None","Bone","Null","Space","Control","Curve","Reference","Connector","Socket","All"]},"name":{"type":"string"}}},"settings":{"type":"object","properties":{"startFrame":{"type":"object","properties":{"value":{"type":"integer"}}},"endFrame":{"type":"object","properties":{"value":{"type":"integer"}}},"bakingKeySettings":{"type":"string","enum":["KeysOnly","AllFrames"]},"frameIncrement":{"type":"integer"},"bReduceKeys":{"type":"boolean"},"tolerance":{"type":"number"},"bTimeWarp":{"type":"boolean"}}}}},"timeUnit":{"type":"string","enum":["DisplayRate","TickResolution"]}},"required":["inSequence","inControlRig","inControlNames","inSettings"]} as const;
 const S_epic_bake_control_rig_space_async = {"properties":{"inSequence":{"type":"object","properties":{"refPath":{}}},"inControlRig":{"type":"object","properties":{"refPath":{}}},"inControlNames":{"type":"array","items":{"type":"string"}},"inSettings":{"type":"object","properties":{"targetSpace":{"type":"object","properties":{"type":{"type":"string","enum":["None","Bone","Null","Space","Control","Curve","Reference","Connector","Socket","All"]},"name":{"type":"string"}}},"settings":{"type":"object","properties":{"startFrame":{"type":"object","properties":{"value":{"type":"integer"}}},"endFrame":{"type":"object","properties":{"value":{"type":"integer"}}},"bakingKeySettings":{"type":"string","enum":["KeysOnly","AllFrames"]},"frameIncrement":{"type":"integer"},"bReduceKeys":{"type":"boolean"},"tolerance":{"type":"number"},"bTimeWarp":{"type":"boolean"}}}}},"timeUnit":{"type":"string","enum":["DisplayRate","TickResolution"]}},"required":["inSequence","inControlRig","inControlNames","inSettings"]} as const;
+const S_epic_bake_inverted_pose = {"properties":{"levelSequence":{"type":"object","properties":{"refPath":{}}},"controlRig":{"type":"object","properties":{"refPath":{}}}},"required":["levelSequence","controlRig"]} as const;
+const S_epic_bake_inverted_pose_async = {"properties":{"levelSequence":{"type":"object","properties":{"refPath":{}}},"controlRig":{"type":"object","properties":{"refPath":{}}}},"required":["levelSequence","controlRig"]} as const;
 const S_epic_bake_keys = {"properties":{"bakeInterval":{"type":"object","properties":{"value":{"type":"integer"}}},"movieSceneSection":{"type":"object","properties":{"refPath":{}}}},"required":["bakeInterval","movieSceneSection"]} as const;
+const S_epic_bake_pose_asset = {"properties":{"binding":{"type":"object","properties":{"bindingId":{"type":"string"},"sequence":{"type":"object","properties":{"refPath":{}}}}},"frame":{"type":"object","properties":{"value":{"type":"integer"}}},"packagePath":{"type":"string"},"assetName":{"type":"string"},"timeUnit":{"type":"string","enum":["DisplayRate","TickResolution"]}},"required":["binding","frame"]} as const;
 const S_epic_bake_space = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"control_rig_asset_path":{"type":"string"},"control_names":{"type":"array","items":{"type":"string"}},"start_frame":{"type":"integer"},"end_frame":{"type":"integer"},"reduce_keys":{"type":"boolean"},"tolerance":{"type":"number"}},"required":["sequence","control_rig_asset_path","control_names","start_frame","end_frame"]} as const;
 const S_epic_bake_time_warp = {"properties":{"inSection":{"type":"object","properties":{"refPath":{}}}},"required":["inSection"]} as const;
 const S_epic_bake_to_control_rig = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"binding":{"type":"object","properties":{"bindingId":{"type":"string"},"sequence":{"type":"object","properties":{"refPath":{}}}}},"control_rig_asset_path":{"type":"string"},"reduce_keys":{"type":"boolean"},"tolerance":{"type":"number"},"reset_controls":{"type":"boolean"}},"required":["sequence","binding","control_rig_asset_path"]} as const;
@@ -115,16 +144,22 @@ const S_epic_bake_transform_with_settings = {"properties":{"objectBindings":{"ty
 const S_epic_batch_get_control_transforms = {"properties":{"levelSequence":{"type":"object","properties":{"refPath":{}}},"controlRig":{"type":"object","properties":{"refPath":{}}},"controlNames":{"type":"array","items":{"type":"string"}},"frames":{"type":"array","items":{"type":"object","properties":{"value":{"type":"integer"}}}},"space":{"type":"string","enum":["Local","Global"]},"timeUnit":{"type":"string","enum":["DisplayRate","TickResolution"]}},"required":["levelSequence","controlRig","controlNames","frames","space"]} as const;
 const S_epic_batch_get_control_transforms_async = {"properties":{"levelSequence":{"type":"object","properties":{"refPath":{}}},"controlRig":{"type":"object","properties":{"refPath":{}}},"controlNames":{"type":"array","items":{"type":"string"}},"frames":{"type":"array","items":{"type":"object","properties":{"value":{"type":"integer"}}}},"space":{"type":"string","enum":["Local","Global"]},"timeUnit":{"type":"string","enum":["DisplayRate","TickResolution"]}},"required":["levelSequence","controlRig","controlNames","frames","space"]} as const;
 const S_epic_batch_set_control_transforms = {"properties":{"levelSequence":{"type":"object","properties":{"refPath":{}}},"controlRig":{"type":"object","properties":{"refPath":{}}},"controls":{"type":"array","items":{"type":"object","properties":{"controlName":{"type":"string"},"transforms":{"type":"array","items":{"type":"object","properties":{"translation":{"type":"object"},"rotation":{"type":"object"},"scale3D":{"type":"object"}}}}}}},"frames":{"type":"array","items":{"type":"object","properties":{"value":{"type":"integer"}}}},"space":{"type":"string","enum":["Local","Global"]},"optionalSectionToSet":{"type":"object","properties":{"refPath":{}}},"timeUnit":{"type":"string","enum":["DisplayRate","TickResolution"]}},"required":["levelSequence","controlRig","controls","frames","space"]} as const;
+const S_epic_bind_property_override_to_curve = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"inCurveName":{"type":"string"},"inOverrideSetName":{"type":"string"},"inOpName":{"type":"string"},"inPropertyPath":{"type":"string"}},"required":["retargeter","inCurveName","inOverrideSetName","inOpName","inPropertyPath"]} as const;
+const S_epic_bind_property_override_to_variable = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"inVariableName":{"type":"string"},"inOverrideSetName":{"type":"string"},"inOpName":{"type":"string"},"inPropertyPath":{"type":"string"}},"required":["retargeter","inVariableName","inOverrideSetName","inOpName","inPropertyPath"]} as const;
 const S_epic_blend_control_rig_pose_asset = {"properties":{"poseAsset":{"type":"object","properties":{"refPath":{}}},"controlRig":{"type":"object","properties":{"refPath":{}}},"blendValue":{"type":"number"},"bKey":{"type":"boolean"},"bMirror":{"type":"boolean"},"bAdditive":{"type":"boolean"}},"required":["poseAsset","controlRig","blendValue"]} as const;
 const S_epic_blend_values_on_selected = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"operation":{"type":"string"},"blend_value":{"type":"number"}},"required":["sequence","operation","blend_value"]} as const;
 const S_epic_blend_values_on_selected__control_rig_sequencer_editor_library = {"properties":{"levelSequence":{"type":"object","properties":{"refPath":{}}},"blendOperation":{"type":"string","enum":["Tween","BlendToNeighbor","PushPull","BlendRelative","BlendToEase","SmoothRough","ScaleFromNeighborLeft","ScaleFromNeighborRight","EasyEase","BlendToTrajectory","TimeOffset","BlendToNoise","BlendToWave","BlendToBuffer","BlendToMirror"]},"blendValue":{"type":"number"}},"required":["levelSequence","blendOperation","blendValue"]} as const;
+const S_epic_buffer_curves = {"properties":{}} as const;
 const S_epic_change_actor_template_class = {"properties":{"binding":{"type":"object","properties":{"bindingId":{"type":"string"},"sequence":{"type":"object","properties":{"refPath":{}}}}},"actor_class":{"type":"string"}},"required":["binding","actor_class"]} as const;
 const S_epic_change_actor_template_class__1 = {"properties":{"objectBinding":{"type":"object","properties":{"bindingId":{"type":"string"},"sequence":{"type":"object","properties":{"refPath":{}}}}},"actorClass":{"type":"object","properties":{"refPath":{}}}},"required":["objectBinding","actorClass"]} as const;
 const S_epic_change_variable_type = {"properties":{"control_rig":{"type":"object","properties":{"refPath":{}}},"name":{"type":"string"},"new_type":{"type":"string"}},"required":["control_rig","name","new_type"]} as const;
 const S_epic_clear_control_rig_rotation_order_override = {"properties":{"levelSequence":{"type":"object","properties":{"refPath":{}}},"controlRig":{"type":"object","properties":{"refPath":{}}},"controlName":{"type":"string"}},"required":["levelSequence","controlRig","controlName"]} as const;
+const S_epic_clear_filter_bone_op_bones_to_filter = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"}},"required":["retargeter","opName"]} as const;
 const S_epic_clear_marked_frames_shown_globally = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}}},"required":["sequence"]} as const;
 const S_epic_clear_motion_trail_offset = {"properties":{"trailId":{"type":"string"}},"required":["trailId"]} as const;
 const S_epic_clear_motion_trail_space = {"properties":{"trailId":{"type":"string"}},"required":["trailId"]} as const;
+const S_epic_clear_pin_bone_op_all_bone_pairs = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"}},"required":["retargeter","opName"]} as const;
+const S_epic_clear_property_override_binding = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"inOverrideSetName":{"type":"string"},"inOpName":{"type":"string"},"inPropertyPath":{"type":"string"}},"required":["retargeter","inOverrideSetName","inOpName","inPropertyPath"]} as const;
 const S_epic_clear_section_condition = {"properties":{"section":{"type":"object","properties":{"refPath":{}}}},"required":["section"]} as const;
 const S_epic_clear_section_condition__1 = {"properties":{"section":{"type":"object","properties":{"refPath":{}}}},"required":["section"]} as const;
 const S_epic_clear_selection = {"properties":{}} as const;
@@ -146,11 +181,15 @@ const S_epic_collapse_anim_layers = {"properties":{"sequence":{"type":"object","
 const S_epic_collapse_control_rig_anim_layers = {"properties":{"inSequence":{"type":"object","properties":{"refPath":{}}},"inTrack":{"type":"object","properties":{"refPath":{}}},"bKeyReduce":{"type":"boolean"},"tolerance":{"type":"number"}},"required":["inSequence","inTrack"]} as const;
 const S_epic_collapse_control_rig_anim_layers_with_settings = {"properties":{"inSequence":{"type":"object","properties":{"refPath":{}}},"inTrack":{"type":"object","properties":{"refPath":{}}},"inSettings":{"type":"object","properties":{"startFrame":{"type":"object","properties":{"value":{"type":"integer"}}},"endFrame":{"type":"object","properties":{"value":{"type":"integer"}}},"bakingKeySettings":{"type":"string","enum":["KeysOnly","AllFrames"]},"frameIncrement":{"type":"integer"},"bReduceKeys":{"type":"boolean"},"tolerance":{"type":"number"},"bTimeWarp":{"type":"boolean"}}}},"required":["inSequence","inTrack","inSettings"]} as const;
 const S_epic_collapse_control_rig_anim_layers_with_settings_async = {"properties":{"inSequence":{"type":"object","properties":{"refPath":{}}},"inTrack":{"type":"object","properties":{"refPath":{}}},"inSettings":{"type":"object","properties":{"startFrame":{"type":"object","properties":{"value":{"type":"integer"}}},"endFrame":{"type":"object","properties":{"value":{"type":"integer"}}},"bakingKeySettings":{"type":"string","enum":["KeysOnly","AllFrames"]},"frameIncrement":{"type":"integer"},"bReduceKeys":{"type":"boolean"},"tolerance":{"type":"number"},"bTimeWarp":{"type":"boolean"}}}},"required":["inSequence","inTrack","inSettings"]} as const;
+const S_epic_compare_ikrigs = {"properties":{"inIKRig":{"type":"object","properties":{"refPath":{}}},"inOtherIKRig":{"type":"object","properties":{"refPath":{}}}},"required":["inIKRig","inOtherIKRig"]} as const;
+const S_epic_compare_retargeters = {"properties":{"inRetargeter":{"type":"object","properties":{"refPath":{}}},"inOtherRetargeter":{"type":"object","properties":{"refPath":{}}}},"required":["inRetargeter","inOtherRetargeter"]} as const;
 const S_epic_compensate = {"properties":{"inConstraint":{"type":"object","properties":{"refPath":{}}},"inTime":{"type":"object","properties":{"value":{"type":"integer"}}},"timeUnit":{"type":"string","enum":["DisplayRate","TickResolution"]}},"required":["inConstraint","inTime"]} as const;
 const S_epic_compensate_all = {"properties":{"inConstraint":{"type":"object","properties":{"refPath":{}}}},"required":["inConstraint"]} as const;
 const S_epic_compile = {"properties":{"deformer":{"type":"object","properties":{"refPath":{}}}},"required":["deformer"]} as const;
+const S_epic_connect_goal_to_solver = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"goalName":{"type":"string"},"solverIndex":{"type":"integer"}},"required":["iKRig","goalName","solverIndex"]} as const;
 const S_epic_connect_pins = {"properties":{"control_rig":{"type":"object","properties":{"refPath":{}}},"graph":{"type":"object","properties":{"refPath":{}}},"source_pin":{"type":"object","properties":{"refPath":{}}},"target_pin":{"type":"object","properties":{"refPath":{}}}},"required":["control_rig","graph","source_pin","target_pin"]} as const;
 const S_epic_control_rig_copy_vector_parameter_curves_to_transform = {"properties":{"inTrack":{"type":"object","properties":{"refPath":{}}},"inControlName":{"type":"string"},"inType":{"type":"string","enum":["Bool","Float","Integer","Vector2D","Position","Scale","Rotator","EulerTransform","ScaleFloat"]}},"required":["inTrack","inControlName","inType"]} as const;
+const S_epic_convert_static_mesh_to_skeletal_mesh = {"properties":{"staticMesh":{"type":"object","properties":{"refPath":{}}},"options":{"type":"object","properties":{"destinationPath":{"type":"string"},"skeletonImportOption":{"type":"string","enum":["CreateNew","UseExistingSkeleton","UseExistingSkeletalMesh"]},"rootBonePlacement":{"type":"string","enum":["BottomCenter","Center","Origin"]},"skeleton":{"type":"string"},"skeletalMesh":{"type":"string"},"bindingBoneName":{"type":"string"},"prefixToRemove":{"type":"string"},"skeletalMeshPrefixToAdd":{"type":"string"},"skeletalMeshSuffixToAdd":{"type":"string"},"skeletonPrefixToAdd":{"type":"string"},"skeletonSuffixToAdd":{"type":"string"}}}},"required":["staticMesh","options"]} as const;
 const S_epic_convert_sub_graph_to_function = {"properties":{"deformer":{"type":"object","properties":{"refPath":{}}},"nodePath":{"type":"string"},"functionName":{"type":"string"},"category":{"type":"string"},"bIsPublic":{"type":"boolean"}},"required":["deformer","nodePath","functionName","category","bIsPublic"]} as const;
 const S_epic_convert_to_custom_binding = {"properties":{"binding":{"type":"object","properties":{"bindingId":{"type":"string"},"sequence":{"type":"object","properties":{"refPath":{}}}}},"binding_type_class":{"type":"string"}},"required":["binding","binding_type_class"]} as const;
 const S_epic_convert_to_custom_binding__1 = {"properties":{"objectBinding":{"type":"object","properties":{"bindingId":{"type":"string"},"sequence":{"type":"object","properties":{"refPath":{}}}}},"bindingType":{"type":"object","properties":{"refPath":{}}}},"required":["objectBinding","bindingType"]} as const;
@@ -174,11 +213,15 @@ const S_epic_create_condition_endpoint = {"properties":{"sequence":{"type":"obje
 const S_epic_create_control_rig_pose_asset = {"properties":{"controlRig":{"type":"object","properties":{"refPath":{}}},"packagePath":{"type":"string"},"assetName":{"type":"string"},"bUseAllControls":{"type":"boolean"}},"required":["controlRig","packagePath","assetName"]} as const;
 const S_epic_create_deformer = {"properties":{"assetPath":{"type":"string"}},"required":["assetPath"]} as const;
 const S_epic_create_dynamic_binding_resolver = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"binding":{"type":"object","properties":{"bindingId":{"type":"string"},"sequence":{"type":"object","properties":{"refPath":{}}}}},"functionName":{"type":"string"}},"required":["sequence","binding","functionName"]} as const;
+const S_epic_create_ikrig = {"properties":{"inPackagePath":{"type":"string"},"inAssetName":{"type":"string"}},"required":["inPackagePath","inAssetName"]} as const;
 const S_epic_create_level_sequence = {"properties":{"package_path":{"type":"string"},"asset_name":{"type":"string"}},"required":["package_path","asset_name"]} as const;
 const S_epic_create_level_sequence__level_sequence_editor_blueprint_library = {"properties":{"packagePath":{"type":"string"},"assetName":{"type":"string"}},"required":["packagePath","assetName"]} as const;
+const S_epic_create_linked_anim_sequence = {"properties":{"binding":{"type":"object","properties":{"bindingId":{"type":"string"},"sequence":{"type":"object","properties":{"refPath":{}}}}},"packagePath":{"type":"string"},"assetName":{"type":"string"}},"required":["binding"]} as const;
 const S_epic_create_mirrored_selection_set = {"properties":{"id":{"type":"string"}},"required":["id"]} as const;
 const S_epic_create_node = {"properties":{"control_rig":{"type":"object","properties":{"refPath":{}}},"graph":{"type":"object","properties":{"refPath":{}}},"node_type":{"type":"string"},"position":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"}}},"node_name":{"type":"string"}},"required":["control_rig","graph","node_type"]} as const;
 const S_epic_create_node_group = {"properties":{"name":{"type":"string"},"nodes":{"type":"array","items":{"type":"object","properties":{"sessionId":{"type":"string"},"rootSequencePath":{"type":"string"},"focusedSequencePath":{"type":"string"},"focusedTemplateId":{"type":"integer"},"nodePath":{"type":"string"},"nodeType":{"type":"string"},"label":{"type":"string"}}}}},"required":["name","nodes"]} as const;
+const S_epic_create_physics_asset_at_path = {"properties":{"skeletalMesh":{"type":"object","properties":{"refPath":{}}},"assetPath":{"type":"string"},"bAssign":{"type":"boolean"}},"required":["skeletalMesh","assetPath"]} as const;
+const S_epic_create_retarget_pose = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"newPoseName":{"type":"string"},"sourceOrTarget":{"type":"string","enum":["Source","Target"]}},"required":["retargeter","newPoseName","sourceOrTarget"]} as const;
 const S_epic_create_selection_set_from_selection = {"properties":{}} as const;
 const S_epic_curve_editor_empty_selection = {"properties":{}} as const;
 const S_epic_curve_editor_select_keys = {"properties":{"channel":{"type":"object","properties":{"channelName":{"type":"string"},"section":{"type":"object","properties":{"refPath":{}}}}},"indices":{"type":"array","items":{"type":"integer"}}},"required":["channel","indices"]} as const;
@@ -199,9 +242,18 @@ const S_epic_delete_node_group = {"properties":{"group":{"type":"object","proper
 const S_epic_delete_selection_set = {"properties":{"id":{"type":"string"}},"required":["id"]} as const;
 const S_epic_delete_space = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"control_rig_asset_path":{"type":"string"},"control_name":{"type":"string"},"frame":{"type":"integer"}},"required":["sequence","control_rig_asset_path","control_name","frame"]} as const;
 const S_epic_delete_time_warp = {"properties":{"inSection":{"type":"object","properties":{"refPath":{}}}},"required":["inSection"]} as const;
+const S_epic_delete_variable = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"inVariableName":{"type":"string"}},"required":["retargeter","inVariableName"]} as const;
+const S_epic_discard_pre_animated_state = {"properties":{"bindings":{"type":"array","items":{"type":"object","properties":{"bindingId":{"type":"string"},"sequence":{"type":"object","properties":{"refPath":{}}}}}}},"required":["bindings"]} as const;
+const S_epic_disconnect_goal_from_solver = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"goalToRemove":{"type":"string"},"solverIndex":{"type":"integer"}},"required":["iKRig","goalToRemove","solverIndex"]} as const;
 const S_epic_disconnect_pins = {"properties":{"control_rig":{"type":"object","properties":{"refPath":{}}},"graph":{"type":"object","properties":{"refPath":{}}},"source_pin":{"type":"object","properties":{"refPath":{}}},"target_pin":{"type":"object","properties":{"refPath":{}}}},"required":["control_rig","graph","source_pin","target_pin"]} as const;
+const S_epic_docs = {"properties":{}} as const;
+const S_epic_does_bone_have_settings = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"boneName":{"type":"string"}},"required":["iKRig","boneName"]} as const;
+const S_epic_does_solver_have_custom_goal_settings = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"goalName":{"type":"string"},"solverIndex":{"type":"integer"}},"required":["iKRig","goalName","solverIndex"]} as const;
 const S_epic_duplicate_anim_layer = {"properties":{"index":{"type":"integer"}},"required":["index"]} as const;
 const S_epic_duplicate_anim_layer__control_rig_sequencer_editor_library = {"properties":{"index":{"type":"integer"}},"required":["index"]} as const;
+const S_epic_duplicate_retarget_override_set = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"inOverrideSetName":{"type":"string"}},"required":["retargeter","inOverrideSetName"]} as const;
+const S_epic_duplicate_retarget_pose = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"poseToDuplicate":{"type":"string"},"newName":{"type":"string"},"sourceOrTarget":{"type":"string","enum":["Source","Target"]}},"required":["retargeter","poseToDuplicate","newName","sourceOrTarget"]} as const;
+const S_epic_edit = {"properties":{"assetPath":{"type":"string"},"edits":{"type":"array","items":{"type":"object","properties":{"oldString":{"type":"string"},"newString":{"type":"string"},"bReplaceAll":{"type":"boolean"}}}},"revision":{"type":"string"},"scope":{"type":"string"}},"required":["assetPath","edits","revision"]} as const;
 const S_epic_empty_curve_editor_selection = {"properties":{}} as const;
 const S_epic_empty_selection = {"properties":{}} as const;
 const S_epic_empty_selection__level_sequence_editor_blueprint_library = {"properties":{}} as const;
@@ -219,6 +271,7 @@ const S_epic_export_fbxfrom_control_rig_section_async = {"properties":{"sequence
 const S_epic_export_level_sequence_edl = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"saveFilename":{"type":"string"},"handleFrames":{"type":"integer"},"movieExtension":{"type":"string"}},"required":["sequence","saveFilename"]} as const;
 const S_epic_export_level_sequence_fbx = {"properties":{"inParams":{"type":"object","properties":{"world":{"type":"object","properties":{"refPath":{}}},"sequence":{"type":"object","properties":{"refPath":{}}},"rootSequence":{"type":"object","properties":{"refPath":{}}},"bindings":{"type":"array","items":{"type":"object","properties":{"bindingId":{"type":"string"},"sequence":{"type":"object","properties":{"refPath":{}}}}}},"tracks":{"type":"array","items":{"type":"object","properties":{"refPath":{}}}},"overrideOptions":{"type":"object","properties":{"refPath":{}}},"fBXFileName":{"type":"string"}}}},"required":["inParams"]} as const;
 const S_epic_export_level_sequence_fcpxml = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"saveFilename":{"type":"string"},"filenameFormat":{"type":"string"},"resX":{"type":"integer"},"resY":{"type":"integer"},"handleFrames":{"type":"integer"},"movieExtension":{"type":"string"}},"required":["sequence","saveFilename"]} as const;
+const S_epic_export_retarget_pose_to_pose_asset = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"retargetPoseName":{"type":"string"},"sourceOrTarget":{"type":"string","enum":["Source","Target"]},"assetPath":{"type":"string"}},"required":["retargeter","retargetPoseName","sourceOrTarget","assetPath"]} as const;
 const S_epic_export_selection_sets_to_json = {"properties":{}} as const;
 const S_epic_extract_anim_layer = {"properties":{"index":{"type":"integer"}},"required":["index"]} as const;
 const S_epic_find_binding_by_name = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"name":{"type":"string"}},"required":["sequence","name"]} as const;
@@ -248,16 +301,22 @@ const S_epic_frame_curve_editor_selection = {"properties":{}} as const;
 const S_epic_frame_selection = {"properties":{}} as const;
 const S_epic_frame_selection__control_rig_sequencer_editor_library = {"properties":{}} as const;
 const S_epic_frame_time_posing_range_on_selected_keys = {"properties":{"levelSequence":{"type":"object","properties":{"refPath":{}}}},"required":["levelSequence"]} as const;
+const S_epic_generate_ikrig_python_commands = {"properties":{"inIKRig":{"type":"object","properties":{"refPath":{}}},"inPackagePath":{"type":"string"},"inAssetName":{"type":"string"}},"required":["inIKRig","inPackagePath","inAssetName"]} as const;
+const S_epic_generate_lods = {"properties":{"skeletalMesh":{"type":"object","properties":{"refPath":{}}},"lODCount":{"type":"integer"}},"required":["skeletalMesh","lODCount"]} as const;
+const S_epic_generate_retargeter_python_commands = {"properties":{"inRetargeter":{"type":"object","properties":{"refPath":{}}},"inPackagePath":{"type":"string"},"inAssetName":{"type":"string"}},"required":["inRetargeter","inPackagePath","inAssetName"]} as const;
 const S_epic_get_active_cinematic_viewport = {"properties":{}} as const;
 const S_epic_get_actor_transform_at_frame = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"actor_name":{"type":"string"},"frame":{"type":"integer"}},"required":["sequence","actor_name","frame"]} as const;
 const S_epic_get_actor_world_transform = {"properties":{"levelSequence":{"type":"object","properties":{"refPath":{}}},"actor":{"type":"object","properties":{"refPath":{}}},"frame":{"type":"object","properties":{"value":{"type":"integer"}}},"timeUnit":{"type":"string","enum":["DisplayRate","TickResolution"]}},"required":["levelSequence","actor","frame"]} as const;
 const S_epic_get_actor_world_transforms = {"properties":{"levelSequence":{"type":"object","properties":{"refPath":{}}},"actor":{"type":"object","properties":{"refPath":{}}},"frames":{"type":"array","items":{"type":"object","properties":{"value":{"type":"integer"}}}},"timeUnit":{"type":"string","enum":["DisplayRate","TickResolution"]}},"required":["levelSequence","actor","frames"]} as const;
 const S_epic_get_actor_world_transforms_async = {"properties":{"levelSequence":{"type":"object","properties":{"refPath":{}}},"actor":{"type":"object","properties":{"refPath":{}}},"frames":{"type":"array","items":{"type":"object","properties":{"value":{"type":"integer"}}}},"timeUnit":{"type":"string","enum":["DisplayRate","TickResolution"]}},"required":["levelSequence","actor","frames"]} as const;
+const S_epic_get_additive_pose_op_settings = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"}},"required":["retargeter","opName"]} as const;
+const S_epic_get_align_pole_vector_op_settings = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"}},"required":["retargeter","opName"]} as const;
 const S_epic_get_all_binding_tags = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}}},"required":["sequence"]} as const;
 const S_epic_get_all_binding_tags__movie_scene_binding_tag_extensions = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}}},"required":["sequence"]} as const;
 const S_epic_get_all_bones = {"properties":{"control_rig":{"type":"object","properties":{"refPath":{}}}},"required":["control_rig"]} as const;
 const S_epic_get_all_controls = {"properties":{"control_rig":{"type":"object","properties":{"refPath":{}}}},"required":["control_rig"]} as const;
 const S_epic_get_all_nulls = {"properties":{"control_rig":{"type":"object","properties":{"refPath":{}}}},"required":["control_rig"]} as const;
+const S_epic_get_all_target_ikrigs = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}}},"required":["retargeter"]} as const;
 const S_epic_get_anim_layer_index = {"properties":{"animLayer":{"type":"object","properties":{"refPath":{}}}},"required":["animLayer"]} as const;
 const S_epic_get_anim_layer_properties = {"properties":{"index":{"type":"integer"}},"required":["index"]} as const;
 const S_epic_get_anim_layers = {"properties":{}} as const;
@@ -278,14 +337,20 @@ const S_epic_get_binding_tags = {"properties":{"binding":{"type":"object","prope
 const S_epic_get_binding_tags__movie_scene_binding_tag_extensions = {"properties":{"binding":{"type":"object","properties":{"bindingId":{"type":"string"},"sequence":{"type":"object","properties":{"refPath":{}}}}}},"required":["binding"]} as const;
 const S_epic_get_bindings = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}}},"required":["sequence"]} as const;
 const S_epic_get_bindings__movie_scene_sequence_extensions = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}}},"required":["sequence"]} as const;
+const S_epic_get_blend_to_source_op_settings = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"}},"required":["retargeter","opName"]} as const;
 const S_epic_get_blend_type = {"properties":{"section":{"type":"object","properties":{"refPath":{}}}},"required":["section"]} as const;
 const S_epic_get_blender_system = {"properties":{"track":{"type":"object","properties":{"refPath":{}}}},"required":["track"]} as const;
+const S_epic_get_body_mover_goal_settings = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"solverIndex":{"type":"integer"},"inGoalName":{"type":"string"}},"required":["iKRig","solverIndex","inGoalName"]} as const;
+const S_epic_get_body_mover_solver_settings = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"solverIndex":{"type":"integer"}},"required":["iKRig","solverIndex"]} as const;
 const S_epic_get_bone_children = {"properties":{"mesh":{"type":"object","properties":{"refPath":{}}},"bone_name":{"type":"string"}},"required":["mesh","bone_name"]} as const;
 const S_epic_get_bone_children__1 = {"properties":{"mesh":{"type":"object","properties":{"refPath":{}}},"boneName":{"type":"string"}},"required":["mesh","boneName"]} as const;
+const S_epic_get_bone_excluded = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"boneName":{"type":"string"}},"required":["iKRig","boneName"]} as const;
+const S_epic_get_bone_for_goal = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"goalName":{"type":"string"}},"required":["iKRig","goalName"]} as const;
 const S_epic_get_bone_names = {"properties":{"mesh":{"type":"object","properties":{"refPath":{}}}},"required":["mesh"]} as const;
 const S_epic_get_bone_names__1 = {"properties":{"mesh":{"type":"object","properties":{"refPath":{}}}},"required":["mesh"]} as const;
 const S_epic_get_bone_parent = {"properties":{"mesh":{"type":"object","properties":{"refPath":{}}},"bone_name":{"type":"string"}},"required":["mesh","bone_name"]} as const;
 const S_epic_get_bone_parent__1 = {"properties":{"mesh":{"type":"object","properties":{"refPath":{}}},"boneName":{"type":"string"}},"required":["mesh","boneName"]} as const;
+const S_epic_get_bones_with_settings = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"solverIndex":{"type":"integer"}},"required":["iKRig","solverIndex"]} as const;
 const S_epic_get_bool = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"control_rig_asset_path":{"type":"string"},"control_name":{"type":"string"},"frame":{"type":"integer"}},"required":["sequence","control_rig_asset_path","control_name","frame"]} as const;
 const S_epic_get_bound_actor_class = {"properties":{"templateSequence":{"type":"object","properties":{"refPath":{}}}},"required":["templateSequence"]} as const;
 const S_epic_get_bound_objects = {"properties":{"binding":{"type":"object","properties":{"bindingId":{"type":"string"},"sequence":{"type":"object","properties":{"refPath":{}}}}}},"required":["binding"]} as const;
@@ -294,14 +359,17 @@ const S_epic_get_bounds = {"properties":{"mesh":{"type":"object","properties":{"
 const S_epic_get_bounds__1 = {"properties":{"mesh":{"type":"object","properties":{"refPath":{}}}},"required":["mesh"]} as const;
 const S_epic_get_camera_cut_auto_arrange_sections = {"properties":{"track":{"type":"object","properties":{"refPath":{}}}},"required":["track"]} as const;
 const S_epic_get_camera_cut_can_blend = {"properties":{"track":{"type":"object","properties":{"refPath":{}}}},"required":["track"]} as const;
+const S_epic_get_chain_map = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"inOpName":{"type":"string"}},"required":["retargeter"]} as const;
 const S_epic_get_channel_keys = {"properties":{"section":{"type":"object","properties":{"refPath":{}}},"channelName":{"type":"string"}},"required":["section","channelName"]} as const;
 const S_epic_get_channel_keys_by_index = {"properties":{"section":{"type":"object","properties":{"refPath":{}}},"channelName":{"type":"string"},"indices":{"type":"array","items":{"type":"integer"}}},"required":["section","channelName","indices"]} as const;
 const S_epic_get_channel_names = {"properties":{"section":{"type":"object","properties":{"refPath":{}}}},"required":["section"]} as const;
 const S_epic_get_channel_names__movie_scene_section_extensions = {"properties":{"section":{"type":"object","properties":{"refPath":{}}}},"required":["section"]} as const;
 const S_epic_get_channel_override_class = {"properties":{"section":{"type":"object","properties":{"refPath":{}}},"channelName":{"type":"string"}},"required":["section","channelName"]} as const;
 const S_epic_get_channel_override_classes = {"properties":{"section":{"type":"object","properties":{"refPath":{}}},"channelName":{"type":"string"}},"required":["section","channelName"]} as const;
+const S_epic_get_characterization_report = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}}},"required":["iKRig"]} as const;
 const S_epic_get_child_folders = {"properties":{"folder":{"type":"object","properties":{"refPath":{}}}},"required":["folder"]} as const;
 const S_epic_get_child_object_bindings = {"properties":{"folder":{"type":"object","properties":{"refPath":{}}}},"required":["folder"]} as const;
+const S_epic_get_child_ops_by_name = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"inOpName":{"type":"string"}},"required":["retargeter","inOpName"]} as const;
 const S_epic_get_child_possessables = {"properties":{"binding":{"type":"object","properties":{"bindingId":{"type":"string"},"sequence":{"type":"object","properties":{"refPath":{}}}}}},"required":["binding"]} as const;
 const S_epic_get_child_possessables__movie_scene_binding_extensions = {"properties":{"inBinding":{"type":"object","properties":{"bindingId":{"type":"string"},"sequence":{"type":"object","properties":{"refPath":{}}}}}},"required":["inBinding"]} as const;
 const S_epic_get_child_tracks = {"properties":{"folder":{"type":"object","properties":{"refPath":{}}}},"required":["folder"]} as const;
@@ -310,6 +378,7 @@ const S_epic_get_clock_source = {"properties":{"sequence":{"type":"object","prop
 const S_epic_get_clock_source__movie_scene_sequence_extensions = {"properties":{"inSequence":{"type":"object","properties":{"refPath":{}}}},"required":["inSequence"]} as const;
 const S_epic_get_completion_mode = {"properties":{"section":{"type":"object","properties":{"refPath":{}}}},"required":["section"]} as const;
 const S_epic_get_connected_pins = {"properties":{"control_rig":{"type":"object","properties":{"refPath":{}}},"pin":{"type":"object","properties":{"refPath":{}}}},"required":["control_rig","pin"]} as const;
+const S_epic_get_constraint_evaluation_order = {"properties":{"world":{"type":"object","properties":{"refPath":{}}}},"required":["world"]} as const;
 const S_epic_get_constraint_keys = {"properties":{"inConstraint":{"type":"object","properties":{"refPath":{}}},"constraintSection":{"type":"object","properties":{"refPath":{}}},"outBools":{"type":"array","items":{"type":"boolean"}},"outFrames":{"type":"array","items":{"type":"object","properties":{"value":{"type":"integer"}}}},"timeUnit":{"type":"string","enum":["DisplayRate","TickResolution"]}},"required":["inConstraint","constraintSection","outBools","outFrames"]} as const;
 const S_epic_get_constraints_for_handle = {"properties":{"inWorld":{"type":"object","properties":{"refPath":{}}},"inChild":{"type":"object","properties":{"refPath":{}}}},"required":["inWorld","inChild"]} as const;
 const S_epic_get_constraints_for_object = {"properties":{"world":{"type":"object","properties":{"refPath":{}}},"object":{"type":"object","properties":{"refPath":{}}},"attachment":{"type":"string"}},"required":["world","object","attachment"]} as const;
@@ -332,13 +401,20 @@ const S_epic_get_control_values_async = {"properties":{"levelSequence":{"type":"
 const S_epic_get_controls_info = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"control_rig_asset_path":{"type":"string"}},"required":["sequence","control_rig_asset_path"]} as const;
 const S_epic_get_controls_mask = {"properties":{"section":{"type":"object","properties":{"refPath":{}}},"control_name":{"type":"string"}},"required":["section","control_name"]} as const;
 const S_epic_get_controls_mask__control_rig_sequencer_editor_library = {"properties":{"inSection":{"type":"object","properties":{"refPath":{}}},"controlName":{"type":"string"}},"required":["inSection","controlName"]} as const;
+const S_epic_get_copy_base_pose_op_bones_to_exclude = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"}},"required":["retargeter","opName"]} as const;
+const S_epic_get_copy_base_pose_op_copy_from_start = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"}},"required":["retargeter","opName"]} as const;
+const S_epic_get_copy_base_pose_op_settings = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"}},"required":["retargeter","opName"]} as const;
 const S_epic_get_current_level_sequence = {"properties":{}} as const;
+const S_epic_get_current_retarget_pose = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"sourceOrTarget":{"type":"string","enum":["Source","Target"]}},"required":["retargeter","sourceOrTarget"]} as const;
+const S_epic_get_current_retarget_pose_name = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"sourceOrTarget":{"type":"string","enum":["Source","Target"]}},"required":["retargeter","sourceOrTarget"]} as const;
 const S_epic_get_current_sequence = {"properties":{}} as const;
+const S_epic_get_curve_bound_to_property_override = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"inOverrideSetName":{"type":"string"},"inOpName":{"type":"string"},"inPropertyPath":{"type":"string"}},"required":["retargeter","inOverrideSetName","inOpName","inPropertyPath"]} as const;
 const S_epic_get_curve_editor_channels_with_selected_keys = {"properties":{}} as const;
 const S_epic_get_curve_editor_pinned_channels = {"properties":{}} as const;
 const S_epic_get_curve_editor_selected_keys = {"properties":{"channel":{"type":"object","properties":{"channelName":{"type":"string"},"section":{"type":"object","properties":{"refPath":{}}}}}},"required":["channel"]} as const;
 const S_epic_get_curve_editor_selected_keys__level_sequence_editor_subsystem = {"properties":{"channel":{"type":"object","properties":{"channelName":{"type":"string"},"section":{"type":"object","properties":{"refPath":{}}}}}},"required":["channel"]} as const;
 const S_epic_get_curve_editor_view_mode = {"properties":{}} as const;
+const S_epic_get_curve_remap_op_settings = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"}},"required":["retargeter","opName"]} as const;
 const S_epic_get_custom_binding_objects = {"properties":{"binding":{"type":"object","properties":{"bindingId":{"type":"string"},"sequence":{"type":"object","properties":{"refPath":{}}}}}},"required":["binding"]} as const;
 const S_epic_get_custom_binding_objects__1 = {"properties":{"objectBinding":{"type":"object","properties":{"bindingId":{"type":"string"},"sequence":{"type":"object","properties":{"refPath":{}}}}}},"required":["objectBinding"]} as const;
 const S_epic_get_custom_binding_type = {"properties":{"binding":{"type":"object","properties":{"bindingId":{"type":"string"},"sequence":{"type":"object","properties":{"refPath":{}}}}}},"required":["binding"]} as const;
@@ -364,6 +440,7 @@ const S_epic_get_ease_out_duration = {"properties":{"section":{"type":"object","
 const S_epic_get_elements = {"properties":{"control_rig":{"type":"object","properties":{"refPath":{}}},"element_type":{"type":"string","enum":["None","Bone","Null","Space","Control","Curve","Reference","Connector","Socket","All"]}},"required":["control_rig"]} as const;
 const S_epic_get_emulated_network_mask = {"properties":{}} as const;
 const S_epic_get_enabled_film_overlay_frames = {"properties":{}} as const;
+const S_epic_get_end_bone = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"solverIndex":{"type":"integer"}},"required":["iKRig","solverIndex"]} as const;
 const S_epic_get_end_frame = {"properties":{"section":{"type":"object","properties":{"refPath":{}}}},"required":["section"]} as const;
 const S_epic_get_enum_track_enum = {"properties":{"track":{"type":"object","properties":{"refPath":{}}}},"required":["track"]} as const;
 const S_epic_get_euler_transform = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"control_rig_asset_path":{"type":"string"},"control_name":{"type":"string"},"frame":{"type":"integer"}},"required":["sequence","control_rig_asset_path","control_name","frame"]} as const;
@@ -375,22 +452,36 @@ const S_epic_get_film_overlay_frame_names = {"properties":{}} as const;
 const S_epic_get_film_overlay_frame_tint = {"properties":{"frameName":{"type":"string"}},"required":["frameName"]} as const;
 const S_epic_get_film_overlay_names = {"properties":{}} as const;
 const S_epic_get_film_overlay_tint = {"properties":{"viewport":{"type":"object","properties":{"slotName":{"type":"string"}}}},"required":["viewport"]} as const;
+const S_epic_get_filter_bone_op_all_bones_to_filter = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"}},"required":["retargeter","opName"]} as const;
+const S_epic_get_filter_bone_op_settings = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"}},"required":["retargeter","opName"]} as const;
+const S_epic_get_fkchains_op_settings = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"}},"required":["retargeter","opName"]} as const;
 const S_epic_get_fkcontrol_rig_active_controls = {"properties":{"controlRig":{"type":"object","properties":{"refPath":{}}}},"required":["controlRig"]} as const;
 const S_epic_get_fkcontrol_rig_apply_mode = {"properties":{"inControlRig":{"type":"object","properties":{"refPath":{}}}},"required":["inControlRig"]} as const;
 const S_epic_get_float = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"control_rig_asset_path":{"type":"string"},"control_name":{"type":"string"},"frame":{"type":"integer"}},"required":["sequence","control_rig_asset_path","control_name","frame"]} as const;
 const S_epic_get_float_default = {"properties":{"channel":{"type":"object","properties":{"section":{"type":"object","properties":{"refPath":{}}},"channelType":{"type":"string","enum":["Float","Double"]},"channelIndex":{"type":"integer"},"channelName":{"type":"string"}}}},"required":["channel"]} as const;
 const S_epic_get_float_key_value = {"properties":{"channel":{"type":"object","properties":{"section":{"type":"object","properties":{"refPath":{}}},"channelType":{"type":"string","enum":["Float","Double"]},"channelIndex":{"type":"integer"},"channelName":{"type":"string"}}},"key":{"type":"object","properties":{"channel":{"type":"object","properties":{"section":{"type":"object","properties":{"refPath":{}}},"channelType":{"type":"string","enum":["Float","Double"]},"channelIndex":{"type":"integer"},"channelName":{"type":"string"}}},"keyHandleId":{"type":"integer"}}}},"required":["channel","key"]} as const;
+const S_epic_get_floor_constraint_op_settings = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"}},"required":["retargeter","opName"]} as const;
 const S_epic_get_focused_level_sequence = {"properties":{}} as const;
 const S_epic_get_focused_sequence = {"properties":{}} as const;
 const S_epic_get_folder_color = {"properties":{"folder":{"type":"object","properties":{"refPath":{}}}},"required":["folder"]} as const;
 const S_epic_get_folder_contents = {"properties":{"folder":{"type":"object","properties":{"refPath":{}}}},"required":["folder"]} as const;
 const S_epic_get_folder_name = {"properties":{"folder":{"type":"object","properties":{"refPath":{}}}},"required":["folder"]} as const;
 const S_epic_get_forward_solve_graph = {"properties":{"control_rig":{"type":"object","properties":{"refPath":{}}}},"required":["control_rig"]} as const;
+const S_epic_get_full_body_ikbone_settings = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"solverIndex":{"type":"integer"},"inBoneName":{"type":"string"}},"required":["iKRig","solverIndex","inBoneName"]} as const;
+const S_epic_get_full_body_ikgoal_settings = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"solverIndex":{"type":"integer"},"inGoalName":{"type":"string"}},"required":["iKRig","solverIndex","inGoalName"]} as const;
+const S_epic_get_full_body_iksolver_settings = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"solverIndex":{"type":"integer"}},"required":["iKRig","solverIndex"]} as const;
 const S_epic_get_global_position = {"properties":{"timeUnit":{"type":"string","enum":["DisplayRate","TickResolution"]}}} as const;
 const S_epic_get_global_transform = {"properties":{"control_rig":{"type":"object","properties":{"refPath":{}}},"item":{"type":"object","properties":{"type":{"type":"string","enum":["None","Bone","Null","Space","Control","Curve","Reference","Connector","Socket","All"]},"name":{"type":"string"}}},"initial":{"type":"boolean"}},"required":["control_rig","item"]} as const;
+const S_epic_get_goal_current_transform = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"goalName":{"type":"string"}},"required":["iKRig","goalName"]} as const;
+const S_epic_get_goal_name_for_bone = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"boneName":{"type":"string"}},"required":["iKRig","boneName"]} as const;
+const S_epic_get_goals_with_settings = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"solverIndex":{"type":"integer"}},"required":["iKRig","solverIndex"]} as const;
 const S_epic_get_graph = {"properties":{"control_rig":{"type":"object","properties":{"refPath":{}}},"graph_name":{"type":"string"}},"required":["control_rig","graph_name"]} as const;
 const S_epic_get_graph_info = {"properties":{"deformer":{"type":"object","properties":{"refPath":{}}},"graphPath":{"type":"string"}},"required":["deformer","graphPath"]} as const;
 const S_epic_get_hidden_nodes = {"properties":{}} as const;
+const S_epic_get_ikchains_op_settings = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"}},"required":["retargeter","opName"]} as const;
+const S_epic_get_ikrig = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"sourceOrTarget":{"type":"string","enum":["Source","Target"]}},"required":["retargeter","sourceOrTarget"]} as const;
+const S_epic_get_ikrig_unsettable_fields = {"properties":{"inIKRig":{"type":"object","properties":{"refPath":{}}}},"required":["inIKRig"]} as const;
+const S_epic_get_index_of_op_by_name = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"inOpName":{"type":"string"}},"required":["retargeter","inOpName"]} as const;
 const S_epic_get_int = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"control_rig_asset_path":{"type":"string"},"control_name":{"type":"string"},"frame":{"type":"integer"}},"required":["sequence","control_rig_asset_path","control_name","frame"]} as const;
 const S_epic_get_interaction_graph = {"properties":{"control_rig":{"type":"object","properties":{"refPath":{}}}},"required":["control_rig"]} as const;
 const S_epic_get_isolated_nodes = {"properties":{}} as const;
@@ -401,6 +492,7 @@ const S_epic_get_keys__movie_scene_section_extensions = {"properties":{"channel"
 const S_epic_get_keys_by_index = {"properties":{"section":{"type":"object","properties":{"refPath":{}}},"channel_name":{"type":"string"},"indices":{"type":"array","items":{"type":"integer"}}},"required":["section","channel_name","indices"]} as const;
 const S_epic_get_letterbox_aspect_ratio = {"properties":{}} as const;
 const S_epic_get_level_sequence_link_from_anim_sequence = {"properties":{"inAnimSequence":{"type":"object","properties":{"refPath":{}}}},"required":["inAnimSequence"]} as const;
+const S_epic_get_limb_solver_settings = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"solverIndex":{"type":"integer"}},"required":["iKRig","solverIndex"]} as const;
 const S_epic_get_linked_anim_sequences = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}}},"required":["sequence"]} as const;
 const S_epic_get_linked_anim_sequences__control_rig_sequencer_editor_library = {"properties":{"binding":{"type":"object","properties":{"bindingId":{"type":"string"},"sequence":{"type":"object","properties":{"refPath":{}}}}}},"required":["binding"]} as const;
 const S_epic_get_linked_anim_track = {"properties":{"inBinding":{"type":"object","properties":{"bindingId":{"type":"string"},"sequence":{"type":"object","properties":{"refPath":{}}}}}},"required":["inBinding"]} as const;
@@ -430,6 +522,7 @@ const S_epic_get_locked_nodes = {"properties":{}} as const;
 const S_epic_get_locked_nodes__1 = {"properties":{}} as const;
 const S_epic_get_lod_count = {"properties":{"mesh":{"type":"object","properties":{"refPath":{}}}},"required":["mesh"]} as const;
 const S_epic_get_lod_count__1 = {"properties":{"mesh":{"type":"object","properties":{"refPath":{}}}},"required":["mesh"]} as const;
+const S_epic_get_lodproperties = {"properties":{"skeletalMesh":{"type":"object","properties":{"refPath":{}}},"lODIndex":{"type":"integer"}},"required":["skeletalMesh","lODIndex"]} as const;
 const S_epic_get_loop_info = {"properties":{"deformer":{"type":"object","properties":{"refPath":{}}},"nodePath":{"type":"string"}},"required":["deformer","nodePath"]} as const;
 const S_epic_get_loop_mode = {"properties":{}} as const;
 const S_epic_get_loop_mode__level_sequence_editor_blueprint_library = {"properties":{}} as const;
@@ -437,8 +530,11 @@ const S_epic_get_marked_frames = {"properties":{"sequence":{"type":"object","pro
 const S_epic_get_marked_frames_from_sequence = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"timeUnit":{"type":"string","enum":["DisplayRate","TickResolution"]}},"required":["sequence"]} as const;
 const S_epic_get_material = {"properties":{"mesh":{"type":"object","properties":{"refPath":{}}},"slot_name":{"type":"string"}},"required":["mesh","slot_name"]} as const;
 const S_epic_get_material__1 = {"properties":{"mesh":{"type":"object","properties":{"refPath":{}}},"slotName":{"type":"string"}},"required":["mesh","slotName"]} as const;
+const S_epic_get_material_slot_properties = {"properties":{"skeletalMesh":{"type":"object","properties":{"refPath":{}}},"slotName":{"type":"string"}},"required":["skeletalMesh","slotName"]} as const;
 const S_epic_get_material_slots = {"properties":{"mesh":{"type":"object","properties":{"refPath":{}}}},"required":["mesh"]} as const;
 const S_epic_get_material_slots__1 = {"properties":{"mesh":{"type":"object","properties":{"refPath":{}}}},"required":["mesh"]} as const;
+const S_epic_get_mesh_info = {"properties":{"skeletalMesh":{"type":"object","properties":{"refPath":{}}}},"required":["skeletalMesh"]} as const;
+const S_epic_get_mesh_properties = {"properties":{"skeletalMesh":{"type":"object","properties":{"refPath":{}}}},"required":["skeletalMesh"]} as const;
 const S_epic_get_morph_target_names = {"properties":{"mesh":{"type":"object","properties":{"refPath":{}}}},"required":["mesh"]} as const;
 const S_epic_get_morph_target_names__1 = {"properties":{"mesh":{"type":"object","properties":{"refPath":{}}}},"required":["mesh"]} as const;
 const S_epic_get_motion_trail_settings = {"properties":{}} as const;
@@ -452,10 +548,18 @@ const S_epic_get_node_info = {"properties":{"deformer":{"type":"object","propert
 const S_epic_get_node_label = {"properties":{"node":{"type":"object","properties":{"type":{"type":"string"}}}},"required":["node"]} as const;
 const S_epic_get_node_label__1 = {"properties":{"node":{"type":"object","properties":{"sessionId":{"type":"string"},"rootSequencePath":{"type":"string"},"focusedSequencePath":{"type":"string"},"focusedTemplateId":{"type":"integer"},"nodePath":{"type":"string"},"nodeType":{"type":"string"},"label":{"type":"string"}}}},"required":["node"]} as const;
 const S_epic_get_node_position = {"properties":{"control_rig":{"type":"object","properties":{"refPath":{}}},"node":{"type":"object","properties":{"refPath":{}}}},"required":["control_rig","node"]} as const;
+const S_epic_get_num_buffered_curves = {"properties":{}} as const;
 const S_epic_get_num_channels_used = {"properties":{"track":{"type":"object","properties":{"refPath":{}}}},"required":["track"]} as const;
 const S_epic_get_num_channels_used__movie_scene_float_vector_track_extensions = {"properties":{"track":{"type":"object","properties":{"refPath":{}}}},"required":["track"]} as const;
+const S_epic_get_num_retarget_ops = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}}},"required":["retargeter"]} as const;
+const S_epic_get_num_solvers = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}}},"required":["iKRig"]} as const;
 const S_epic_get_numeric_channels = {"properties":{"section":{"type":"object","properties":{"refPath":{}}}},"required":["section"]} as const;
+const S_epic_get_offset_goals_op_settings = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"}},"required":["retargeter","opName"]} as const;
+const S_epic_get_op_name = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"inOpIndex":{"type":"integer"}},"required":["retargeter","inOpIndex"]} as const;
+const S_epic_get_op_type_by_name = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"inOpName":{"type":"string"}},"required":["retargeter","inOpName"]} as const;
 const S_epic_get_open_cinematic_viewports = {"properties":{}} as const;
+const S_epic_get_ops_with_chain_maps = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}}},"required":["retargeter"]} as const;
+const S_epic_get_ops_with_overrides = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"inOverrideSetName":{"type":"string"}},"required":["retargeter","inOverrideSetName"]} as const;
 const S_epic_get_or_create_director_blueprint = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}}},"required":["sequence"]} as const;
 const S_epic_get_or_create_linked_anim_track = {"properties":{"inBinding":{"type":"object","properties":{"bindingId":{"type":"string"},"sequence":{"type":"object","properties":{"refPath":{}}}}}},"required":["inBinding"]} as const;
 const S_epic_get_origin_override_mask = {"properties":{"section":{"type":"object","properties":{"refPath":{}}}},"required":["section"]} as const;
@@ -467,11 +571,21 @@ const S_epic_get_outliner_selection = {"properties":{}} as const;
 const S_epic_get_outliner_selection__1 = {"properties":{}} as const;
 const S_epic_get_outliner_tree = {"properties":{}} as const;
 const S_epic_get_outliner_tree__1 = {"properties":{}} as const;
+const S_epic_get_overridable_property_paths = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"inOpName":{"type":"string"}},"required":["retargeter","inOpName"]} as const;
 const S_epic_get_overridden_channel_names = {"properties":{"section":{"type":"object","properties":{"refPath":{}}}},"required":["section"]} as const;
+const S_epic_get_override_set_active_by_default = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"inOverrideSetName":{"type":"string"}},"required":["retargeter","inOverrideSetName"]} as const;
+const S_epic_get_override_set_names = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}}},"required":["retargeter"]} as const;
 const S_epic_get_parent = {"properties":{"control_rig":{"type":"object","properties":{"refPath":{}}},"item":{"type":"object","properties":{"type":{"type":"string","enum":["None","Bone","Null","Space","Control","Curve","Reference","Connector","Socket","All"]},"name":{"type":"string"}}}},"required":["control_rig","item"]} as const;
+const S_epic_get_parent_op_by_name = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"inOpName":{"type":"string"}},"required":["retargeter","inOpName"]} as const;
+const S_epic_get_parent_override_set = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"inOverrideSetName":{"type":"string"}},"required":["retargeter","inOverrideSetName"]} as const;
+const S_epic_get_pelvis_motion_op_settings = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"}},"required":["retargeter","opName"]} as const;
+const S_epic_get_pelvis_motion_op_source_pelvis_bone = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"}},"required":["retargeter","opName"]} as const;
+const S_epic_get_pelvis_motion_op_target_pelvis_bone = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"}},"required":["retargeter","opName"]} as const;
 const S_epic_get_perlin_noise_params = {"properties":{"section":{"type":"object","properties":{"refPath":{}}},"channelName":{"type":"string"}},"required":["section","channelName"]} as const;
 const S_epic_get_physics_asset = {"properties":{"mesh":{"type":"object","properties":{"refPath":{}}}},"required":["mesh"]} as const;
 const S_epic_get_physics_asset__1 = {"properties":{"mesh":{"type":"object","properties":{"refPath":{}}}},"required":["mesh"]} as const;
+const S_epic_get_pin_bone_op_all_bone_pairs = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"}},"required":["retargeter","opName"]} as const;
+const S_epic_get_pin_bone_op_settings = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"}},"required":["retargeter","opName"]} as const;
 const S_epic_get_pin_value = {"properties":{"control_rig":{"type":"object","properties":{"refPath":{}}},"pin":{"type":"object","properties":{"refPath":{}}}},"required":["control_rig","pin"]} as const;
 const S_epic_get_pinned_motion_trails = {"properties":{}} as const;
 const S_epic_get_pinned_nodes = {"properties":{}} as const;
@@ -484,17 +598,47 @@ const S_epic_get_playback_speed = {"properties":{}} as const;
 const S_epic_get_playback_speed__level_sequence_editor_blueprint_library = {"properties":{}} as const;
 const S_epic_get_playback_start = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}}},"required":["sequence"]} as const;
 const S_epic_get_playhead_frame = {"properties":{}} as const;
+const S_epic_get_pole_solver_settings = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"solverIndex":{"type":"integer"}},"required":["iKRig","solverIndex"]} as const;
 const S_epic_get_portable_binding_id = {"properties":{"rootSequence":{"type":"object","properties":{"refPath":{}}},"destinationSequence":{"type":"object","properties":{"refPath":{}}},"inBinding":{"type":"object","properties":{"bindingId":{"type":"string"},"sequence":{"type":"object","properties":{"refPath":{}}}}}},"required":["rootSequence","destinationSequence","inBinding"]} as const;
 const S_epic_get_position = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"control_rig_asset_path":{"type":"string"},"control_name":{"type":"string"},"frame":{"type":"integer"}},"required":["sequence","control_rig_asset_path","control_name","frame"]} as const;
 const S_epic_get_post_roll_frames = {"properties":{"section":{"type":"object","properties":{"refPath":{}}}},"required":["section"]} as const;
 const S_epic_get_pre_roll_frames = {"properties":{"section":{"type":"object","properties":{"refPath":{}}}},"required":["section"]} as const;
+const S_epic_get_preview_bone_transform = {"properties":{"skeletalMesh":{"type":"object","properties":{"refPath":{}}},"boneName":{"type":"string"},"bWorldSpace":{"type":"boolean"}},"required":["skeletalMesh","boneName"]} as const;
 const S_epic_get_preview_language = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}}},"required":["sequence"]} as const;
+const S_epic_get_preview_mesh = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"sourceOrTarget":{"type":"string","enum":["Source","Target"]}},"required":["retargeter","sourceOrTarget"]} as const;
 const S_epic_get_priority_order = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"control_rig_asset_path":{"type":"string"}},"required":["sequence","control_rig_asset_path"]} as const;
+const S_epic_get_property_override_paths = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"inOverrideSetName":{"type":"string"},"inOpName":{"type":"string"}},"required":["retargeter","inOverrideSetName","inOpName"]} as const;
+const S_epic_get_property_override_value = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"inOverrideSetName":{"type":"string"},"inOpName":{"type":"string"},"inPropertyPath":{"type":"string"}},"required":["retargeter","inOverrideSetName","inOpName","inPropertyPath"]} as const;
+const S_epic_get_ref_pose_transform_of_bone = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"boneName":{"type":"string"}},"required":["iKRig","boneName"]} as const;
+const S_epic_get_reference_pose_bone_transform = {"properties":{"skeletalMesh":{"type":"object","properties":{"refPath":{}}},"boneName":{"type":"string"},"bComponentSpace":{"type":"boolean"}},"required":["skeletalMesh","boneName"]} as const;
+const S_epic_get_retarget_chain_end_bone = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"chainName":{"type":"string"}},"required":["iKRig","chainName"]} as const;
+const S_epic_get_retarget_chain_goal = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"chainName":{"type":"string"}},"required":["iKRig","chainName"]} as const;
+const S_epic_get_retarget_chain_start_bone = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"chainName":{"type":"string"}},"required":["iKRig","chainName"]} as const;
+const S_epic_get_retarget_chains = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}}},"required":["iKRig"]} as const;
+const S_epic_get_retarget_definition = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}}},"required":["iKRig"]} as const;
+const S_epic_get_retarget_op_enabled = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"inRetargetOpIndex":{"type":"integer"}},"required":["retargeter","inRetargetOpIndex"]} as const;
+const S_epic_get_retarget_op_types = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}}},"required":["retargeter"]} as const;
+const S_epic_get_retarget_pose_bone_rotation_offsets = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"poseName":{"type":"string"},"sourceOrTarget":{"type":"string","enum":["Source","Target"]}},"required":["retargeter","poseName","sourceOrTarget"]} as const;
+const S_epic_get_retarget_pose_op_settings = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"}},"required":["retargeter","opName"]} as const;
+const S_epic_get_retarget_pose_root_offset = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"poseName":{"type":"string"},"sourceOrTarget":{"type":"string","enum":["Source","Target"]}},"required":["retargeter","poseName","sourceOrTarget"]} as const;
+const S_epic_get_retarget_poses = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"sourceOrTarget":{"type":"string","enum":["Source","Target"]}},"required":["retargeter","sourceOrTarget"]} as const;
+const S_epic_get_retarget_root = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}}},"required":["iKRig"]} as const;
+const S_epic_get_retargeter_unsettable_fields = {"properties":{"inRetargeter":{"type":"object","properties":{"refPath":{}}}},"required":["inRetargeter"]} as const;
 const S_epic_get_root_folders = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}}},"required":["sequence"]} as const;
 const S_epic_get_root_folders_in_sequence = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}}},"required":["sequence"]} as const;
+const S_epic_get_root_motion_bone = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}}},"required":["iKRig"]} as const;
+const S_epic_get_root_motion_op_settings = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"}},"required":["retargeter","opName"]} as const;
+const S_epic_get_root_motion_op_source_root_bone = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"}},"required":["retargeter","opName"]} as const;
+const S_epic_get_root_motion_op_target_pelvis_bone = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"}},"required":["retargeter","opName"]} as const;
+const S_epic_get_root_motion_op_target_root_bone = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"}},"required":["retargeter","opName"]} as const;
+const S_epic_get_root_offset_in_retarget_pose = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"sourceOrTarget":{"type":"string","enum":["Source","Target"]}},"required":["retargeter","sourceOrTarget"]} as const;
+const S_epic_get_rotation_offset_for_retarget_pose_bone = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"boneName":{"type":"string"},"sourceOrTarget":{"type":"string","enum":["Source","Target"]}},"required":["retargeter","boneName","sourceOrTarget"]} as const;
 const S_epic_get_rotator = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"control_rig_asset_path":{"type":"string"},"control_name":{"type":"string"},"frame":{"type":"integer"}},"required":["sequence","control_rig_asset_path","control_name","frame"]} as const;
+const S_epic_get_run_ikrig_op_settings = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"}},"required":["retargeter","opName"]} as const;
 const S_epic_get_safe_frame_size = {"properties":{"frameName":{"type":"string"}},"required":["frameName"]} as const;
 const S_epic_get_scale = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"control_rig_asset_path":{"type":"string"},"control_name":{"type":"string"},"frame":{"type":"integer"}},"required":["sequence","control_rig_asset_path","control_name","frame"]} as const;
+const S_epic_get_scale_goals_op_settings = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"}},"required":["retargeter","opName"]} as const;
+const S_epic_get_scale_source_op_settings = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"}},"required":["retargeter","opName"]} as const;
 const S_epic_get_section_blend_type = {"properties":{"section":{"type":"object","properties":{"refPath":{}}}},"required":["section"]} as const;
 const S_epic_get_section_completion_mode = {"properties":{"section":{"type":"object","properties":{"refPath":{}}}},"required":["section"]} as const;
 const S_epic_get_section_condition = {"properties":{"section":{"type":"object","properties":{"refPath":{}}}},"required":["section"]} as const;
@@ -519,6 +663,7 @@ const S_epic_get_sections_for_nodes = {"properties":{"nodes":{"type":"array","it
 const S_epic_get_sections_for_nodes__1 = {"properties":{"nodes":{"type":"array","items":{"type":"object","properties":{"sessionId":{"type":"string"},"rootSequencePath":{"type":"string"},"focusedSequencePath":{"type":"string"},"focusedTemplateId":{"type":"integer"},"nodePath":{"type":"string"},"nodeType":{"type":"string"},"label":{"type":"string"}}}}},"required":["nodes"]} as const;
 const S_epic_get_selected_bindings = {"properties":{}} as const;
 const S_epic_get_selected_bindings__level_sequence_editor_blueprint_library = {"properties":{}} as const;
+const S_epic_get_selected_bones = {"properties":{"skeletalMesh":{"type":"object","properties":{"refPath":{}}}},"required":["skeletalMesh"]} as const;
 const S_epic_get_selected_channels = {"properties":{}} as const;
 const S_epic_get_selected_channels__level_sequence_editor_blueprint_library = {"properties":{}} as const;
 const S_epic_get_selected_control_rig_controls = {"properties":{"controlRig":{"type":"object","properties":{"refPath":{}}}},"required":["controlRig"]} as const;
@@ -526,6 +671,8 @@ const S_epic_get_selected_controls = {"properties":{"sequence":{"type":"object",
 const S_epic_get_selected_folders = {"properties":{}} as const;
 const S_epic_get_selected_folders__level_sequence_editor_blueprint_library = {"properties":{}} as const;
 const S_epic_get_selected_key_channels = {"properties":{}} as const;
+const S_epic_get_selected_key_error = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}}},"required":["sequence"]} as const;
+const S_epic_get_selected_key_tangents = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}}},"required":["sequence"]} as const;
 const S_epic_get_selected_sections = {"properties":{}} as const;
 const S_epic_get_selected_sections__level_sequence_editor_blueprint_library = {"properties":{}} as const;
 const S_epic_get_selected_tracks = {"properties":{}} as const;
@@ -538,8 +685,10 @@ const S_epic_get_selection_set_infos = {"properties":{}} as const;
 const S_epic_get_selection_sets = {"properties":{"bAddIfDoesNotExist":{"type":"boolean"}}} as const;
 const S_epic_get_sequence_flags = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}}},"required":["sequence"]} as const;
 const S_epic_get_sequence_lock_state = {"properties":{}} as const;
+const S_epic_get_set_transform_solver_settings = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"solverIndex":{"type":"integer"}},"required":["iKRig","solverIndex"]} as const;
 const S_epic_get_show_curve = {"properties":{"channel":{"type":"object","properties":{"section":{"type":"object","properties":{"refPath":{}}},"channelType":{"type":"string","enum":["Float","Double"]},"channelIndex":{"type":"integer"},"channelName":{"type":"string"}}}},"required":["channel"]} as const;
 const S_epic_get_skeletal_animation_match_settings = {"properties":{"section":{"type":"object","properties":{"refPath":{}}}},"required":["section"]} as const;
+const S_epic_get_skeletal_mesh = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}}},"required":["iKRig"]} as const;
 const S_epic_get_skeletal_mesh_component_world_transform = {"properties":{"levelSequence":{"type":"object","properties":{"refPath":{}}},"skeletalMeshComponent":{"type":"object","properties":{"refPath":{}}},"frame":{"type":"object","properties":{"value":{"type":"integer"}}},"timeUnit":{"type":"string","enum":["DisplayRate","TickResolution"]},"referenceName":{"type":"string"}},"required":["levelSequence","skeletalMeshComponent","frame"]} as const;
 const S_epic_get_skeletal_mesh_component_world_transforms = {"properties":{"levelSequence":{"type":"object","properties":{"refPath":{}}},"skeletalMeshComponent":{"type":"object","properties":{"refPath":{}}},"frames":{"type":"array","items":{"type":"object","properties":{"value":{"type":"integer"}}}},"timeUnit":{"type":"string","enum":["DisplayRate","TickResolution"]},"referenceName":{"type":"string"}},"required":["levelSequence","skeletalMeshComponent","frames"]} as const;
 const S_epic_get_skeletal_mesh_component_world_transforms_async = {"properties":{"levelSequence":{"type":"object","properties":{"refPath":{}}},"skeletalMeshComponent":{"type":"object","properties":{"refPath":{}}},"frames":{"type":"array","items":{"type":"object","properties":{"value":{"type":"integer"}}}},"timeUnit":{"type":"string","enum":["DisplayRate","TickResolution"]},"referenceName":{"type":"string"}},"required":["levelSequence","skeletalMeshComponent","frames"]} as const;
@@ -549,16 +698,29 @@ const S_epic_get_socket_bone = {"properties":{"mesh":{"type":"object","propertie
 const S_epic_get_socket_bone__1 = {"properties":{"mesh":{"type":"object","properties":{"refPath":{}}},"socketName":{"type":"string"}},"required":["mesh","socketName"]} as const;
 const S_epic_get_socket_names = {"properties":{"mesh":{"type":"object","properties":{"refPath":{}}}},"required":["mesh"]} as const;
 const S_epic_get_socket_names__1 = {"properties":{"mesh":{"type":"object","properties":{"refPath":{}}}},"required":["mesh"]} as const;
+const S_epic_get_socket_properties = {"properties":{"skeletalMesh":{"type":"object","properties":{"refPath":{}}},"socketName":{"type":"string"}},"required":["skeletalMesh","socketName"]} as const;
 const S_epic_get_socket_transform = {"properties":{"mesh":{"type":"object","properties":{"refPath":{}}},"socket_name":{"type":"string"}},"required":["mesh","socket_name"]} as const;
 const S_epic_get_socket_transform__1 = {"properties":{"mesh":{"type":"object","properties":{"refPath":{}}},"socketName":{"type":"string"}},"required":["mesh","socketName"]} as const;
 const S_epic_get_soloed_nodes = {"properties":{}} as const;
 const S_epic_get_soloed_nodes__1 = {"properties":{}} as const;
+const S_epic_get_solver_enabled = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"solverIndex":{"type":"integer"}},"required":["iKRig","solverIndex"]} as const;
+const S_epic_get_solver_name = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"solverIndex":{"type":"integer"}},"required":["iKRig","solverIndex"]} as const;
+const S_epic_get_solver_type = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"solverIndex":{"type":"integer"}},"required":["iKRig","solverIndex"]} as const;
+const S_epic_get_solver_types = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}}},"required":["iKRig"]} as const;
 const S_epic_get_sorting_order = {"properties":{"folder":{"type":"object","properties":{"refPath":{}}}},"required":["folder"]} as const;
+const S_epic_get_source_chain = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"inTargetChainName":{"type":"string"},"inOpName":{"type":"string"}},"required":["retargeter","inTargetChainName"]} as const;
 const S_epic_get_space_channel = {"properties":{"inSequence":{"type":"object","properties":{"refPath":{}}},"inControlRig":{"type":"object","properties":{"refPath":{}}},"inControlName":{"type":"string"},"bCreateIfNeeded":{"type":"boolean"}},"required":["inSequence","inControlRig","inControlName"]} as const;
+const S_epic_get_speed_planting_op_settings = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"}},"required":["retargeter","opName"]} as const;
+const S_epic_get_start_bone = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"solverIndex":{"type":"integer"}},"required":["iKRig","solverIndex"]} as const;
 const S_epic_get_start_frame = {"properties":{"section":{"type":"object","properties":{"refPath":{}}}},"required":["section"]} as const;
+const S_epic_get_stretch_chain_op_settings = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"}},"required":["retargeter","opName"]} as const;
+const S_epic_get_stretch_limb_bone_settings = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"solverIndex":{"type":"integer"},"inBoneName":{"type":"string"}},"required":["iKRig","solverIndex","inBoneName"]} as const;
+const S_epic_get_stretch_limb_solver_settings = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"solverIndex":{"type":"integer"}},"required":["iKRig","solverIndex"]} as const;
+const S_epic_get_stride_warping_op_settings = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"}},"required":["retargeter","opName"]} as const;
 const S_epic_get_sub_sequence_hierarchy = {"properties":{}} as const;
 const S_epic_get_sub_sequence_hierarchy__level_sequence_editor_blueprint_library = {"properties":{}} as const;
 const S_epic_get_supported_blender_systems = {"properties":{"track":{"type":"object","properties":{"refPath":{}}}},"required":["track"]} as const;
+const S_epic_get_target_ikrig_for_op = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"inOpName":{"type":"string"}},"required":["retargeter","inOpName"]} as const;
 const S_epic_get_thumbnail_reference_offset = {"properties":{"section":{"type":"object","properties":{"refPath":{}}}},"required":["section"]} as const;
 const S_epic_get_tick_resolution = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}}},"required":["sequence"]} as const;
 const S_epic_get_tick_resolution__movie_scene_sequence_extensions = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}}},"required":["sequence"]} as const;
@@ -583,6 +745,12 @@ const S_epic_get_transform = {"properties":{"sequence":{"type":"object","propert
 const S_epic_get_transform_mask = {"properties":{"section":{"type":"object","properties":{"refPath":{}}}},"required":["section"]} as const;
 const S_epic_get_validation_rules = {"properties":{}} as const;
 const S_epic_get_variable = {"properties":{"control_rig":{"type":"object","properties":{"refPath":{}}},"name":{"type":"string"}},"required":["control_rig","name"]} as const;
+const S_epic_get_variable_bound_to_property_override = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"inOverrideSetName":{"type":"string"},"inOpName":{"type":"string"},"inPropertyPath":{"type":"string"}},"required":["retargeter","inOverrideSetName","inOpName","inPropertyPath"]} as const;
+const S_epic_get_variable_default_value = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"inVariableName":{"type":"string"}},"required":["retargeter","inVariableName"]} as const;
+const S_epic_get_variable_exists = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"inVariableName":{"type":"string"}},"required":["retargeter","inVariableName"]} as const;
+const S_epic_get_variable_names = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}}},"required":["retargeter"]} as const;
+const S_epic_get_variable_value_type = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"inVariableName":{"type":"string"}},"required":["retargeter","inVariableName"]} as const;
+const S_epic_get_variable_value_type_object = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"inVariableName":{"type":"string"}},"required":["retargeter","inVariableName"]} as const;
 const S_epic_get_vector2d = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"control_rig_asset_path":{"type":"string"},"control_name":{"type":"string"},"frame":{"type":"integer"}},"required":["sequence","control_rig_asset_path","control_name","frame"]} as const;
 const S_epic_get_vertex_count = {"properties":{"mesh":{"type":"object","properties":{"refPath":{}}},"lod_index":{"type":"integer"}},"required":["mesh"]} as const;
 const S_epic_get_vertex_count__1 = {"properties":{"mesh":{"type":"object","properties":{"refPath":{}}},"lodIndex":{"type":"integer"}},"required":["mesh"]} as const;
@@ -590,6 +758,8 @@ const S_epic_get_view_range = {"properties":{"sequence":{"type":"object","proper
 const S_epic_get_view_range_end = {"properties":{"inSequence":{"type":"object","properties":{"refPath":{}}}},"required":["inSequence"]} as const;
 const S_epic_get_view_range_start = {"properties":{"inSequence":{"type":"object","properties":{"refPath":{}}}},"required":["inSequence"]} as const;
 const S_epic_get_visible_control_rigs = {"properties":{}} as const;
+const S_epic_get_weapon_goals_op_bone = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"},"inWeaponBone":{"type":"string","enum":["LeftWeapon","RightWeapon","LeftHandAttach","RightHandAttach","LeftHand","RightHand","IKHandLeft","IKHandRight","HandGun"]}},"required":["retargeter","opName","inWeaponBone"]} as const;
+const S_epic_get_weapon_goals_op_settings = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"}},"required":["retargeter","opName"]} as const;
 const S_epic_get_work_range = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}}},"required":["sequence"]} as const;
 const S_epic_get_work_range_end = {"properties":{"inSequence":{"type":"object","properties":{"refPath":{}}}},"required":["inSequence"]} as const;
 const S_epic_get_work_range_start = {"properties":{"inSequence":{"type":"object","properties":{"refPath":{}}}},"required":["inSequence"]} as const;
@@ -597,14 +767,17 @@ const S_epic_get_world_space_reference_key = {"properties":{}} as const;
 const S_epic_get_world_transform = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"control_rig_asset_path":{"type":"string"},"control_name":{"type":"string"},"frame":{"type":"integer"}},"required":["sequence","control_rig_asset_path","control_name","frame"]} as const;
 const S_epic_group_sections = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"sections":{"type":"array","items":{"type":"object","properties":{"refPath":{}}}}},"required":["sequence","sections"]} as const;
 const S_epic_has_control_rig_pose_in_clipboard = {"properties":{}} as const;
+const S_epic_has_control_rig_world_pose_in_clipboard = {"properties":{}} as const;
 const S_epic_has_default = {"properties":{"channel":{"type":"object","properties":{"section":{"type":"object","properties":{"refPath":{}}},"channelType":{"type":"string","enum":["Float","Double"]},"channelIndex":{"type":"integer"},"channelName":{"type":"string"}}}},"required":["channel"]} as const;
 const S_epic_has_end_frame = {"properties":{"section":{"type":"object","properties":{"refPath":{}}}},"required":["section"]} as const;
+const S_epic_has_property_override = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"inOverrideSetName":{"type":"string"},"inOpName":{"type":"string"},"inPropertyPath":{"type":"string"}},"required":["retargeter","inOverrideSetName","inOpName","inPropertyPath"]} as const;
 const S_epic_has_section_end_frame = {"properties":{"section":{"type":"object","properties":{"refPath":{}}}},"required":["section"]} as const;
 const S_epic_has_section_start_frame = {"properties":{"section":{"type":"object","properties":{"refPath":{}}}},"required":["section"]} as const;
 const S_epic_has_selection_range = {"properties":{}} as const;
 const S_epic_has_start_frame = {"properties":{"section":{"type":"object","properties":{"refPath":{}}}},"required":["section"]} as const;
 const S_epic_hide_all_controls = {"properties":{"section":{"type":"object","properties":{"refPath":{}}}},"required":["section"]} as const;
 const S_epic_hide_all_controls__control_rig_sequencer_editor_library = {"properties":{"inSection":{"type":"object","properties":{"refPath":{}}}},"required":["inSection"]} as const;
+const S_epic_import_anim_sequence_transforms = {"properties":{"transformTrack":{"type":"object","properties":{"refPath":{}}},"animSequence":{"type":"object","properties":{"refPath":{}}},"startFrame":{"type":"object","properties":{"value":{"type":"integer"}}},"timeUnit":{"type":"string","enum":["DisplayRate","TickResolution"]}},"required":["transformTrack","animSequence","startFrame"]} as const;
 const S_epic_import_bones_from_asset = {"properties":{"control_rig":{"type":"object","properties":{"refPath":{}}},"skeletal_mesh":{"type":"object","properties":{"refPath":{}}}},"required":["control_rig","skeletal_mesh"]} as const;
 const S_epic_import_fbx = {"properties":{"world":{"type":"object","properties":{"refPath":{}}},"sequence":{"type":"object","properties":{"refPath":{}}},"bindings":{"type":"array","items":{"type":"object","properties":{"bindingId":{"type":"string"},"sequence":{"type":"object","properties":{"refPath":{}}}}}},"import_settings":{"type":"object","properties":{"refPath":{}}},"fbx_file_path":{"type":"string"}},"required":["world","sequence","bindings","import_settings","fbx_file_path"]} as const;
 const S_epic_import_fbx_to_rig = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"control_rig_asset_path":{"type":"string"},"import_file_path":{"type":"string"},"selected_controls":{"type":"array","items":{"type":"string"}}},"required":["sequence","control_rig_asset_path","import_file_path","selected_controls"]} as const;
@@ -615,7 +788,12 @@ const S_epic_import_file__1 = {"properties":{"folderPath":{"type":"string"},"ass
 const S_epic_import_level_sequence_edl = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"importFilename":{"type":"string"}},"required":["sequence","importFilename"]} as const;
 const S_epic_import_level_sequence_fbx = {"properties":{"inWorld":{"type":"object","properties":{"refPath":{}}},"inSequence":{"type":"object","properties":{"refPath":{}}},"inBindings":{"type":"array","items":{"type":"object","properties":{"bindingId":{"type":"string"},"sequence":{"type":"object","properties":{"refPath":{}}}}}},"inImportFBXSettings":{"type":"object","properties":{"refPath":{}}},"inImportFilename":{"type":"string"},"actorContext":{"type":"object","properties":{"refPath":{}}}},"required":["inWorld","inSequence","inBindings","inImportFBXSettings","inImportFilename"]} as const;
 const S_epic_import_level_sequence_fcpxml = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"importFilename":{"type":"string"}},"required":["sequence","importFilename"]} as const;
+const S_epic_import_lodfrom_file = {"properties":{"skeletalMesh":{"type":"object","properties":{"refPath":{}}},"lODIndex":{"type":"integer"},"filePath":{"type":"string"}},"required":["skeletalMesh","lODIndex","filePath"]} as const;
+const S_epic_import_morph_target_from_file = {"properties":{"skeletalMesh":{"type":"object","properties":{"refPath":{}}},"lODIndex":{"type":"integer"},"filePath":{"type":"string"},"morphTargetName":{"type":"string"}},"required":["skeletalMesh","lODIndex","filePath","morphTargetName"]} as const;
+const S_epic_import_retarget_pose_from_anim_sequence = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"sequence":{"type":"object","properties":{"refPath":{}}},"frame":{"type":"integer"},"sourceOrTarget":{"type":"string","enum":["Source","Target"]},"newRetargetPoseName":{"type":"string"}},"required":["retargeter","sequence","frame","sourceOrTarget"]} as const;
+const S_epic_import_retarget_pose_from_pose_asset = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"poseAsset":{"type":"object","properties":{"refPath":{}}},"poseName":{"type":"string"},"sourceOrTarget":{"type":"string","enum":["Source","Target"]},"newRetargetPoseName":{"type":"string"}},"required":["retargeter","poseAsset","poseName","sourceOrTarget"]} as const;
 const S_epic_import_selection_sets_from_json = {"properties":{"json":{"type":"string"}},"required":["json"]} as const;
+const S_epic_import_skin_weight_profile_from_file = {"properties":{"skeletalMesh":{"type":"object","properties":{"refPath":{}}},"lODIndex":{"type":"integer"},"filePath":{"type":"string"},"profileName":{"type":"string"}},"required":["skeletalMesh","lODIndex","filePath","profileName"]} as const;
 const S_epic_invert_input_pose = {"properties":{"bSelectionOnly":{"type":"boolean"},"bIncludeChannels":{"type":"boolean"}},"required":["bSelectionOnly","bIncludeChannels"]} as const;
 const S_epic_is_animation_mode_tool_open = {"properties":{"tool":{"type":"string","enum":["PoseLibrary","AnimLayers","SelectionSets","Tween","Constraints","Snapper","MotionTrails","Details","Outliner"]}},"required":["tool"]} as const;
 const S_epic_is_camera_cut_locked = {"properties":{}} as const;
@@ -632,6 +810,8 @@ const S_epic_is_edit_pivot_tool_active = {"properties":{}} as const;
 const S_epic_is_film_overlay_frame_enabled = {"properties":{"frameName":{"type":"string"}},"required":["frameName"]} as const;
 const S_epic_is_fk_control_rig = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"control_rig_asset_path":{"type":"string"}},"required":["sequence","control_rig_asset_path"]} as const;
 const S_epic_is_fkcontrol_rig = {"properties":{"inControlRig":{"type":"object","properties":{"refPath":{}}}},"required":["inControlRig"]} as const;
+const S_epic_is_goal_connected_to_any_solver = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"goalName":{"type":"string"}},"required":["iKRig","goalName"]} as const;
+const S_epic_is_goal_connected_to_solver = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"goalName":{"type":"string"},"solverIndex":{"type":"integer"}},"required":["iKRig","goalName","solverIndex"]} as const;
 const S_epic_is_layered_control_rig = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"control_rig_asset_path":{"type":"string"}},"required":["sequence","control_rig_asset_path"]} as const;
 const S_epic_is_layered_control_rig__control_rig_sequencer_editor_library = {"properties":{"inControlRig":{"type":"object","properties":{"refPath":{}}}},"required":["inControlRig"]} as const;
 const S_epic_is_level_sequence_locked = {"properties":{}} as const;
@@ -647,10 +827,12 @@ const S_epic_is_playing = {"properties":{}} as const;
 const S_epic_is_playing__level_sequence_editor_blueprint_library = {"properties":{}} as const;
 const S_epic_is_row_deactivated = {"properties":{"track":{"type":"object","properties":{"refPath":{}}},"rowIndex":{"type":"integer"}},"required":["track","rowIndex"]} as const;
 const S_epic_is_sequence_locked = {"properties":{}} as const;
+const S_epic_is_skeletal_mesh_compatible = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"skeletalMeshToCheck":{"type":"object","properties":{"refPath":{}}}},"required":["iKRig","skeletalMeshToCheck"]} as const;
 const S_epic_is_time_posing_active = {"properties":{"levelSequence":{"type":"object","properties":{"refPath":{}}}},"required":["levelSequence"]} as const;
 const S_epic_is_track_filter_active = {"properties":{"name":{"type":"string"}},"required":["name"]} as const;
 const S_epic_is_track_filter_active__level_sequence_editor_blueprint_library = {"properties":{"trackFilterName":{"type":"string"}},"required":["trackFilterName"]} as const;
 const S_epic_is_valid = {"properties":{"inBinding":{"type":"object","properties":{"bindingId":{"type":"string"},"sequence":{"type":"object","properties":{"refPath":{}}}}}},"required":["inBinding"]} as const;
+const S_epic_is_viewport_selection_limited = {"properties":{}} as const;
 const S_epic_isolate_linked_anim_track = {"properties":{"inBinding":{"type":"object","properties":{"bindingId":{"type":"string"},"sequence":{"type":"object","properties":{"refPath":{}}}}},"bIsolate":{"type":"boolean"}},"required":["inBinding","bIsolate"]} as const;
 const S_epic_isolate_linked_anim_tracks_for_all_bindings = {"properties":{"bIsolate":{"type":"boolean"}},"required":["bIsolate"]} as const;
 const S_epic_key_control_rig_section_weight = {"properties":{"inSection":{"type":"object","properties":{"refPath":{}}},"frame":{"type":"object","properties":{"value":{"type":"integer"}}},"weight":{"type":"number"},"timeUnit":{"type":"string","enum":["DisplayRate","TickResolution"]}},"required":["inSection","frame","weight"]} as const;
@@ -662,12 +844,20 @@ const S_epic_key_controls_at_frames__control_rig_sequencer_editor_library = {"pr
 const S_epic_key_selection_set = {"properties":{"id":{"type":"string"}},"required":["id"]} as const;
 const S_epic_link_anim_sequence = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"anim_sequence":{"type":"object","properties":{"refPath":{}}},"binding":{"type":"object","properties":{"bindingId":{"type":"string"},"sequence":{"type":"object","properties":{"refPath":{}}}}}},"required":["sequence","anim_sequence","binding"]} as const;
 const S_epic_link_anim_sequence__sequencer_tools_function_library = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"animSequence":{"type":"object","properties":{"refPath":{}}},"exportOptions":{"type":"object","properties":{"refPath":{}}},"binding":{"type":"object","properties":{"bindingId":{"type":"string"},"sequence":{"type":"object","properties":{"refPath":{}}}}}},"required":["sequence","animSequence","exportOptions","binding"]} as const;
+const S_epic_list_bones = {"properties":{"skeletalMesh":{"type":"object","properties":{"refPath":{}}}},"required":["skeletalMesh"]} as const;
 const S_epic_list_component_sources = {"properties":{}} as const;
 const S_epic_list_data_types = {"properties":{}} as const;
 const S_epic_list_graphs = {"properties":{"control_rig":{"type":"object","properties":{"refPath":{}}}},"required":["control_rig"]} as const;
+const S_epic_list_lods = {"properties":{"skeletalMesh":{"type":"object","properties":{"refPath":{}}}},"required":["skeletalMesh"]} as const;
+const S_epic_list_material_slots = {"properties":{"skeletalMesh":{"type":"object","properties":{"refPath":{}}}},"required":["skeletalMesh"]} as const;
+const S_epic_list_morph_targets = {"properties":{"skeletalMesh":{"type":"object","properties":{"refPath":{}}}},"required":["skeletalMesh"]} as const;
 const S_epic_list_node_types = {"properties":{"deformer":{"type":"object","properties":{"refPath":{}}},"filter":{"type":"string"}},"required":["deformer","filter"]} as const;
 const S_epic_list_nodes = {"properties":{"control_rig":{"type":"object","properties":{"refPath":{}}},"graph":{"type":"object","properties":{"refPath":{}}}},"required":["control_rig","graph"]} as const;
+const S_epic_list_open_meshes = {"properties":{}} as const;
 const S_epic_list_pins = {"properties":{"control_rig":{"type":"object","properties":{"refPath":{}}},"node":{"type":"object","properties":{"refPath":{}}}},"required":["control_rig","node"]} as const;
+const S_epic_list_sections = {"properties":{"skeletalMesh":{"type":"object","properties":{"refPath":{}}},"lODIndex":{"type":"integer"}},"required":["skeletalMesh","lODIndex"]} as const;
+const S_epic_list_skin_weight_profiles = {"properties":{"skeletalMesh":{"type":"object","properties":{"refPath":{}}}},"required":["skeletalMesh"]} as const;
+const S_epic_list_sockets = {"properties":{"skeletalMesh":{"type":"object","properties":{"refPath":{}}}},"required":["skeletalMesh"]} as const;
 const S_epic_list_variables = {"properties":{"control_rig":{"type":"object","properties":{"refPath":{}}}},"required":["control_rig"]} as const;
 const S_epic_load_anim_into_rig = {"properties":{"cr_section":{"type":"object","properties":{"refPath":{}}},"anim_sequence_path":{"type":"string"},"start_frame":{"type":"integer"},"reset_controls":{"type":"boolean"},"key_reduce":{"type":"boolean"},"tolerance":{"type":"number"}},"required":["cr_section","anim_sequence_path"]} as const;
 const S_epic_load_anim_sequence_into_control_rig_section_with_range = {"properties":{"movieSceneSection":{"type":"object","properties":{"refPath":{}}},"animSequence":{"type":"object","properties":{"refPath":{}}},"skelMeshComp":{"type":"object","properties":{"refPath":{}}},"inStartFrame":{"type":"object","properties":{"value":{"type":"integer"}}},"bUseCustomAnimRange":{"type":"boolean"},"animStartRange":{"type":"object","properties":{"value":{"type":"integer"}}},"animEndRange":{"type":"object","properties":{"value":{"type":"integer"}}},"timeUnit":{"type":"string","enum":["DisplayRate","TickResolution"]},"bKeyReduce":{"type":"boolean"},"tolerance":{"type":"number"},"interpolation":{"type":"string","enum":["Auto","User","Break","Linear","Constant","SmartAuto"]},"bResetControls":{"type":"boolean"},"bOntoSelectedControls":{"type":"boolean"}},"required":["movieSceneSection","animSequence","skelMeshComp","inStartFrame","bUseCustomAnimRange","animStartRange","animEndRange"]} as const;
@@ -677,11 +867,16 @@ const S_epic_match_skeletal_animation_section = {"properties":{"section":{"type"
 const S_epic_merge_anim_layers = {"properties":{"indices":{"type":"array","items":{"type":"integer"}}},"required":["indices"]} as const;
 const S_epic_merge_anim_layers_with_settings = {"properties":{"indices":{"type":"array","items":{"type":"integer"}},"mergeAnimLayerSettings":{"type":"object","properties":{"bakingKeySettings":{"type":"string","enum":["KeysOnly","AllFrames"]},"frameIncrement":{"type":"integer"},"bReduceKeys":{"type":"boolean"},"tolerancePercentage":{"type":"number"}}}},"required":["indices","mergeAnimLayerSettings"]} as const;
 const S_epic_merge_anim_layers_with_settings_async = {"properties":{"indices":{"type":"array","items":{"type":"integer"}},"mergeAnimLayerSettings":{"type":"object","properties":{"bakingKeySettings":{"type":"string","enum":["KeysOnly","AllFrames"]},"frameIncrement":{"type":"integer"},"bReduceKeys":{"type":"boolean"},"tolerancePercentage":{"type":"number"}}}},"required":["indices","mergeAnimLayerSettings"]} as const;
+const S_epic_mirror_retarget_chain = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"chainName":{"type":"string"}},"required":["iKRig","chainName"]} as const;
 const S_epic_mirror_selected_controls = {"properties":{}} as const;
 const S_epic_mirror_selected_controls__control_rig_sequencer_editor_library = {"properties":{}} as const;
 const S_epic_mirror_unselected_controls = {"properties":{}} as const;
 const S_epic_move_constraint_key = {"properties":{"constraint":{"type":"object","properties":{"refPath":{}}},"constraintSection":{"type":"object","properties":{"refPath":{}}},"inTime":{"type":"object","properties":{"value":{"type":"integer"}}},"inNewTime":{"type":"object","properties":{"value":{"type":"integer"}}},"timeUnit":{"type":"string","enum":["DisplayRate","TickResolution"]}},"required":["constraint","constraintSection","inTime","inNewTime"]} as const;
+const S_epic_move_constraint_to_index = {"properties":{"world":{"type":"object","properties":{"refPath":{}}},"constraint":{"type":"object","properties":{"refPath":{}}},"index":{"type":"integer"}},"required":["world","constraint","index"]} as const;
 const S_epic_move_control_rig_space = {"properties":{"inSequence":{"type":"object","properties":{"refPath":{}}},"inControlRig":{"type":"object","properties":{"refPath":{}}},"inControlName":{"type":"string"},"inTime":{"type":"object","properties":{"value":{"type":"integer"}}},"inNewTime":{"type":"object","properties":{"value":{"type":"integer"}}},"timeUnit":{"type":"string","enum":["DisplayRate","TickResolution"]}},"required":["inSequence","inControlRig","inControlName","inTime","inNewTime"]} as const;
+const S_epic_move_retarget_chain = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"chainName":{"type":"string"},"newIndex":{"type":"integer"}},"required":["iKRig","chainName","newIndex"]} as const;
+const S_epic_move_retarget_op_in_stack = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"inOpToMoveIndex":{"type":"integer"},"inTargetIndex":{"type":"integer"}},"required":["retargeter","inOpToMoveIndex","inTargetIndex"]} as const;
+const S_epic_move_solver_in_stack = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"solverToMoveIndex":{"type":"integer"},"targetSolverIndex":{"type":"integer"}},"required":["iKRig","solverToMoveIndex","targetSolverIndex"]} as const;
 const S_epic_move_space = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"control_rig_asset_path":{"type":"string"},"control_name":{"type":"string"},"old_frame":{"type":"integer"},"new_frame":{"type":"integer"}},"required":["sequence","control_rig_asset_path","control_name","old_frame","new_frame"]} as const;
 const S_epic_open_cinematic_viewport = {"properties":{}} as const;
 const S_epic_open_curve_editor = {"properties":{}} as const;
@@ -693,6 +888,7 @@ const S_epic_paste_bindings = {"properties":{"paste_token":{"type":"string"},"se
 const S_epic_paste_bindings_from_text = {"properties":{"textToImport":{"type":"string"},"pasteBindingsParams":{"type":"object","properties":{"bindings":{"type":"array","items":{"type":"object","properties":{"bindingId":{"type":"string"},"sequence":{"type":"object","properties":{"refPath":{}}}}}},"parentFolder":{"type":"object","properties":{"refPath":{}}},"folders":{"type":"array","items":{"type":"object","properties":{"refPath":{}}}},"bDuplicateExistingActors":{"type":"boolean"},"pastedActors":{"type":"object"}}}},"required":["textToImport","pasteBindingsParams"]} as const;
 const S_epic_paste_control_rig_pose_asset = {"properties":{"poseAsset":{"type":"object","properties":{"refPath":{}}},"controlRig":{"type":"object","properties":{"refPath":{}}},"bKey":{"type":"boolean"},"bMirror":{"type":"boolean"},"bAdditive":{"type":"boolean"}},"required":["poseAsset","controlRig"]} as const;
 const S_epic_paste_control_rig_pose_from_clipboard = {"properties":{"bMirror":{"type":"boolean"}}} as const;
+const S_epic_paste_control_rig_world_pose_from_clipboard = {"properties":{"bRelative":{"type":"boolean"}}} as const;
 const S_epic_paste_folders = {"properties":{"paste_token":{"type":"string"},"sequence":{"type":"object","properties":{"refPath":{}}},"parent_folder":{"type":"object","properties":{"refPath":{}}}},"required":["paste_token","sequence"]} as const;
 const S_epic_paste_folders_from_text = {"properties":{"textToImport":{"type":"string"},"pasteFoldersParams":{"type":"object","properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"parentFolder":{"type":"object","properties":{"refPath":{}}}}}},"required":["textToImport","pasteFoldersParams"]} as const;
 const S_epic_paste_sections = {"properties":{"paste_token":{"type":"string"},"target_tracks":{"type":"array","items":{"type":"object","properties":{"refPath":{}}}},"paste_frame":{"type":"integer"}},"required":["paste_token","target_tracks"]} as const;
@@ -710,6 +906,7 @@ const S_epic_play = {"properties":{}} as const;
 const S_epic_play_async = {"properties":{}} as const;
 const S_epic_play_to = {"properties":{"frame":{"type":"integer"}},"required":["frame"]} as const;
 const S_epic_play_to_frame_async = {"properties":{"frame":{"type":"integer"},"timeoutSeconds":{"type":"number"}},"required":["frame"]} as const;
+const S_epic_read = {"properties":{"assetPath":{"type":"string"},"scope":{"type":"string"},"bIncludePositions":{"type":"boolean"}},"required":["assetPath"]} as const;
 const S_epic_rebake_linked_anim_sequences = {"properties":{"binding":{"type":"object","properties":{"bindingId":{"type":"string"},"sequence":{"type":"object","properties":{"refPath":{}}}}}},"required":["binding"]} as const;
 const S_epic_rebake_linked_anim_sequences_async = {"properties":{"binding":{"type":"object","properties":{"bindingId":{"type":"string"},"sequence":{"type":"object","properties":{"refPath":{}}}}}},"required":["binding"]} as const;
 const S_epic_rebind_component = {"properties":{"component_bindings":{"type":"array","items":{"type":"object","properties":{"bindingId":{"type":"string"},"sequence":{"type":"object","properties":{"refPath":{}}}}}},"component_name":{"type":"string"}},"required":["component_bindings","component_name"]} as const;
@@ -717,15 +914,19 @@ const S_epic_rebind_component__level_sequence_editor_subsystem = {"properties":{
 const S_epic_recreate_control_rig_with_new_settings = {"properties":{"inTrack":{"type":"object","properties":{"refPath":{}}},"inSettingsToOverride":{"type":"object"}},"required":["inTrack","inSettingsToOverride"]} as const;
 const S_epic_refresh_current_level_sequence_async = {"properties":{}} as const;
 const S_epic_refresh_sequence = {"properties":{}} as const;
+const S_epic_refresh_thumbnails = {"properties":{"sections":{"type":"array","items":{"type":"object","properties":{"refPath":{}}}}},"required":["sections"]} as const;
 const S_epic_remove = {"properties":{"inBinding":{"type":"object","properties":{"bindingId":{"type":"string"},"sequence":{"type":"object","properties":{"refPath":{}}}}}},"required":["inBinding"]} as const;
 const S_epic_remove_actors_from_binding = {"properties":{"actors":{"type":"array","items":{"type":"object","properties":{"refPath":{}}}},"binding":{"type":"object","properties":{"bindingId":{"type":"string"},"sequence":{"type":"object","properties":{"refPath":{}}}}}},"required":["actors","binding"]} as const;
 const S_epic_remove_actors_from_binding__level_sequence_editor_subsystem = {"properties":{"actors":{"type":"array","items":{"type":"object","properties":{"refPath":{}}}},"objectBinding":{"type":"object","properties":{"bindingId":{"type":"string"},"sequence":{"type":"object","properties":{"refPath":{}}}}}},"required":["actors","objectBinding"]} as const;
 const S_epic_remove_all_bindings = {"properties":{"binding":{"type":"object","properties":{"bindingId":{"type":"string"},"sequence":{"type":"object","properties":{"refPath":{}}}}}},"required":["binding"]} as const;
 const S_epic_remove_all_bindings__level_sequence_editor_subsystem = {"properties":{"objectBinding":{"type":"object","properties":{"bindingId":{"type":"string"},"sequence":{"type":"object","properties":{"refPath":{}}}}}},"required":["objectBinding"]} as const;
 const S_epic_remove_all_links = {"properties":{"deformer":{"type":"object","properties":{"refPath":{}}},"pinPath":{"type":"string"}},"required":["deformer","pinPath"]} as const;
+const S_epic_remove_all_ops = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}}},"required":["retargeter"]} as const;
+const S_epic_remove_all_property_overrides_from_set = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"inOverrideSetName":{"type":"string"}},"required":["retargeter","inOverrideSetName"]} as const;
 const S_epic_remove_binding = {"properties":{"binding":{"type":"object","properties":{"bindingId":{"type":"string"},"sequence":{"type":"object","properties":{"refPath":{}}}}}},"required":["binding"]} as const;
 const S_epic_remove_binding_tag = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"tag_name":{"type":"string"}},"required":["sequence","tag_name"]} as const;
 const S_epic_remove_binding_tag__movie_scene_binding_tag_extensions = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"tagName":{"type":"string"}},"required":["sequence","tagName"]} as const;
+const S_epic_remove_bone_setting = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"boneName":{"type":"string"},"solverIndex":{"type":"integer"}},"required":["iKRig","boneName","solverIndex"]} as const;
 const S_epic_remove_channel_key_at_frame = {"properties":{"section":{"type":"object","properties":{"refPath":{}}},"channelName":{"type":"string"},"frame":{"type":"integer"}},"required":["section","channelName","frame"]} as const;
 const S_epic_remove_channel_override = {"properties":{"section":{"type":"object","properties":{"refPath":{}}},"channelName":{"type":"string"}},"required":["section","channelName"]} as const;
 const S_epic_remove_child_folder = {"properties":{"targetFolder":{"type":"object","properties":{"refPath":{}}},"folderToRemove":{"type":"object","properties":{"refPath":{}}}},"required":["targetFolder","folderToRemove"]} as const;
@@ -736,6 +937,8 @@ const S_epic_remove_constraint = {"properties":{"world":{"type":"object","proper
 const S_epic_remove_control_rig_available_space = {"properties":{"controlRig":{"type":"object","properties":{"refPath":{}}},"controlName":{"type":"string"},"space":{"type":"object","properties":{"type":{"type":"string","enum":["None","Bone","Null","Space","Control","Curve","Reference","Connector","Socket","All"]},"name":{"type":"string"}}}},"required":["controlRig","controlName","space"]} as const;
 const S_epic_remove_control_rig_override = {"properties":{"controlRig":{"type":"object","properties":{"refPath":{}}},"controlName":{"type":"string"},"propertyPath":{"type":"string"}},"required":["controlRig","controlName","propertyPath"]} as const;
 const S_epic_remove_default = {"properties":{"channel":{"type":"object","properties":{"section":{"type":"object","properties":{"refPath":{}}},"channelType":{"type":"string","enum":["Float","Double"]},"channelIndex":{"type":"integer"},"channelName":{"type":"string"}}}},"required":["channel"]} as const;
+const S_epic_remove_filter_bone_op_bone_to_filter = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"},"inTargetBone":{"type":"string"}},"required":["retargeter","opName","inTargetBone"]} as const;
+const S_epic_remove_goal = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"goalName":{"type":"string"}},"required":["iKRig","goalName"]} as const;
 const S_epic_remove_graph = {"properties":{"deformer":{"type":"object","properties":{"refPath":{}}},"graphPath":{"type":"string"}},"required":["deformer","graphPath"]} as const;
 const S_epic_remove_graph_binding = {"properties":{"deformer":{"type":"object","properties":{"refPath":{}}},"graphPath":{"type":"string"},"bindingName":{"type":"string"}},"required":["deformer","graphPath","bindingName"]} as const;
 const S_epic_remove_invalid_bindings = {"properties":{"binding":{"type":"object","properties":{"bindingId":{"type":"string"},"sequence":{"type":"object","properties":{"refPath":{}}}}}},"required":["binding"]} as const;
@@ -745,19 +948,31 @@ const S_epic_remove_kernel_input_group = {"properties":{"deformer":{"type":"obje
 const S_epic_remove_key = {"properties":{"channel":{"type":"object","properties":{"section":{"type":"object","properties":{"refPath":{}}},"channelType":{"type":"string","enum":["Float","Double"]},"channelIndex":{"type":"integer"},"channelName":{"type":"string"}}},"key":{"type":"object","properties":{"channel":{"type":"object","properties":{"section":{"type":"object","properties":{"refPath":{}}},"channelType":{"type":"string","enum":["Float","Double"]},"channelIndex":{"type":"integer"},"channelName":{"type":"string"}}},"keyHandleId":{"type":"integer"}}}},"required":["channel","key"]} as const;
 const S_epic_remove_key_at_frame = {"properties":{"section":{"type":"object","properties":{"refPath":{}}},"channel_name":{"type":"string"},"frame":{"type":"integer"}},"required":["section","channel_name","frame"]} as const;
 const S_epic_remove_link = {"properties":{"deformer":{"type":"object","properties":{"refPath":{}}},"outputPinPath":{"type":"string"},"inputPinPath":{"type":"string"}},"required":["deformer","outputPinPath","inputPinPath"]} as const;
+const S_epic_remove_lod = {"properties":{"skeletalMesh":{"type":"object","properties":{"refPath":{}}},"lODIndex":{"type":"integer"}},"required":["skeletalMesh","lODIndex"]} as const;
 const S_epic_remove_loop_binding = {"properties":{"deformer":{"type":"object","properties":{"refPath":{}}},"nodePath":{"type":"string"},"bindingName":{"type":"string"}},"required":["deformer","nodePath","bindingName"]} as const;
+const S_epic_remove_material_slot = {"properties":{"skeletalMesh":{"type":"object","properties":{"refPath":{}}},"slotName":{"type":"string"}},"required":["skeletalMesh","slotName"]} as const;
+const S_epic_remove_morph_targets = {"properties":{"skeletalMesh":{"type":"object","properties":{"refPath":{}}},"morphTargetNames":{"type":"array","items":{"type":"string"}}},"required":["skeletalMesh","morphTargetNames"]} as const;
 const S_epic_remove_node_paths_from_node_group = {"properties":{"group":{"type":"object","properties":{"refPath":{}}},"paths":{"type":"array","items":{"type":"string"}}},"required":["group","paths"]} as const;
 const S_epic_remove_nodes = {"properties":{"deformer":{"type":"object","properties":{"refPath":{}}},"nodePaths":{"type":"array","items":{"type":"string"}}},"required":["deformer","nodePaths"]} as const;
 const S_epic_remove_nodes_from_node_group = {"properties":{"group":{"type":"object","properties":{"refPath":{}}},"nodes":{"type":"array","items":{"type":"object","properties":{"sessionId":{"type":"string"},"rootSequencePath":{"type":"string"},"focusedSequencePath":{"type":"string"},"focusedTemplateId":{"type":"integer"},"nodePath":{"type":"string"},"nodeType":{"type":"string"},"label":{"type":"string"}}}}},"required":["group","nodes"]} as const;
+const S_epic_remove_pin_bone_op_bone_pair = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"},"inBoneToCopyTo":{"type":"string"}},"required":["retargeter","opName","inBoneToCopyTo"]} as const;
+const S_epic_remove_property_override_from_op = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"inOverrideSetName":{"type":"string"},"inOpName":{"type":"string"},"inPropertyPath":{"type":"string"}},"required":["retargeter","inOverrideSetName","inOpName","inPropertyPath"]} as const;
 const S_epic_remove_resource = {"properties":{"deformer":{"type":"object","properties":{"refPath":{}}},"resourceName":{"type":"string"}},"required":["deformer","resourceName"]} as const;
+const S_epic_remove_retarget_chain = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"chainName":{"type":"string"}},"required":["iKRig","chainName"]} as const;
+const S_epic_remove_retarget_op = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"inOpIndex":{"type":"integer"}},"required":["retargeter","inOpIndex"]} as const;
+const S_epic_remove_retarget_override_set = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"inOverrideSetName":{"type":"string"}},"required":["retargeter","inOverrideSetName"]} as const;
+const S_epic_remove_retarget_pose = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"poseToRemove":{"type":"string"},"sourceOrTarget":{"type":"string","enum":["Source","Target"]}},"required":["retargeter","poseToRemove","sourceOrTarget"]} as const;
 const S_epic_remove_root_folder = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"folder":{"type":"object","properties":{"refPath":{}}}},"required":["sequence","folder"]} as const;
 const S_epic_remove_root_folder_from_sequence = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"folder":{"type":"object","properties":{"refPath":{}}}},"required":["sequence","folder"]} as const;
 const S_epic_remove_section = {"properties":{"track":{"type":"object","properties":{"refPath":{}}},"section":{"type":"object","properties":{"refPath":{}}}},"required":["track","section"]} as const;
 const S_epic_remove_section__movie_scene_track_extensions = {"properties":{"track":{"type":"object","properties":{"refPath":{}}},"section":{"type":"object","properties":{"refPath":{}}}},"required":["track","section"]} as const;
 const S_epic_remove_selected_from_anim_layer = {"properties":{"index":{"type":"integer"}},"required":["index"]} as const;
 const S_epic_remove_selection_from_selection_set = {"properties":{"id":{"type":"string"}},"required":["id"]} as const;
+const S_epic_remove_skin_weight_profile = {"properties":{"skeletalMesh":{"type":"object","properties":{"refPath":{}}},"profileName":{"type":"string"},"lODIndex":{"type":"integer"}},"required":["skeletalMesh","profileName"]} as const;
 const S_epic_remove_socket = {"properties":{"mesh":{"type":"object","properties":{"refPath":{}}},"socket_name":{"type":"string"}},"required":["mesh","socket_name"]} as const;
 const S_epic_remove_socket__1 = {"properties":{"mesh":{"type":"object","properties":{"refPath":{}}},"socketName":{"type":"string"}},"required":["mesh","socketName"]} as const;
+const S_epic_remove_sockets = {"properties":{"skeletalMesh":{"type":"object","properties":{"refPath":{}}},"socketNames":{"type":"array","items":{"type":"string"}}},"required":["skeletalMesh","socketNames"]} as const;
+const S_epic_remove_solver = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"solverIndex":{"type":"integer"}},"required":["iKRig","solverIndex"]} as const;
 const S_epic_remove_track = {"properties":{"binding":{"type":"object","properties":{"bindingId":{"type":"string"},"sequence":{"type":"object","properties":{"refPath":{}}}}},"track":{"type":"object","properties":{"refPath":{}}}},"required":["binding","track"]} as const;
 const S_epic_remove_track__movie_scene_binding_extensions = {"properties":{"inBinding":{"type":"object","properties":{"bindingId":{"type":"string"},"sequence":{"type":"object","properties":{"refPath":{}}}}},"trackToRemove":{"type":"object","properties":{"refPath":{}}}},"required":["inBinding","trackToRemove"]} as const;
 const S_epic_remove_track__movie_scene_sequence_extensions = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"track":{"type":"object","properties":{"refPath":{}}}},"required":["sequence","track"]} as const;
@@ -768,12 +983,18 @@ const S_epic_rename_binding = {"properties":{"deformer":{"type":"object","proper
 const S_epic_rename_component_binding = {"properties":{"deformer":{"type":"object","properties":{"refPath":{}}},"bindingName":{"type":"string"},"newName":{"type":"string"}},"required":["deformer","bindingName","newName"]} as const;
 const S_epic_rename_control_rig_control_channels = {"properties":{"inSequence":{"type":"object","properties":{"refPath":{}}},"inControlRig":{"type":"object","properties":{"refPath":{}}},"inOldControlNames":{"type":"array","items":{"type":"string"}},"inNewControlNames":{"type":"array","items":{"type":"string"}}},"required":["inSequence","inControlRig","inOldControlNames","inNewControlNames"]} as const;
 const S_epic_rename_control_rig_pose_asset_control = {"properties":{"poseAsset":{"type":"object","properties":{"refPath":{}}},"currentName":{"type":"string"},"newName":{"type":"string"}},"required":["poseAsset","currentName","newName"]} as const;
+const S_epic_rename_goal = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"oldName":{"type":"string"},"potentialNewName":{"type":"string"}},"required":["iKRig","oldName","potentialNewName"]} as const;
 const S_epic_rename_graph = {"properties":{"deformer":{"type":"object","properties":{"refPath":{}}},"graphPath":{"type":"string"},"newName":{"type":"string"}},"required":["deformer","graphPath","newName"]} as const;
 const S_epic_rename_kernel_input_group = {"properties":{"deformer":{"type":"object","properties":{"refPath":{}}},"nodePath":{"type":"string"},"groupName":{"type":"string"},"newName":{"type":"string"}},"required":["deformer","nodePath","groupName","newName"]} as const;
+const S_epic_rename_morph_target = {"properties":{"skeletalMesh":{"type":"object","properties":{"refPath":{}}},"morphTargetName":{"type":"string"},"newName":{"type":"string"}},"required":["skeletalMesh","morphTargetName","newName"]} as const;
 const S_epic_rename_resource = {"properties":{"deformer":{"type":"object","properties":{"refPath":{}}},"resourceName":{"type":"string"},"newName":{"type":"string"}},"required":["deformer","resourceName","newName"]} as const;
+const S_epic_rename_retarget_chain = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"chainName":{"type":"string"},"newChainName":{"type":"string"}},"required":["iKRig","chainName","newChainName"]} as const;
+const S_epic_rename_retarget_override_set = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"inOverrideSetName":{"type":"string"},"inNewName":{"type":"string"}},"required":["retargeter","inOverrideSetName","inNewName"]} as const;
+const S_epic_rename_retarget_pose = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"oldPoseName":{"type":"string"},"newPoseName":{"type":"string"},"sourceOrTarget":{"type":"string","enum":["Source","Target"]}},"required":["retargeter","oldPoseName","newPoseName","sourceOrTarget"]} as const;
 const S_epic_rename_socket = {"properties":{"mesh":{"type":"object","properties":{"refPath":{}}},"old_name":{"type":"string"},"new_name":{"type":"string"}},"required":["mesh","old_name","new_name"]} as const;
 const S_epic_rename_socket__1 = {"properties":{"mesh":{"type":"object","properties":{"refPath":{}}},"oldName":{"type":"string"},"newName":{"type":"string"}},"required":["mesh","oldName","newName"]} as const;
-const S_epic_rename_variable = {"properties":{"deformer":{"type":"object","properties":{"refPath":{}}},"variableName":{"type":"string"},"newName":{"type":"string"}},"required":["deformer","variableName","newName"]} as const;
+const S_epic_rename_variable = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"inVariableName":{"type":"string"},"inNewName":{"type":"string"}},"required":["retargeter","inVariableName","inNewName"]} as const;
+const S_epic_rename_variable__deformer_graph_scripting_subsystem = {"properties":{"deformer":{"type":"object","properties":{"refPath":{}}},"variableName":{"type":"string"},"newName":{"type":"string"}},"required":["deformer","variableName","newName"]} as const;
 const S_epic_reorder_anim_layers = {"properties":{"old_index":{"type":"integer"},"new_index":{"type":"integer"}},"required":["old_index","new_index"]} as const;
 const S_epic_reorder_anim_layers__control_rig_sequencer_editor_library = {"properties":{"oldIndex":{"type":"integer"},"newIndex":{"type":"integer"}},"required":["oldIndex","newIndex"]} as const;
 const S_epic_reorder_nodes = {"properties":{"nodes":{"type":"array","items":{"type":"object","properties":{"sessionId":{"type":"string"},"rootSequencePath":{"type":"string"},"focusedSequencePath":{"type":"string"},"focusedTemplateId":{"type":"integer"},"nodePath":{"type":"string"},"nodeType":{"type":"string"},"label":{"type":"string"}}}}},"required":["nodes"]} as const;
@@ -781,12 +1002,25 @@ const S_epic_replace_binding_with_actors = {"properties":{"actors":{"type":"arra
 const S_epic_replace_binding_with_actors__level_sequence_editor_subsystem = {"properties":{"actors":{"type":"array","items":{"type":"object","properties":{"refPath":{}}}},"objectBinding":{"type":"object","properties":{"bindingId":{"type":"string"},"sequence":{"type":"object","properties":{"refPath":{}}}}}},"required":["actors","objectBinding"]} as const;
 const S_epic_replace_control_rig = {"properties":{"inControlRigTrack":{"type":"object","properties":{"refPath":{}}},"newControlRig":{"type":"object","properties":{"refPath":{}}}},"required":["inControlRigTrack","newControlRig"]} as const;
 const S_epic_replace_control_rig_from_reference = {"properties":{"inTrack":{"type":"object","properties":{"refPath":{}}},"inRef":{"type":"object","properties":{"blueprintRigClass":{"type":"object","properties":{"refPath":{}}},"controlRigAsset":{"type":"object","properties":{"refPath":{}}}}}},"required":["inTrack","inRef"]} as const;
+const S_epic_reset_chain_settings_in_all_ops = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"inTargetChainName":{"type":"string"}},"required":["retargeter","inTargetChainName"]} as const;
+const S_epic_reset_chain_settings_to_default = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"inTargetChainName":{"type":"string"},"inOpName":{"type":"string"}},"required":["retargeter","inTargetChainName","inOpName"]} as const;
 const S_epic_reset_control_rig_controls_to_default = {"properties":{"levelSequence":{"type":"object","properties":{"refPath":{}}},"controlRig":{"type":"object","properties":{"refPath":{}}},"controlNames":{"type":"array","items":{"type":"string"}},"bSetKey":{"type":"boolean"}},"required":["levelSequence","controlRig","controlNames"]} as const;
+const S_epic_reset_copy_base_pose_op_bones_to_exclude = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"}},"required":["retargeter","opName"]} as const;
+const S_epic_reset_goal_transforms = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}}},"required":["iKRig"]} as const;
 const S_epic_reset_playback_context = {"properties":{}} as const;
+const S_epic_reset_preview_bone_transforms = {"properties":{"skeletalMesh":{"type":"object","properties":{"refPath":{}}},"boneNames":{"type":"array","items":{"type":"string"}}},"required":["skeletalMesh","boneNames"]} as const;
+const S_epic_reset_retarget_pose = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"poseToReset":{"type":"string"},"bonesToReset":{"type":"array","items":{"type":"string"}},"sourceOrTarget":{"type":"string","enum":["Source","Target"]}},"required":["retargeter","poseToReset","bonesToReset","sourceOrTarget"]} as const;
 const S_epic_restore_pre_animated_state_async = {"properties":{}} as const;
+const S_epic_retarget_frame = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"sequence":{"type":"object","properties":{"refPath":{}}},"frameIndex":{"type":"integer"},"overrideSetNames":{"type":"array","items":{"type":"string"}},"sourceMesh":{"type":"object","properties":{"refPath":{}}},"targetMesh":{"type":"object","properties":{"refPath":{}}}},"required":["retargeter","sequence","frameIndex","overrideSetNames"]} as const;
+const S_epic_retarget_frames = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"sequence":{"type":"object","properties":{"refPath":{}}},"startFrame":{"type":"integer"},"endFrame":{"type":"integer"},"overrideSetNames":{"type":"array","items":{"type":"string"}},"sourceMesh":{"type":"object","properties":{"refPath":{}}},"targetMesh":{"type":"object","properties":{"refPath":{}}}},"required":["retargeter","sequence","startFrame","endFrame","overrideSetNames"]} as const;
+const S_epic_retarget_pose = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"sourcePose":{"type":"object","properties":{"boneNames":{"type":"array","items":{"type":"string"}},"boneIndices":{"type":"array","items":{"type":"integer"}},"parentBoneIndices":{"type":"array","items":{"type":"integer"}},"localSpacePoses":{"type":"array","items":{"type":"object","properties":{"translation":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"rotation":{"type":"object","properties":{"pitch":{"type":"number"},"yaw":{"type":"number"},"roll":{"type":"number"}}},"scale3D":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}}}}},"worldSpacePoses":{"type":"array","items":{"type":"object","properties":{"translation":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"rotation":{"type":"object","properties":{"pitch":{"type":"number"},"yaw":{"type":"number"},"roll":{"type":"number"}}},"scale3D":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}}}}},"refLocalSpacePoses":{"type":"array","items":{"type":"object","properties":{"translation":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"rotation":{"type":"object","properties":{"pitch":{"type":"number"},"yaw":{"type":"number"},"roll":{"type":"number"}}},"scale3D":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}}}}},"refWorldSpacePoses":{"type":"array","items":{"type":"object","properties":{"translation":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"rotation":{"type":"object","properties":{"pitch":{"type":"number"},"yaw":{"type":"number"},"roll":{"type":"number"}}},"scale3D":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}}}}},"curveNames":{"type":"array","items":{"type":"string"}},"curveValues":{"type":"array","items":{"type":"number"}},"socketNames":{"type":"array","items":{"type":"string"}},"socketParentBoneNames":{"type":"array","items":{"type":"string"}},"socketTransforms":{"type":"array","items":{"type":"object","properties":{"translation":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"rotation":{"type":"object","properties":{"pitch":{"type":"number"},"yaw":{"type":"number"},"roll":{"type":"number"}}},"scale3D":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}}}}}}},"overrideSetNames":{"type":"array","items":{"type":"string"}},"sourceMesh":{"type":"object","properties":{"refPath":{}}},"targetMesh":{"type":"object","properties":{"refPath":{}}}},"required":["retargeter","sourcePose","overrideSetNames"]} as const;
+const S_epic_run_batch_retarget_async = {"properties":{"inputs":{"type":"object","properties":{"assetsToRetarget":{"type":"array","items":{"type":"object","properties":{"objectPath":{"type":"string"},"packageName":{"type":"string"},"packagePath":{"type":"string"},"assetName":{"type":"string"},"assetClass":{"type":"string"},"assetClassPath":{"type":"object","properties":{"packageName":{"type":"string"},"assetName":{"type":"string"}}}}}},"sourceMesh":{"type":"object","properties":{"refPath":{}}},"targetMesh":{"type":"object","properties":{"refPath":{}}},"iKRetargetAsset":{"type":"object","properties":{"refPath":{}}},"inOverrideSetNames":{"type":"array","items":{"type":"string"}},"search":{"type":"string"},"replace":{"type":"string"},"prefix":{"type":"string"},"suffix":{"type":"string"},"targetPath":{"type":"string"},"bUseSourcePath":{"type":"boolean"},"bIncludeReferencedAssets":{"type":"boolean"},"bOverwriteExistingFiles":{"type":"boolean"},"bRetainAdditiveFlags":{"type":"boolean"}}}},"required":["inputs"]} as const;
+const S_epic_run_batch_retarget_with_results = {"properties":{"inputs":{"type":"object","properties":{"assetsToRetarget":{"type":"array","items":{"type":"object","properties":{"objectPath":{"type":"string"},"packageName":{"type":"string"},"packagePath":{"type":"string"},"assetName":{"type":"string"},"assetClass":{"type":"string"},"assetClassPath":{"type":"object","properties":{"packageName":{"type":"string"},"assetName":{"type":"string"}}}}}},"sourceMesh":{"type":"object","properties":{"refPath":{}}},"targetMesh":{"type":"object","properties":{"refPath":{}}},"iKRetargetAsset":{"type":"object","properties":{"refPath":{}}},"inOverrideSetNames":{"type":"array","items":{"type":"string"}},"search":{"type":"string"},"replace":{"type":"string"},"prefix":{"type":"string"},"suffix":{"type":"string"},"targetPath":{"type":"string"},"bUseSourcePath":{"type":"boolean"},"bIncludeReferencedAssets":{"type":"boolean"},"bOverwriteExistingFiles":{"type":"boolean"},"bRetainAdditiveFlags":{"type":"boolean"}}}},"required":["inputs"]} as const;
+const S_epic_run_op_initial_setup = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"inOpIndex":{"type":"integer"}},"required":["retargeter","inOpIndex"]} as const;
 const S_epic_save_control_rig_pose_to_clipboard = {"properties":{"bWholePose":{"type":"boolean"}}} as const;
 const S_epic_save_default_spawnable_state = {"properties":{"binding":{"type":"object","properties":{"bindingId":{"type":"string"},"sequence":{"type":"object","properties":{"refPath":{}}}}}},"required":["binding"]} as const;
 const S_epic_save_default_spawnable_state__1 = {"properties":{"objectBinding":{"type":"object","properties":{"bindingId":{"type":"string"},"sequence":{"type":"object","properties":{"refPath":{}}}}}},"required":["objectBinding"]} as const;
+const S_epic_schema = {"properties":{"assetPath":{"type":"string"},"nodeType":{"type":"string"}},"required":["assetPath","nodeType"]} as const;
 const S_epic_select_all_control_rig_controls = {"properties":{"bAlreadySelected":{"type":"boolean"}}} as const;
 const S_epic_select_anim_layer_objects = {"properties":{"index":{"type":"integer"},"bClearSelection":{"type":"boolean"}},"required":["index"]} as const;
 const S_epic_select_anim_layer_weight_channel = {"properties":{"index":{"type":"integer"},"bClearSelection":{"type":"boolean"}},"required":["index"]} as const;
@@ -811,6 +1045,9 @@ const S_epic_select_tracks__level_sequence_editor_blueprint_library = {"properti
 const S_epic_set_actor_world_transform = {"properties":{"levelSequence":{"type":"object","properties":{"refPath":{}}},"actor":{"type":"object","properties":{"refPath":{}}},"frame":{"type":"object","properties":{"value":{"type":"integer"}}},"worldTransform":{"type":"object","properties":{"translation":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"rotation":{"type":"object","properties":{"pitch":{"type":"number"},"yaw":{"type":"number"},"roll":{"type":"number"}}},"scale3D":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}}}},"timeUnit":{"type":"string","enum":["DisplayRate","TickResolution"]}},"required":["levelSequence","actor","frame","worldTransform"]} as const;
 const S_epic_set_actor_world_transforms = {"properties":{"levelSequence":{"type":"object","properties":{"refPath":{}}},"actor":{"type":"object","properties":{"refPath":{}}},"frames":{"type":"array","items":{"type":"object","properties":{"value":{"type":"integer"}}}},"worldTransforms":{"type":"array","items":{"type":"object","properties":{"translation":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"rotation":{"type":"object","properties":{"pitch":{"type":"number"},"yaw":{"type":"number"},"roll":{"type":"number"}}},"scale3D":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}}}}},"timeUnit":{"type":"string","enum":["DisplayRate","TickResolution"]}},"required":["levelSequence","actor","frames","worldTransforms"]} as const;
 const S_epic_set_actor_world_transforms_async = {"properties":{"levelSequence":{"type":"object","properties":{"refPath":{}}},"actor":{"type":"object","properties":{"refPath":{}}},"frames":{"type":"array","items":{"type":"object","properties":{"value":{"type":"integer"}}}},"worldTransforms":{"type":"array","items":{"type":"object","properties":{"translation":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"rotation":{"type":"object","properties":{"pitch":{"type":"number"},"yaw":{"type":"number"},"roll":{"type":"number"}}},"scale3D":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}}}}},"timeUnit":{"type":"string","enum":["DisplayRate","TickResolution"]}},"required":["levelSequence","actor","frames","worldTransforms"]} as const;
+const S_epic_set_additive_pose_op_settings = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"},"inSettings":{"type":"object","properties":{"poseToApply":{"type":"string"},"alpha":{"type":"number"},"bEnabled":{"type":"boolean"},"maxLOD":{"type":"integer"},"minTier":{"type":"integer"},"maxTier":{"type":"integer"},"bDebugDraw":{"type":"boolean"},"owningOpName":{"type":"string"}}}},"required":["retargeter","opName","inSettings"]} as const;
+const S_epic_set_align_pole_vector_op_ikrig = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"},"inIKRig":{"type":"object","properties":{"refPath":{}}}},"required":["retargeter","opName"]} as const;
+const S_epic_set_align_pole_vector_op_settings = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"},"inSettings":{"type":"object","properties":{"iKRigAsset":{"type":"object","properties":{"refPath":{}}},"chainsToAlign":{"type":"array","items":{"type":"object","properties":{"targetChainName":{"type":"string"},"bEnabled":{"type":"boolean"},"alignAlpha":{"type":"number"},"staticAngularOffset":{"type":"number"},"maintainOffset":{"type":"boolean"}}}},"alpha":{"type":"number"},"bEnabled":{"type":"boolean"},"maxLOD":{"type":"integer"},"minTier":{"type":"integer"},"maxTier":{"type":"integer"},"bDebugDraw":{"type":"boolean"},"owningOpName":{"type":"string"}}}},"required":["retargeter","opName","inSettings"]} as const;
 const S_epic_set_anim_layer_key = {"properties":{"index":{"type":"integer"}},"required":["index"]} as const;
 const S_epic_set_anim_layer_passthrough_key = {"properties":{"index":{"type":"integer"}},"required":["index"]} as const;
 const S_epic_set_anim_layer_properties = {"properties":{"index":{"type":"integer"},"properties":{"type":"object","properties":{"name":{"type":"string"},"bActive":{"type":"boolean"},"bLock":{"type":"boolean"},"weight":{"type":"number"},"type":{"type":"string","enum":["Base","Additive","Override"]},"bKeyed":{"type":"boolean"}}}},"required":["index","properties"]} as const;
@@ -825,8 +1062,12 @@ const S_epic_set_animation_mode_tool_open = {"properties":{"tool":{"type":"strin
 const S_epic_set_binding_data_domain = {"properties":{"deformer":{"type":"object","properties":{"refPath":{}}},"pinPath":{"type":"string"},"dataDomain":{"type":"string"}},"required":["deformer","pinPath","dataDomain"]} as const;
 const S_epic_set_binding_data_type = {"properties":{"deformer":{"type":"object","properties":{"refPath":{}}},"pinPath":{"type":"string"},"dataType":{"type":"string"}},"required":["deformer","pinPath","dataType"]} as const;
 const S_epic_set_binding_name = {"properties":{"binding":{"type":"object","properties":{"bindingId":{"type":"string"},"sequence":{"type":"object","properties":{"refPath":{}}}}},"name":{"type":"string"}},"required":["binding","name"]} as const;
+const S_epic_set_blend_to_source_op_settings = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"},"inSettings":{"type":"object","properties":{"chains":{"type":"array","items":{"type":"object","properties":{"targetChainName":{"type":"string"},"blendToSource":{"type":"number"},"translationAlpha":{"type":"number"},"rotationAlpha":{"type":"number"},"translationPerAxisAlpha":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"applyPelvisOffset":{"type":"number"}}}},"alpha":{"type":"number"},"debugDrawSize":{"type":"number"},"bEnabled":{"type":"boolean"},"maxLOD":{"type":"integer"},"minTier":{"type":"integer"},"maxTier":{"type":"integer"},"bDebugDraw":{"type":"boolean"},"owningOpName":{"type":"string"}}}},"required":["retargeter","opName","inSettings"]} as const;
 const S_epic_set_blend_type = {"properties":{"section":{"type":"object","properties":{"refPath":{}}},"inBlendType":{"type":"string","enum":["Absolute","Additive","Relative","AdditiveFromBase","Override"]}},"required":["section","inBlendType"]} as const;
 const S_epic_set_blender_system = {"properties":{"track":{"type":"object","properties":{"refPath":{}}},"blenderSystem":{"type":"object","properties":{"refPath":{}}}},"required":["track","blenderSystem"]} as const;
+const S_epic_set_body_mover_goal_settings = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"solverIndex":{"type":"integer"},"inGoalName":{"type":"string"},"inSettings":{"type":"object","properties":{"boneName":{"type":"string"},"influenceMultiplier":{"type":"number"},"goal":{"type":"string"}}}},"required":["iKRig","solverIndex","inGoalName","inSettings"]} as const;
+const S_epic_set_body_mover_solver_settings = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"solverIndex":{"type":"integer"},"inSettings":{"type":"object","properties":{"startBone":{"type":"string"},"positionAlpha":{"type":"number"},"positionPositiveX":{"type":"number"},"positionNegativeX":{"type":"number"},"positionPositiveY":{"type":"number"},"positionNegativeY":{"type":"number"},"positionPositiveZ":{"type":"number"},"positionNegativeZ":{"type":"number"},"rotationAlpha":{"type":"number"},"rotateXAlpha":{"type":"number"},"rotateYAlpha":{"type":"number"},"rotateZAlpha":{"type":"number"}}}},"required":["iKRig","solverIndex","inSettings"]} as const;
+const S_epic_set_bone_excluded = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"boneName":{"type":"string"},"bExclude":{"type":"boolean"}},"required":["iKRig","boneName","bExclude"]} as const;
 const S_epic_set_bool = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"control_rig_asset_path":{"type":"string"},"control_name":{"type":"string"},"frame":{"type":"integer"},"value":{"type":"boolean"},"set_key":{"type":"boolean"}},"required":["sequence","control_rig_asset_path","control_name","frame","value"]} as const;
 const S_epic_set_bound_actor_class = {"properties":{"templateSequence":{"type":"object","properties":{"refPath":{}}},"actorClass":{"type":"object","properties":{"refPath":{}}}},"required":["templateSequence","actorClass"]} as const;
 const S_epic_set_byte_track_enum = {"properties":{"track":{"type":"object","properties":{"refPath":{}}},"enum_class_path":{"type":"string"}},"required":["track","enum_class_path"]} as const;
@@ -855,7 +1096,11 @@ const S_epic_set_control_rig_world_transform = {"properties":{"levelSequence":{"
 const S_epic_set_control_rig_world_transforms = {"properties":{"levelSequence":{"type":"object","properties":{"refPath":{}}},"controlRig":{"type":"object","properties":{"refPath":{}}},"controlName":{"type":"string"},"frames":{"type":"array","items":{"type":"object","properties":{"value":{"type":"integer"}}}},"worldTransforms":{"type":"array","items":{"type":"object","properties":{"translation":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"rotation":{"type":"object","properties":{"pitch":{"type":"number"},"yaw":{"type":"number"},"roll":{"type":"number"}}},"scale3D":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}}}}},"timeUnit":{"type":"string","enum":["DisplayRate","TickResolution"]}},"required":["levelSequence","controlRig","controlName","frames","worldTransforms"]} as const;
 const S_epic_set_controls_mask = {"properties":{"section":{"type":"object","properties":{"refPath":{}}},"control_names":{"type":"array","items":{"type":"string"}},"visible":{"type":"boolean"}},"required":["section","control_names","visible"]} as const;
 const S_epic_set_controls_mask__control_rig_sequencer_editor_library = {"properties":{"inSection":{"type":"object","properties":{"refPath":{}}},"controlNames":{"type":"array","items":{"type":"string"}},"bVisible":{"type":"boolean"}},"required":["inSection","controlNames","bVisible"]} as const;
+const S_epic_set_copy_base_pose_op_copy_from_start = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"},"inBoneName":{"type":"string"}},"required":["retargeter","opName","inBoneName"]} as const;
+const S_epic_set_copy_base_pose_op_settings = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"},"inSettings":{"type":"object","properties":{"bCopyBasePose":{"type":"boolean"},"copyFromStart":{"type":"object","properties":{"boneName":{"type":"string"}}},"bonesToExclude":{"type":"array","items":{"type":"object","properties":{"boneName":{"type":"string"}}}},"bEnabled":{"type":"boolean"},"maxLOD":{"type":"integer"},"minTier":{"type":"integer"},"maxTier":{"type":"integer"},"bDebugDraw":{"type":"boolean"},"owningOpName":{"type":"string"}}}},"required":["retargeter","opName","inSettings"]} as const;
+const S_epic_set_current_retarget_pose = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"currentPose":{"type":"string"},"sourceOrTarget":{"type":"string","enum":["Source","Target"]}},"required":["retargeter","currentPose","sourceOrTarget"]} as const;
 const S_epic_set_curve_editor_view_mode = {"properties":{"viewMode":{"type":"string","enum":["Absolute","Stacked","Normalized"]}},"required":["viewMode"]} as const;
+const S_epic_set_curve_remap_op_settings = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"},"inSettings":{"type":"object","properties":{"bCopyAllSourceCurves":{"type":"boolean"},"bRemapCurves":{"type":"boolean"},"curvesToRemap":{"type":"array","items":{"type":"object","properties":{"sourceCurve":{"type":"string"},"targetCurve":{"type":"string"}}}},"bEnabled":{"type":"boolean"},"maxLOD":{"type":"integer"},"minTier":{"type":"integer"},"maxTier":{"type":"integer"},"bDebugDraw":{"type":"boolean"},"owningOpName":{"type":"string"}}}},"required":["retargeter","opName","inSettings"]} as const;
 const S_epic_set_custom_clock_source = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"clockSource":{"type":"object","properties":{"refPath":{}}}},"required":["sequence","clockSource"]} as const;
 const S_epic_set_custom_time_warp = {"properties":{"section":{"type":"object","properties":{"refPath":{}}},"timeWarpClass":{"type":"object","properties":{"refPath":{}}}},"required":["section","timeWarpClass"]} as const;
 const S_epic_set_data_interface_setting = {"properties":{"deformer":{"type":"object","properties":{"refPath":{}}},"nodePath":{"type":"string"},"settingName":{"type":"string"},"value":{"type":"string"}},"required":["deformer","nodePath","settingName","value"]} as const;
@@ -871,6 +1116,7 @@ const S_epic_set_ease_out_duration = {"properties":{"section":{"type":"object","
 const S_epic_set_edit_pivot_tool_active = {"properties":{"bActive":{"type":"boolean"}},"required":["bActive"]} as const;
 const S_epic_set_emulated_network_mask = {"properties":{"networkMask":{"type":"string","enum":["Server","Client","All"]}},"required":["networkMask"]} as const;
 const S_epic_set_emulated_network_mask_async = {"properties":{"networkMask":{"type":"string","enum":["Server","Client","All"]}},"required":["networkMask"]} as const;
+const S_epic_set_end_bone = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"endBoneName":{"type":"string"},"solverIndex":{"type":"integer"}},"required":["iKRig","endBoneName","solverIndex"]} as const;
 const S_epic_set_end_frame_bounded = {"properties":{"section":{"type":"object","properties":{"refPath":{}}},"bIsBounded":{"type":"boolean"}},"required":["section","bIsBounded"]} as const;
 const S_epic_set_enum_track_enum = {"properties":{"track":{"type":"object","properties":{"refPath":{}}},"inEnum":{"type":"object","properties":{"refPath":{}}}},"required":["track","inEnum"]} as const;
 const S_epic_set_euler_transform = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"control_rig_asset_path":{"type":"string"},"control_name":{"type":"string"},"frame":{"type":"integer"},"location_x":{"type":"number"},"location_y":{"type":"number"},"location_z":{"type":"number"},"rotation_pitch":{"type":"number"},"rotation_yaw":{"type":"number"},"rotation_roll":{"type":"number"},"scale_x":{"type":"number"},"scale_y":{"type":"number"},"scale_z":{"type":"number"},"set_key":{"type":"boolean"}},"required":["sequence","control_rig_asset_path","control_name","frame"]} as const;
@@ -880,14 +1126,24 @@ const S_epic_set_film_overlay = {"properties":{"viewport":{"type":"object","prop
 const S_epic_set_film_overlay_frame_enabled = {"properties":{"frameName":{"type":"string"},"bEnabled":{"type":"boolean"}},"required":["frameName","bEnabled"]} as const;
 const S_epic_set_film_overlay_frame_tint = {"properties":{"frameName":{"type":"string"},"tint":{"type":"object","properties":{"r":{"type":"number"},"g":{"type":"number"},"b":{"type":"number"},"a":{"type":"number"}}}},"required":["frameName","tint"]} as const;
 const S_epic_set_film_overlay_tint = {"properties":{"viewport":{"type":"object","properties":{"slotName":{"type":"string"}}},"tint":{"type":"object","properties":{"r":{"type":"number"},"g":{"type":"number"},"b":{"type":"number"},"a":{"type":"number"}}}},"required":["viewport","tint"]} as const;
+const S_epic_set_filter_bone_op_settings = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"},"inSettings":{"type":"object","properties":{"bonesToFilter":{"type":"array","items":{"type":"object","properties":{"targetBone":{"type":"object","properties":{"boneName":{"type":"string"}}}}}},"alpha":{"type":"number"},"filterSettings":{"type":"object","properties":{"responsiveness":{"type":"number"},"cutoffFrequency":{"type":"number"},"velocityCutoffFrequency":{"type":"number"}}},"bResetPlayback":{"type":"boolean"},"bEnabled":{"type":"boolean"},"maxLOD":{"type":"integer"},"minTier":{"type":"integer"},"maxTier":{"type":"integer"},"bDebugDraw":{"type":"boolean"},"owningOpName":{"type":"string"}}}},"required":["retargeter","opName","inSettings"]} as const;
+const S_epic_set_fkchains_op_settings = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"},"inSettings":{"type":"object","properties":{"iKRigAsset":{"type":"object","properties":{"refPath":{}}},"chainsToRetarget":{"type":"array","items":{"type":"object","properties":{"targetChainName":{"type":"string"},"enableFK":{"type":"boolean"},"rotationMode":{"type":"string","enum":["None","Interpolated","OneToOne","OneToOneReversed","MatchChain","MatchScaledChain","CopyLocal"]},"rotationAlpha":{"type":"number"},"translationMode":{"type":"string","enum":["None","GloballyScaled","Absolute","StretchBoneLengthUniformly","StretchBoneLengthNonUniformly","OrientAndScale"]},"translationAlpha":{"type":"number"}}}},"bDrawChainLines":{"type":"boolean"},"bDrawSingleBoneChains":{"type":"boolean"},"chainDrawThickness":{"type":"number"},"chainDrawSize":{"type":"number"},"chainMapping":{"type":"object","properties":{"chainMap":{"type":"array","items":{"type":"object","properties":{"targetChainName":{"type":"string"},"sourceChainName":{"type":"string"}}}},"sourceIKRig":{"type":"object","properties":{"refPath":{}}},"targetIKRig":{"type":"object","properties":{"refPath":{}}}}},"bEnabled":{"type":"boolean"},"maxLOD":{"type":"integer"},"minTier":{"type":"integer"},"maxTier":{"type":"integer"},"bDebugDraw":{"type":"boolean"},"owningOpName":{"type":"string"}}}},"required":["retargeter","opName","inSettings"]} as const;
 const S_epic_set_fkcontrol_rig_controls_active = {"properties":{"levelSequence":{"type":"object","properties":{"refPath":{}}},"controlRig":{"type":"object","properties":{"refPath":{}}},"controlNames":{"type":"array","items":{"type":"string"}},"bActive":{"type":"boolean"}},"required":["levelSequence","controlRig","controlNames","bActive"]} as const;
 const S_epic_set_float = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"control_rig_asset_path":{"type":"string"},"control_name":{"type":"string"},"frame":{"type":"integer"},"value":{"type":"number"},"set_key":{"type":"boolean"}},"required":["sequence","control_rig_asset_path","control_name","frame","value"]} as const;
 const S_epic_set_float_default = {"properties":{"channel":{"type":"object","properties":{"section":{"type":"object","properties":{"refPath":{}}},"channelType":{"type":"string","enum":["Float","Double"]},"channelIndex":{"type":"integer"},"channelName":{"type":"string"}}},"inDefaultValue":{"type":"number"}},"required":["channel","inDefaultValue"]} as const;
 const S_epic_set_float_key_value = {"properties":{"channel":{"type":"object","properties":{"section":{"type":"object","properties":{"refPath":{}}},"channelType":{"type":"string","enum":["Float","Double"]},"channelIndex":{"type":"integer"},"channelName":{"type":"string"}}},"key":{"type":"object","properties":{"channel":{"type":"object","properties":{"section":{"type":"object","properties":{"refPath":{}}},"channelType":{"type":"string","enum":["Float","Double"]},"channelIndex":{"type":"integer"},"channelName":{"type":"string"}}},"keyHandleId":{"type":"integer"}}},"newValue":{"type":"number"}},"required":["channel","key","newValue"]} as const;
+const S_epic_set_floor_constraint_op_settings = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"},"inSettings":{"type":"object","properties":{"chainsToAffect":{"type":"array","items":{"type":"object","properties":{"targetChainName":{"type":"string"},"enableFloorConstraint":{"type":"boolean"},"alpha":{"type":"number"},"maintainHeightOffset":{"type":"number"},"bUseFoot":{"type":"boolean"},"bUseToes":{"type":"boolean"},"foot":{"type":"object","properties":{"medialOffset":{"type":"number"},"lateralOffset":{"type":"number"},"heelOffset":{"type":"number"},"toeOffset":{"type":"number"},"verticalOffset":{"type":"number"}}},"toes":{"type":"object","properties":{"alpha":{"type":"number"},"responsiveness":{"type":"number"},"cutoffFrequency":{"type":"number"},"velocityCutoffFrequency":{"type":"number"},"allToes":{"type":"array"}}}}}},"alpha":{"type":"number"},"heightFalloffOffset":{"type":"number"},"heightFalloffDistance":{"type":"number"},"bEnabled":{"type":"boolean"},"maxLOD":{"type":"integer"},"minTier":{"type":"integer"},"maxTier":{"type":"integer"},"bDebugDraw":{"type":"boolean"},"owningOpName":{"type":"string"}}}},"required":["retargeter","opName","inSettings"]} as const;
 const S_epic_set_folder_color = {"properties":{"folder":{"type":"object","properties":{"refPath":{}}},"inFolderColor":{"type":"object","properties":{"r":{"type":"number"},"g":{"type":"number"},"b":{"type":"number"},"a":{"type":"number"}}}},"required":["folder","inFolderColor"]} as const;
 const S_epic_set_folder_name = {"properties":{"folder":{"type":"object","properties":{"refPath":{}}},"inFolderName":{"type":"string"}},"required":["folder","inFolderName"]} as const;
+const S_epic_set_full_body_ikbone_settings = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"solverIndex":{"type":"integer"},"inBoneName":{"type":"string"},"inSettings":{"type":"object","properties":{"rotationStiffness":{"type":"number"},"positionStiffness":{"type":"number"},"x":{"type":"string","enum":["Free","Limited","Locked"]},"minX":{"type":"number"},"maxX":{"type":"number"},"y":{"type":"string","enum":["Free","Limited","Locked"]},"minY":{"type":"number"},"maxY":{"type":"number"},"z":{"type":"string","enum":["Free","Limited","Locked"]},"minZ":{"type":"number"},"maxZ":{"type":"number"},"bUsePreferredAngles":{"type":"boolean"},"preferredAngles":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"bone":{"type":"string"}}}},"required":["iKRig","solverIndex","inBoneName","inSettings"]} as const;
+const S_epic_set_full_body_ikgoal_settings = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"solverIndex":{"type":"integer"},"inGoalName":{"type":"string"},"inSettings":{"type":"object","properties":{"boneName":{"type":"string"},"chainDepth":{"type":"integer"},"strengthAlpha":{"type":"number"},"pullChainAlpha":{"type":"number"},"pinRotation":{"type":"number"},"indexInSolver":{"type":"integer"},"goal":{"type":"string"}}}},"required":["iKRig","solverIndex","inGoalName","inSettings"]} as const;
+const S_epic_set_full_body_iksolver_settings = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"solverIndex":{"type":"integer"},"inSettings":{"type":"object","properties":{"rootBone":{"type":"string"},"iterations":{"type":"integer"},"subIterations":{"type":"integer"},"massMultiplier":{"type":"number"},"bAllowStretch":{"type":"boolean"},"rootBehavior":{"type":"string","enum":["PrePull","PinToInput","Free"]},"prePullRootSettings":{"type":"object","properties":{"rotationAlpha":{"type":"number"},"rotationAlphaX":{"type":"number"},"rotationAlphaY":{"type":"number"},"rotationAlphaZ":{"type":"number"},"positionAlpha":{"type":"number"},"positionAlphaX":{"type":"number"},"positionAlphaY":{"type":"number"},"positionAlphaZ":{"type":"number"}}},"globalPullChainAlpha":{"type":"number"},"maxAngle":{"type":"number"},"overRelaxation":{"type":"number"}}}},"required":["iKRig","solverIndex","inSettings"]} as const;
 const S_epic_set_function_settings = {"properties":{"deformer":{"type":"object","properties":{"refPath":{}}},"graphPath":{"type":"string"},"category":{"type":"string"},"bIsPublic":{"type":"boolean"}},"required":["deformer","graphPath","category","bIsPublic"]} as const;
 const S_epic_set_global_transform = {"properties":{"control_rig":{"type":"object","properties":{"refPath":{}}},"item":{"type":"object","properties":{"type":{"type":"string","enum":["None","Bone","Null","Space","Control","Curve","Reference","Connector","Socket","All"]},"name":{"type":"string"}}},"transform":{"type":"object","properties":{"translation":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"rotation":{"type":"object","properties":{"pitch":{"type":"number"},"yaw":{"type":"number"},"roll":{"type":"number"}}},"scale3D":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}}}},"initial":{"type":"boolean"}},"required":["control_rig","item","transform"]} as const;
+const S_epic_set_goal_bone = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"goalName":{"type":"string"},"newBoneName":{"type":"string"}},"required":["iKRig","goalName","newBoneName"]} as const;
+const S_epic_set_goal_current_transform = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"goalName":{"type":"string"},"transform":{"type":"object","properties":{"translation":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"rotation":{"type":"object","properties":{"pitch":{"type":"number"},"yaw":{"type":"number"},"roll":{"type":"number"}}},"scale3D":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}}}}},"required":["iKRig","goalName","transform"]} as const;
+const S_epic_set_ikchains_op_settings = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"},"inSettings":{"type":"object","properties":{"chainsToRetarget":{"type":"array","items":{"type":"object","properties":{"targetChainName":{"type":"string"},"enableIK":{"type":"boolean"},"blendToSource":{"type":"number"},"blendToSourceTranslation":{"type":"number"},"blendToSourceRotation":{"type":"number"},"blendToSourceWeights":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"applyPelvisOffsetToSourceGoals":{"type":"boolean"},"staticOffset":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"staticLocalOffset":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"staticRotationOffset":{"type":"object","properties":{"pitch":{"type":"number"},"yaw":{"type":"number"},"roll":{"type":"number"}}},"scaleVertical":{"type":"number"},"extension":{"type":"number"}}}},"bDrawFinalGoals":{"type":"boolean"},"bDrawSourceLocations":{"type":"boolean"},"goalDrawSize":{"type":"number"},"goalDrawThickness":{"type":"number"},"bEnabled":{"type":"boolean"},"maxLOD":{"type":"integer"},"minTier":{"type":"integer"},"maxTier":{"type":"integer"},"bDebugDraw":{"type":"boolean"},"owningOpName":{"type":"string"}}}},"required":["retargeter","opName","inSettings"]} as const;
+const S_epic_set_ikrig = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"sourceOrTarget":{"type":"string","enum":["Source","Target"]},"iKRig":{"type":"object","properties":{"refPath":{}}}},"required":["retargeter","sourceOrTarget","iKRig"]} as const;
 const S_epic_set_int = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"control_rig_asset_path":{"type":"string"},"control_name":{"type":"string"},"frame":{"type":"integer"},"value":{"type":"integer"},"set_key":{"type":"boolean"}},"required":["sequence","control_rig_asset_path","control_name","frame","value"]} as const;
 const S_epic_set_kernel_additional_sources = {"properties":{"deformer":{"type":"object","properties":{"refPath":{}}},"nodePath":{"type":"string"},"sourcePaths":{"type":"array","items":{"type":"string"}}},"required":["deformer","nodePath","sourcePaths"]} as const;
 const S_epic_set_kernel_binding_options = {"properties":{"deformer":{"type":"object","properties":{"refPath":{}}},"nodePath":{"type":"string"},"bindingName":{"type":"string"},"bSupportAtomic":{"type":"boolean"},"bSupportRead":{"type":"boolean"}},"required":["deformer","nodePath","bindingName","bSupportAtomic","bSupportRead"]} as const;
@@ -898,6 +1154,7 @@ const S_epic_set_kernel_source = {"properties":{"deformer":{"type":"object","pro
 const S_epic_set_key_time = {"properties":{"channel":{"type":"object","properties":{"section":{"type":"object","properties":{"refPath":{}}},"channelType":{"type":"string","enum":["Float","Double"]},"channelIndex":{"type":"integer"},"channelName":{"type":"string"}}},"key":{"type":"object","properties":{"channel":{"type":"object","properties":{"section":{"type":"object","properties":{"refPath":{}}},"channelType":{"type":"string","enum":["Float","Double"]},"channelIndex":{"type":"integer"},"channelName":{"type":"string"}}},"keyHandleId":{"type":"integer"}}},"newFrameNumber":{"type":"object","properties":{"value":{"type":"integer"}}},"subFrame":{"type":"number"},"timeUnit":{"type":"string","enum":["DisplayRate","TickResolution"]}},"required":["channel","key","newFrameNumber"]} as const;
 const S_epic_set_layered_mode = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"control_rig_asset_path":{"type":"string"},"is_layered":{"type":"boolean"}},"required":["sequence","control_rig_asset_path","is_layered"]} as const;
 const S_epic_set_letterbox_aspect_ratio = {"properties":{"width":{"type":"number"},"height":{"type":"number"}},"required":["width","height"]} as const;
+const S_epic_set_limb_solver_settings = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"solverIndex":{"type":"integer"},"inSettings":{"type":"object","properties":{"startBone":{"type":"string"},"goalName":{"type":"string"},"endBone":{"type":"string"},"reachPrecision":{"type":"number"},"hingeRotationAxis":{"type":"string","enum":["None","X","Y","Z"]},"maxIterations":{"type":"integer"},"bEnableLimit":{"type":"boolean"},"minRotationAngle":{"type":"number"},"bAveragePull":{"type":"boolean"},"pullDistribution":{"type":"number"},"reachStepAlpha":{"type":"number"},"bEnableTwistCorrection":{"type":"boolean"},"endBoneForwardAxis":{"type":"string","enum":["None","X","Y","Z"]}}}},"required":["iKRig","solverIndex","inSettings"]} as const;
 const S_epic_set_linked_anim_sequence_settings = {"properties":{"binding":{"type":"object","properties":{"bindingId":{"type":"string"},"sequence":{"type":"object","properties":{"refPath":{}}}}},"animSequence":{"type":"object","properties":{"refPath":{}}},"settings":{"type":"object","properties":{"skelTrackGuid":{"type":"string"},"pathToAnimSequence":{"type":"object","properties":{"refPath":{}}},"bAutoBake":{"type":"boolean"},"bExportTransforms":{"type":"boolean"},"bExportMorphTargets":{"type":"boolean"},"bExportAttributeCurves":{"type":"boolean"},"bExportMaterialCurves":{"type":"boolean"},"bSkipCurvesWithZeroValue":{"type":"boolean"},"bSetRetargetSourceAsset":{"type":"boolean"},"interpolation":{"type":"string","enum":["Linear","Step"]},"curveInterpolation":{"type":"string","enum":["RCIM_Linear","RCIM_Constant","RCIM_Cubic"]},"bRecordInWorldSpace":{"type":"boolean"},"bEvaluateAllSkeletalMeshComponents":{"type":"boolean"},"includeAnimationNames":{"type":"array","items":{"type":"string"}},"excludeAnimationNames":{"type":"array","items":{"type":"string"}},"bRemoveExcludedCurves":{"type":"boolean"},"warmUpFrames":{"type":"object","properties":{"value":{"type":"integer"}}},"delayBeforeStart":{"type":"object","properties":{"value":{"type":"integer"}}},"bUseCustomTimeRange":{"type":"boolean"},"customStartFrame":{"type":"object","properties":{"value":{"type":"integer"}}},"customEndFrame":{"type":"object","properties":{"value":{"type":"integer"}}},"customDisplayRate":{"type":"object","properties":{"numerator":{"type":"integer"},"denominator":{"type":"integer"}}},"bUseCustomFrameRate":{"type":"boolean"},"customFrameRate":{"type":"object","properties":{"numerator":{"type":"integer"},"denominator":{"type":"integer"}}}}}},"required":["binding","animSequence","settings"]} as const;
 const S_epic_set_local_control_rig_bool = {"properties":{"levelSequence":{"type":"object","properties":{"refPath":{}}},"controlRig":{"type":"object","properties":{"refPath":{}}},"controlName":{"type":"string"},"frame":{"type":"object","properties":{"value":{"type":"integer"}}},"value":{"type":"boolean"},"timeUnit":{"type":"string","enum":["DisplayRate","TickResolution"]},"bSetKey":{"type":"boolean"}},"required":["levelSequence","controlRig","controlName","frame","value"]} as const;
 const S_epic_set_local_control_rig_bools = {"properties":{"levelSequence":{"type":"object","properties":{"refPath":{}}},"controlRig":{"type":"object","properties":{"refPath":{}}},"controlName":{"type":"string"},"frames":{"type":"array","items":{"type":"object","properties":{"value":{"type":"integer"}}}},"values":{"type":"array","items":{"type":"boolean"}},"timeUnit":{"type":"string","enum":["DisplayRate","TickResolution"]}},"required":["levelSequence","controlRig","controlName","frames","values"]} as const;
@@ -922,12 +1179,15 @@ const S_epic_set_local_control_rig_vector2_ds = {"properties":{"levelSequence":{
 const S_epic_set_local_transform = {"properties":{"control_rig":{"type":"object","properties":{"refPath":{}}},"item":{"type":"object","properties":{"type":{"type":"string","enum":["None","Bone","Null","Space","Control","Curve","Reference","Connector","Socket","All"]},"name":{"type":"string"}}},"transform":{"type":"object","properties":{"translation":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"rotation":{"type":"object","properties":{"pitch":{"type":"number"},"yaw":{"type":"number"},"roll":{"type":"number"}}},"scale3D":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}}}},"initial":{"type":"boolean"}},"required":["control_rig","item","transform"]} as const;
 const S_epic_set_lock_camera_cut_to_viewport_async = {"properties":{"bLock":{"type":"boolean"}},"required":["bLock"]} as const;
 const S_epic_set_lock_level_sequence = {"properties":{"bLock":{"type":"boolean"}},"required":["bLock"]} as const;
+const S_epic_set_lodproperties = {"properties":{"skeletalMesh":{"type":"object","properties":{"refPath":{}}},"lODIndex":{"type":"integer"},"properties":{"type":"object"}},"required":["skeletalMesh","lODIndex","properties"]} as const;
 const S_epic_set_loop_count = {"properties":{"deformer":{"type":"object","properties":{"refPath":{}}},"nodePath":{"type":"string"},"count":{"type":"integer"}},"required":["deformer","nodePath","count"]} as const;
 const S_epic_set_loop_mode = {"properties":{"loop":{"type":"boolean"}},"required":["loop"]} as const;
 const S_epic_set_loop_mode__level_sequence_editor_blueprint_library = {"properties":{"newLoopMode":{"type":"string","enum":["SLM_NoLoop","SLM_Loop","SLM_LoopSelectionRange"]}},"required":["newLoopMode"]} as const;
 const S_epic_set_marked_frames_shown_globally = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"bShow":{"type":"boolean"}},"required":["sequence","bShow"]} as const;
 const S_epic_set_material = {"properties":{"mesh":{"type":"object","properties":{"refPath":{}}},"slot_name":{"type":"string"},"material":{"type":"object","properties":{"refPath":{}}}},"required":["mesh","slot_name","material"]} as const;
 const S_epic_set_material__1 = {"properties":{"mesh":{"type":"object","properties":{"refPath":{}}},"slotName":{"type":"string"},"material":{"type":"object","properties":{"refPath":{}}}},"required":["mesh","slotName","material"]} as const;
+const S_epic_set_material_slot_properties = {"properties":{"skeletalMesh":{"type":"object","properties":{"refPath":{}}},"slotName":{"type":"string"},"properties":{"type":"object"}},"required":["skeletalMesh","slotName","properties"]} as const;
+const S_epic_set_mesh_properties = {"properties":{"skeletalMesh":{"type":"object","properties":{"refPath":{}}},"properties":{"type":"object"}},"required":["skeletalMesh","properties"]} as const;
 const S_epic_set_motion_trail_offset = {"properties":{"trailId":{"type":"string"},"offset":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}}},"required":["trailId","offset"]} as const;
 const S_epic_set_motion_trail_settings = {"properties":{"inSettings":{"type":"object","properties":{"bShowSelectedTrails":{"type":"boolean"},"trailStyle":{"type":"string","enum":["Default","Dashed","Time","HeatMap"]},"motionTrailRange":{"type":"string","enum":["PlaybackRange","SelectionRange","SpecifiedRange"]},"framesBefore":{"type":"integer"},"framesAfter":{"type":"integer"},"trailThickness":{"type":"number"},"bShowKeys":{"type":"boolean"},"keySize":{"type":"number"},"bShowMarks":{"type":"boolean"},"markSize":{"type":"number"},"currentFrameMarkSize":{"type":"number"},"currentFrameMarkWidth":{"type":"number"},"maxNumberPinned":{"type":"integer"},"defaultColor":{"type":"object","properties":{"r":{"type":"number"},"g":{"type":"number"},"b":{"type":"number"},"a":{"type":"number"}}},"timePreColor":{"type":"object","properties":{"r":{"type":"number"},"g":{"type":"number"},"b":{"type":"number"},"a":{"type":"number"}}},"timePostColor":{"type":"object","properties":{"r":{"type":"number"},"g":{"type":"number"},"b":{"type":"number"},"a":{"type":"number"}}},"dashPreColor":{"type":"object","properties":{"r":{"type":"number"},"g":{"type":"number"},"b":{"type":"number"},"a":{"type":"number"}}},"dashPostColor":{"type":"object","properties":{"r":{"type":"number"},"g":{"type":"number"},"b":{"type":"number"},"a":{"type":"number"}}},"keyColor":{"type":"object","properties":{"r":{"type":"number"},"g":{"type":"number"},"b":{"type":"number"},"a":{"type":"number"}}},"selectedKeyColor":{"type":"object","properties":{"r":{"type":"number"},"g":{"type":"number"},"b":{"type":"number"},"a":{"type":"number"}}},"markColor":{"type":"object","properties":{"r":{"type":"number"},"g":{"type":"number"},"b":{"type":"number"},"a":{"type":"number"}}},"currentFrameMarkColor":{"type":"object","properties":{"r":{"type":"number"},"g":{"type":"number"},"b":{"type":"number"},"a":{"type":"number"}}}}}},"required":["inSettings"]} as const;
 const S_epic_set_motion_trail_space = {"properties":{"trailId":{"type":"string"},"spaceActor":{"type":"object","properties":{"refPath":{}}},"componentOrSocketName":{"type":"string"}},"required":["trailId","spaceActor","componentOrSocketName"]} as const;
@@ -953,10 +1213,20 @@ const S_epic_set_node_solo__1 = {"properties":{"nodes":{"type":"array","items":{
 const S_epic_set_nodes_expanded_by_path = {"properties":{"paths":{"type":"array","items":{"type":"string"}},"bExpanded":{"type":"boolean"}},"required":["paths","bExpanded"]} as const;
 const S_epic_set_num_channels_used = {"properties":{"track":{"type":"object","properties":{"refPath":{}}},"inNumChannelsUsed":{"type":"integer"}},"required":["track","inNumChannelsUsed"]} as const;
 const S_epic_set_num_channels_used__movie_scene_float_vector_track_extensions = {"properties":{"track":{"type":"object","properties":{"refPath":{}}},"inNumChannelsUsed":{"type":"integer"}},"required":["track","inNumChannelsUsed"]} as const;
+const S_epic_set_offset_goals_op_settings = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"},"inSettings":{"type":"object","properties":{"chains":{"type":"array","items":{"type":"object","properties":{"targetChainName":{"type":"string"},"alpha":{"type":"number"},"globalTranslationOffset":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"localTranslationOffset":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"globalRotationOffset":{"type":"object","properties":{"pitch":{"type":"number"},"yaw":{"type":"number"},"roll":{"type":"number"}}},"localRotationOffset":{"type":"object","properties":{"pitch":{"type":"number"},"yaw":{"type":"number"},"roll":{"type":"number"}}}}}},"alpha":{"type":"number"},"translationAlpha":{"type":"number"},"rotationAlpha":{"type":"number"},"bEnabled":{"type":"boolean"},"maxLOD":{"type":"integer"},"minTier":{"type":"integer"},"maxTier":{"type":"integer"},"bDebugDraw":{"type":"boolean"},"owningOpName":{"type":"string"}}}},"required":["retargeter","opName","inSettings"]} as const;
+const S_epic_set_op_name = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"inName":{"type":"string"},"inOpIndex":{"type":"integer"}},"required":["retargeter","inName","inOpIndex"]} as const;
 const S_epic_set_origin_override_mask = {"properties":{"section":{"type":"object","properties":{"refPath":{}}},"channels":{"type":"object","properties":{"bTranslationX":{"type":"boolean"},"bTranslationY":{"type":"boolean"},"bTranslationZ":{"type":"boolean"},"bRotationX":{"type":"boolean"},"bRotationY":{"type":"boolean"},"bRotationZ":{"type":"boolean"},"bScaleX":{"type":"boolean"},"bScaleY":{"type":"boolean"},"bScaleZ":{"type":"boolean"},"bWeight":{"type":"boolean"}}}},"required":["section","channels"]} as const;
 const S_epic_set_outliner_selection = {"properties":{"nodes":{"type":"array","items":{"type":"object","properties":{"type":{"type":"string"}}}}},"required":["nodes"]} as const;
 const S_epic_set_outliner_selection__1 = {"properties":{"nodes":{"type":"array","items":{"type":"object","properties":{"sessionId":{"type":"string"},"rootSequencePath":{"type":"string"},"focusedSequencePath":{"type":"string"},"focusedTemplateId":{"type":"integer"},"nodePath":{"type":"string"},"nodeType":{"type":"string"},"label":{"type":"string"}}}}},"required":["nodes"]} as const;
+const S_epic_set_override_set_active_by_default = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"inOverrideSetName":{"type":"string"},"bActiveByDefault":{"type":"boolean"}},"required":["retargeter","inOverrideSetName","bActiveByDefault"]} as const;
+const S_epic_set_parent_op_by_name = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"inChildOpName":{"type":"string"},"inParentOpName":{"type":"string"}},"required":["retargeter","inChildOpName","inParentOpName"]} as const;
+const S_epic_set_parent_override_set = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"inOverrideSetName":{"type":"string"},"inParentName":{"type":"string"}},"required":["retargeter","inOverrideSetName","inParentName"]} as const;
+const S_epic_set_pelvis_motion_op_settings = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"},"inSettings":{"type":"object","properties":{"sourcePelvisBone":{"type":"object","properties":{"boneName":{"type":"string"}}},"targetPelvisBone":{"type":"object","properties":{"boneName":{"type":"string"}}},"blendToAbsoluteOffset":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"floorConstraintWeight":{"type":"number"},"sourceCrotchOffset":{"type":"number"},"targetCrotchOffset":{"type":"number"},"bUseGroundFalloff":{"type":"boolean"},"groundFalloffHeightPercent":{"type":"number"},"rotationAlpha":{"type":"number"},"rotationOffsetLocal":{"type":"object","properties":{"pitch":{"type":"number"},"yaw":{"type":"number"},"roll":{"type":"number"}}},"rotationOffsetGlobal":{"type":"object","properties":{"pitch":{"type":"number"},"yaw":{"type":"number"},"roll":{"type":"number"}}},"translationAlpha":{"type":"number"},"translationOffsetLocal":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"translationOffsetGlobal":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"blendToSourceTranslation":{"type":"number"},"blendToSourceTranslationWeights":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"scaleHorizontal":{"type":"number"},"scaleVertical":{"type":"number"},"affectIKHorizontal":{"type":"number"},"affectIKVertical":{"type":"number"},"debugDrawSize":{"type":"number"},"debugDrawThickness":{"type":"number"},"bEnabled":{"type":"boolean"},"maxLOD":{"type":"integer"},"minTier":{"type":"integer"},"maxTier":{"type":"integer"},"bDebugDraw":{"type":"boolean"},"owningOpName":{"type":"string"}}}},"required":["retargeter","opName","inSettings"]} as const;
+const S_epic_set_pelvis_motion_op_source_pelvis_bone = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"},"inSourcePelvisBone":{"type":"string"}},"required":["retargeter","opName","inSourcePelvisBone"]} as const;
+const S_epic_set_pelvis_motion_op_target_pelvis_bone = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"},"inTargetPelvisBone":{"type":"string"}},"required":["retargeter","opName","inTargetPelvisBone"]} as const;
 const S_epic_set_perlin_noise_params = {"properties":{"section":{"type":"object","properties":{"refPath":{}}},"channelName":{"type":"string"},"params":{"type":"object","properties":{"frequency":{"type":"number"},"amplitude":{"type":"number"},"offset":{"type":"number"}}}},"required":["section","channelName","params"]} as const;
+const S_epic_set_pin_bone_op_bone_pair = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"},"inBoneToCopyFrom":{"type":"string"},"inBoneToCopyTo":{"type":"string"}},"required":["retargeter","opName","inBoneToCopyFrom","inBoneToCopyTo"]} as const;
+const S_epic_set_pin_bone_op_settings = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"},"inSettings":{"type":"object","properties":{"bonesToPin":{"type":"array","items":{"type":"object","properties":{"boneToCopyFrom":{"type":"object","properties":{"boneName":{"type":"string"}}},"boneToCopyTo":{"type":"object","properties":{"boneName":{"type":"string"}}}}}},"skeletonToCopyFrom":{"type":"string","enum":["Source","Target"]},"bCopyTranslation":{"type":"boolean"},"translationMode":{"type":"string","enum":["CopyGlobalPosition","CopyLocalPosition","CopyLocalPositionRelativeOffset","CopyLocalPositionRelativeScaled","CopyGlobalPositionAndMaintainOffset"]},"bCopyRotation":{"type":"boolean"},"rotationMode":{"type":"string","enum":["CopyGlobalRotation","MaintainOffsetFromBoneToCopyFrom"]},"bCopyScale":{"type":"boolean"},"bPropagateToChildren":{"type":"boolean"},"globalOffset":{"type":"object","properties":{"translation":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"rotation":{"type":"object","properties":{"pitch":{"type":"number"},"yaw":{"type":"number"},"roll":{"type":"number"}}},"scale3D":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}}}},"localOffset":{"type":"object","properties":{"translation":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"rotation":{"type":"object","properties":{"pitch":{"type":"number"},"yaw":{"type":"number"},"roll":{"type":"number"}}},"scale3D":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}}}},"bEnabled":{"type":"boolean"},"maxLOD":{"type":"integer"},"minTier":{"type":"integer"},"maxTier":{"type":"integer"},"bDebugDraw":{"type":"boolean"},"owningOpName":{"type":"string"}}}},"required":["retargeter","opName","inSettings"]} as const;
 const S_epic_set_pin_value = {"properties":{"control_rig":{"type":"object","properties":{"refPath":{}}},"graph":{"type":"object","properties":{"refPath":{}}},"pin":{"type":"object","properties":{"refPath":{}}},"value":{"type":"string"}},"required":["control_rig","graph","pin","value"]} as const;
 const S_epic_set_pin_value__deformer_graph_scripting_subsystem = {"properties":{"deformer":{"type":"object","properties":{"refPath":{}}},"pinPath":{"type":"string"},"value":{"type":"string"}},"required":["deformer","pinPath","value"]} as const;
 const S_epic_set_playback_context = {"properties":{"world":{"type":"object","properties":{"refPath":{}}},"client":{"type":"object","properties":{"refPath":{}}}},"required":["world"]} as const;
@@ -970,21 +1240,44 @@ const S_epic_set_playback_speed__level_sequence_editor_blueprint_library = {"pro
 const S_epic_set_playback_start = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"startFrame":{"type":"integer"}},"required":["sequence","startFrame"]} as const;
 const S_epic_set_playhead_frame = {"properties":{"frame":{"type":"integer"}},"required":["frame"]} as const;
 const S_epic_set_playhead_frame_async = {"properties":{"frame":{"type":"integer"}},"required":["frame"]} as const;
+const S_epic_set_pole_solver_settings = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"solverIndex":{"type":"integer"},"inSettings":{"type":"object","properties":{"startBone":{"type":"string"},"endBone":{"type":"string"},"aimAtGoal":{"type":"string"},"alpha":{"type":"number"}}}},"required":["iKRig","solverIndex","inSettings"]} as const;
 const S_epic_set_position = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"control_rig_asset_path":{"type":"string"},"control_name":{"type":"string"},"frame":{"type":"integer"},"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"},"set_key":{"type":"boolean"}},"required":["sequence","control_rig_asset_path","control_name","frame"]} as const;
 const S_epic_set_post_roll_frames = {"properties":{"section":{"type":"object","properties":{"refPath":{}}},"inPostRollFrames":{"type":"integer"}},"required":["section","inPostRollFrames"]} as const;
 const S_epic_set_pre_roll_frames = {"properties":{"section":{"type":"object","properties":{"refPath":{}}},"inPreRollFrames":{"type":"integer"}},"required":["section","inPreRollFrames"]} as const;
+const S_epic_set_preview_bone_transform = {"properties":{"skeletalMesh":{"type":"object","properties":{"refPath":{}}},"boneName":{"type":"string"},"transform":{"type":"object","properties":{"translation":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"rotation":{"type":"object","properties":{"pitch":{"type":"number"},"yaw":{"type":"number"},"roll":{"type":"number"}}},"scale3D":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}}}},"bWorldSpace":{"type":"boolean"}},"required":["skeletalMesh","boneName","transform"]} as const;
 const S_epic_set_preview_language = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"culture":{"type":"string"}},"required":["sequence","culture"]} as const;
-const S_epic_set_preview_mesh = {"properties":{"deformer":{"type":"object","properties":{"refPath":{}}},"previewMesh":{"type":"object","properties":{"refPath":{}}}},"required":["deformer","previewMesh"]} as const;
+const S_epic_set_preview_mesh = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"sourceOrTarget":{"type":"string","enum":["Source","Target"]},"inPreviewMesh":{"type":"object","properties":{"refPath":{}}}},"required":["retargeter","sourceOrTarget","inPreviewMesh"]} as const;
+const S_epic_set_preview_mesh__deformer_graph_scripting_subsystem = {"properties":{"deformer":{"type":"object","properties":{"refPath":{}}},"previewMesh":{"type":"object","properties":{"refPath":{}}}},"required":["deformer","previewMesh"]} as const;
 const S_epic_set_priority_order = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"control_rig_asset_path":{"type":"string"},"order":{"type":"integer"}},"required":["sequence","control_rig_asset_path","order"]} as const;
 const S_epic_set_property_name_and_path = {"properties":{"track":{"type":"object","properties":{"refPath":{}}},"display_name":{"type":"string"},"property_path":{"type":"string"}},"required":["track","display_name","property_path"]} as const;
 const S_epic_set_property_name_and_path__movie_scene_property_track_extensions = {"properties":{"track":{"type":"object","properties":{"refPath":{}}},"inPropertyName":{"type":"string"},"inPropertyPath":{"type":"string"}},"required":["track","inPropertyName","inPropertyPath"]} as const;
+const S_epic_set_property_override_value = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"inOverrideSetName":{"type":"string"},"inOpName":{"type":"string"},"inPropertyPath":{"type":"string"},"inValue":{"type":"string"}},"required":["retargeter","inOverrideSetName","inOpName","inPropertyPath","inValue"]} as const;
 const S_epic_set_range = {"properties":{"section":{"type":"object","properties":{"refPath":{}}},"startFrame":{"type":"integer"},"endFrame":{"type":"integer"}},"required":["section","startFrame","endFrame"]} as const;
 const S_epic_set_resource_component_binding = {"properties":{"deformer":{"type":"object","properties":{"refPath":{}}},"resourceName":{"type":"string"},"bindingName":{"type":"string"}},"required":["deformer","resourceName","bindingName"]} as const;
 const S_epic_set_resource_data_domain = {"properties":{"deformer":{"type":"object","properties":{"refPath":{}}},"resourceName":{"type":"string"},"dataDomain":{"type":"string"}},"required":["deformer","resourceName","dataDomain"]} as const;
 const S_epic_set_resource_data_type = {"properties":{"deformer":{"type":"object","properties":{"refPath":{}}},"resourceName":{"type":"string"},"dataType":{"type":"string"}},"required":["deformer","resourceName","dataType"]} as const;
+const S_epic_set_retarget_chain_end_bone = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"chainName":{"type":"string"},"endBoneName":{"type":"string"}},"required":["iKRig","chainName","endBoneName"]} as const;
+const S_epic_set_retarget_chain_goal = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"chainName":{"type":"string"},"goalName":{"type":"string"}},"required":["iKRig","chainName","goalName"]} as const;
+const S_epic_set_retarget_chain_start_bone = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"chainName":{"type":"string"},"startBoneName":{"type":"string"}},"required":["iKRig","chainName","startBoneName"]} as const;
+const S_epic_set_retarget_op_enabled = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"inRetargetOpIndex":{"type":"integer"},"bIsEnabled":{"type":"boolean"}},"required":["retargeter","inRetargetOpIndex","bIsEnabled"]} as const;
+const S_epic_set_retarget_pose_bone_rotation_offset = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"poseName":{"type":"string"},"boneName":{"type":"string"},"rotationOffset":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"},"w":{"type":"number"}}},"sourceOrTarget":{"type":"string","enum":["Source","Target"]}},"required":["retargeter","poseName","boneName","rotationOffset","sourceOrTarget"]} as const;
+const S_epic_set_retarget_pose_op_settings = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"},"inSettings":{"type":"object","properties":{"bOverrideSourcePose":{"type":"boolean"},"sourcePoseToUse":{"type":"string"},"bOverrideTargetPose":{"type":"boolean"},"targetPoseToUse":{"type":"string"},"bEnabled":{"type":"boolean"},"maxLOD":{"type":"integer"},"minTier":{"type":"integer"},"maxTier":{"type":"integer"},"bDebugDraw":{"type":"boolean"},"owningOpName":{"type":"string"}}}},"required":["retargeter","opName","inSettings"]} as const;
+const S_epic_set_retarget_pose_root_offset = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"poseName":{"type":"string"},"translationOffset":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"sourceOrTarget":{"type":"string","enum":["Source","Target"]}},"required":["retargeter","poseName","translationOffset","sourceOrTarget"]} as const;
+const S_epic_set_retarget_root = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"rootBoneName":{"type":"string"}},"required":["iKRig","rootBoneName"]} as const;
+const S_epic_set_root_motion_bone = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"rootBoneName":{"type":"string"}},"required":["iKRig","rootBoneName"]} as const;
+const S_epic_set_root_motion_op_settings = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"},"inSettings":{"type":"object","properties":{"sourceRoot":{"type":"object","properties":{"boneName":{"type":"string"}}},"targetRoot":{"type":"object","properties":{"boneName":{"type":"string"}}},"rootMotionSource":{"type":"string","enum":["CopyFromSourceRoot","GenerateFromTargetPelvis"]},"targetPelvis":{"type":"object","properties":{"boneName":{"type":"string"}}},"bRotateWithPelvis":{"type":"boolean"},"rootHeightSource":{"type":"string","enum":["CopyHeightFromSource","SnapToGround"]},"globalOffset":{"type":"object","properties":{"translation":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"rotation":{"type":"object","properties":{"pitch":{"type":"number"},"yaw":{"type":"number"},"roll":{"type":"number"}}},"scale3D":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}}}},"bMaintainOffsetFromPelvis":{"type":"boolean"},"bPropagateToNonRetargetedChildren":{"type":"boolean"},"bEnabled":{"type":"boolean"},"maxLOD":{"type":"integer"},"minTier":{"type":"integer"},"maxTier":{"type":"integer"},"bDebugDraw":{"type":"boolean"},"owningOpName":{"type":"string"}}}},"required":["retargeter","opName","inSettings"]} as const;
+const S_epic_set_root_motion_op_source_root_bone = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"},"inSourceRootBone":{"type":"string"}},"required":["retargeter","opName","inSourceRootBone"]} as const;
+const S_epic_set_root_motion_op_target_pelvis_bone = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"},"inTargetPelvisBone":{"type":"string"}},"required":["retargeter","opName","inTargetPelvisBone"]} as const;
+const S_epic_set_root_motion_op_target_root_bone = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"},"inTargetRootBone":{"type":"string"}},"required":["retargeter","opName","inTargetRootBone"]} as const;
+const S_epic_set_root_offset_in_retarget_pose = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"translationOffset":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"sourceOrTarget":{"type":"string","enum":["Source","Target"]}},"required":["retargeter","translationOffset","sourceOrTarget"]} as const;
+const S_epic_set_rotation_offset_for_retarget_pose_bone = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"boneName":{"type":"string"},"rotationOffset":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"},"w":{"type":"number"}}},"skeletonMode":{"type":"string","enum":["Source","Target"]}},"required":["retargeter","boneName","rotationOffset","skeletonMode"]} as const;
 const S_epic_set_rotator = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"control_rig_asset_path":{"type":"string"},"control_name":{"type":"string"},"frame":{"type":"integer"},"pitch":{"type":"number"},"yaw":{"type":"number"},"roll":{"type":"number"},"set_key":{"type":"boolean"}},"required":["sequence","control_rig_asset_path","control_name","frame"]} as const;
+const S_epic_set_run_ikrig_op_ikrig = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"},"inIKRig":{"type":"object","properties":{"refPath":{}}}},"required":["retargeter","opName"]} as const;
+const S_epic_set_run_ikrig_op_settings = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"},"inSettings":{"type":"object","properties":{"chains":{"type":"array","items":{"type":"object","properties":{"targetChainName":{"type":"string"},"bEnableIK":{"type":"boolean"},"chainPositionAlpha":{"type":"number"},"chainRotationAlpha":{"type":"number"},"bOverrideGoalAlpha":{"type":"boolean"},"finalPositionAlpha":{"type":"number"},"finalRotationAlpha":{"type":"number"}}}},"iKRigAsset":{"type":"object","properties":{"refPath":{}}},"bDrawGoals":{"type":"boolean"},"bDrawGoalBoneLocations":{"type":"boolean"},"goalDrawSize":{"type":"number"},"goalDrawThickness":{"type":"number"},"bEnabled":{"type":"boolean"},"maxLOD":{"type":"integer"},"minTier":{"type":"integer"},"maxTier":{"type":"integer"},"bDebugDraw":{"type":"boolean"},"owningOpName":{"type":"string"}}}},"required":["retargeter","opName","inSettings"]} as const;
 const S_epic_set_safe_frame_size = {"properties":{"frameName":{"type":"string"},"sizePercentage":{"type":"integer"}},"required":["frameName","sizePercentage"]} as const;
 const S_epic_set_scale = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"control_rig_asset_path":{"type":"string"},"control_name":{"type":"string"},"frame":{"type":"integer"},"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"},"set_key":{"type":"boolean"}},"required":["sequence","control_rig_asset_path","control_name","frame"]} as const;
+const S_epic_set_scale_goals_op_settings = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"},"inSettings":{"type":"object","properties":{"chains":{"type":"array","items":{"type":"object","properties":{"targetChainName":{"type":"string"},"scaleVertical":{"type":"number"},"scaleHorizontal":{"type":"number"},"scaleAlongChain":{"type":"number"}}}},"alpha":{"type":"number"},"bEnabled":{"type":"boolean"},"maxLOD":{"type":"integer"},"minTier":{"type":"integer"},"maxTier":{"type":"integer"},"bDebugDraw":{"type":"boolean"},"owningOpName":{"type":"string"}}}},"required":["retargeter","opName","inSettings"]} as const;
+const S_epic_set_scale_source_op_settings = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"},"inSettings":{"type":"object","properties":{"sourceScaleFactor":{"type":"number"},"scalePivot":{"type":"string","enum":["ComponentOrigin","Bone"]},"scalePivotBone":{"type":"object","properties":{"boneName":{"type":"string"}}},"bProjectScalePivotToFloor":{"type":"boolean"},"bEnabled":{"type":"boolean"},"maxLOD":{"type":"integer"},"minTier":{"type":"integer"},"maxTier":{"type":"integer"},"bDebugDraw":{"type":"boolean"},"owningOpName":{"type":"string"}}}},"required":["retargeter","opName","inSettings"]} as const;
 const S_epic_set_section_animation = {"properties":{"section":{"type":"object","properties":{"refPath":{}}},"anim_sequence_path":{"type":"string"}},"required":["section","anim_sequence_path"]} as const;
 const S_epic_set_section_blend_type = {"properties":{"section":{"type":"object","properties":{"refPath":{}}},"blend_type":{"type":"string"}},"required":["section","blend_type"]} as const;
 const S_epic_set_section_completion_mode = {"properties":{"section":{"type":"object","properties":{"refPath":{}}},"completion_mode":{"type":"string"}},"required":["section","completion_mode"]} as const;
@@ -993,12 +1286,15 @@ const S_epic_set_section_condition__1 = {"properties":{"section":{"type":"object
 const S_epic_set_section_ease_in = {"properties":{"section":{"type":"object","properties":{"refPath":{}}},"duration":{"type":"integer"}},"required":["section","duration"]} as const;
 const S_epic_set_section_ease_out = {"properties":{"section":{"type":"object","properties":{"refPath":{}}},"duration":{"type":"integer"}},"required":["section","duration"]} as const;
 const S_epic_set_section_end_bounded = {"properties":{"section":{"type":"object","properties":{"refPath":{}}},"bounded":{"type":"boolean"}},"required":["section","bounded"]} as const;
+const S_epic_set_section_material_slot = {"properties":{"skeletalMesh":{"type":"object","properties":{"refPath":{}}},"lODIndex":{"type":"integer"},"sectionIndex":{"type":"integer"},"materialSlotName":{"type":"string"}},"required":["skeletalMesh","lODIndex","sectionIndex","materialSlotName"]} as const;
 const S_epic_set_section_play_rate = {"properties":{"section":{"type":"object","properties":{"refPath":{}}},"playRate":{"type":"number"}},"required":["section","playRate"]} as const;
 const S_epic_set_section_post_roll_frames = {"properties":{"section":{"type":"object","properties":{"refPath":{}}},"frames":{"type":"integer"}},"required":["section","frames"]} as const;
 const S_epic_set_section_pre_roll_frames = {"properties":{"section":{"type":"object","properties":{"refPath":{}}},"frames":{"type":"integer"}},"required":["section","frames"]} as const;
 const S_epic_set_section_range = {"properties":{"section":{"type":"object","properties":{"refPath":{}}},"start_frame":{"type":"integer"},"end_frame":{"type":"integer"}},"required":["section","start_frame","end_frame"]} as const;
 const S_epic_set_section_row_index = {"properties":{"section":{"type":"object","properties":{"refPath":{}}},"rowIndex":{"type":"integer"}},"required":["section","rowIndex"]} as const;
+const S_epic_set_section_settings = {"properties":{"skeletalMesh":{"type":"object","properties":{"refPath":{}}},"lODIndex":{"type":"integer"},"sectionIndex":{"type":"integer"},"settings":{"type":"object","properties":{"bDisabled":{"type":"boolean"},"bCastShadow":{"type":"boolean"},"bVisibleInRayTracing":{"type":"boolean"},"bRecomputeTangent":{"type":"boolean"},"recomputeTangentsVertexMaskChannel":{"type":"string"},"generateUpToLODIndex":{"type":"integer"}}}},"required":["skeletalMesh","lODIndex","sectionIndex","settings"]} as const;
 const S_epic_set_section_start_bounded = {"properties":{"section":{"type":"object","properties":{"refPath":{}}},"bounded":{"type":"boolean"}},"required":["section","bounded"]} as const;
+const S_epic_set_selected_bones = {"properties":{"skeletalMesh":{"type":"object","properties":{"refPath":{}}},"boneNames":{"type":"array","items":{"type":"string"}}},"required":["skeletalMesh","boneNames"]} as const;
 const S_epic_set_selection_range = {"properties":{"start_frame":{"type":"integer"},"end_frame":{"type":"integer"}},"required":["start_frame","end_frame"]} as const;
 const S_epic_set_selection_range_end = {"properties":{"newFrame":{"type":"integer"}},"required":["newFrame"]} as const;
 const S_epic_set_selection_range_start = {"properties":{"newFrame":{"type":"integer"}},"required":["newFrame"]} as const;
@@ -1008,13 +1304,27 @@ const S_epic_set_selection_set_visibility = {"properties":{"id":{"type":"string"
 const S_epic_set_selection_sets_use_viewport_selection = {"properties":{"bUseViewportSelection":{"type":"boolean"}},"required":["bUseViewportSelection"]} as const;
 const S_epic_set_sequence_flag = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"flag":{"type":"string","enum":["Volatile","BlockingEvaluation","DynamicWeighting","LoopCuts"]},"bEnabled":{"type":"boolean"}},"required":["sequence","flag","bEnabled"]} as const;
 const S_epic_set_sequence_locked = {"properties":{"lock":{"type":"boolean"}},"required":["lock"]} as const;
+const S_epic_set_set_transform_solver_settings = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"solverIndex":{"type":"integer"},"inSettings":{"type":"object","properties":{"goal":{"type":"string"},"boneToAffect":{"type":"string"},"positionAlpha":{"type":"number"},"rotationAlpha":{"type":"number"},"alpha":{"type":"number"},"bPropagateToChildren":{"type":"boolean"}}}},"required":["iKRig","solverIndex","inSettings"]} as const;
 const S_epic_set_show_curve = {"properties":{"channel":{"type":"object","properties":{"section":{"type":"object","properties":{"refPath":{}}},"channelType":{"type":"string","enum":["Float","Double"]},"channelIndex":{"type":"integer"},"channelName":{"type":"string"}}},"bInShowCurve":{"type":"boolean"}},"required":["channel","bInShowCurve"]} as const;
 const S_epic_set_skeletal_animation = {"properties":{"section":{"type":"object","properties":{"refPath":{}}},"animationAssetPath":{"type":"string"}},"required":["section","animationAssetPath"]} as const;
+const S_epic_set_skeletal_mesh = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"skeletalMesh":{"type":"object","properties":{"refPath":{}}}},"required":["iKRig","skeletalMesh"]} as const;
+const S_epic_set_socket_bone = {"properties":{"skeletalMesh":{"type":"object","properties":{"refPath":{}}},"socketName":{"type":"string"},"boneName":{"type":"string"}},"required":["skeletalMesh","socketName","boneName"]} as const;
+const S_epic_set_socket_name = {"properties":{"skeletalMesh":{"type":"object","properties":{"refPath":{}}},"socketName":{"type":"string"},"newName":{"type":"string"}},"required":["skeletalMesh","socketName","newName"]} as const;
+const S_epic_set_socket_properties = {"properties":{"skeletalMesh":{"type":"object","properties":{"refPath":{}}},"socketName":{"type":"string"},"properties":{"type":"object"}},"required":["skeletalMesh","socketName","properties"]} as const;
 const S_epic_set_socket_transform = {"properties":{"mesh":{"type":"object","properties":{"refPath":{}}},"socket_name":{"type":"string"},"transform":{"type":"object","properties":{"location":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"rotation":{"type":"object","properties":{"pitch":{"type":"number"},"yaw":{"type":"number"},"roll":{"type":"number"}}},"scale":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}}}}},"required":["mesh","socket_name","transform"]} as const;
 const S_epic_set_socket_transform__1 = {"properties":{"mesh":{"type":"object","properties":{"refPath":{}}},"socketName":{"type":"string"},"translation":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"rotation":{"type":"object","properties":{"pitch":{"type":"number"},"yaw":{"type":"number"},"roll":{"type":"number"}}},"scale":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}}},"required":["mesh","socketName"]} as const;
+const S_epic_set_solver_enabled = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"solverIndex":{"type":"integer"},"bIsEnabled":{"type":"boolean"}},"required":["iKRig","solverIndex","bIsEnabled"]} as const;
 const S_epic_set_sorting_order = {"properties":{"folder":{"type":"object","properties":{"refPath":{}}},"sortingOrder":{"type":"integer"}},"required":["folder","sortingOrder"]} as const;
+const S_epic_set_source_chain = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"inSourceChainName":{"type":"string"},"inTargetChainName":{"type":"string"},"inOpName":{"type":"string"}},"required":["retargeter","inSourceChainName","inTargetChainName"]} as const;
 const S_epic_set_space = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"control_rig_asset_path":{"type":"string"},"control_name":{"type":"string"},"space_type":{"type":"string"},"frame":{"type":"integer"},"space_target":{"type":"string"}},"required":["sequence","control_rig_asset_path","control_name","space_type","frame","space_target"]} as const;
+const S_epic_set_speed_planting_op_settings = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"},"inSettings":{"type":"object","properties":{"chainsToSpeedPlant":{"type":"array","items":{"type":"object","properties":{"targetChainName":{"type":"string"},"alpha":{"type":"number"},"speedCurveName":{"type":"string"}}}},"alpha":{"type":"number"},"speedThreshold":{"type":"number"},"blendMethod":{"type":"string","enum":["Spring","MoveTowards"]},"maxBlendSpeed":{"type":"number"},"timeToMaxSpeed":{"type":"number"},"arrivalSpeedGain":{"type":"number"},"springStrength":{"type":"number"},"stiffness":{"type":"number"},"debugDrawSize":{"type":"number"},"bEnabled":{"type":"boolean"},"maxLOD":{"type":"integer"},"minTier":{"type":"integer"},"maxTier":{"type":"integer"},"bDebugDraw":{"type":"boolean"},"owningOpName":{"type":"string"}}}},"required":["retargeter","opName","inSettings"]} as const;
+const S_epic_set_start_bone = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"rootBoneName":{"type":"string"},"solverIndex":{"type":"integer"}},"required":["iKRig","rootBoneName","solverIndex"]} as const;
 const S_epic_set_start_frame_bounded = {"properties":{"section":{"type":"object","properties":{"refPath":{}}},"bIsBounded":{"type":"boolean"}},"required":["section","bIsBounded"]} as const;
+const S_epic_set_stretch_chain_op_ikrig = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"},"inIKRig":{"type":"object","properties":{"refPath":{}}}},"required":["retargeter","opName"]} as const;
+const S_epic_set_stretch_chain_op_settings = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"},"inSettings":{"type":"object","properties":{"iKRigAsset":{"type":"object","properties":{"refPath":{}}},"chainsToStretch":{"type":"array","items":{"type":"object","properties":{"targetChainName":{"type":"string"},"bEnabled":{"type":"boolean"},"matchSourceLength":{"type":"number"},"scaleChainLength":{"type":"number"}}}},"bEnabled":{"type":"boolean"},"maxLOD":{"type":"integer"},"minTier":{"type":"integer"},"maxTier":{"type":"integer"},"bDebugDraw":{"type":"boolean"},"owningOpName":{"type":"string"}}}},"required":["retargeter","opName","inSettings"]} as const;
+const S_epic_set_stretch_limb_bone_settings = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"solverIndex":{"type":"integer"},"inBoneName":{"type":"string"},"inSettings":{"type":"object","properties":{"squashDirection":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"bone":{"type":"string"}}}},"required":["iKRig","solverIndex","inBoneName","inSettings"]} as const;
+const S_epic_set_stretch_limb_solver_settings = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"solverIndex":{"type":"integer"},"inSettings":{"type":"object","properties":{"startBone":{"type":"string"},"endBone":{"type":"string"},"goal":{"type":"string"},"bEnableStretching":{"type":"boolean"},"maximumStretchDistance":{"type":"number"},"stretchStartPercent":{"type":"number"},"rotationMode":{"type":"string","enum":["None","OrientToGoal"]},"rotateEndBoneWithGoal":{"type":"number"},"iterations":{"type":"integer"},"squashMode":{"type":"string","enum":["None","Uniform","Bulge"]},"squashStrength":{"type":"number"}}}},"required":["iKRig","solverIndex","inSettings"]} as const;
+const S_epic_set_stride_warping_op_settings = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"},"inSettings":{"type":"object","properties":{"chainSettings":{"type":"array","items":{"type":"object","properties":{"targetChainName":{"type":"string"},"enableStrideWarping":{"type":"boolean"},"alpha":{"type":"number"}}}},"alpha":{"type":"number"},"directionSource":{"type":"string","enum":["Goals","Chain","RootBone"]},"forwardDirection":{"type":"string","enum":["X","Y","Z","NegX","NegY","NegZ"]},"directionChain":{"type":"string"},"warpForwards":{"type":"number"},"sidewaysOffset":{"type":"number"},"warpSplay":{"type":"number"},"debugDrawSize":{"type":"number"},"debugDrawThickness":{"type":"number"},"bEnabled":{"type":"boolean"},"maxLOD":{"type":"integer"},"minTier":{"type":"integer"},"maxTier":{"type":"integer"},"bDebugDraw":{"type":"boolean"},"owningOpName":{"type":"string"}}}},"required":["retargeter","opName","inSettings"]} as const;
 const S_epic_set_thumbnail_reference_offset = {"properties":{"section":{"type":"object","properties":{"refPath":{}}},"offsetSeconds":{"type":"number"}},"required":["section","offsetSeconds"]} as const;
 const S_epic_set_tick_resolution = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"numerator":{"type":"integer"},"denominator":{"type":"integer"}},"required":["sequence","numerator"]} as const;
 const S_epic_set_tick_resolution__movie_scene_sequence_extensions = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"tickResolution":{"type":"object","properties":{"numerator":{"type":"integer"},"denominator":{"type":"integer"}}}},"required":["sequence","tickResolution"]} as const;
@@ -1031,11 +1341,17 @@ const S_epic_set_track_row_condition = {"properties":{"track":{"type":"object","
 const S_epic_set_track_row_condition__1 = {"properties":{"track":{"type":"object","properties":{"refPath":{}}},"rowIndex":{"type":"integer"},"conditionClass":{"type":"object","properties":{"refPath":{}}}},"required":["track","rowIndex","conditionClass"]} as const;
 const S_epic_set_transform = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"control_rig_asset_path":{"type":"string"},"control_name":{"type":"string"},"frame":{"type":"integer"},"location_x":{"type":"number"},"location_y":{"type":"number"},"location_z":{"type":"number"},"rotation_pitch":{"type":"number"},"rotation_yaw":{"type":"number"},"rotation_roll":{"type":"number"},"set_key":{"type":"boolean"}},"required":["sequence","control_rig_asset_path","control_name","frame"]} as const;
 const S_epic_set_transform_mask = {"properties":{"section":{"type":"object","properties":{"refPath":{}}},"channels":{"type":"object","properties":{"bTranslationX":{"type":"boolean"},"bTranslationY":{"type":"boolean"},"bTranslationZ":{"type":"boolean"},"bRotationX":{"type":"boolean"},"bRotationY":{"type":"boolean"},"bRotationZ":{"type":"boolean"},"bScaleX":{"type":"boolean"},"bScaleY":{"type":"boolean"},"bScaleZ":{"type":"boolean"},"bWeight":{"type":"boolean"}}}},"required":["section","channels"]} as const;
+const S_epic_set_variable_container_type = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"inVariableName":{"type":"string"},"inContainerType":{"type":"string","enum":["None","Array","Set","Map"]},"inMapKeyType":{"type":"string","enum":["Bool","Byte","Int32","Int64","Float","Double","Name","String","Text","Enum","Struct","Object","SoftObject","Class","SoftClass","Int8","Int16","UInt16","UInt32","UInt64"]},"inMapKeyTypeObject":{"type":"object","properties":{"refPath":{}}}},"required":["retargeter","inVariableName","inContainerType"]} as const;
 const S_epic_set_variable_data_type = {"properties":{"deformer":{"type":"object","properties":{"refPath":{}}},"variableName":{"type":"string"},"dataType":{"type":"string"}},"required":["deformer","variableName","dataType"]} as const;
-const S_epic_set_variable_default_value = {"properties":{"deformer":{"type":"object","properties":{"refPath":{}}},"variableName":{"type":"string"},"defaultValue":{"type":"string"}},"required":["deformer","variableName","defaultValue"]} as const;
+const S_epic_set_variable_default_value = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"inVariableName":{"type":"string"},"inValue":{"type":"string"}},"required":["retargeter","inVariableName","inValue"]} as const;
+const S_epic_set_variable_default_value__deformer_graph_scripting_subsystem = {"properties":{"deformer":{"type":"object","properties":{"refPath":{}}},"variableName":{"type":"string"},"defaultValue":{"type":"string"}},"required":["deformer","variableName","defaultValue"]} as const;
+const S_epic_set_variable_value_type = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"inVariableName":{"type":"string"},"inValueType":{"type":"string","enum":["Bool","Byte","Int32","Int64","Float","Double","Name","String","Text","Enum","Struct","Object","SoftObject","Class","SoftClass","Int8","Int16","UInt16","UInt32","UInt64"]},"inValueTypeObject":{"type":"object","properties":{"refPath":{}}}},"required":["retargeter","inVariableName","inValueType"]} as const;
 const S_epic_set_vector2d = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"control_rig_asset_path":{"type":"string"},"control_name":{"type":"string"},"frame":{"type":"integer"},"x":{"type":"number"},"y":{"type":"number"},"set_key":{"type":"boolean"}},"required":["sequence","control_rig_asset_path","control_name","frame"]} as const;
 const S_epic_set_view_range = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"start_seconds":{"type":"number"},"end_seconds":{"type":"number"}},"required":["sequence","start_seconds","end_seconds"]} as const;
 const S_epic_set_view_range__movie_scene_sequence_extensions = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"startTimeInSeconds":{"type":"number"},"endTimeInSeconds":{"type":"number"}},"required":["sequence","startTimeInSeconds","endTimeInSeconds"]} as const;
+const S_epic_set_viewport_selection_limited = {"properties":{"bLimited":{"type":"boolean"}},"required":["bLimited"]} as const;
+const S_epic_set_weapon_goals_op_bone = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"},"inWeaponBone":{"type":"string","enum":["LeftWeapon","RightWeapon","LeftHandAttach","RightHandAttach","LeftHand","RightHand","IKHandLeft","IKHandRight","HandGun"]},"inBoneName":{"type":"string"}},"required":["retargeter","opName","inWeaponBone","inBoneName"]} as const;
+const S_epic_set_weapon_goals_op_settings = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"opName":{"type":"string"},"inSettings":{"type":"object","properties":{"leftWeaponBone":{"type":"object","properties":{"boneName":{"type":"string"}}},"rightWeaponBone":{"type":"object","properties":{"boneName":{"type":"string"}}},"leftHandAttachBone":{"type":"object","properties":{"boneName":{"type":"string"}}},"rightHandAttachBone":{"type":"object","properties":{"boneName":{"type":"string"}}},"leftHandBone":{"type":"object","properties":{"boneName":{"type":"string"}}},"rightHandBone":{"type":"object","properties":{"boneName":{"type":"string"}}},"iKHandLeftBone":{"type":"object","properties":{"boneName":{"type":"string"}}},"iKHandRightBone":{"type":"object","properties":{"boneName":{"type":"string"}}},"iKHandGun":{"type":"object","properties":{"boneName":{"type":"string"}}},"alpha":{"type":"number"},"bEnableWeaponScale":{"type":"boolean"},"weaponScale":{"type":"number"},"bSnapIKHandGun":{"type":"boolean"},"leftRightHandIKAlpha":{"type":"number"},"leftHandIKAlpha":{"type":"number"},"rightHandIKAlpha":{"type":"number"},"bSuppressMissingBoneWarnings":{"type":"boolean"},"bEnabled":{"type":"boolean"},"maxLOD":{"type":"integer"},"minTier":{"type":"integer"},"maxTier":{"type":"integer"},"bDebugDraw":{"type":"boolean"},"owningOpName":{"type":"string"}}}},"required":["retargeter","opName","inSettings"]} as const;
 const S_epic_set_work_range = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"start_seconds":{"type":"number"},"end_seconds":{"type":"number"}},"required":["sequence","start_seconds","end_seconds"]} as const;
 const S_epic_set_work_range__movie_scene_sequence_extensions = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"startTimeInSeconds":{"type":"number"},"endTimeInSeconds":{"type":"number"}},"required":["sequence","startTimeInSeconds","endTimeInSeconds"]} as const;
 const S_epic_set_world_transform = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"control_rig_asset_path":{"type":"string"},"control_name":{"type":"string"},"frame":{"type":"integer"},"location_x":{"type":"number"},"location_y":{"type":"number"},"location_z":{"type":"number"},"rotation_pitch":{"type":"number"},"rotation_yaw":{"type":"number"},"rotation_roll":{"type":"number"},"set_key":{"type":"boolean"}},"required":["sequence","control_rig_asset_path","control_name","frame"]} as const;
@@ -1046,14 +1362,19 @@ const S_epic_show_all_selection_set_actor_controls = {"properties":{"actor":{"ty
 const S_epic_show_curve = {"properties":{"channel":{"type":"object","properties":{"channelName":{"type":"string"},"section":{"type":"object","properties":{"refPath":{}}}}},"show":{"type":"boolean"}},"required":["channel","show"]} as const;
 const S_epic_show_curve__level_sequence_editor_subsystem = {"properties":{"channel":{"type":"object","properties":{"channelName":{"type":"string"},"section":{"type":"object","properties":{"refPath":{}}}}},"bShowCurve":{"type":"boolean"}},"required":["channel","bShowCurve"]} as const;
 const S_epic_smart_reduce_section = {"properties":{"movieSceneSection":{"type":"object","properties":{"refPath":{}}},"reduceParams":{"type":"object","properties":{"tolerancePercentage":{"type":"number"},"sampleRate":{"type":"object","properties":{"numerator":{"type":"integer"},"denominator":{"type":"integer"}}},"bDeleteStaticChannels":{"type":"boolean"},"bOnlyReduceStaticChannels":{"type":"boolean"}}}},"required":["movieSceneSection","reduceParams"]} as const;
+const S_epic_snap_bone_to_ground = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"referenceBone":{"type":"string"},"sourceOrTarget":{"type":"string","enum":["Source","Target"]}},"required":["retargeter","referenceBone","sourceOrTarget"]} as const;
 const S_epic_snap_control_rig = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"control_rig_asset_path":{"type":"string"},"control_names":{"type":"array","items":{"type":"string"}},"target_actor_name":{"type":"string"},"start_frame":{"type":"integer"},"end_frame":{"type":"integer"},"keep_offset":{"type":"boolean"},"snap_position":{"type":"boolean"},"snap_rotation":{"type":"boolean"},"snap_scale":{"type":"boolean"}},"required":["sequence","control_rig_asset_path","control_names","target_actor_name","start_frame","end_frame"]} as const;
 const S_epic_snap_control_rig__control_rig_sequencer_editor_library = {"properties":{"levelSequence":{"type":"object","properties":{"refPath":{}}},"startFrame":{"type":"object","properties":{"value":{"type":"integer"}}},"endFrame":{"type":"object","properties":{"value":{"type":"integer"}}},"childrenToSnap":{"type":"object","properties":{"actors":{"type":"array","items":{"type":"object","properties":{"actor":{"type":"object","properties":{"refPath":{}}},"component":{"type":"object","properties":{"refPath":{}}},"socketName":{"type":"string"}}}},"controlRigs":{"type":"array","items":{"type":"object","properties":{"controlRig":{"type":"object","properties":{"refPath":{}}},"controlNames":{"type":"array","items":{"type":"string"}}}}}}},"parentToSnap":{"type":"object","properties":{"actors":{"type":"array","items":{"type":"object","properties":{"actor":{"type":"object","properties":{"refPath":{}}},"component":{"type":"object","properties":{"refPath":{}}},"socketName":{"type":"string"}}}},"controlRigs":{"type":"array","items":{"type":"object","properties":{"controlRig":{"type":"object","properties":{"refPath":{}}},"controlNames":{"type":"array","items":{"type":"string"}}}}}}},"snapSettings":{"type":"object","properties":{"refPath":{}}},"timeUnit":{"type":"string","enum":["DisplayRate","TickResolution"]}},"required":["levelSequence","startFrame","endFrame","childrenToSnap","parentToSnap","snapSettings"]} as const;
 const S_epic_snap_control_rig_async = {"properties":{"levelSequence":{"type":"object","properties":{"refPath":{}}},"startFrame":{"type":"object","properties":{"value":{"type":"integer"}}},"endFrame":{"type":"object","properties":{"value":{"type":"integer"}}},"childrenToSnap":{"type":"object","properties":{"actors":{"type":"array","items":{"type":"object","properties":{"actor":{"type":"object","properties":{"refPath":{}}},"component":{"type":"object","properties":{"refPath":{}}},"socketName":{"type":"string"}}}},"controlRigs":{"type":"array","items":{"type":"object","properties":{"controlRig":{"type":"object","properties":{"refPath":{}}},"controlNames":{"type":"array","items":{"type":"string"}}}}}}},"parentToSnap":{"type":"object","properties":{"actors":{"type":"array","items":{"type":"object","properties":{"actor":{"type":"object","properties":{"refPath":{}}},"component":{"type":"object","properties":{"refPath":{}}},"socketName":{"type":"string"}}}},"controlRigs":{"type":"array","items":{"type":"object","properties":{"controlRig":{"type":"object","properties":{"refPath":{}}},"controlNames":{"type":"array","items":{"type":"string"}}}}}}},"snapSettings":{"type":"object","properties":{"refPath":{}}},"timeUnit":{"type":"string","enum":["DisplayRate","TickResolution"]}},"required":["levelSequence","startFrame","endFrame","childrenToSnap","parentToSnap","snapSettings"]} as const;
+const S_epic_solve_ikrig = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"inputPose":{"type":"object","properties":{"boneNames":{"type":"array","items":{"type":"string"}},"boneIndices":{"type":"array","items":{"type":"integer"}},"parentBoneIndices":{"type":"array","items":{"type":"integer"}},"localSpacePoses":{"type":"array","items":{"type":"object","properties":{"translation":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"rotation":{"type":"object","properties":{"pitch":{"type":"number"},"yaw":{"type":"number"},"roll":{"type":"number"}}},"scale3D":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}}}}},"worldSpacePoses":{"type":"array","items":{"type":"object","properties":{"translation":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"rotation":{"type":"object","properties":{"pitch":{"type":"number"},"yaw":{"type":"number"},"roll":{"type":"number"}}},"scale3D":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}}}}},"refLocalSpacePoses":{"type":"array","items":{"type":"object","properties":{"translation":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"rotation":{"type":"object","properties":{"pitch":{"type":"number"},"yaw":{"type":"number"},"roll":{"type":"number"}}},"scale3D":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}}}}},"refWorldSpacePoses":{"type":"array","items":{"type":"object","properties":{"translation":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"rotation":{"type":"object","properties":{"pitch":{"type":"number"},"yaw":{"type":"number"},"roll":{"type":"number"}}},"scale3D":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}}}}},"curveNames":{"type":"array","items":{"type":"string"}},"curveValues":{"type":"array","items":{"type":"number"}},"socketNames":{"type":"array","items":{"type":"string"}},"socketParentBoneNames":{"type":"array","items":{"type":"string"}},"socketTransforms":{"type":"array","items":{"type":"object","properties":{"translation":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"rotation":{"type":"object","properties":{"pitch":{"type":"number"},"yaw":{"type":"number"},"roll":{"type":"number"}}},"scale3D":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}}}}}}},"goals":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"boneName":{"type":"string"},"transformSource":{"type":"string","enum":["Manual","Bone","ActorComponent"]},"sourceBone":{"type":"object","properties":{"boneName":{"type":"string"}}},"position":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"rotation":{"type":"object","properties":{"pitch":{"type":"number"},"yaw":{"type":"number"},"roll":{"type":"number"}}},"positionAlpha":{"type":"number"},"rotationAlpha":{"type":"number"},"positionSpace":{"type":"string","enum":["Component","Additive","World"]},"rotationSpace":{"type":"string","enum":["Component","Additive","World"]},"finalBlendedPosition":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"finalBlendedRotation":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"},"w":{"type":"number"}}},"bEnabled":{"type":"boolean"}}}},"skeletalMesh":{"type":"object","properties":{"refPath":{}}},"componentToWorld":{"type":"object","properties":{"translation":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"rotation":{"type":"object","properties":{"pitch":{"type":"number"},"yaw":{"type":"number"},"roll":{"type":"number"}}},"scale3D":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}}}}},"required":["iKRig","inputPose","goals"]} as const;
 const S_epic_sort_all_curve_editor_nodes = {"properties":{}} as const;
 const S_epic_sort_all_nodes = {"properties":{}} as const;
 const S_epic_sort_nodes_by_start_time = {"properties":{"nodes":{"type":"array","items":{"type":"object","properties":{"sessionId":{"type":"string"},"rootSequencePath":{"type":"string"},"focusedSequencePath":{"type":"string"},"focusedTemplateId":{"type":"integer"},"nodePath":{"type":"string"},"nodeType":{"type":"string"},"label":{"type":"string"}}}},"bDescending":{"type":"boolean"}},"required":["nodes"]} as const;
+const S_epic_sort_retarget_chains = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}}},"required":["iKRig"]} as const;
 const S_epic_space_compensate = {"properties":{"inControlRig":{"type":"object","properties":{"refPath":{}}},"inTime":{"type":"object","properties":{"value":{"type":"integer"}}},"timeUnit":{"type":"string","enum":["DisplayRate","TickResolution"]}},"required":["inControlRig","inTime"]} as const;
 const S_epic_space_compensate_all = {"properties":{"inControlRig":{"type":"object","properties":{"refPath":{}}}},"required":["inControlRig"]} as const;
+const S_epic_split_section = {"properties":{"section":{"type":"object","properties":{"refPath":{}}},"frame":{"type":"integer"},"bDeleteKeys":{"type":"boolean"}},"required":["section","frame"]} as const;
+const S_epic_swap_buffered_curves = {"properties":{}} as const;
 const S_epic_tag_binding = {"properties":{"binding":{"type":"object","properties":{"bindingId":{"type":"string"},"sequence":{"type":"object","properties":{"refPath":{}}}}},"tag_name":{"type":"string"}},"required":["binding","tag_name"]} as const;
 const S_epic_tag_binding__movie_scene_binding_tag_extensions = {"properties":{"binding":{"type":"object","properties":{"bindingId":{"type":"string"},"sequence":{"type":"object","properties":{"refPath":{}}}}},"tagName":{"type":"string"}},"required":["binding","tagName"]} as const;
 const S_epic_time_pose_actor_world_transform = {"properties":{"levelSequence":{"type":"object","properties":{"refPath":{}}},"actor":{"type":"object","properties":{"refPath":{}}},"frame":{"type":"object","properties":{"value":{"type":"integer"}}},"worldTransform":{"type":"object","properties":{"translation":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"rotation":{"type":"object","properties":{"pitch":{"type":"number"},"yaw":{"type":"number"},"roll":{"type":"number"}}},"scale3D":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}}}},"timeUnit":{"type":"string","enum":["DisplayRate","TickResolution"]}},"required":["levelSequence","actor","frame","worldTransform"]} as const;
@@ -1061,6 +1382,7 @@ const S_epic_time_pose_control_rig_world_transform = {"properties":{"levelSequen
 const S_epic_transform_actors_about_pivot = {"properties":{"levelSequence":{"type":"object","properties":{"refPath":{}}},"actors":{"type":"array","items":{"type":"object","properties":{"refPath":{}}}},"frames":{"type":"array","items":{"type":"object","properties":{"value":{"type":"integer"}}}},"delta":{"type":"object","properties":{"translation":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"rotation":{"type":"object","properties":{"pitch":{"type":"number"},"yaw":{"type":"number"},"roll":{"type":"number"}}},"scale3D":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}}}},"pivotTransform":{"type":"object","properties":{"translation":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"rotation":{"type":"object","properties":{"pitch":{"type":"number"},"yaw":{"type":"number"},"roll":{"type":"number"}}},"scale3D":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}}}},"bKeepOrientation":{"type":"boolean"},"timeUnit":{"type":"string","enum":["DisplayRate","TickResolution"]}},"required":["levelSequence","actors","frames","delta","pivotTransform"]} as const;
 const S_epic_transform_controls_about_pivot = {"properties":{"levelSequence":{"type":"object","properties":{"refPath":{}}},"controlRig":{"type":"object","properties":{"refPath":{}}},"controlNames":{"type":"array","items":{"type":"string"}},"frames":{"type":"array","items":{"type":"object","properties":{"value":{"type":"integer"}}}},"delta":{"type":"object","properties":{"translation":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"rotation":{"type":"object","properties":{"pitch":{"type":"number"},"yaw":{"type":"number"},"roll":{"type":"number"}}},"scale3D":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}}}},"pivotObject":{"type":"object","properties":{"actors":{"type":"array","items":{"type":"object","properties":{"actor":{"type":"object","properties":{"refPath":{}}},"component":{"type":"object","properties":{"refPath":{}}},"socketName":{"type":"string"}}}},"controlRigs":{"type":"array","items":{"type":"object","properties":{"controlRig":{"type":"object","properties":{"refPath":{}}},"controlNames":{"type":"array","items":{"type":"string"}}}}}}},"pivotTransform":{"type":"object","properties":{"translation":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"rotation":{"type":"object","properties":{"pitch":{"type":"number"},"yaw":{"type":"number"},"roll":{"type":"number"}}},"scale3D":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}}}},"timeUnit":{"type":"string","enum":["DisplayRate","TickResolution"]}},"required":["levelSequence","controlRig","controlNames","frames","delta","pivotObject","pivotTransform"]} as const;
 const S_epic_transform_controls_about_pivot_async = {"properties":{"levelSequence":{"type":"object","properties":{"refPath":{}}},"controlRig":{"type":"object","properties":{"refPath":{}}},"controlNames":{"type":"array","items":{"type":"string"}},"frames":{"type":"array","items":{"type":"object","properties":{"value":{"type":"integer"}}}},"delta":{"type":"object","properties":{"translation":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"rotation":{"type":"object","properties":{"pitch":{"type":"number"},"yaw":{"type":"number"},"roll":{"type":"number"}}},"scale3D":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}}}},"pivotObject":{"type":"object","properties":{"actors":{"type":"array","items":{"type":"object","properties":{"actor":{"type":"object","properties":{"refPath":{}}},"component":{"type":"object","properties":{"refPath":{}}},"socketName":{"type":"string"}}}},"controlRigs":{"type":"array","items":{"type":"object","properties":{"controlRig":{"type":"object","properties":{"refPath":{}}},"controlNames":{"type":"array","items":{"type":"string"}}}}}}},"pivotTransform":{"type":"object","properties":{"translation":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}},"rotation":{"type":"object","properties":{"pitch":{"type":"number"},"yaw":{"type":"number"},"roll":{"type":"number"}}},"scale3D":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}}}}},"timeUnit":{"type":"string","enum":["DisplayRate","TickResolution"]}},"required":["levelSequence","controlRig","controlNames","frames","delta","pivotObject","pivotTransform"]} as const;
+const S_epic_trim_section = {"properties":{"section":{"type":"object","properties":{"refPath":{}}},"frame":{"type":"integer"},"bTrimLeft":{"type":"boolean"},"bDeleteKeys":{"type":"boolean"}},"required":["section","frame","bTrimLeft"]} as const;
 const S_epic_tween_control_rig = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"control_rig_asset_path":{"type":"string"},"tween_value":{"type":"number"}},"required":["sequence","control_rig_asset_path","tween_value"]} as const;
 const S_epic_tween_control_rig__control_rig_sequencer_editor_library = {"properties":{"levelSequence":{"type":"object","properties":{"refPath":{}}},"controlRig":{"type":"object","properties":{"refPath":{}}},"tweenValue":{"type":"number"}},"required":["levelSequence","controlRig","tweenValue"]} as const;
 const S_epic_ungroup_section = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"section":{"type":"object","properties":{"refPath":{}}}},"required":["sequence","section"]} as const;
@@ -1071,12 +1393,15 @@ const S_epic_unpin_selected_motion_trails = {"properties":{}} as const;
 const S_epic_untag_binding = {"properties":{"binding":{"type":"object","properties":{"bindingId":{"type":"string"},"sequence":{"type":"object","properties":{"refPath":{}}}}},"tag_name":{"type":"string"}},"required":["binding","tag_name"]} as const;
 const S_epic_untag_binding__movie_scene_binding_tag_extensions = {"properties":{"binding":{"type":"object","properties":{"bindingId":{"type":"string"},"sequence":{"type":"object","properties":{"refPath":{}}}}},"tagName":{"type":"string"}},"required":["binding","tagName"]} as const;
 const S_epic_update_control_rig_pose_asset = {"properties":{"poseAsset":{"type":"object","properties":{"refPath":{}}},"controlRig":{"type":"object","properties":{"refPath":{}}},"bUseAllControls":{"type":"boolean"}},"required":["poseAsset","controlRig"]} as const;
+const S_epic_validate_ikrig = {"properties":{"iKRig":{"type":"object","properties":{"refPath":{}}},"skeletalMesh":{"type":"object","properties":{"refPath":{}}}},"required":["iKRig"]} as const;
+const S_epic_validate_retargeter = {"properties":{"retargeter":{"type":"object","properties":{"refPath":{}}},"sourceMesh":{"type":"object","properties":{"refPath":{}}},"targetMesh":{"type":"object","properties":{"refPath":{}}}},"required":["retargeter"]} as const;
 const S_epic_validate_sequence = {"properties":{"sequence":{"type":"object","properties":{"refPath":{}}},"ruleNames":{"type":"array","items":{"type":"string"}}},"required":["sequence","ruleNames"]} as const;
 const S_epic_wait_for_evaluation_async = {"properties":{"timeoutSeconds":{"type":"number"}}} as const;
+const S_epic_write = {"properties":{"assetPath":{"type":"string"},"dsl":{"type":"string"},"scope":{"type":"string"}},"required":["assetPath","dsl"]} as const;
 const S_epic_zero_transforms = {"properties":{"selection_only":{"type":"boolean"},"include_channels":{"type":"boolean"}}} as const;
 const S_epic_zero_transforms__control_rig_sequencer_editor_library = {"properties":{"bSelectionOnly":{"type":"boolean"},"bIncludeChannels":{"type":"boolean"}},"required":["bSelectionOnly","bIncludeChannels"]} as const;
 
-/** 1004 wrapped engine tools routed to the `animation` category. */
+/** 1329 wrapped engine tools routed to the `animation` category. */
 export const actions: Record<string, ActionSpec> = {
   epic_add_actors: {
     epicSchema: S_epic_add_actors,
@@ -1116,7 +1441,7 @@ export const actions: Record<string, ActionSpec> = {
   epic_add_auto_bake: {
     epicSchema: S_epic_add_auto_bake,
     epicTool: { toolset: "ControlRigEditor.ControlRigSequencerEditorLibrary", name: "ControlRigEditor.ControlRigSequencerEditorLibrary.AddAutoBake", engines: ["5.9"] },
-    ...bp("mutate", "[Epic ControlRigEditor.ControlRigSequencerEditorLibrary] Set up auto-bake recorders for the linked anim sequences on the given bindings. Equivalent to the \"Add AutoBake\" context-menu entry in the Sequencer UI. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+    ...bp("mutate", "[Epic ControlRigEditor.ControlRigSequencerEditorLibrary] Set up auto-bake recorders for the linked anim sequences on the given bindings. Equivalent to the \"Add AutoBake\" context-menu entry in the Sequencer UI. A binding with no linked anim sequence gets one from CreateLinkedAnimSequence's defaults instead of the UI's asset dialog. Raises a script error, changing nothing, if a binding is not in the focused level sequence or is repeated, a linked anim sequence or one an auto bake link bakes into is read-only, a linked anim sequence can't be created, or the editor's asset reference filter refuses one (as in UEFN). Raises after removing a binding's added tracks and anim sequence if auto bake could not be set up for it. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_add_auto_bake_with_anim_sequences: {
     epicSchema: S_epic_add_auto_bake_with_anim_sequences,
@@ -1137,6 +1462,11 @@ export const actions: Record<string, ActionSpec> = {
     epicSchema: S_epic_add_bone,
     epicTool: { toolset: "animation_toolset.toolsets.controlrig.ControlRigTools", name: "animation_toolset.toolsets.controlrig.ControlRigTools.add_bone", engines: ["5.8","5.9"] },
     ...bp("mutate", "[Epic animation_toolset.toolsets.controlrig.ControlRigTools] Add a bone to the Control Rig hierarchy.", "epic_call_tool"),
+  },
+  epic_add_bone_setting: {
+    epicSchema: S_epic_add_bone_setting,
+    epicTool: { toolset: "IKRigEditor.IKRigToolset", name: "IKRigEditor.IKRigToolset.AddBoneSetting", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRigToolset] Add settings to the given Bone/Solver. Raises a script error, and changes nothing, if there is no solver at SolverIndex, the Bone is not in the skeleton, the Solver has no bone settings, or the Bone already has settings in this Solver. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_add_bool_key: {
     epicSchema: S_epic_add_bool_key,
@@ -1193,6 +1523,16 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "ControlRigEditor.ControlRigSequencerEditorLibrary", name: "ControlRigEditor.ControlRigSequencerEditorLibrary.AddControlRigAvailableSpace", engines: ["5.9"] },
     ...bp("mutate", "[Epic ControlRigEditor.ControlRigSequencerEditorLibrary] Add a space to the end of a control's space picker list, as the level editor's Add Space does. Raises a script error if the Control Rig is null, the control or space does not exist in the rig, or the space is world or the control's default parent. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_add_copy_base_pose_op_bone_to_exclude: {
+    epicSchema: S_epic_add_copy_base_pose_op_bone_to_exclude,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.AddCopyBasePoseOpBoneToExclude", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargetOpToolset] Add a bone to the \"BonesToExclude\" array Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_add_default_ops: {
+    epicSchema: S_epic_add_default_ops,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.AddDefaultOps", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargeterToolset] Automatically add basic retargeting operations Adds these ops in the following order: Pelvis Motion, FK Chains, IK Chains, IK Solve and Root Motion If any of these ops are already present, they will not be re-added. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_add_double_key: {
     epicSchema: S_epic_add_double_key,
     epicTool: { toolset: "SequencerScripting.MovieSceneSectionExtensions", name: "SequencerScripting.MovieSceneSectionExtensions.AddDoubleKey", engines: ["5.9"] },
@@ -1242,6 +1582,11 @@ export const actions: Record<string, ActionSpec> = {
     epicSchema: S_epic_add_event_trigger_section__movie_scene_event_track_extensions,
     epicTool: { toolset: "SequencerScripting.MovieSceneEventTrackExtensions", name: "SequencerScripting.MovieSceneEventTrackExtensions.AddEventTriggerSection", engines: ["5.9"] },
     ...bp("mutate", "[Epic SequencerScripting.MovieSceneEventTrackExtensions] Create a new event trigger section for the given track Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_add_filter_bone_op_bone_to_filter: {
+    epicSchema: S_epic_add_filter_bone_op_bone_to_filter,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.AddFilterBoneOpBoneToFilter", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargetOpToolset] Add a target bone to filter. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_add_float_key: {
     epicSchema: S_epic_add_float_key,
@@ -1338,10 +1683,30 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "SequencerScripting.MovieSceneSequenceExtensions", name: "SequencerScripting.MovieSceneSequenceExtensions.AddMarkedFrameRangeToSequence", engines: ["5.9"] },
     ...bp("mutate", "[Epic SequencerScripting.MovieSceneSequenceExtensions] Adds a mark or mark range at the given start and end frames with default settings (StartFrame == EndFrame is a single-frame mark, and EndFrame > StartFrame is a mark range) and returns its index in the sorted array of marks and mark ranges. A unique label will be generated when the given label is empty. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_add_material_slot: {
+    epicSchema: S_epic_add_material_slot,
+    epicTool: { toolset: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem", name: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.AddMaterialSlot", engines: ["5.9"] },
+    ...bp("mutate", "[Epic SkeletalMeshEditor.SkeletalMeshEditorSubsystem] AddMaterialSlot Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_add_mirrored_controls_to_selection: {
     epicSchema: S_epic_add_mirrored_controls_to_selection,
     epicTool: { toolset: "ControlRigEditor.ControlRigSequencerEditorLibrary", name: "ControlRigEditor.ControlRigSequencerEditorLibrary.AddMirroredControlsToSelection", engines: ["5.9"] },
     ...bp("mutate", "[Epic ControlRigEditor.ControlRigSequencerEditorLibrary] Add the mirrored counterparts of the selected controls to the selection. Requires Animation Mode to be active. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_add_new_goal: {
+    epicSchema: S_epic_add_new_goal,
+    epicTool: { toolset: "IKRigEditor.IKRigToolset", name: "IKRigEditor.IKRigToolset.AddNewGoal", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRigToolset] Add a new Goal associated with the given Bone. GoalName must be unique. Bones can have multiple Goals (rare). Raises a script error, returns NAME_None and adds nothing, if GoalName is None (None means no goal). Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_add_new_retarget_override_set: {
+    epicSchema: S_epic_add_new_retarget_override_set,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.AddNewRetargetOverrideSet", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargeterToolset] Add a new override set to store retarget op setting overrides. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_add_new_variable: {
+    epicSchema: S_epic_add_new_variable,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.AddNewVariable", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargeterToolset] Adds a new variable to the retargeter's variable container (defaults to float type) Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_add_node: {
     epicSchema: S_epic_add_node,
@@ -1358,10 +1723,25 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "animation_toolset.toolsets.controlrig.ControlRigTools", name: "animation_toolset.toolsets.controlrig.ControlRigTools.add_null", engines: ["5.8","5.9"] },
     ...bp("mutate", "[Epic animation_toolset.toolsets.controlrig.ControlRigTools] Add a null (locator) to the Control Rig hierarchy.", "epic_call_tool"),
   },
+  epic_add_property_override_to_op: {
+    epicSchema: S_epic_add_property_override_to_op,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.AddPropertyOverrideToOp", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargeterToolset] Add a property override for a specific op within a specific override set. The override takes the op's current value for the property; adding an override that already exists sets it to that value again. Raises a script error, and returns false, if there is no override set or op with that name, or the op has no property at that path that can be overridden (see GetOverridablePropertyPaths()). Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_add_resource: {
     epicSchema: S_epic_add_resource,
     epicTool: { toolset: "OptimusScripting.DeformerGraphScriptingSubsystem", name: "OptimusScripting.DeformerGraphScriptingSubsystem.AddResource", engines: ["5.9"] },
     ...bp("mutate", "[Epic OptimusScripting.DeformerGraphScriptingSubsystem] Adds a resource: a GPU buffer kernels write and read, kept between frames, accessed with \"Resource/<Name>\", \"ResourceGet/<Name>\" and \"ResourceSet/<Name>\" nodes. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_add_retarget_chain: {
+    epicSchema: S_epic_add_retarget_chain,
+    epicTool: { toolset: "IKRigEditor.IKRigToolset", name: "IKRigEditor.IKRigToolset.AddRetargetChain", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRigToolset] Add a new chain with the given Chain and Bone names. Returns newly created chain name (uniquified). Only the ChainName is required: the bones and the Goal can be None and set later. Raises a script error, returns NAME_None and adds nothing, if a bone is not in the skeleton or there is no Goal with that name. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_add_retarget_op: {
+    epicSchema: S_epic_add_retarget_op,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.AddRetargetOp", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargeterToolset] Add a new retarget op of the given type to the bottom of the stack. Returns the stack index, or -1 if the op was not added. A type that is not found, is not a retarget op, or is abstract also raises a script error. So does an op that runs under a parent op (ie Retarget IK Goals under Run IK Rig) when the stack has no op of that parent type: add the parent op first. So does a second op of a type the stack holds only one of (a singleton, such as Remap Curves), with an error that says so. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_add_root_folder: {
     epicSchema: S_epic_add_root_folder,
@@ -1402,6 +1782,16 @@ export const actions: Record<string, ActionSpec> = {
     epicSchema: S_epic_add_socket,
     epicTool: { toolset: "editor_toolset.toolsets.skeletal_mesh.SkeletalMeshTools", name: "editor_toolset.toolsets.skeletal_mesh.SkeletalMeshTools.add_socket", engines: ["5.8"], successors: [{ toolset: "EditorToolset.SkeletalMeshToolset", name: "EditorToolset.SkeletalMeshToolset.AddSocket", engines: ["5.9"], schema: S_epic_add_socket__1, rename: {"socket_name":"socketName","bone_name":"boneName"} }] },
     ...bp("mutate", "[Epic editor_toolset.toolsets.skeletal_mesh.SkeletalMeshTools] Adds a named socket to a skeletal mesh attached to a bone. Sockets are named attachment points used to attach weapons, accessories, or effects at a consistent position relative to a bone. On UE 5.9 it calls EditorToolset.SkeletalMeshToolset.AddSocket.", "epic_call_tool"),
+  },
+  epic_add_socket__skeletal_mesh_editor_subsystem: {
+    epicSchema: S_epic_add_socket__skeletal_mesh_editor_subsystem,
+    epicTool: { toolset: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem", name: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.AddSocket", engines: ["5.9"] },
+    ...bp("mutate", "[Epic SkeletalMeshEditor.SkeletalMeshEditorSubsystem] AddSocket Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_add_solver: {
+    epicSchema: S_epic_add_solver,
+    epicTool: { toolset: "IKRigEditor.IKRigToolset", name: "IKRigEditor.IKRigToolset.AddSolver", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRigToolset] Add a new solver of the given type to the bottom of the stack. Returns the stack index. The type here is the full package path of the UStruct type. For example: /Script/IKRig.IKRigFullBodyIKSolver GetSolverTypes() lists the valid paths. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_add_spawnable_from_class: {
     epicSchema: S_epic_add_spawnable_from_class,
@@ -1473,6 +1863,46 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "ControlRigEditor.ControlRigSequencerEditorLibrary", name: "ControlRigEditor.ControlRigSequencerEditorLibrary.AdjustmentBlendAnimLayer", engines: ["5.9"] },
     ...bp("mutate", "[Epic ControlRigEditor.ControlRigSequencerEditorLibrary] Adjustment blend an anim layer into the Base layer, as the Animation Layers panel's Adjustment Blend does. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_apply_auto_fbik: {
+    epicSchema: S_epic_apply_auto_fbik,
+    epicTool: { toolset: "IKRigEditor.IKRigToolset", name: "IKRigEditor.IKRigToolset.ApplyAutoFBIK", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRigToolset] Analyse the skeleton to see if it matches a known template and automatically generates a full body IK setup Returns true if a matching skeletal template was found and the FBIK setup for it was applied. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_apply_auto_fbikwith_report: {
+    epicSchema: S_epic_apply_auto_fbikwith_report,
+    epicTool: { toolset: "IKRigEditor.IKRigToolset", name: "IKRigEditor.IKRigToolset.ApplyAutoFBIKWithReport", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRigToolset] Same as ApplyAutoFBIK(), and also reports why it did not succeed (see FIKRigAutoFBIKReport::Outcome for the possible outcomes). Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_apply_auto_generated_retarget_definition: {
+    epicSchema: S_epic_apply_auto_generated_retarget_definition,
+    epicTool: { toolset: "IKRigEditor.IKRigToolset", name: "IKRigEditor.IKRigToolset.ApplyAutoGeneratedRetargetDefinition", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRigToolset] Analyse the skeleton to see if it matches a known template and automatically generates all retarget chains and sets the pelvis Returns true if a matching skeletal template was found and the retarget definition for it was applied. Returns false, and leaves the rig unchanged, if no template matched or the closest one has none of its chains on this skeleton (GetCharacterizationReport() says which template came closest and which bones were missing). Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_apply_buffered_curves: {
+    epicSchema: S_epic_apply_buffered_curves,
+    epicTool: { toolset: "LevelSequenceEditor.LevelSequenceEditorSubsystem", name: "LevelSequenceEditor.LevelSequenceEditorSubsystem.ApplyBufferedCurves", engines: ["5.9"] },
+    ...bp("mutate", "[Epic LevelSequenceEditor.LevelSequenceEditorSubsystem] Apply the buffered curves onto the selected curves of the active Sequencer's open Curve Editor Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_apply_curve_editor_filter: {
+    epicSchema: S_epic_apply_curve_editor_filter,
+    epicTool: { toolset: "LevelSequenceEditor.LevelSequenceEditorSubsystem", name: "LevelSequenceEditor.LevelSequenceEditorSubsystem.ApplyCurveEditorFilter", engines: ["5.9"] },
+    ...bp("mutate", "[Epic LevelSequenceEditor.LevelSequenceEditorSubsystem] Apply a Curve Editor filter (e.g. /Script/CurveEditor.CurveEditorEulerFilter) to the selected keys in the active Curve Editor, or to every visible curve when no keys are selected. Requires an active, writable Sequencer with an open Curve Editor, and a concrete subclass of CurveEditorFilterBase. FilterSettings overrides the settings the filter panel shows, keyed by property name with nested struct members joined by '.', e.g. {\"Tolerance\": \"0.5\"} or {\"SmartReduceParams.TolerancePercentage\": \"10\"}. Settings not listed keep the filter's current defaults, which include any changes made in the filter panel, so an empty map uses them all. Like selecting the filter in the panel, this first initializes those defaults for the active Sequencer, so Bake's interval and range follow its rates when they have changed. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_apply_preset_to_selected_keys: {
+    epicSchema: S_epic_apply_preset_to_selected_keys,
+    epicTool: { toolset: "EaseCurveTool.EaseCurveToolSubsystem", name: "EaseCurveTool.EaseCurveToolSubsystem.ApplyPresetToSelectedKeys", engines: ["5.9"] },
+    ...bp("mutate", "[Epic EaseCurveTool.EaseCurveToolSubsystem] Eases each selected key toward the key after it with the preset Library holds under Category and Name, compared without regard to case. Raises as ApplyTangentsToSelectedKeys does, and when Library is None or may not be read, Category or Name is empty, or Library has no such preset. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_apply_retarget_definition: {
+    epicSchema: S_epic_apply_retarget_definition,
+    epicTool: { toolset: "IKRigEditor.IKRigToolset", name: "IKRigEditor.IKRigToolset.ApplyRetargetDefinition", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRigToolset] Replace the whole retarget definition, for example with one read from another rig using GetRetargetDefinition(). Raises a script error, and leaves the rig as it was, if the root motion bone, the pelvis or the start or end bone of a chain is not in the skeleton (None is allowed), or if two chains have the same name. A Chain made in Python cannot be given its start and end bones (they are not attributes), so it would be applied with none: add new chains with AddRetargetChain(), and use this to copy a definition read with GetRetargetDefinition(). Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_apply_tangents_to_selected_keys: {
+    epicSchema: S_epic_apply_tangents_to_selected_keys,
+    epicTool: { toolset: "EaseCurveTool.EaseCurveToolSubsystem", name: "EaseCurveTool.EaseCurveToolSubsystem.ApplyTangentsToSelectedKeys", engines: ["5.9"] },
+    ...bp("mutate", "[Epic EaseCurveTool.EaseCurveToolSubsystem] Eases each selected key toward the key after it with Tangents, which describe the ease normalized to run from (0, 0) to (1, 1). Raises when a value is not finite or beyond a float, when a weight is negative, when a tangent scales past what a key tangent holds, when no open Sequencer or more than one is focused on Sequence, when that Sequencer is read-only, when Sequence or a section holding a selected key may not be written, when no selected float or double key has a key after it, or when an In operation meets a selected key whose segment ignores tangents, a constant key or a linear one while Sequencer.LinearCubicInterpolation is off, which InOut would make cubic. A tangent steeper than the key conversion represents, near vertical once scaled to the keys, is written at the steepest slope it holds, as the tool's own commands write it. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_are_marked_frames_shown_globally: {
     epicSchema: S_epic_are_marked_frames_shown_globally,
     epicTool: { toolset: "SequencerScripting.MovieSceneSequenceExtensions", name: "SequencerScripting.MovieSceneSequenceExtensions.AreMarkedFramesShownGlobally", engines: ["5.9"] },
@@ -1483,10 +1913,35 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "SequencerAnimTools.SequencerAnimToolsEditorLibrary", name: "SequencerAnimTools.SequencerAnimToolsEditorLibrary.AreMotionTrailsVisible", engines: ["5.9"] },
     ...bp("read", "[Epic SequencerAnimTools.SequencerAnimToolsEditorLibrary] AreMotionTrailsVisible Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_assign_ikrig_to_all_ops: {
+    epicSchema: S_epic_assign_ikrig_to_all_ops,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.AssignIKRigToAllOps", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargeterToolset] Force all ops to use the assigned IK Rig and update their chain mappings. NOTE: some ops may not reference an IK Rig at all; the exact behavior is op-dependent Raises a script error, and changes nothing, if the editor's asset reference filter does not let this retargeter reference the IK Rig from an op that it would change, or, while a filter is bound, if that check would have to run on another thread than the game thread. Ops that already have the IK Rig, and None, are not checked. It also raises, and changes nothing, if the IK Rig is not available. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_assign_physics_asset: {
     epicSchema: S_epic_assign_physics_asset,
     epicTool: { toolset: "editor_toolset.toolsets.skeletal_mesh.SkeletalMeshTools", name: "editor_toolset.toolsets.skeletal_mesh.SkeletalMeshTools.assign_physics_asset", engines: ["5.8"], successors: [{ toolset: "EditorToolset.SkeletalMeshToolset", name: "EditorToolset.SkeletalMeshToolset.AssignPhysicsAsset", engines: ["5.9"], schema: S_epic_assign_physics_asset__1, rename: {"physics_asset":"physicsAsset"} }] },
     ...bp("mutate", "[Epic editor_toolset.toolsets.skeletal_mesh.SkeletalMeshTools] Assigns a physics asset to a skeletal mesh. The physics asset must be compatible with the mesh's skeleton. Use this to swap physics assets or assign one to a mesh that has none. On UE 5.9 it calls EditorToolset.SkeletalMeshToolset.AssignPhysicsAsset.", "epic_call_tool"),
+  },
+  epic_auto_align_all_bones: {
+    epicSchema: S_epic_auto_align_all_bones,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.AutoAlignAllBones", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargeterToolset] Automatically align all bones in mapped chains and store in the current retarget pose. Raises a script error, and leaves the current retarget pose unchanged, if the retargeter cannot be initialized with its source and target meshes or has no mapped chains. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_auto_align_bones: {
+    epicSchema: S_epic_auto_align_bones,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.AutoAlignBones", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargeterToolset] Automatically align an array of bones and store in the current retarget pose. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_auto_generate_retarget_assets: {
+    epicSchema: S_epic_auto_generate_retarget_assets,
+    epicTool: { toolset: "IKRigEditor.IKRetargetEvaluationToolset", name: "IKRigEditor.IKRetargetEvaluationToolset.AutoGenerateRetargetAssets", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargetEvaluationToolset] Set up an IK Rig for each mesh and an IK Retargeter between them, as the Retarget Animations window's Auto Generate Retargeter does, in assets the caller made: create them with AssetTools.create_asset (IKRigDefinitionFactory, IKRetargetFactory) to save them with EditorAssetLibrary, or with unreal.new_object to keep them in memory, for RunBatchRetarget. Each IK Rig gets the mesh, and the retarget chains and full body IK of the characterization template that fits its skeleton; the retargeter gets the two IK Rigs, the default ops with chains mapped by exact name, a target retarget pose aligned to the source, root motion and pinned IK bones set up, and the IK pass off. Raises a script error, and changes nothing, if a mesh or an asset is not available, a mesh is missing or has no skeleton, an asset is missing, the same IK Rig is passed for both meshes, an IK Rig is already set up (it has a mesh, retarget chains, solvers or goals) or the retargeter already has IK Rigs, a current profile or override sets (which would change the generated ops' settings), no characterization template fits a mesh's skeleton, or no target chain has a source chain of the same name (so no motion would carry over). Raises one too if the set-up retargeter would not run between the meshes (see UIKRetargeterController::ValidateRetargeter()); that is only known once it is set up, so the assets keep the setup. Warnings say when an IK Rig's full body IK could not be set up fully (the retargeter does not use it, since its IK pass is off), name the template's limb chains a skeleton lacks (its IK Rig has no chain or goal for them), and name any enabled op that cannot run with the meshes, which has no effect (with no pelvis bone, the Pelvis Motion op), and anything else validation warns about (a pinned bone the target skeleton does not have, for one). Bone names from the template are resolved onto skeletons whose bone names share a prefix, as the characterizer matches them. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_auto_map_chains: {
+    epicSchema: S_epic_auto_map_chains,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.AutoMapChains", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargeterToolset] Use string comparision to find \"best\" Source chain to map to each Target chain or clear the mappings Raises a script error and changes nothing if no op in the stack has a chain map (call AddDefaultOps, or add an op that maps chains), or if InOpName names an op that does not exist or has no chain map. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_bake_channel_keys: {
     epicSchema: S_epic_bake_channel_keys,
@@ -1518,10 +1973,25 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "ControlRigEditor.ControlRigSequencerEditorLibrary", name: "ControlRigEditor.ControlRigSequencerEditorLibrary.BakeControlRigSpaceAsync", engines: ["5.9"] },
     ...bp("mutate", "[Epic ControlRigEditor.ControlRigSequencerEditorLibrary] BakeControlRigSpace as an async operation. See BakeControlRigSpace for the parameters. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_bake_inverted_pose: {
+    epicSchema: S_epic_bake_inverted_pose,
+    epicTool: { toolset: "ControlRigEditor.ControlRigSequencerEditorLibrary", name: "ControlRigEditor.ControlRigSequencerEditorLibrary.BakeInvertedPose", engines: ["5.9"] },
+    ...bp("mutate", "[Epic ControlRigEditor.ControlRigSequencerEditorLibrary] Bake the inversion of a layered Control Rig's input pose into its keys over the playback range, as the track's Bake Inverted Pose menu does. Raises a script error if the level sequence is not focused in Sequencer or is read-only, the rig has no track in it or the track or the section it keys is read-only or locked, the rig is not layered or is an FK Control Rig (the menu is not offered for those), or it is not bound to a skeletal mesh component. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_bake_inverted_pose_async: {
+    epicSchema: S_epic_bake_inverted_pose_async,
+    epicTool: { toolset: "ControlRigEditor.ControlRigSequencerEditorLibrary", name: "ControlRigEditor.ControlRigSequencerEditorLibrary.BakeInvertedPoseAsync", engines: ["5.9"] },
+    ...bp("mutate", "[Epic ControlRigEditor.ControlRigSequencerEditorLibrary] BakeInvertedPose as an async operation. See BakeInvertedPose for the parameters. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_bake_keys: {
     epicSchema: S_epic_bake_keys,
     epicTool: { toolset: "ControlRigEditor.ControlRigSequencerEditorLibrary", name: "ControlRigEditor.ControlRigSequencerEditorLibrary.BakeKeys", engines: ["5.9"] },
     ...bp("mutate", "[Epic ControlRigEditor.ControlRigSequencerEditorLibrary] Bake (resample) all keys on the specified control rig section at a fixed display-frame interval. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_bake_pose_asset: {
+    epicSchema: S_epic_bake_pose_asset,
+    epicTool: { toolset: "ControlRigEditor.ControlRigSequencerEditorLibrary", name: "ControlRigEditor.ControlRigSequencerEditorLibrary.BakePoseAsset", engines: ["5.9"] },
+    ...bp("mutate", "[Epic ControlRigEditor.ControlRigSequencerEditorLibrary] Bake a skeletal mesh binding's pose at a frame into a new Pose Asset, as the binding's Bake Pose Asset menu does. Empty PackagePath and AssetName use the skeleton's folder and a \"<Skeleton>_PoseAsset\" name unique in the folder, as the menu's dialog offers. Raises a script error, creating nothing, if the binding is not in the level sequence focused in Sequencer or has no skeletal mesh component, the editor's class filter does not allow Pose Assets, the path or name is invalid, an asset already exists at the path, or the folder is not visible or writable or the path is not allowed (as in UEFN). Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_bake_space: {
     epicSchema: S_epic_bake_space,
@@ -1573,6 +2043,16 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "ControlRigEditor.ControlRigSequencerEditorLibrary", name: "ControlRigEditor.ControlRigSequencerEditorLibrary.BatchSetControlTransforms", engines: ["5.9"] },
     ...bp("mutate", "[Epic ControlRigEditor.ControlRigSequencerEditorLibrary] Set from Control transforms for different controls in the specified space at different frames Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_bind_property_override_to_curve: {
+    epicSchema: S_epic_bind_property_override_to_curve,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.BindPropertyOverrideToCurve", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargeterToolset] Bind a property override to a curve, so that while the retargeter runs the curve's value drives the property. This removes a variable binding. Where the curve is missing, the override's stored value is used (see GetPropertyOverrideValue()). Raises a script error, and returns false, if the override set does not exist or has no override of that property on that op, or the property is not numeric. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_bind_property_override_to_variable: {
+    epicSchema: S_epic_bind_property_override_to_variable,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.BindPropertyOverrideToVariable", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargeterToolset] Bind the given variable to the given property override. This removes a curve binding. Raises a script error, and returns false, if the override set does not exist or has no override of that property on that op, there is no variable with that name, or the variable's type cannot be bound to the property's type. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_blend_control_rig_pose_asset: {
     epicSchema: S_epic_blend_control_rig_pose_asset,
     epicTool: { toolset: "ControlRigEditor.ControlRigSequencerEditorLibrary", name: "ControlRigEditor.ControlRigSequencerEditorLibrary.BlendControlRigPoseAsset", engines: ["5.9"] },
@@ -1587,6 +2067,11 @@ export const actions: Record<string, ActionSpec> = {
     epicSchema: S_epic_blend_values_on_selected__control_rig_sequencer_editor_library,
     epicTool: { toolset: "ControlRigEditor.ControlRigSequencerEditorLibrary", name: "ControlRigEditor.ControlRigSequencerEditorLibrary.BlendValuesOnSelected", engines: ["5.9"] },
     ...bp("mutate", "[Epic ControlRigEditor.ControlRigSequencerEditorLibrary] Perform the specified blend operation on the selected keys in the curve editor, or on the selected Control Rig controls at the current time. TimeOffset, BlendToNoise and BlendToWave need keys selected in the curve editor; they do not fall back to selected Control Rig controls. BlendToBuffer needs buffered curves and blends the key selection, or every curve drawn in the curve editor if no key is selected. BlendToMirror blends the curve editor key selection, falling back to a Sequencer key selection and then to the selected Control Rig controls at the current time, toward their mirrored pose. Requires Animation Mode to be active. Raises a script error when there is nothing to blend. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_buffer_curves: {
+    epicSchema: S_epic_buffer_curves,
+    epicTool: { toolset: "LevelSequenceEditor.LevelSequenceEditorSubsystem", name: "LevelSequenceEditor.LevelSequenceEditorSubsystem.BufferCurves", engines: ["5.9"] },
+    ...bp("mutate", "[Epic LevelSequenceEditor.LevelSequenceEditorSubsystem] Buffer a copy of the curves selected in the active Sequencer's open Curve Editor tree or by their keys Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_change_actor_template_class: {
     epicSchema: S_epic_change_actor_template_class,
@@ -1603,6 +2088,11 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "ControlRigEditor.ControlRigSequencerEditorLibrary", name: "ControlRigEditor.ControlRigSequencerEditorLibrary.ClearControlRigRotationOrderOverride", engines: ["5.9"] },
     ...bp("mutate", "[Epic ControlRigEditor.ControlRigSequencerEditorLibrary] Clear a control's rotation order override, returning it to the authored order; its keys are re-baked so the rotations stay the same. Raises a script error for the cases SetControlRigRotationOrderOverride raises for. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_clear_filter_bone_op_bones_to_filter: {
+    epicSchema: S_epic_clear_filter_bone_op_bones_to_filter,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.ClearFilterBoneOpBonesToFilter", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargetOpToolset] Clear all the bones Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_clear_marked_frames_shown_globally: {
     epicSchema: S_epic_clear_marked_frames_shown_globally,
     epicTool: { toolset: "SequencerScripting.MovieSceneSequenceExtensions", name: "SequencerScripting.MovieSceneSequenceExtensions.ClearMarkedFramesShownGlobally", engines: ["5.9"] },
@@ -1617,6 +2107,16 @@ export const actions: Record<string, ActionSpec> = {
     epicSchema: S_epic_clear_motion_trail_space,
     epicTool: { toolset: "SequencerAnimTools.SequencerAnimToolsEditorLibrary", name: "SequencerAnimTools.SequencerAnimToolsEditorLibrary.ClearMotionTrailSpace", engines: ["5.9"] },
     ...bp("mutate", "[Epic SequencerAnimTools.SequencerAnimToolsEditorLibrary] Draw a pinned trail in world space again. Raises when the trail is not pinned. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_clear_pin_bone_op_all_bone_pairs: {
+    epicSchema: S_epic_clear_pin_bone_op_all_bone_pairs,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.ClearPinBoneOpAllBonePairs", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargetOpToolset] Clear all the bone pairs Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_clear_property_override_binding: {
+    epicSchema: S_epic_clear_property_override_binding,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.ClearPropertyOverrideBinding", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargeterToolset] Clear all bindings on the given property override. Raises a script error, and returns false, if the override set does not exist or has no override of that property on that op. An override that is not bound returns false without raising. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_clear_section_condition: {
     epicSchema: S_epic_clear_section_condition,
@@ -1708,6 +2208,16 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "ControlRigEditor.ControlRigSequencerEditorLibrary", name: "ControlRigEditor.ControlRigSequencerEditorLibrary.CollapseControlRigAnimLayersWithSettingsAsync", engines: ["5.9"] },
     ...bp("mutate", "[Epic ControlRigEditor.ControlRigSequencerEditorLibrary] CollapseControlRigAnimLayersWithSettings as an async operation. See CollapseControlRigAnimLayersWithSettings for the parameters. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_compare_ikrigs: {
+    epicSchema: S_epic_compare_ikrigs,
+    epicTool: { toolset: "IKRigEditor.IKRetargetEvaluationToolset", name: "IKRigEditor.IKRetargetEvaluationToolset.CompareIKRigs", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargetEvaluationToolset] Compare two IK Rigs property by property (skeleton, goals, solvers with their settings, retarget definition and the other properties), and list each difference as \"<property path>: <value in InIKRig> | <value in InOtherIKRig>\". See the class comment for what is ignored. Raises a script error, and returns nothing, if either IK Rig is None. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_compare_retargeters: {
+    epicSchema: S_epic_compare_retargeters,
+    epicTool: { toolset: "IKRigEditor.IKRetargetEvaluationToolset", name: "IKRigEditor.IKRetargetEvaluationToolset.CompareRetargeters", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargetEvaluationToolset] Compare two IK Retargeters property by property (IK Rigs, preview meshes, retarget poses, ops with their settings, profiles, override sets, variables and the other properties), and list each difference as \"<property path>: <value in InRetargeter> | <value in InOtherRetargeter>\". See the class comment for what is ignored. Raises a script error, and returns nothing, if either IK Retargeter is None. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_compensate: {
     epicSchema: S_epic_compensate,
     epicTool: { toolset: "ControlRigEditor.ControlRigSequencerEditorLibrary", name: "ControlRigEditor.ControlRigSequencerEditorLibrary.Compensate", engines: ["5.9"] },
@@ -1723,6 +2233,11 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "OptimusScripting.DeformerGraphScriptingSubsystem", name: "OptimusScripting.DeformerGraphScriptingSubsystem.Compile", engines: ["5.9"] },
     ...bp("mutate", "[Epic OptimusScripting.DeformerGraphScriptingSubsystem] Compiles the graphs and their shaders. Not undoable. Completes once shader compilation has finished. Raises if a previous Compile of the deformer has not completed yet. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_connect_goal_to_solver: {
+    epicSchema: S_epic_connect_goal_to_solver,
+    epicTool: { toolset: "IKRigEditor.IKRigToolset", name: "IKRigEditor.IKRigToolset.ConnectGoalToSolver", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRigToolset] Connect the given Goal to the given Solver. This creates an \"Effector\" with settings specific to this Solver. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_connect_pins: {
     epicSchema: S_epic_connect_pins,
     epicTool: { toolset: "animation_toolset.toolsets.controlrig.ControlRigTools", name: "animation_toolset.toolsets.controlrig.ControlRigTools.connect_pins", engines: ["5.8","5.9"] },
@@ -1732,6 +2247,11 @@ export const actions: Record<string, ActionSpec> = {
     epicSchema: S_epic_control_rig_copy_vector_parameter_curves_to_transform,
     epicTool: { toolset: "ControlRigEditor.ControlRigSequencerEditorLibrary", name: "ControlRigEditor.ControlRigSequencerEditorLibrary.ControlRigCopyVectorParameterCurvesToTransform", engines: ["5.9"] },
     ...bp("mutate", "[Epic ControlRigEditor.ControlRigSequencerEditorLibrary] Copy the internal parameter curves from vector control rig curves to transform curves, this is needed if a vector type is changed to transform type You would run this script first, resave, and then on next reload the curves should now show up on correct curves in the transform control Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_convert_static_mesh_to_skeletal_mesh: {
+    epicSchema: S_epic_convert_static_mesh_to_skeletal_mesh,
+    epicTool: { toolset: "SkeletalMeshModelingTools.SkeletalMeshConversionSubsystem", name: "SkeletalMeshModelingTools.SkeletalMeshConversionSubsystem.ConvertStaticMeshToSkeletalMesh", engines: ["5.9"] },
+    ...bp("mutate", "[Epic SkeletalMeshModelingTools.SkeletalMeshConversionSubsystem] Converts a static mesh to a skeletal mesh bound to a single bone, with a new skeleton or an existing one. The new assets are named after the static mesh, with a number added if the name is taken. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_convert_sub_graph_to_function: {
     epicSchema: S_epic_convert_sub_graph_to_function,
@@ -1833,6 +2353,11 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "AnimationAssistantToolset.SequencerDirectorToolset", name: "AnimationAssistantToolset.SequencerDirectorToolset.CreateDynamicBindingResolver", engines: ["5.9"] },
     ...bp("mutate", "[Epic AnimationAssistantToolset.SequencerDirectorToolset] Create a dynamic-binding resolver function endpoint on the sequence's Director Blueprint and wire it to the binding's FMovieSceneDynamicBinding so the binding is resolved at runtime by the generated function. Generates a function graph named after FunctionName whose entry node returns a FMovieSceneDynamicBindingResolveResult. The function body is left empty by design - callers author it via BlueprintToolset (e.g. drop a \"GetPlayerPawn\" node, connect its return to the entry's Object pin via a MakeStruct FMovieSceneDynamicBindingResolveResult). The returned UK2Node_FunctionEntry is the entry-point node of the new function graph; pass it by name lookup to BlueprintToolset calls that take node references. After authoring the body, call BlueprintToolset.CompileBlueprint on the Director BP to populate FMovieSceneDynamicBinding's CompiledFunctionName. Otherwise the resolver will be silently skipped at runtime. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_create_ikrig: {
+    epicSchema: S_epic_create_ikrig,
+    epicTool: { toolset: "IKRigEditor.IKRigToolset", name: "IKRigEditor.IKRigToolset.CreateIKRig", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRigToolset] Create a new IK Rig rig asset at a specified location in your project's content folder. Raises a script error, and creates nothing, if the folder is not writable or not available. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_create_level_sequence: {
     epicSchema: S_epic_create_level_sequence,
     epicTool: { toolset: "animation_toolset.toolsets.sequencer.SequencerTools", name: "animation_toolset.toolsets.sequencer.SequencerTools.create_level_sequence", engines: ["5.8"] },
@@ -1842,6 +2367,11 @@ export const actions: Record<string, ActionSpec> = {
     epicSchema: S_epic_create_level_sequence__level_sequence_editor_blueprint_library,
     epicTool: { toolset: "LevelSequenceEditor.LevelSequenceEditorBlueprintLibrary", name: "LevelSequenceEditor.LevelSequenceEditorBlueprintLibrary.CreateLevelSequence", engines: ["5.9"] },
     ...bp("mutate", "[Epic LevelSequenceEditor.LevelSequenceEditorBlueprintLibrary] Create a new Level Sequence asset without allowing an existing asset to be overwritten. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_create_linked_anim_sequence: {
+    epicSchema: S_epic_create_linked_anim_sequence,
+    epicTool: { toolset: "ControlRigEditor.ControlRigSequencerEditorLibrary", name: "ControlRigEditor.ControlRigSequencerEditorLibrary.CreateLinkedAnimSequence", engines: ["5.9"] },
+    ...bp("mutate", "[Epic ControlRigEditor.ControlRigSequencerEditorLibrary] Create an AnimSequence for a skeletal mesh binding, bake the binding's animation into it and link it to the binding, as the UI's Create Linked Animation Sequence does. An empty PackagePath uses the mesh's folder, and an empty AssetName a \"<Mesh>_Sequence\" name unique in the folder, as the UI's dialog offers. Raises a script error, creating nothing, if the binding is not in the focused level sequence, has no skeleton or already has a linked anim sequence, the path or name is invalid, an asset already exists at the path, the folder is not visible or writable or the path is not allowed (as in UEFN), or the export or link fails. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_create_mirrored_selection_set: {
     epicSchema: S_epic_create_mirrored_selection_set,
@@ -1857,6 +2387,16 @@ export const actions: Record<string, ActionSpec> = {
     epicSchema: S_epic_create_node_group,
     epicTool: { toolset: "LevelSequenceEditor.LevelSequenceEditorSubsystem", name: "LevelSequenceEditor.LevelSequenceEditorSubsystem.CreateNodeGroup", engines: ["5.9"] },
     ...bp("mutate", "[Epic LevelSequenceEditor.LevelSequenceEditorSubsystem] Create a Sequencer Group in the focused sequence holding Nodes, which may be empty. Nodes must be folders, object bindings, tracks or track rows, as the Group Manager offers. Name is stored without surrounding whitespace and must not be blank. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_create_physics_asset_at_path: {
+    epicSchema: S_epic_create_physics_asset_at_path,
+    epicTool: { toolset: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem", name: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.CreatePhysicsAssetAtPath", engines: ["5.9"] },
+    ...bp("mutate", "[Epic SkeletalMeshEditor.SkeletalMeshEditorSubsystem] Creates a physics asset for the mesh, with the bodies the editor creates by default. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_create_retarget_pose: {
+    epicSchema: S_epic_create_retarget_pose,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.CreateRetargetPose", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargeterToolset] Add new retarget pose. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_create_selection_set_from_selection: {
     epicSchema: S_epic_create_selection_set_from_selection,
@@ -1958,10 +2498,40 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "ControlRigEditor.ControlRigSequencerEditorLibrary", name: "ControlRigEditor.ControlRigSequencerEditorLibrary.DeleteTimeWarp", engines: ["5.9"] },
     ...bp("mutate", "[Epic ControlRigEditor.ControlRigSequencerEditorLibrary] Remove the time warp from a section Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_delete_variable: {
+    epicSchema: S_epic_delete_variable,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.DeleteVariable", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargeterToolset] Deletes a variable from the retargeter and clears any associated property bindings. Raises a script error, and returns false, if there is no variable with that name. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_discard_pre_animated_state: {
+    epicSchema: S_epic_discard_pre_animated_state,
+    epicTool: { toolset: "LevelSequenceEditor.LevelSequenceEditorSubsystem", name: "LevelSequenceEditor.LevelSequenceEditorSubsystem.DiscardPreAnimatedState", engines: ["5.9"] },
+    ...bp("mutate", "[Epic LevelSequenceEditor.LevelSequenceEditorSubsystem] Discard the pre-animated state the open Sequencer holds for the objects these bindings resolve to and their sub-objects, so removing their tracks or bindings afterwards leaves the objects at their current animated values, as the outliner's Delete and Keep State does. Raises, and discards nothing, when no sequence is open, a binding does not exist in its level sequence, or its sequence is not in the open sequence's hierarchy. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_disconnect_goal_from_solver: {
+    epicSchema: S_epic_disconnect_goal_from_solver,
+    epicTool: { toolset: "IKRigEditor.IKRigToolset", name: "IKRigEditor.IKRigToolset.DisconnectGoalFromSolver", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRigToolset] Disconnect the given Goal from the given Solver. This removes the Effector that associates the Goal with the Solver. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_disconnect_pins: {
     epicSchema: S_epic_disconnect_pins,
     epicTool: { toolset: "animation_toolset.toolsets.controlrig.ControlRigTools", name: "animation_toolset.toolsets.controlrig.ControlRigTools.disconnect_pins", engines: ["5.8","5.9"] },
     ...bp("mutate", "[Epic animation_toolset.toolsets.controlrig.ControlRigTools] Disconnect two pins.", "epic_call_tool"),
+  },
+  epic_docs: {
+    epicSchema: S_epic_docs,
+    epicTool: { toolset: "AnimBlueprintToolset.AnimBlueprintDslToolset", name: "AnimBlueprintToolset.AnimBlueprintDslToolset.Docs", engines: ["5.9"] },
+    ...bp("read", "[Epic AnimBlueprintToolset.AnimBlueprintDslToolset] Returns the common grammar followed by the Animation Blueprint dialect reference. Read it before the first Write or Edit. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_does_bone_have_settings: {
+    epicSchema: S_epic_does_bone_have_settings,
+    epicTool: { toolset: "IKRigEditor.IKRigToolset", name: "IKRigEditor.IKRigToolset.DoesBoneHaveSettings", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRigToolset] Returns true if the given Bone has settings in any Solver. A Bone that is not in the skeleton has none. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_does_solver_have_custom_goal_settings: {
+    epicSchema: S_epic_does_solver_have_custom_goal_settings,
+    epicTool: { toolset: "IKRigEditor.IKRigToolset", name: "IKRigEditor.IKRigToolset.DoesSolverHaveCustomGoalSettings", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRigToolset] returns true if the goal has custom settings for the given solver Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_duplicate_anim_layer: {
     epicSchema: S_epic_duplicate_anim_layer,
@@ -1972,6 +2542,21 @@ export const actions: Record<string, ActionSpec> = {
     epicSchema: S_epic_duplicate_anim_layer__control_rig_sequencer_editor_library,
     epicTool: { toolset: "ControlRigEditor.ControlRigSequencerEditorLibrary", name: "ControlRigEditor.ControlRigSequencerEditorLibrary.DuplicateAnimLayer", engines: ["5.9"] },
     ...bp("mutate", "[Epic ControlRigEditor.ControlRigSequencerEditorLibrary] Duplicate anim layer at specified index in the level sequence open in Sequencer Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_duplicate_retarget_override_set: {
+    epicSchema: S_epic_duplicate_retarget_override_set,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.DuplicateRetargetOverrideSet", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargeterToolset] Duplicate an existing override set, creating a new set with all the same property overrides. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_duplicate_retarget_pose: {
+    epicSchema: S_epic_duplicate_retarget_pose,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.DuplicateRetargetPose", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargeterToolset] Duplicate a retarget pose. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_edit: {
+    epicSchema: S_epic_edit,
+    epicTool: { toolset: "AnimBlueprintToolset.AnimBlueprintDslToolset", name: "AnimBlueprintToolset.AnimBlueprintDslToolset.Edit", engines: ["5.9"] },
+    ...bp("mutate", "[Epic AnimBlueprintToolset.AnimBlueprintDslToolset] Applies ordered exact replacements to the latest session text. Revision must come from the latest Read, Write, or Edit for the same asset and scope; otherwise call Read again. The full batch is staged before mutation. The edit fails without a matching session, with a stale Revision, when an OldString is absent or non-unique unless bReplaceAll is true, or when the resulting DSL does not parse. Any failure leaves the asset unchanged. When bDslOmitted is true, apply the replacements to your existing copy. Otherwise Dsl is the authoritative canonical text for later edits. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_empty_curve_editor_selection: {
     epicSchema: S_epic_empty_curve_editor_selection,
@@ -2016,7 +2601,7 @@ export const actions: Record<string, ActionSpec> = {
   epic_export_anim_sequence_from_sequencer: {
     epicSchema: S_epic_export_anim_sequence_from_sequencer,
     epicTool: { toolset: "ControlRigEditor.ControlRigSequencerEditorLibrary", name: "ControlRigEditor.ControlRigSequencerEditorLibrary.ExportAnimSequenceFromSequencer", engines: ["5.9"] },
-    ...bp("mutate", "[Epic ControlRigEditor.ControlRigSequencerEditorLibrary] Export the binding's animation to an Anim Sequence, using the level sequence focused in Sequencer. Use this instead of USequencerToolsFunctionLibrary::ExportAnimSequence when you may be exporting an anim sequence from a Spawnable that can't be created dynamically in a closed system. With bCreateLink, raises, changing nothing, when the level sequence is read-only or the editor's asset reference filter refuses a link between the level sequence and the AnimSequence (as in UEFN). Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+    ...bp("mutate", "[Epic ControlRigEditor.ControlRigSequencerEditorLibrary] Export the binding's animation to an Anim Sequence, using the level sequence focused in Sequencer. Use this instead of USequencerToolsFunctionLibrary::ExportAnimSequence when you may be exporting an anim sequence from a Spawnable that can't be created dynamically in a closed system. With bCreateLink, raises, changing nothing, when USequencerToolsFunctionLibrary::CanLinkAnimSequence refuses the link: a read-only level sequence, a read-only AnimSequence the link would replace, or an asset reference filter that refuses the link (as in UEFN). Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_export_anim_sequence_from_sequencer_async: {
     epicSchema: S_epic_export_anim_sequence_from_sequencer_async,
@@ -2057,6 +2642,11 @@ export const actions: Record<string, ActionSpec> = {
     epicSchema: S_epic_export_level_sequence_fcpxml,
     epicTool: { toolset: "SequencerScriptingEditor.SequencerToolsFunctionLibrary", name: "SequencerScriptingEditor.SequencerToolsFunctionLibrary.ExportLevelSequenceFCPXML", engines: ["5.9"] },
     ...bp("mutate", "[Epic SequencerScriptingEditor.SequencerToolsFunctionLibrary] Export a level sequence's cinematic shot and audio tracks to a Final Cut Pro 7 XML file. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_export_retarget_pose_to_pose_asset: {
+    epicSchema: S_epic_export_retarget_pose_to_pose_asset,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.ExportRetargetPoseToPoseAsset", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargeterToolset] Create a Pose Asset holding a retarget pose, like the retarget editor's Export Retarget Pose. The asset is created in memory and not saved, as in the editor; save it with the editor asset library. It uses the preview mesh's skeleton and holds one pose with a unique name (read it with the Pose Asset's get_pose_names). The pose is the preview mesh's reference pose with the retarget pose's offsets applied as the retargeter applies them, except that bone scales are kept (the retargeter's own pose drops them). ImportRetargetPoseFromPoseAsset gives the same retarget pose back for offsets of 0.05 degrees or more on the pelvis and the bones below it; an offset on a bone above the pelvis comes back folded into the pelvis offset. Raises a script error, and creates nothing, if there is no retarget pose with that name, that side has no preview mesh, the asset path is not a valid long package path (for example /Game/Poses/PA_RetargetPose), the folder is not writable or not available, or an asset already exists there. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_export_selection_sets_to_json: {
     epicSchema: S_epic_export_selection_sets_to_json,
@@ -2203,6 +2793,21 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "SequencerAnimTools.SequencerAnimToolsEditorLibrary", name: "SequencerAnimTools.SequencerAnimToolsEditorLibrary.FrameTimePosingRangeOnSelectedKeys", engines: ["5.9"] },
     ...bp("mutate", "[Epic SequencerAnimTools.SequencerAnimToolsEditorLibrary] Fit the full-weight band of the Time Posing window to the selected keys, keeping the falloff widths, one undoable step. Uses the Curve Editor's key selection while its panel is open, else Sequencer's. Raises when Time Posing is off, LinkMode is AroundRange, or no keys are selected. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_generate_ikrig_python_commands: {
+    epicSchema: S_epic_generate_ikrig_python_commands,
+    epicTool: { toolset: "IKRigEditor.IKRetargetEvaluationToolset", name: "IKRigEditor.IKRetargetEvaluationToolset.GenerateIKRigPythonCommands", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargetEvaluationToolset] Generate a Python script that creates a new IK Rig and rebuilds InIKRig into it through the IK Rig controller and its solver controllers: preview mesh, excluded bones, retarget root and root motion bone, goals and their settings, solvers (type, start and end bone, connected goals, settings, goal settings and bone settings, enabled), retarget chains, and the asset's other editable properties that differ from their defaults. Raises a script error, and returns no lines, if InIKRig is None, or InPackagePath and InAssetName do not name a valid package in a mounted content folder. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_generate_lods: {
+    epicSchema: S_epic_generate_lods,
+    epicTool: { toolset: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem", name: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.GenerateLODs", engines: ["5.9"] },
+    ...bp("mutate", "[Epic SkeletalMeshEditor.SkeletalMeshEditorSubsystem] Sets the number of LODs, as the LOD count of the editor's details panel does: LODs added are generated by reduction with their default settings, and the last LODs are removed. With the current count, the LODs generated by reduction are generated again with their settings. Raises if a previous call on the mesh has not completed yet. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_generate_retargeter_python_commands: {
+    epicSchema: S_epic_generate_retargeter_python_commands,
+    epicTool: { toolset: "IKRigEditor.IKRetargetEvaluationToolset", name: "IKRigEditor.IKRetargetEvaluationToolset.GenerateRetargeterPythonCommands", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargetEvaluationToolset] Generate a Python script that creates a new IK Retargeter and rebuilds InRetargeter into it through the IK Retargeter controller and its op controllers: source and target IK Rigs and preview meshes, the asset's other editable properties that differ from their defaults, retarget poses (root offset and bone rotation offsets) and the current poses, the op stack in order (type, name, parent, IK Rig and settings), the chain mapping of each op, variables (type and default value) and override sets (parent, active by default, property overrides, their values and bindings). Retarget profiles stored on the asset, and the container type and default value of a variable that holds an array, set or map, cannot be set from a script and are named in comments. Raises a script error, and returns no lines, if InRetargeter is None, or InPackagePath and InAssetName do not name a valid package in a mounted content folder. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_get_active_cinematic_viewport: {
     epicSchema: S_epic_get_active_cinematic_viewport,
     epicTool: { toolset: "LevelSequenceEditor.LevelSequenceEditorSubsystem", name: "LevelSequenceEditor.LevelSequenceEditorSubsystem.GetActiveCinematicViewport", engines: ["5.9"] },
@@ -2228,6 +2833,16 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "ControlRigEditor.ControlRigSequencerEditorLibrary", name: "ControlRigEditor.ControlRigSequencerEditorLibrary.GetActorWorldTransformsAsync", engines: ["5.9"] },
     ...bp("read", "[Epic ControlRigEditor.ControlRigSequencerEditorLibrary] GetActorWorldTransforms read after the next editor world tick. See GetActorWorldTransforms for the parameters. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_get_additive_pose_op_settings: {
+    epicSchema: S_epic_get_additive_pose_op_settings,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.GetAdditivePoseOpSettings", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargetOpToolset] Get the current op settings as a struct. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_align_pole_vector_op_settings: {
+    epicSchema: S_epic_get_align_pole_vector_op_settings,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.GetAlignPoleVectorOpSettings", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargetOpToolset] Get the current op settings as a struct. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_get_all_binding_tags: {
     epicSchema: S_epic_get_all_binding_tags,
     epicTool: { toolset: "animation_toolset.toolsets.sequencer.SequencerTools", name: "animation_toolset.toolsets.sequencer.SequencerTools.get_all_binding_tags", engines: ["5.8"] },
@@ -2252,6 +2867,11 @@ export const actions: Record<string, ActionSpec> = {
     epicSchema: S_epic_get_all_nulls,
     epicTool: { toolset: "animation_toolset.toolsets.controlrig.ControlRigTools", name: "animation_toolset.toolsets.controlrig.ControlRigTools.get_all_nulls", engines: ["5.8","5.9"] },
     ...bp("read", "[Epic animation_toolset.toolsets.controlrig.ControlRigTools] Get all nulls (locators) in the Control Rig hierarchy.", "epic_call_tool"),
+  },
+  epic_get_all_target_ikrigs: {
+    epicSchema: S_epic_get_all_target_ikrigs,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.GetAllTargetIKRigs", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargeterToolset] Get all target IK Rigs referenced by all ops Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_get_anim_layer_index: {
     epicSchema: S_epic_get_anim_layer_index,
@@ -2353,6 +2973,11 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "SequencerScripting.MovieSceneSequenceExtensions", name: "SequencerScripting.MovieSceneSequenceExtensions.GetBindings", engines: ["5.9"] },
     ...bp("read", "[Epic SequencerScripting.MovieSceneSequenceExtensions] Get all the bindings in this sequence Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_get_blend_to_source_op_settings: {
+    epicSchema: S_epic_get_blend_to_source_op_settings,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.GetBlendToSourceOpSettings", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargetOpToolset] Get the current op settings as a struct. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_get_blend_type: {
     epicSchema: S_epic_get_blend_type,
     epicTool: { toolset: "SequencerScripting.MovieSceneSectionExtensions", name: "SequencerScripting.MovieSceneSectionExtensions.GetBlendType", engines: ["5.9"] },
@@ -2363,10 +2988,30 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "SequencerScripting.MovieSceneTrackExtensions", name: "SequencerScripting.MovieSceneTrackExtensions.GetBlenderSystem", engines: ["5.9"] },
     ...bp("read", "[Epic SequencerScripting.MovieSceneTrackExtensions] Get the system that blends the track's overlapping sections. Raises for a track without a choice of blender. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_get_body_mover_goal_settings: {
+    epicSchema: S_epic_get_body_mover_goal_settings,
+    epicTool: { toolset: "IKRigEditor.IKRigSolverToolset", name: "IKRigEditor.IKRigSolverToolset.GetBodyMoverGoalSettings", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRigSolverToolset] Get the settings for the specified goal. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_body_mover_solver_settings: {
+    epicSchema: S_epic_get_body_mover_solver_settings,
+    epicTool: { toolset: "IKRigEditor.IKRigSolverToolset", name: "IKRigEditor.IKRigSolverToolset.GetBodyMoverSolverSettings", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRigSolverToolset] Get the current solver settings as a struct. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_get_bone_children: {
     epicSchema: S_epic_get_bone_children,
     epicTool: { toolset: "editor_toolset.toolsets.skeletal_mesh.SkeletalMeshTools", name: "editor_toolset.toolsets.skeletal_mesh.SkeletalMeshTools.get_bone_children", engines: ["5.8"], successors: [{ toolset: "EditorToolset.SkeletalMeshToolset", name: "EditorToolset.SkeletalMeshToolset.GetBoneChildren", engines: ["5.9"], schema: S_epic_get_bone_children__1, rename: {"bone_name":"boneName"} }] },
     ...bp("read", "[Epic editor_toolset.toolsets.skeletal_mesh.SkeletalMeshTools] Returns the direct children of a bone. On UE 5.9 it calls EditorToolset.SkeletalMeshToolset.GetBoneChildren.", "epic_call_tool"),
+  },
+  epic_get_bone_excluded: {
+    epicSchema: S_epic_get_bone_excluded,
+    epicTool: { toolset: "IKRigEditor.IKRigToolset", name: "IKRigEditor.IKRigToolset.GetBoneExcluded", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRigToolset] Returns true if the given Bone is excluded, false otherwise. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_bone_for_goal: {
+    epicSchema: S_epic_get_bone_for_goal,
+    epicTool: { toolset: "IKRigEditor.IKRigToolset", name: "IKRigEditor.IKRigToolset.GetBoneForGoal", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRigToolset] The the Bone associated with the given Goal. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_get_bone_names: {
     epicSchema: S_epic_get_bone_names,
@@ -2377,6 +3022,11 @@ export const actions: Record<string, ActionSpec> = {
     epicSchema: S_epic_get_bone_parent,
     epicTool: { toolset: "editor_toolset.toolsets.skeletal_mesh.SkeletalMeshTools", name: "editor_toolset.toolsets.skeletal_mesh.SkeletalMeshTools.get_bone_parent", engines: ["5.8"], successors: [{ toolset: "EditorToolset.SkeletalMeshToolset", name: "EditorToolset.SkeletalMeshToolset.GetBoneParent", engines: ["5.9"], schema: S_epic_get_bone_parent__1, rename: {"bone_name":"boneName"} }] },
     ...bp("read", "[Epic editor_toolset.toolsets.skeletal_mesh.SkeletalMeshTools] Returns the name of a bone's parent, or an empty string for the root bone. On UE 5.9 it calls EditorToolset.SkeletalMeshToolset.GetBoneParent.", "epic_call_tool"),
+  },
+  epic_get_bones_with_settings: {
+    epicSchema: S_epic_get_bones_with_settings,
+    epicTool: { toolset: "IKRigEditor.IKRigToolset", name: "IKRigEditor.IKRigToolset.GetBonesWithSettings", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRigToolset] Get the Bones that have settings in the given Solver, in skeleton order. Raises a script error if there is no solver at SolverIndex. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_get_bool: {
     epicSchema: S_epic_get_bool,
@@ -2413,6 +3063,11 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "SequencerScripting.MovieSceneTrackExtensions", name: "SequencerScripting.MovieSceneTrackExtensions.GetCameraCutCanBlend", engines: ["5.9"] },
     ...bp("read", "[Epic SequencerScripting.MovieSceneTrackExtensions] Whether overlapping camera cut sections blend between their cameras. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_get_chain_map: {
+    epicSchema: S_epic_get_chain_map,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.GetChainMap", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargeterToolset] Get the chain map of the given op: each target chain mapped to the source chain it copies animation from (None if it is not mapped), from the root to the tip of the target IK Rig, as the editor lists them. Raises a script error, and returns an empty map, if there is no op with that name or it has no chain map, or if InOpName is None and no op has one. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_get_channel_keys: {
     epicSchema: S_epic_get_channel_keys,
     epicTool: { toolset: "SequencerScripting.MovieSceneSectionExtensions", name: "SequencerScripting.MovieSceneSectionExtensions.GetChannelKeys", engines: ["5.9"] },
@@ -2443,6 +3098,11 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "SequencerScripting.MovieSceneSectionExtensions", name: "SequencerScripting.MovieSceneSectionExtensions.GetChannelOverrideClasses", engines: ["5.9"] },
     ...bp("read", "[Epic SequencerScripting.MovieSceneSectionExtensions] List the override classes that can replace the named channel, such as the float or double Perlin noise class. A float section's only channel is unnamed (None). Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_get_characterization_report: {
+    epicSchema: S_epic_get_characterization_report,
+    epicTool: { toolset: "IKRigEditor.IKRigToolset", name: "IKRigEditor.IKRigToolset.GetCharacterizationReport", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRigToolset] Analyse the skeleton the same way ApplyAutoGeneratedRetargetDefinition() does, but only report what it found: which template matched and how well, the bones that were missing, and the retarget definition it would apply. The rig is not changed. Raises a script error if the rig has no skeletal mesh. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_get_child_folders: {
     epicSchema: S_epic_get_child_folders,
     epicTool: { toolset: "SequencerScripting.MovieSceneFolderExtensions", name: "SequencerScripting.MovieSceneFolderExtensions.GetChildFolders", engines: ["5.9"] },
@@ -2452,6 +3112,11 @@ export const actions: Record<string, ActionSpec> = {
     epicSchema: S_epic_get_child_object_bindings,
     epicTool: { toolset: "SequencerScripting.MovieSceneFolderExtensions", name: "SequencerScripting.MovieSceneFolderExtensions.GetChildObjectBindings", engines: ["5.9"] },
     ...bp("read", "[Epic SequencerScripting.MovieSceneFolderExtensions] Get the object bindings contained by this folder Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_child_ops_by_name: {
+    epicSchema: S_epic_get_child_ops_by_name,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.GetChildOpsByName", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargeterToolset] Get the names of the ops that are parented to the op with the given name, in stack order (empty if it has none). Raises a script error, and returns an empty list, if there is no op with that name. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_get_child_possessables: {
     epicSchema: S_epic_get_child_possessables,
@@ -2492,6 +3157,11 @@ export const actions: Record<string, ActionSpec> = {
     epicSchema: S_epic_get_connected_pins,
     epicTool: { toolset: "animation_toolset.toolsets.controlrig.ControlRigTools", name: "animation_toolset.toolsets.controlrig.ControlRigTools.get_connected_pins", engines: ["5.8","5.9"] },
     ...bp("read", "[Epic animation_toolset.toolsets.controlrig.ControlRigTools] Get all pins connected to this pin.", "epic_call_tool"),
+  },
+  epic_get_constraint_evaluation_order: {
+    epicSchema: S_epic_get_constraint_evaluation_order,
+    epicTool: { toolset: "ControlRigEditor.ControlRigSequencerEditorLibrary", name: "ControlRigEditor.ControlRigSequencerEditorLibrary.GetConstraintEvaluationOrder", engines: ["5.9"] },
+    ...bp("read", "[Epic ControlRigEditor.ControlRigSequencerEditorLibrary] Get the constraints in the world in the order they evaluate, as the Constraints panel lists them. Raises a script error if the world is null. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_get_constraint_keys: {
     epicSchema: S_epic_get_constraint_keys,
@@ -2561,7 +3231,7 @@ export const actions: Record<string, ActionSpec> = {
   epic_get_control_rig_world_transforms: {
     epicSchema: S_epic_get_control_rig_world_transforms,
     epicTool: { toolset: "ControlRigEditor.ControlRigSequencerEditorLibrary", name: "ControlRigEditor.ControlRigSequencerEditorLibrary.GetControlRigWorldTransforms", engines: ["5.9"] },
-    ...bp("read", "[Epic ControlRigEditor.ControlRigSequencerEditorLibrary] Get ControlRig Control's World Transforms at specific times Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+    ...bp("read", "[Epic ControlRigEditor.ControlRigSequencerEditorLibrary] Get ControlRig Control's World Transforms at specific times. The scene is evaluated at its current time again afterwards. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_get_control_rig_world_transforms_async: {
     epicSchema: S_epic_get_control_rig_world_transforms_async,
@@ -2603,15 +3273,45 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "ControlRigEditor.ControlRigSequencerEditorLibrary", name: "ControlRigEditor.ControlRigSequencerEditorLibrary.GetControlsMask", engines: ["5.9"] },
     ...bp("read", "[Epic ControlRigEditor.ControlRigSequencerEditorLibrary] Whether the section animates the given control (true) or has it masked out (false). Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_get_copy_base_pose_op_bones_to_exclude: {
+    epicSchema: S_epic_get_copy_base_pose_op_bones_to_exclude,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.GetCopyBasePoseOpBonesToExclude", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargetOpToolset] Get an array of all the excluded bones. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_copy_base_pose_op_copy_from_start: {
+    epicSchema: S_epic_get_copy_base_pose_op_copy_from_start,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.GetCopyBasePoseOpCopyFromStart", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargetOpToolset] Get the name of the bone to use as the \"Copy From Start\" in the op Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_copy_base_pose_op_settings: {
+    epicSchema: S_epic_get_copy_base_pose_op_settings,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.GetCopyBasePoseOpSettings", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargetOpToolset] Get the current op settings as a struct. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_get_current_level_sequence: {
     epicSchema: S_epic_get_current_level_sequence,
     epicTool: { toolset: "LevelSequenceEditor.LevelSequenceEditorBlueprintLibrary", name: "LevelSequenceEditor.LevelSequenceEditorBlueprintLibrary.GetCurrentLevelSequence", engines: ["5.9"] },
     ...bp("read", "[Epic LevelSequenceEditor.LevelSequenceEditorBlueprintLibrary] Get the currently opened root level sequence asset Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_get_current_retarget_pose: {
+    epicSchema: S_epic_get_current_retarget_pose,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.GetCurrentRetargetPose", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargeterToolset] Get the current retarget pose. Raises a script error if the asset's current pose name no longer matches a pose. The asset is repaired to use the default pose first. In Python (and Blueprint) this returns a copy: changing it does not change the retargeter. Change the current pose with SetRotationOffsetForRetargetPoseBone() and SetRootOffsetInRetargetPose(), or any pose with SetRetargetPoseBoneRotationOffset() and SetRetargetPoseRootOffset(). Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_current_retarget_pose_name: {
+    epicSchema: S_epic_get_current_retarget_pose_name,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.GetCurrentRetargetPoseName", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargeterToolset] Get the name of the current retarget pose. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_get_current_sequence: {
     epicSchema: S_epic_get_current_sequence,
     epicTool: { toolset: "animation_toolset.toolsets.sequencer.SequencerTools", name: "animation_toolset.toolsets.sequencer.SequencerTools.get_current_sequence", engines: ["5.8"] },
     ...bp("read", "[Epic animation_toolset.toolsets.sequencer.SequencerTools] Get the root level sequence currently open in the Sequencer editor. Available on UE 5.8; absent from UE 5.9.", "epic_call_tool"),
+  },
+  epic_get_curve_bound_to_property_override: {
+    epicSchema: S_epic_get_curve_bound_to_property_override,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.GetCurveBoundToPropertyOverride", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargeterToolset] Get the name of the curve bound to the given property override. Raises a script error, and returns None, if the override set does not exist or has no override of that property on that op. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_get_curve_editor_channels_with_selected_keys: {
     epicSchema: S_epic_get_curve_editor_channels_with_selected_keys,
@@ -2637,6 +3337,11 @@ export const actions: Record<string, ActionSpec> = {
     epicSchema: S_epic_get_curve_editor_view_mode,
     epicTool: { toolset: "LevelSequenceEditor.LevelSequenceEditorSubsystem", name: "LevelSequenceEditor.LevelSequenceEditorSubsystem.GetCurveEditorViewMode", engines: ["5.9"] },
     ...bp("read", "[Epic LevelSequenceEditor.LevelSequenceEditorSubsystem] Report how the active Sequencer's Curve Editor lays out its curves. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_curve_remap_op_settings: {
+    epicSchema: S_epic_get_curve_remap_op_settings,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.GetCurveRemapOpSettings", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargetOpToolset] Get the current op settings as a struct. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_get_custom_binding_objects: {
     epicSchema: S_epic_get_custom_binding_objects,
@@ -2743,6 +3448,11 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "LevelSequenceEditor.LevelSequenceEditorSubsystem", name: "LevelSequenceEditor.LevelSequenceEditorSubsystem.GetEnabledFilmOverlayFrames", engines: ["5.9"] },
     ...bp("read", "[Epic LevelSequenceEditor.LevelSequenceEditorSubsystem] The frame overlays currently enabled Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_get_end_bone: {
+    epicSchema: S_epic_get_end_bone,
+    epicTool: { toolset: "IKRigEditor.IKRigToolset", name: "IKRigEditor.IKRigToolset.GetEndBone", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRigToolset] Get the name of the end bone on a given solver. (not all solvers require extra end bones, checks CanSetEndBone() first) Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_get_end_frame: {
     epicSchema: S_epic_get_end_frame,
     epicTool: { toolset: "SequencerScripting.MovieSceneSectionExtensions", name: "SequencerScripting.MovieSceneSectionExtensions.GetEndFrame", engines: ["5.9"] },
@@ -2798,6 +3508,21 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "LevelSequenceEditor.LevelSequenceEditorSubsystem", name: "LevelSequenceEditor.LevelSequenceEditorSubsystem.GetFilmOverlayTint", engines: ["5.9"] },
     ...bp("read", "[Epic LevelSequenceEditor.LevelSequenceEditorSubsystem] The tint a Cinematic Viewport applies to the composition overlay it shows. Raises when the viewport is not open. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_get_filter_bone_op_all_bones_to_filter: {
+    epicSchema: S_epic_get_filter_bone_op_all_bones_to_filter,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.GetFilterBoneOpAllBonesToFilter", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargetOpToolset] Get all the bones currently stored in the op. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_filter_bone_op_settings: {
+    epicSchema: S_epic_get_filter_bone_op_settings,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.GetFilterBoneOpSettings", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargetOpToolset] Get the current op settings as a struct. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_fkchains_op_settings: {
+    epicSchema: S_epic_get_fkchains_op_settings,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.GetFKChainsOpSettings", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargetOpToolset] Get the current op settings as a struct. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_get_fkcontrol_rig_active_controls: {
     epicSchema: S_epic_get_fkcontrol_rig_active_controls,
     epicTool: { toolset: "ControlRigEditor.ControlRigSequencerEditorLibrary", name: "ControlRigEditor.ControlRigSequencerEditorLibrary.GetFKControlRigActiveControls", engines: ["5.9"] },
@@ -2822,6 +3547,11 @@ export const actions: Record<string, ActionSpec> = {
     epicSchema: S_epic_get_float_key_value,
     epicTool: { toolset: "SequencerScripting.MovieSceneSectionExtensions", name: "SequencerScripting.MovieSceneSectionExtensions.GetFloatKeyValue", engines: ["5.9"] },
     ...bp("read", "[Epic SequencerScripting.MovieSceneSectionExtensions] Read a live float key's value. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_floor_constraint_op_settings: {
+    epicSchema: S_epic_get_floor_constraint_op_settings,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.GetFloorConstraintOpSettings", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargetOpToolset] Get the current op settings as a struct. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_get_focused_level_sequence: {
     epicSchema: S_epic_get_focused_level_sequence,
@@ -2853,6 +3583,21 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "animation_toolset.toolsets.controlrig.ControlRigTools", name: "animation_toolset.toolsets.controlrig.ControlRigTools.get_forward_solve_graph", engines: ["5.8","5.9"] },
     ...bp("read", "[Epic animation_toolset.toolsets.controlrig.ControlRigTools] Get the forward solve graph (main execution graph). This graph contains the BeginExecution event and runs during normal animation evaluation.", "epic_call_tool"),
   },
+  epic_get_full_body_ikbone_settings: {
+    epicSchema: S_epic_get_full_body_ikbone_settings,
+    epicTool: { toolset: "IKRigEditor.IKRigSolverToolset", name: "IKRigEditor.IKRigSolverToolset.GetFullBodyIKBoneSettings", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRigSolverToolset] Get the settings associated with a particular bone. Note that you must AddBoneSettings() using the IK Rig controller before a bone will have settings on it. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_full_body_ikgoal_settings: {
+    epicSchema: S_epic_get_full_body_ikgoal_settings,
+    epicTool: { toolset: "IKRigEditor.IKRigSolverToolset", name: "IKRigEditor.IKRigSolverToolset.GetFullBodyIKGoalSettings", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRigSolverToolset] Get the settings for the specified goal. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_full_body_iksolver_settings: {
+    epicSchema: S_epic_get_full_body_iksolver_settings,
+    epicTool: { toolset: "IKRigEditor.IKRigSolverToolset", name: "IKRigEditor.IKRigSolverToolset.GetFullBodyIKSolverSettings", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRigSolverToolset] Get the current solver settings as a struct. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_get_global_position: {
     epicSchema: S_epic_get_global_position,
     epicTool: { toolset: "LevelSequenceEditor.LevelSequenceEditorBlueprintLibrary", name: "LevelSequenceEditor.LevelSequenceEditorBlueprintLibrary.GetGlobalPosition", engines: ["5.9"] },
@@ -2862,6 +3607,21 @@ export const actions: Record<string, ActionSpec> = {
     epicSchema: S_epic_get_global_transform,
     epicTool: { toolset: "animation_toolset.toolsets.controlrig.ControlRigTools", name: "animation_toolset.toolsets.controlrig.ControlRigTools.get_global_transform", engines: ["5.8","5.9"] },
     ...bp("read", "[Epic animation_toolset.toolsets.controlrig.ControlRigTools] Get global transform of a hierarchy element.", "epic_call_tool"),
+  },
+  epic_get_goal_current_transform: {
+    epicSchema: S_epic_get_goal_current_transform,
+    epicTool: { toolset: "IKRigEditor.IKRigToolset", name: "IKRigEditor.IKRigToolset.GetGoalCurrentTransform", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRigToolset] Get the global-space transform of the given Goal. This may be set by the user in the editor, or at runtime. Raises a script error, and returns the identity transform, if there is no Goal with that name. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_goal_name_for_bone: {
+    epicSchema: S_epic_get_goal_name_for_bone,
+    epicTool: { toolset: "IKRigEditor.IKRigToolset", name: "IKRigEditor.IKRigToolset.GetGoalNameForBone", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRigToolset] Get the Goal associated with the given Bone (may be NAME_None) Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_goals_with_settings: {
+    epicSchema: S_epic_get_goals_with_settings,
+    epicTool: { toolset: "IKRigEditor.IKRigToolset", name: "IKRigEditor.IKRigToolset.GetGoalsWithSettings", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRigToolset] Get the Goals that have their own settings in the given Solver, in the order the Goals are listed. Only some solvers keep settings per Goal (Full Body IK does); for the others the list is empty. Raises a script error if there is no solver at SolverIndex. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_get_graph: {
     epicSchema: S_epic_get_graph,
@@ -2877,6 +3637,26 @@ export const actions: Record<string, ActionSpec> = {
     epicSchema: S_epic_get_hidden_nodes,
     epicTool: { toolset: "LevelSequenceEditor.LevelSequenceEditorSubsystem", name: "LevelSequenceEditor.LevelSequenceEditorSubsystem.GetHiddenNodes", engines: ["5.9"] },
     ...bp("read", "[Epic LevelSequenceEditor.LevelSequenceEditorSubsystem] Nodes hidden through SetNodeHidden, without the descendants hidden with them Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_ikchains_op_settings: {
+    epicSchema: S_epic_get_ikchains_op_settings,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.GetIKChainsOpSettings", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargetOpToolset] Get the current op settings as a struct. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_ikrig: {
+    epicSchema: S_epic_get_ikrig,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.GetIKRig", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargeterToolset] Get either source or target IK Rig Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_ikrig_unsettable_fields: {
+    epicSchema: S_epic_get_ikrig_unsettable_fields,
+    epicTool: { toolset: "IKRigEditor.IKRetargetEvaluationToolset", name: "IKRigEditor.IKRetargetEvaluationToolset.GetIKRigUnsettableFields", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargetEvaluationToolset] List the settings of InIKRig that the script GenerateIKRigPythonCommands makes cannot set, each as \"<property path>: <reason>\" (the same settings the script names in comments). Empty if the script sets everything it knows of. Raises a script error, and returns nothing, if InIKRig is None. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_index_of_op_by_name: {
+    epicSchema: S_epic_get_index_of_op_by_name,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.GetIndexOfOpByName", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargeterToolset] Get the index of an op. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_get_int: {
     epicSchema: S_epic_get_int,
@@ -2927,6 +3707,11 @@ export const actions: Record<string, ActionSpec> = {
     epicSchema: S_epic_get_level_sequence_link_from_anim_sequence,
     epicTool: { toolset: "SequencerScriptingEditor.SequencerToolsFunctionLibrary", name: "SequencerScriptingEditor.SequencerToolsFunctionLibrary.GetLevelSequenceLinkFromAnimSequence", engines: ["5.9"] },
     ...bp("read", "[Epic SequencerScriptingEditor.SequencerToolsFunctionLibrary] Get the link to the level sequence if it exists on this anim sequence Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_limb_solver_settings: {
+    epicSchema: S_epic_get_limb_solver_settings,
+    epicTool: { toolset: "IKRigEditor.IKRigSolverToolset", name: "IKRigEditor.IKRigSolverToolset.GetLimbSolverSettings", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRigSolverToolset] Get the current solver settings as a struct. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_get_linked_anim_sequences: {
     epicSchema: S_epic_get_linked_anim_sequences,
@@ -3063,6 +3848,11 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "editor_toolset.toolsets.skeletal_mesh.SkeletalMeshTools", name: "editor_toolset.toolsets.skeletal_mesh.SkeletalMeshTools.get_lod_count", engines: ["5.8"], successors: [{ toolset: "EditorToolset.SkeletalMeshToolset", name: "EditorToolset.SkeletalMeshToolset.GetLodCount", engines: ["5.9"], schema: S_epic_get_lod_count__1 }] },
     ...bp("read", "[Epic editor_toolset.toolsets.skeletal_mesh.SkeletalMeshTools] Returns the number of LODs in a skeletal mesh asset. On UE 5.9 it calls EditorToolset.SkeletalMeshToolset.GetLodCount.", "epic_call_tool"),
   },
+  epic_get_lodproperties: {
+    epicSchema: S_epic_get_lodproperties,
+    epicTool: { toolset: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem", name: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.GetLODProperties", engines: ["5.9"] },
+    ...bp("read", "[Epic SkeletalMeshEditor.SkeletalMeshEditorSubsystem] The editable LOD settings (screen size, reduction and build settings...), with their values in text. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_get_loop_info: {
     epicSchema: S_epic_get_loop_info,
     epicTool: { toolset: "OptimusScripting.DeformerGraphScriptingSubsystem", name: "OptimusScripting.DeformerGraphScriptingSubsystem.GetLoopInfo", engines: ["5.9"] },
@@ -3093,10 +3883,25 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "editor_toolset.toolsets.skeletal_mesh.SkeletalMeshTools", name: "editor_toolset.toolsets.skeletal_mesh.SkeletalMeshTools.get_material", engines: ["5.8"], successors: [{ toolset: "EditorToolset.SkeletalMeshToolset", name: "EditorToolset.SkeletalMeshToolset.GetMaterial", engines: ["5.9"], schema: S_epic_get_material__1, rename: {"slot_name":"slotName"} }] },
     ...bp("read", "[Epic editor_toolset.toolsets.skeletal_mesh.SkeletalMeshTools] Returns the material assigned to a named slot on a skeletal mesh. On UE 5.9 it calls EditorToolset.SkeletalMeshToolset.GetMaterial.", "epic_call_tool"),
   },
+  epic_get_material_slot_properties: {
+    epicSchema: S_epic_get_material_slot_properties,
+    epicTool: { toolset: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem", name: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.GetMaterialSlotProperties", engines: ["5.9"] },
+    ...bp("read", "[Epic SkeletalMeshEditor.SkeletalMeshEditorSubsystem] The editable properties of a material slot (its name, material and overlay material), with their values in text. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_get_material_slots: {
     epicSchema: S_epic_get_material_slots,
     epicTool: { toolset: "editor_toolset.toolsets.skeletal_mesh.SkeletalMeshTools", name: "editor_toolset.toolsets.skeletal_mesh.SkeletalMeshTools.get_material_slots", engines: ["5.8"], successors: [{ toolset: "EditorToolset.SkeletalMeshToolset", name: "EditorToolset.SkeletalMeshToolset.GetMaterialSlots", engines: ["5.9"], schema: S_epic_get_material_slots__1 }] },
     ...bp("read", "[Epic editor_toolset.toolsets.skeletal_mesh.SkeletalMeshTools] Returns the names of all material slots in a skeletal mesh. Material slot names are used when assigning materials to specific parts of the mesh. Use these names with get_material and set_material. On UE 5.9 it calls EditorToolset.SkeletalMeshToolset.GetMaterialSlots.", "epic_call_tool"),
+  },
+  epic_get_mesh_info: {
+    epicSchema: S_epic_get_mesh_info,
+    epicTool: { toolset: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem", name: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.GetMeshInfo", engines: ["5.9"] },
+    ...bp("read", "[Epic SkeletalMeshEditor.SkeletalMeshEditorSubsystem] GetMeshInfo Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_mesh_properties: {
+    epicSchema: S_epic_get_mesh_properties,
+    epicTool: { toolset: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem", name: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.GetMeshProperties", engines: ["5.9"] },
+    ...bp("read", "[Epic SkeletalMeshEditor.SkeletalMeshEditorSubsystem] The editable properties of the mesh, by name, with their values in text. The materials, LODs, morph targets, skin weight profiles and clothing are edited with their own functions and are not listed. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_get_morph_target_names: {
     epicSchema: S_epic_get_morph_target_names,
@@ -3148,6 +3953,11 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "animation_toolset.toolsets.controlrig.ControlRigTools", name: "animation_toolset.toolsets.controlrig.ControlRigTools.get_node_position", engines: ["5.8","5.9"] },
     ...bp("read", "[Epic animation_toolset.toolsets.controlrig.ControlRigTools] Get the position of a node in the graph editor.", "epic_call_tool"),
   },
+  epic_get_num_buffered_curves: {
+    epicSchema: S_epic_get_num_buffered_curves,
+    epicTool: { toolset: "LevelSequenceEditor.LevelSequenceEditorSubsystem", name: "LevelSequenceEditor.LevelSequenceEditorSubsystem.GetNumBufferedCurves", engines: ["5.9"] },
+    ...bp("read", "[Epic LevelSequenceEditor.LevelSequenceEditorSubsystem] Return the number of curves buffered in the active Sequencer's Curve Editor Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_get_num_channels_used: {
     epicSchema: S_epic_get_num_channels_used,
     epicTool: { toolset: "SequencerScripting.MovieSceneDoubleVectorTrackExtensions", name: "SequencerScripting.MovieSceneDoubleVectorTrackExtensions.GetNumChannelsUsed", engines: ["5.9"] },
@@ -3158,15 +3968,50 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "SequencerScripting.MovieSceneFloatVectorTrackExtensions", name: "SequencerScripting.MovieSceneFloatVectorTrackExtensions.GetNumChannelsUsed", engines: ["5.9"] },
     ...bp("read", "[Epic SequencerScripting.MovieSceneFloatVectorTrackExtensions] Get the number of channels used for this track Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_get_num_retarget_ops: {
+    epicSchema: S_epic_get_num_retarget_ops,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.GetNumRetargetOps", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargeterToolset] Get the number of Ops in the stack. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_num_solvers: {
+    epicSchema: S_epic_get_num_solvers,
+    epicTool: { toolset: "IKRigEditor.IKRigToolset", name: "IKRigEditor.IKRigToolset.GetNumSolvers", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRigToolset] Get the number of solvers in the stack. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_get_numeric_channels: {
     epicSchema: S_epic_get_numeric_channels,
     epicTool: { toolset: "SequencerScripting.MovieSceneSectionExtensions", name: "SequencerScripting.MovieSceneSectionExtensions.GetNumericChannels", engines: ["5.9"] },
     ...bp("read", "[Epic SequencerScripting.MovieSceneSectionExtensions] Get the section's float channels followed by its double channels. Raises and returns an empty array when any channel name is ambiguous or has no live entry. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_get_offset_goals_op_settings: {
+    epicSchema: S_epic_get_offset_goals_op_settings,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.GetOffsetGoalsOpSettings", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargetOpToolset] Get the current op settings as a struct. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_op_name: {
+    epicSchema: S_epic_get_op_name,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.GetOpName", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargeterToolset] Get the name of the op at the given index in the stack. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_op_type_by_name: {
+    epicSchema: S_epic_get_op_type_by_name,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.GetOpTypeByName", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargeterToolset] Get the type of the op with the given name, as the full path of its UStruct type (the form AddRetargetOp() takes). Raises a script error, and returns an empty string, if there is no op with that name. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_get_open_cinematic_viewports: {
     epicSchema: S_epic_get_open_cinematic_viewports,
     epicTool: { toolset: "LevelSequenceEditor.LevelSequenceEditorSubsystem", name: "LevelSequenceEditor.LevelSequenceEditorSubsystem.GetOpenCinematicViewports", engines: ["5.9"] },
     ...bp("read", "[Epic LevelSequenceEditor.LevelSequenceEditorSubsystem] The Cinematic Viewports the level editor shows, in its viewport order, by tab then slot Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_ops_with_chain_maps: {
+    epicSchema: S_epic_get_ops_with_chain_maps,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.GetOpsWithChainMaps", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargeterToolset] Get the names of the ops that have a chain map (a mapping from target chains to source chains), in stack order. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_ops_with_overrides: {
+    epicSchema: S_epic_get_ops_with_overrides,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.GetOpsWithOverrides", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargeterToolset] Get the names of the ops that have property overrides in the given override set. Raises a script error, and returns an empty list, if there is no override set with that name. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_get_or_create_director_blueprint: {
     epicSchema: S_epic_get_or_create_director_blueprint,
@@ -3176,7 +4021,7 @@ export const actions: Record<string, ActionSpec> = {
   epic_get_or_create_linked_anim_track: {
     epicSchema: S_epic_get_or_create_linked_anim_track,
     epicTool: { toolset: "ControlRigEditor.ControlRigSequencerEditorLibrary", name: "ControlRigEditor.ControlRigSequencerEditorLibrary.GetOrCreateLinkedAnimTrack", engines: ["5.9"] },
-    ...bp("mutate", "[Epic ControlRigEditor.ControlRigSequencerEditorLibrary] Find or create the linked animation track for the given binding. Same as Configure AutoBake in the UI. Creates the necessary track structure, linked anim sequence, and section if none exist. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+    ...bp("mutate", "[Epic ControlRigEditor.ControlRigSequencerEditorLibrary] Find or create the linked animation track for the given binding. Same as Configure AutoBake in the UI. Creates the necessary track structure, linked anim sequence, and section if none exist. A binding with no linked anim sequence gets one from CreateLinkedAnimSequence's defaults instead of the UI's asset dialog. Raises a script error, removing any track and anim sequence it added, if the binding is not in the focused level sequence, the linked anim sequence or one its auto bake links bake into is read-only, the linked anim sequence can't be created, the editor's asset reference filter refuses it (as in UEFN), or the track can't be created. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_get_origin_override_mask: {
     epicSchema: S_epic_get_origin_override_mask,
@@ -3208,15 +4053,55 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "animation_toolset.toolsets.outliner.SequencerOutlinerTools", name: "animation_toolset.toolsets.outliner.SequencerOutlinerTools.get_outliner_tree", engines: ["5.8"], successors: [{ toolset: "LevelSequenceEditor.LevelSequenceEditorSubsystem", name: "LevelSequenceEditor.LevelSequenceEditorSubsystem.GetOutlinerTree", engines: ["5.9"], schema: S_epic_get_outliner_tree__1 }] },
     ...bp("read", "[Epic animation_toolset.toolsets.outliner.SequencerOutlinerTools] Get a full snapshot of the Sequencer outliner tree. Builds a recursive tree structure from the outliner root nodes. Useful for testing and UI verification. On UE 5.9 it calls LevelSequenceEditor.LevelSequenceEditorSubsystem.GetOutlinerTree.", "epic_call_tool"),
   },
+  epic_get_overridable_property_paths: {
+    epicSchema: S_epic_get_overridable_property_paths,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.GetOverridablePropertyPaths", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargeterToolset] Get the paths of the properties of the given op that can be overridden, in the form AddPropertyOverrideToOp() takes. A path names a setting of the op (\"TranslationAlpha\"), or a setting inside an array entry (\"ChainsToRetarget[2]->RotationAlpha\" for one chain of the op). NOTE: a path into an array names the entry by its index, so the override applies to whichever chain is at that index: reordering the chains or assigning a different IK Rig can make it apply to a different chain. Raises a script error, and returns an empty list, if there is no op with that name. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_get_overridden_channel_names: {
     epicSchema: S_epic_get_overridden_channel_names,
     epicTool: { toolset: "SequencerScripting.MovieSceneSectionExtensions", name: "SequencerScripting.MovieSceneSectionExtensions.GetOverriddenChannelNames", engines: ["5.9"] },
     ...bp("read", "[Epic SequencerScripting.MovieSceneSectionExtensions] List the names of the section's channels that are replaced by a procedural override, such as Perlin noise. Overridden channels are not returned by GetChannelNames. Only float and 3D transform sections support overrides; editor only. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_get_override_set_active_by_default: {
+    epicSchema: S_epic_get_override_set_active_by_default,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.GetOverrideSetActiveByDefault", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargeterToolset] Get if the given override set is configured to be active by default. Raises a script error, and returns false, if there is no override set with that name. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_override_set_names: {
+    epicSchema: S_epic_get_override_set_names,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.GetOverrideSetNames", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargeterToolset] Get the names of all the override sets in the retargeter. Use GetParentOverrideSet() to read how they are nested. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_get_parent: {
     epicSchema: S_epic_get_parent,
     epicTool: { toolset: "animation_toolset.toolsets.controlrig.ControlRigTools", name: "animation_toolset.toolsets.controlrig.ControlRigTools.get_parent", engines: ["5.8","5.9"] },
     ...bp("read", "[Epic animation_toolset.toolsets.controlrig.ControlRigTools] Get the parent of a hierarchy element.", "epic_call_tool"),
+  },
+  epic_get_parent_op_by_name: {
+    epicSchema: S_epic_get_parent_op_by_name,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.GetParentOpByName", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargeterToolset] Get the name of the parent op for the given op. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_parent_override_set: {
+    epicSchema: S_epic_get_parent_override_set,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.GetParentOverrideSet", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargeterToolset] Get the name of the parent for the given override set. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_pelvis_motion_op_settings: {
+    epicSchema: S_epic_get_pelvis_motion_op_settings,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.GetPelvisMotionOpSettings", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargetOpToolset] Get the current op settings as a struct. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_pelvis_motion_op_source_pelvis_bone: {
+    epicSchema: S_epic_get_pelvis_motion_op_source_pelvis_bone,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.GetPelvisMotionOpSourcePelvisBone", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargetOpToolset] Get the pelvis bone for the source. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_pelvis_motion_op_target_pelvis_bone: {
+    epicSchema: S_epic_get_pelvis_motion_op_target_pelvis_bone,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.GetPelvisMotionOpTargetPelvisBone", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargetOpToolset] Get the pelvis bone for the target. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_get_perlin_noise_params: {
     epicSchema: S_epic_get_perlin_noise_params,
@@ -3227,6 +4112,16 @@ export const actions: Record<string, ActionSpec> = {
     epicSchema: S_epic_get_physics_asset,
     epicTool: { toolset: "editor_toolset.toolsets.skeletal_mesh.SkeletalMeshTools", name: "editor_toolset.toolsets.skeletal_mesh.SkeletalMeshTools.get_physics_asset", engines: ["5.8"], successors: [{ toolset: "EditorToolset.SkeletalMeshToolset", name: "EditorToolset.SkeletalMeshToolset.GetPhysicsAsset", engines: ["5.9"], schema: S_epic_get_physics_asset__1 }] },
     ...bp("read", "[Epic editor_toolset.toolsets.skeletal_mesh.SkeletalMeshTools] Returns the physics asset assigned to a skeletal mesh. The physics asset defines the collision bodies and constraints used for ragdoll simulation and per-bone physics. On UE 5.9 it calls EditorToolset.SkeletalMeshToolset.GetPhysicsAsset.", "epic_call_tool"),
+  },
+  epic_get_pin_bone_op_all_bone_pairs: {
+    epicSchema: S_epic_get_pin_bone_op_all_bone_pairs,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.GetPinBoneOpAllBonePairs", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargetOpToolset] Get all the bone pairs currently stored in the op. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_pin_bone_op_settings: {
+    epicSchema: S_epic_get_pin_bone_op_settings,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.GetPinBoneOpSettings", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargetOpToolset] Get the current op settings as a struct. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_get_pin_value: {
     epicSchema: S_epic_get_pin_value,
@@ -3283,6 +4178,11 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "animation_toolset.toolsets.sequencer.SequencerTools", name: "animation_toolset.toolsets.sequencer.SequencerTools.get_playhead_frame", engines: ["5.8"] },
     ...bp("read", "[Epic animation_toolset.toolsets.sequencer.SequencerTools] Get the current playhead position in display rate frames. Available on UE 5.8; absent from UE 5.9.", "epic_call_tool"),
   },
+  epic_get_pole_solver_settings: {
+    epicSchema: S_epic_get_pole_solver_settings,
+    epicTool: { toolset: "IKRigEditor.IKRigSolverToolset", name: "IKRigEditor.IKRigSolverToolset.GetPoleSolverSettings", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRigSolverToolset] Get the current solver settings as a struct. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_get_portable_binding_id: {
     epicSchema: S_epic_get_portable_binding_id,
     epicTool: { toolset: "SequencerScripting.MovieSceneSequenceExtensions", name: "SequencerScripting.MovieSceneSequenceExtensions.GetPortableBindingID", engines: ["5.9"] },
@@ -3303,15 +4203,110 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "SequencerScripting.MovieSceneSectionExtensions", name: "SequencerScripting.MovieSceneSectionExtensions.GetPreRollFrames", engines: ["5.9"] },
     ...bp("read", "[Epic SequencerScripting.MovieSceneSectionExtensions] Return the section's pre-roll in tick-resolution frames. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_get_preview_bone_transform: {
+    epicSchema: S_epic_get_preview_bone_transform,
+    epicTool: { toolset: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem", name: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.GetPreviewBoneTransform", engines: ["5.9"] },
+    ...bp("read", "[Epic SkeletalMeshEditor.SkeletalMeshEditorSubsystem] GetPreviewBoneTransform Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_get_preview_language: {
     epicSchema: S_epic_get_preview_language,
     epicTool: { toolset: "LevelSequenceEditor.LevelSequenceEditorSubsystem", name: "LevelSequenceEditor.LevelSequenceEditorSubsystem.GetPreviewLanguage", engines: ["5.9"] },
     ...bp("read", "[Epic LevelSequenceEditor.LevelSequenceEditorSubsystem] The culture this sequence previews localized assets in, or empty when its sections preview their unlocalized assets. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_get_preview_mesh: {
+    epicSchema: S_epic_get_preview_mesh,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.GetPreviewMesh", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargeterToolset] Get the preview skeletal mesh Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_get_priority_order: {
     epicSchema: S_epic_get_priority_order,
     epicTool: { toolset: "animation_toolset.toolsets.controlrig_sequencer.SequencerControlRigTools", name: "animation_toolset.toolsets.controlrig_sequencer.SequencerControlRigTools.get_priority_order", engines: ["5.8"] },
     ...bp("read", "[Epic animation_toolset.toolsets.controlrig_sequencer.SequencerControlRigTools] Get the evaluation priority order of a Control Rig track. Available on UE 5.8; absent from UE 5.9.", "epic_call_tool"),
+  },
+  epic_get_property_override_paths: {
+    epicSchema: S_epic_get_property_override_paths,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.GetPropertyOverridePaths", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargeterToolset] Get the paths of the properties of the given op that are overridden in the given override set (empty if the op has no overrides in it). Raises a script error, and returns an empty list, if there is no override set with that name. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_property_override_value: {
+    epicSchema: S_epic_get_property_override_value,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.GetPropertyOverrideValue", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargeterToolset] Get the value of a property override as text, in the form the property's type is written in (for example \"0.5\", \"True\" or \"(X=0.000000,Y=0.000000,Z=10.000000)\"). A curve-bound override uses this value where the curve is missing; a variable-bound override uses the variable instead. Raises a script error, and returns an empty string, if the override set does not exist or has no override of that property on that op. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_ref_pose_transform_of_bone: {
+    epicSchema: S_epic_get_ref_pose_transform_of_bone,
+    epicTool: { toolset: "IKRigEditor.IKRigToolset", name: "IKRigEditor.IKRigToolset.GetRefPoseTransformOfBone", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRigToolset] Get the global-space retarget pose transform of the given Bone. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_reference_pose_bone_transform: {
+    epicSchema: S_epic_get_reference_pose_bone_transform,
+    epicTool: { toolset: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem", name: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.GetReferencePoseBoneTransform", engines: ["5.9"] },
+    ...bp("read", "[Epic SkeletalMeshEditor.SkeletalMeshEditorSubsystem] The reference pose transform of a bone of the mesh, as ListBones returns it. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_retarget_chain_end_bone: {
+    epicSchema: S_epic_get_retarget_chain_end_bone,
+    epicTool: { toolset: "IKRigEditor.IKRigToolset", name: "IKRigEditor.IKRigToolset.GetRetargetChainEndBone", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRigToolset] Get the End Bone name for the given Chain. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_retarget_chain_goal: {
+    epicSchema: S_epic_get_retarget_chain_goal,
+    epicTool: { toolset: "IKRigEditor.IKRigToolset", name: "IKRigEditor.IKRigToolset.GetRetargetChainGoal", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRigToolset] Get the Goal name for the given Chain. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_retarget_chain_start_bone: {
+    epicSchema: S_epic_get_retarget_chain_start_bone,
+    epicTool: { toolset: "IKRigEditor.IKRigToolset", name: "IKRigEditor.IKRigToolset.GetRetargetChainStartBone", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRigToolset] Get the Start Bone name for the given Chain. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_retarget_chains: {
+    epicSchema: S_epic_get_retarget_chains,
+    epicTool: { toolset: "IKRigEditor.IKRigToolset", name: "IKRigEditor.IKRigToolset.GetRetargetChains", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRigToolset] Get read-only access to the list of Chains. In Python (and Blueprint) this returns a copy: changing it does not change the rig. Change a chain with the SetRetargetChain functions. In Python the start and end bones of a returned Chain are not attributes (only chain_name and ik_goal_name are): use GetRetargetChainStartBone() and GetRetargetChainEndBone() with the chain's name to read them. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_retarget_definition: {
+    epicSchema: S_epic_get_retarget_definition,
+    epicTool: { toolset: "IKRigEditor.IKRigToolset", name: "IKRigEditor.IKRigToolset.GetRetargetDefinition", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRigToolset] Get a copy of the whole retarget definition: the root motion bone, the pelvis and every chain. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_retarget_op_enabled: {
+    epicSchema: S_epic_get_retarget_op_enabled,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.GetRetargetOpEnabled", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargeterToolset] Get enabled status of the given Op. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_retarget_op_types: {
+    epicSchema: S_epic_get_retarget_op_types,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.GetRetargetOpTypes", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargeterToolset] Get the types of op that can be added to the stack (the ones the editor's add op menu offers), sorted by type. Each one says which op it must be parented to and whether the stack can hold more than one. Abstract and deprecated op types are not listed. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_retarget_pose_bone_rotation_offsets: {
+    epicSchema: S_epic_get_retarget_pose_bone_rotation_offsets,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.GetRetargetPoseBoneRotationOffsets", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargeterToolset] Get all the bone rotation offsets stored in a retarget pose. This reads any pose by name, not only the current one. A bone that is not in the map has no offset. Use GetRetargetPoses() to list the pose names. Raises a script error, and returns an empty map, if there is no pose with that name. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_retarget_pose_op_settings: {
+    epicSchema: S_epic_get_retarget_pose_op_settings,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.GetRetargetPoseOpSettings", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargetOpToolset] Get the current op settings as a struct. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_retarget_pose_root_offset: {
+    epicSchema: S_epic_get_retarget_pose_root_offset,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.GetRetargetPoseRootOffset", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargeterToolset] Get the translation offset on the retarget pelvis bone stored in a retarget pose. This reads any pose by name, not only the current one. Raises a script error, and returns a zero vector, if there is no pose with that name. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_retarget_poses: {
+    epicSchema: S_epic_get_retarget_poses,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.GetRetargetPoses", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargeterToolset] Get access to array of retarget poses. In Python (and Blueprint) this returns a copy: changing it does not change the retargeter. Read a pose with GetRetargetPoseBoneRotationOffsets() and GetRetargetPoseRootOffset(), and change it with SetRetargetPoseBoneRotationOffset() and SetRetargetPoseRootOffset(). Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_retarget_root: {
+    epicSchema: S_epic_get_retarget_root,
+    epicTool: { toolset: "IKRigEditor.IKRigToolset", name: "IKRigEditor.IKRigToolset.GetRetargetRoot", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRigToolset] Get the name of the Pelvis Bone of the retargeting (can only be one). Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_retargeter_unsettable_fields: {
+    epicSchema: S_epic_get_retargeter_unsettable_fields,
+    epicTool: { toolset: "IKRigEditor.IKRetargetEvaluationToolset", name: "IKRigEditor.IKRetargetEvaluationToolset.GetRetargeterUnsettableFields", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargetEvaluationToolset] List the settings of InRetargeter that the script GenerateRetargeterPythonCommands makes cannot set, each as \"<property path>: <reason>\" (the same settings the script names in comments). Empty if the script sets everything it knows of. Raises a script error, and returns nothing, if InRetargeter is None. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_get_root_folders: {
     epicSchema: S_epic_get_root_folders,
@@ -3323,10 +4318,50 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "SequencerScripting.MovieSceneSequenceExtensions", name: "SequencerScripting.MovieSceneSequenceExtensions.GetRootFoldersInSequence", engines: ["5.9"] },
     ...bp("read", "[Epic SequencerScripting.MovieSceneSequenceExtensions] Get the root folders in the provided sequence Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_get_root_motion_bone: {
+    epicSchema: S_epic_get_root_motion_bone,
+    epicTool: { toolset: "IKRigEditor.IKRigToolset", name: "IKRigEditor.IKRigToolset.GetRootMotionBone", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRigToolset] Get the bone used to store root motion for the skeleton (could be different from the root of the hierarchy). Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_root_motion_op_settings: {
+    epicSchema: S_epic_get_root_motion_op_settings,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.GetRootMotionOpSettings", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargetOpToolset] Get the current op settings as a struct. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_root_motion_op_source_root_bone: {
+    epicSchema: S_epic_get_root_motion_op_source_root_bone,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.GetRootMotionOpSourceRootBone", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargetOpToolset] Get the root bone for the source. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_root_motion_op_target_pelvis_bone: {
+    epicSchema: S_epic_get_root_motion_op_target_pelvis_bone,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.GetRootMotionOpTargetPelvisBone", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargetOpToolset] Get the pelvis bone for the target. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_root_motion_op_target_root_bone: {
+    epicSchema: S_epic_get_root_motion_op_target_root_bone,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.GetRootMotionOpTargetRootBone", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargetOpToolset] Get the root bone for the target. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_root_offset_in_retarget_pose: {
+    epicSchema: S_epic_get_root_offset_in_retarget_pose,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.GetRootOffsetInRetargetPose", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargeterToolset] Get the translation offset on the retarget pelvis bone for the current retarget pose. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_rotation_offset_for_retarget_pose_bone: {
+    epicSchema: S_epic_get_rotation_offset_for_retarget_pose_bone,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.GetRotationOffsetForRetargetPoseBone", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargeterToolset] Get a delta rotation for a given bone in the current retarget pose. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_get_rotator: {
     epicSchema: S_epic_get_rotator,
     epicTool: { toolset: "animation_toolset.toolsets.controlrig_sequencer.SequencerControlRigTools", name: "animation_toolset.toolsets.controlrig_sequencer.SequencerControlRigTools.get_rotator", engines: ["5.8"] },
     ...bp("read", "[Epic animation_toolset.toolsets.controlrig_sequencer.SequencerControlRigTools] Get a rotator control value at a specific frame. Available on UE 5.8; absent from UE 5.9.", "epic_call_tool"),
+  },
+  epic_get_run_ikrig_op_settings: {
+    epicSchema: S_epic_get_run_ikrig_op_settings,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.GetRunIKRigOpSettings", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargetOpToolset] Get the current op settings as a struct. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_get_safe_frame_size: {
     epicSchema: S_epic_get_safe_frame_size,
@@ -3337,6 +4372,16 @@ export const actions: Record<string, ActionSpec> = {
     epicSchema: S_epic_get_scale,
     epicTool: { toolset: "animation_toolset.toolsets.controlrig_sequencer.SequencerControlRigTools", name: "animation_toolset.toolsets.controlrig_sequencer.SequencerControlRigTools.get_scale", engines: ["5.8"] },
     ...bp("read", "[Epic animation_toolset.toolsets.controlrig_sequencer.SequencerControlRigTools] Get a scale control value at a specific frame. Available on UE 5.8; absent from UE 5.9.", "epic_call_tool"),
+  },
+  epic_get_scale_goals_op_settings: {
+    epicSchema: S_epic_get_scale_goals_op_settings,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.GetScaleGoalsOpSettings", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargetOpToolset] Get the current op settings as a struct. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_scale_source_op_settings: {
+    epicSchema: S_epic_get_scale_source_op_settings,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.GetScaleSourceOpSettings", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargetOpToolset] Get the current op settings as a struct. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_get_section_blend_type: {
     epicSchema: S_epic_get_section_blend_type,
@@ -3443,6 +4488,11 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "LevelSequenceEditor.LevelSequenceEditorBlueprintLibrary", name: "LevelSequenceEditor.LevelSequenceEditorBlueprintLibrary.GetSelectedBindings", engines: ["5.9"] },
     ...bp("read", "[Epic LevelSequenceEditor.LevelSequenceEditorBlueprintLibrary] Gets the currently selected object bindings for the focused sequence. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_get_selected_bones: {
+    epicSchema: S_epic_get_selected_bones,
+    epicTool: { toolset: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem", name: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.GetSelectedBones", engines: ["5.9"] },
+    ...bp("read", "[Epic SkeletalMeshEditor.SkeletalMeshEditorSubsystem] The bones selected in the Skeletal Mesh Editor the mesh is open in. Raises if the mesh is not open in one. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_get_selected_channels: {
     epicSchema: S_epic_get_selected_channels,
     epicTool: { toolset: "animation_toolset.toolsets.keyframing.SequencerKeyframingTools", name: "animation_toolset.toolsets.keyframing.SequencerKeyframingTools.get_selected_channels", engines: ["5.8"] },
@@ -3477,6 +4527,16 @@ export const actions: Record<string, ActionSpec> = {
     epicSchema: S_epic_get_selected_key_channels,
     epicTool: { toolset: "animation_toolset.toolsets.keyframing.SequencerKeyframingTools", name: "animation_toolset.toolsets.keyframing.SequencerKeyframingTools.get_selected_key_channels", engines: ["5.8"] },
     ...bp("read", "[Epic animation_toolset.toolsets.keyframing.SequencerKeyframingTools] Get channels that have selected keys in the Curve Editor. Available on UE 5.8; absent from UE 5.9.", "epic_call_tool"),
+  },
+  epic_get_selected_key_error: {
+    epicSchema: S_epic_get_selected_key_error,
+    epicTool: { toolset: "EaseCurveTool.EaseCurveToolSubsystem", name: "EaseCurveTool.EaseCurveToolSubsystem.GetSelectedKeyError", engines: ["5.9"] },
+    ...bp("read", "[Epic EaseCurveTool.EaseCurveToolSubsystem] What keeps the selected keys from showing an ease, or None. LastKey stops an apply, and the other values describe the keys as they are now. Raises when no open Sequencer or more than one is focused on Sequence, a section holding a selected key may not be read, no key is selected, or none is on a float or double channel. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_selected_key_tangents: {
+    epicSchema: S_epic_get_selected_key_tangents,
+    epicTool: { toolset: "EaseCurveTool.EaseCurveToolSubsystem", name: "EaseCurveTool.EaseCurveToolSubsystem.GetSelectedKeyTangents", engines: ["5.9"] },
+    ...bp("read", "[Epic EaseCurveTool.EaseCurveToolSubsystem] The average ease of the selected keys toward the keys after them, normalized to run from (0, 0) to (1, 1), as the tool's graph shows it: a key without weighted tangents reads back the weight its tangent stores, zero unless it was weighted once, which the channel ignores and GetSelectedKeyError reports, and a near vertical tangent reads back within the graph's float precision. Raises when no open Sequencer or more than one is focused on Sequence, a section holding a selected key may not be read, or no selected float or double key has a key after it. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_get_selected_sections: {
     epicSchema: S_epic_get_selected_sections,
@@ -3538,6 +4598,11 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "animation_toolset.toolsets.sequencer.SequencerTools", name: "animation_toolset.toolsets.sequencer.SequencerTools.get_sequence_lock_state", engines: ["5.8"] },
     ...bp("read", "[Epic animation_toolset.toolsets.sequencer.SequencerTools] Check whether the current level sequence is locked. Available on UE 5.8; absent from UE 5.9.", "epic_call_tool"),
   },
+  epic_get_set_transform_solver_settings: {
+    epicSchema: S_epic_get_set_transform_solver_settings,
+    epicTool: { toolset: "IKRigEditor.IKRigSolverToolset", name: "IKRigEditor.IKRigSolverToolset.GetSetTransformSolverSettings", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRigSolverToolset] Get the current solver settings as a struct. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_get_show_curve: {
     epicSchema: S_epic_get_show_curve,
     epicTool: { toolset: "SequencerScripting.MovieSceneSectionExtensions", name: "SequencerScripting.MovieSceneSectionExtensions.GetShowCurve", engines: ["5.9"] },
@@ -3548,6 +4613,11 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "SequencerScripting.MovieSceneSectionExtensions", name: "SequencerScripting.MovieSceneSectionExtensions.GetSkeletalAnimationMatchSettings", engines: ["5.9"] },
     ...bp("read", "[Epic SequencerScripting.MovieSceneSectionExtensions] Get the settings the section was last matched with. BoneName is None when the section is not matched. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_get_skeletal_mesh: {
+    epicSchema: S_epic_get_skeletal_mesh,
+    epicTool: { toolset: "IKRigEditor.IKRigToolset", name: "IKRigEditor.IKRigToolset.GetSkeletalMesh", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRigToolset] Get the skeletal mesh this asset is initialized with Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_get_skeletal_mesh_component_world_transform: {
     epicSchema: S_epic_get_skeletal_mesh_component_world_transform,
     epicTool: { toolset: "ControlRigEditor.ControlRigSequencerEditorLibrary", name: "ControlRigEditor.ControlRigSequencerEditorLibrary.GetSkeletalMeshComponentWorldTransform", engines: ["5.9"] },
@@ -3556,7 +4626,7 @@ export const actions: Record<string, ActionSpec> = {
   epic_get_skeletal_mesh_component_world_transforms: {
     epicSchema: S_epic_get_skeletal_mesh_component_world_transforms,
     epicTool: { toolset: "ControlRigEditor.ControlRigSequencerEditorLibrary", name: "ControlRigEditor.ControlRigSequencerEditorLibrary.GetSkeletalMeshComponentWorldTransforms", engines: ["5.9"] },
-    ...bp("read", "[Epic ControlRigEditor.ControlRigSequencerEditorLibrary] Get SkeletalMeshComponents World Transforms at specific times Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+    ...bp("read", "[Epic ControlRigEditor.ControlRigSequencerEditorLibrary] Get SkeletalMeshComponents World Transforms at specific times. The scene is evaluated at its current time again afterwards. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_get_skeletal_mesh_component_world_transforms_async: {
     epicSchema: S_epic_get_skeletal_mesh_component_world_transforms_async,
@@ -3578,6 +4648,11 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "editor_toolset.toolsets.skeletal_mesh.SkeletalMeshTools", name: "editor_toolset.toolsets.skeletal_mesh.SkeletalMeshTools.get_socket_names", engines: ["5.8"], successors: [{ toolset: "EditorToolset.SkeletalMeshToolset", name: "EditorToolset.SkeletalMeshToolset.GetSocketNames", engines: ["5.9"], schema: S_epic_get_socket_names__1 }] },
     ...bp("read", "[Epic editor_toolset.toolsets.skeletal_mesh.SkeletalMeshTools] Returns the names of all sockets on a skeletal mesh. Sockets are named attachment points parented to bones. They are used to attach weapons, accessories, or effects at a consistent location. On UE 5.9 it calls EditorToolset.SkeletalMeshToolset.GetSocketNames.", "epic_call_tool"),
   },
+  epic_get_socket_properties: {
+    epicSchema: S_epic_get_socket_properties,
+    epicTool: { toolset: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem", name: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.GetSocketProperties", engines: ["5.9"] },
+    ...bp("read", "[Epic SkeletalMeshEditor.SkeletalMeshEditorSubsystem] The editable properties of a socket (its transform relative to its bone), with their values in text. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_get_socket_transform: {
     epicSchema: S_epic_get_socket_transform,
     epicTool: { toolset: "editor_toolset.toolsets.skeletal_mesh.SkeletalMeshTools", name: "editor_toolset.toolsets.skeletal_mesh.SkeletalMeshTools.get_socket_transform", engines: ["5.8"], successors: [{ toolset: "EditorToolset.SkeletalMeshToolset", name: "EditorToolset.SkeletalMeshToolset.GetSocketTransform", engines: ["5.9"], schema: S_epic_get_socket_transform__1, rename: {"socket_name":"socketName"} }] },
@@ -3588,20 +4663,75 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "animation_toolset.toolsets.outliner.SequencerOutlinerTools", name: "animation_toolset.toolsets.outliner.SequencerOutlinerTools.get_soloed_nodes", engines: ["5.8"], successors: [{ toolset: "LevelSequenceEditor.LevelSequenceEditorSubsystem", name: "LevelSequenceEditor.LevelSequenceEditorSubsystem.GetSoloedNodes", engines: ["5.9"], schema: S_epic_get_soloed_nodes__1 }] },
     ...bp("read", "[Epic animation_toolset.toolsets.outliner.SequencerOutlinerTools] Get the currently soloed outliner nodes. On UE 5.9 it calls LevelSequenceEditor.LevelSequenceEditorSubsystem.GetSoloedNodes.", "epic_call_tool"),
   },
+  epic_get_solver_enabled: {
+    epicSchema: S_epic_get_solver_enabled,
+    epicTool: { toolset: "IKRigEditor.IKRigToolset", name: "IKRigEditor.IKRigToolset.GetSolverEnabled", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRigToolset] Get enabled status of the given solver. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_solver_name: {
+    epicSchema: S_epic_get_solver_name,
+    epicTool: { toolset: "IKRigEditor.IKRigToolset", name: "IKRigEditor.IKRigToolset.GetSolverName", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRigToolset] Get the display name of the solver at the given stack index, for example \"Full Body IK\". Raises a script error if there is no solver at SolverIndex. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_solver_type: {
+    epicSchema: S_epic_get_solver_type,
+    epicTool: { toolset: "IKRigEditor.IKRigToolset", name: "IKRigEditor.IKRigToolset.GetSolverType", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRigToolset] Get the type of the solver at the given stack index, as the full package path of its UStruct type (the form AddSolver() takes). Raises a script error if there is no solver at SolverIndex. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_solver_types: {
+    epicSchema: S_epic_get_solver_types,
+    epicTool: { toolset: "IKRigEditor.IKRigToolset", name: "IKRigEditor.IKRigToolset.GetSolverTypes", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRigToolset] Get the types of solver that can be added to the stack, as the full package path of each UStruct type (the form AddSolver() takes). Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_get_sorting_order: {
     epicSchema: S_epic_get_sorting_order,
     epicTool: { toolset: "SequencerScripting.MovieSceneFolderExtensions", name: "SequencerScripting.MovieSceneFolderExtensions.GetSortingOrder", engines: ["5.9"] },
     ...bp("read", "[Epic SequencerScripting.MovieSceneFolderExtensions] Get the sorting order of the given folder. A negative value means the folder has no custom order and compares by name with sibling folders. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_source_chain: {
+    epicSchema: S_epic_get_source_chain,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.GetSourceChain", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargeterToolset] Get the name of the source chain mapped to a given target chain (the chain animation is copied FROM). Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_get_space_channel: {
     epicSchema: S_epic_get_space_channel,
     epicTool: { toolset: "ControlRigEditor.ControlRigSequencerEditorLibrary", name: "ControlRigEditor.ControlRigSequencerEditorLibrary.GetSpaceChannel", engines: ["5.9"] },
     ...bp("mutate", "[Epic ControlRigEditor.ControlRigSequencerEditorLibrary] Get the space channel for the specified control rig and control name. Spaces always live on the first section. By default this adds a space channel to the section if the control has none. Keys added through the returned channel are not compensated; use SetControlRigSpace for compensated space switches. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_get_speed_planting_op_settings: {
+    epicSchema: S_epic_get_speed_planting_op_settings,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.GetSpeedPlantingOpSettings", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargetOpToolset] Get the current op settings as a struct. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_start_bone: {
+    epicSchema: S_epic_get_start_bone,
+    epicTool: { toolset: "IKRigEditor.IKRigToolset", name: "IKRigEditor.IKRigToolset.GetStartBone", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRigToolset] Get the name of the root bone on a given solver. (not all solvers support start bones, checks CanSetStartBone() first) Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_get_start_frame: {
     epicSchema: S_epic_get_start_frame,
     epicTool: { toolset: "SequencerScripting.MovieSceneSectionExtensions", name: "SequencerScripting.MovieSceneSectionExtensions.GetStartFrame", engines: ["5.9"] },
     ...bp("read", "[Epic SequencerScripting.MovieSceneSectionExtensions] Get the inclusive start in display-rate frames, rounded down. Raises a script error and returns -1 when unbounded. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_stretch_chain_op_settings: {
+    epicSchema: S_epic_get_stretch_chain_op_settings,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.GetStretchChainOpSettings", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargetOpToolset] Get the current op settings as a struct. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_stretch_limb_bone_settings: {
+    epicSchema: S_epic_get_stretch_limb_bone_settings,
+    epicTool: { toolset: "IKRigEditor.IKRigSolverToolset", name: "IKRigEditor.IKRigSolverToolset.GetStretchLimbBoneSettings", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRigSolverToolset] Get the settings associated with a particular bone. Note that you must AddBoneSetting() using the IK Rig controller before a bone will have settings on it. Raises a script error, and returns default settings, if the bone has no settings on this solver. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_stretch_limb_solver_settings: {
+    epicSchema: S_epic_get_stretch_limb_solver_settings,
+    epicTool: { toolset: "IKRigEditor.IKRigSolverToolset", name: "IKRigEditor.IKRigSolverToolset.GetStretchLimbSolverSettings", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRigSolverToolset] Get the current solver settings as a struct. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_stride_warping_op_settings: {
+    epicSchema: S_epic_get_stride_warping_op_settings,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.GetStrideWarpingOpSettings", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargetOpToolset] Get the current op settings as a struct. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_get_sub_sequence_hierarchy: {
     epicSchema: S_epic_get_sub_sequence_hierarchy,
@@ -3617,6 +4747,11 @@ export const actions: Record<string, ActionSpec> = {
     epicSchema: S_epic_get_supported_blender_systems,
     epicTool: { toolset: "SequencerScripting.MovieSceneTrackExtensions", name: "SequencerScripting.MovieSceneTrackExtensions.GetSupportedBlenderSystems", engines: ["5.9"] },
     ...bp("read", "[Epic SequencerScripting.MovieSceneTrackExtensions] List the blender systems the track can use. Raises for a track without a choice of blender. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_target_ikrig_for_op: {
+    epicSchema: S_epic_get_target_ikrig_for_op,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.GetTargetIKRigForOp", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargeterToolset] Get the target IK Rig associated with the given Op. May be different than the default IK Rig. NOTE: all ops use the global SOURCE IK rig, but each op may use its own custom TARGET IK Rig. NOTE: not all ops maintain their own target IK Rig in which case this function returns nullptr NOTE: some ops may refer to the target IK Rig used by their parent op. In that case, this function returns the parent Op's IK Rig. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_get_thumbnail_reference_offset: {
     epicSchema: S_epic_get_thumbnail_reference_offset,
@@ -3728,6 +4863,36 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "animation_toolset.toolsets.controlrig.ControlRigTools", name: "animation_toolset.toolsets.controlrig.ControlRigTools.get_variable", engines: ["5.8","5.9"] },
     ...bp("read", "[Epic animation_toolset.toolsets.controlrig.ControlRigTools] Get a specific variable by name.", "epic_call_tool"),
   },
+  epic_get_variable_bound_to_property_override: {
+    epicSchema: S_epic_get_variable_bound_to_property_override,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.GetVariableBoundToPropertyOverride", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargeterToolset] Get the name of the variable bound to the given property override. Raises a script error, and returns None, if the override set does not exist or has no override of that property on that op. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_variable_default_value: {
+    epicSchema: S_epic_get_variable_default_value,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.GetVariableDefaultValue", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargeterToolset] Get the default value of a variable as text, in the form its type is written in (for example \"0.500000\" or \"True\"). Raises a script error, and returns an empty string, if there is no variable with that name. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_variable_exists: {
+    epicSchema: S_epic_get_variable_exists,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.GetVariableExists", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargeterToolset] Check if a variable with the given name exists in this asset. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_variable_names: {
+    epicSchema: S_epic_get_variable_names,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.GetVariableNames", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargeterToolset] Get the names of all the variables in this retarget asset. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_variable_value_type: {
+    epicSchema: S_epic_get_variable_value_type,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.GetVariableValueType", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargeterToolset] Get the type of a variable. Raises a script error, and returns None, if there is no variable with that name. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_variable_value_type_object: {
+    epicSchema: S_epic_get_variable_value_type_object,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.GetVariableValueTypeObject", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargeterToolset] Get the enum, struct or class that completes the type of a variable whose type is Enum, Struct, Object, SoftObject, Class or SoftClass (null for the other types). Raises a script error, and returns null, if there is no variable with that name. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_get_vector2d: {
     epicSchema: S_epic_get_vector2d,
     epicTool: { toolset: "animation_toolset.toolsets.controlrig_sequencer.SequencerControlRigTools", name: "animation_toolset.toolsets.controlrig_sequencer.SequencerControlRigTools.get_vector2d", engines: ["5.8"] },
@@ -3757,6 +4922,16 @@ export const actions: Record<string, ActionSpec> = {
     epicSchema: S_epic_get_visible_control_rigs,
     epicTool: { toolset: "ControlRigEditor.ControlRigSequencerEditorLibrary", name: "ControlRigEditor.ControlRigSequencerEditorLibrary.GetVisibleControlRigs", engines: ["5.9"] },
     ...bp("read", "[Epic ControlRigEditor.ControlRigSequencerEditorLibrary] Get the Control Rigs shown by Animation Mode in the level editor. Requires Animation Mode to be active. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_weapon_goals_op_bone: {
+    epicSchema: S_epic_get_weapon_goals_op_bone,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.GetWeaponGoalsOpBone", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargetOpToolset] Get the bone the op uses for one of its weapon bones. Raises a script error, and returns None, if InWeaponBone is not one of the bones (Count). Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_weapon_goals_op_settings: {
+    epicSchema: S_epic_get_weapon_goals_op_settings,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.GetWeaponGoalsOpSettings", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargetOpToolset] Get the current op settings as a struct. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_get_work_range: {
     epicSchema: S_epic_get_work_range,
@@ -3793,6 +4968,11 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "ControlRigEditor.ControlRigSequencerEditorLibrary", name: "ControlRigEditor.ControlRigSequencerEditorLibrary.HasControlRigPoseInClipboard", engines: ["5.9"] },
     ...bp("read", "[Epic ControlRigEditor.ControlRigSequencerEditorLibrary] Whether Animation Mode's pose clipboard holds a saved pose. Raises a script error if Animation Mode is not active. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_has_control_rig_world_pose_in_clipboard: {
+    epicSchema: S_epic_has_control_rig_world_pose_in_clipboard,
+    epicTool: { toolset: "ControlRigEditor.ControlRigSequencerEditorLibrary", name: "ControlRigEditor.ControlRigSequencerEditorLibrary.HasControlRigWorldPoseInClipboard", engines: ["5.9"] },
+    ...bp("read", "[Epic ControlRigEditor.ControlRigSequencerEditorLibrary] Whether Animation Mode's world pose clipboard holds a saved pose. SaveControlRigPoseToClipboard fills it. Raises a script error if Animation Mode is not active. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_has_default: {
     epicSchema: S_epic_has_default,
     epicTool: { toolset: "SequencerScripting.MovieSceneSectionExtensions", name: "SequencerScripting.MovieSceneSectionExtensions.HasDefault", engines: ["5.9"] },
@@ -3802,6 +4982,11 @@ export const actions: Record<string, ActionSpec> = {
     epicSchema: S_epic_has_end_frame,
     epicTool: { toolset: "SequencerScripting.MovieSceneSectionExtensions", name: "SequencerScripting.MovieSceneSectionExtensions.HasEndFrame", engines: ["5.9"] },
     ...bp("read", "[Epic SequencerScripting.MovieSceneSectionExtensions] Has end frame Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_has_property_override: {
+    epicSchema: S_epic_has_property_override,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.HasPropertyOverride", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargeterToolset] Returns true if the given override set has an override for the given property on the given op. Raises a script error, and returns false, if there is no override set with that name. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_has_section_end_frame: {
     epicSchema: S_epic_has_section_end_frame,
@@ -3832,6 +5017,11 @@ export const actions: Record<string, ActionSpec> = {
     epicSchema: S_epic_hide_all_controls__control_rig_sequencer_editor_library,
     epicTool: { toolset: "ControlRigEditor.ControlRigSequencerEditorLibrary", name: "ControlRigEditor.ControlRigSequencerEditorLibrary.HideAllControls", engines: ["5.9"] },
     ...bp("mutate", "[Epic ControlRigEditor.ControlRigSequencerEditorLibrary] Mask out every control on the section so none of them are animated. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_import_anim_sequence_transforms: {
+    epicSchema: S_epic_import_anim_sequence_transforms,
+    epicTool: { toolset: "SequencerScriptingEditor.SequencerToolsFunctionLibrary", name: "SequencerScriptingEditor.SequencerToolsFunctionLibrary.ImportAnimSequenceTransforms", engines: ["5.9"] },
+    ...bp("mutate", "[Epic SequencerScriptingEditor.SequencerToolsFunctionLibrary] Imports an Anim Sequence's root bone animation as keys on a new additive section of a Transform track, as the Transform track's Import Anim Sequence menu does, with the first key at StartFrame instead of the current time. Raises a script error, adding nothing, if the track is null, read-only or not in a movie scene, or the Anim Sequence is null, not visible (as in UEFN) or has no bone tracks. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_import_bones_from_asset: {
     epicSchema: S_epic_import_bones_from_asset,
@@ -3878,10 +5068,35 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "SequencerScriptingEditor.SequencerToolsFunctionLibrary", name: "SequencerScriptingEditor.SequencerToolsFunctionLibrary.ImportLevelSequenceFCPXML", engines: ["5.9"] },
     ...bp("mutate", "[Epic SequencerScriptingEditor.SequencerToolsFunctionLibrary] Import a Final Cut Pro 7 XML file onto a level sequence's cinematic shot and audio tracks, as one undoable transaction. The sequence's movie scene must be writable. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_import_lodfrom_file: {
+    epicSchema: S_epic_import_lodfrom_file,
+    epicTool: { toolset: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem", name: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.ImportLODFromFile", engines: ["5.9"] },
+    ...bp("mutate", "[Epic SkeletalMeshEditor.SkeletalMeshEditorSubsystem] Imports a LOD from a file (FBX, glTF... as the import supports), replacing it, or adding it after the last one. Raises if a previous call on the mesh has not completed yet. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_import_morph_target_from_file: {
+    epicSchema: S_epic_import_morph_target_from_file,
+    epicTool: { toolset: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem", name: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.ImportMorphTargetFromFile", engines: ["5.9"] },
+    ...bp("mutate", "[Epic SkeletalMeshEditor.SkeletalMeshEditorSubsystem] Imports a morph target from a file holding the mesh of the LOD in the shape of the morph target, replacing the morph target of that name if there is one. Raises if a previous call on the mesh has not completed yet. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_import_retarget_pose_from_anim_sequence: {
+    epicSchema: S_epic_import_retarget_pose_from_anim_sequence,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.ImportRetargetPoseFromAnimSequence", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargeterToolset] Create a retarget pose from a frame of an animation sequence, the same way the retarget editor's Import Retarget Pose from Sequence does, and make it the current pose. The frame is evaluated on the preview mesh; each bone whose rotation differs from the reference pose gets a rotation offset, and the pelvis gets the translation offset. Raises a script error, and creates nothing, if the sequence is missing, has no frames, does not have that frame or uses a skeleton that is not compatible with the preview mesh's, or if that side has no preview mesh. It also raises, and creates nothing, if the sequence is not available. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_import_retarget_pose_from_pose_asset: {
+    epicSchema: S_epic_import_retarget_pose_from_pose_asset,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.ImportRetargetPoseFromPoseAsset", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargeterToolset] Create a retarget pose from a pose in a Pose Asset, the same way the retarget editor's Import Retarget Pose does, and make it the current pose. Each bone whose rotation differs from the preview mesh's reference pose gets a rotation offset, and the pelvis gets the translation offset. Raises a script error, and creates nothing, if the Pose Asset is missing, has no pose with that name or uses a skeleton that is not compatible with the preview mesh's, or if that side has no preview mesh or no IK Rig (which names the pelvis). It also raises, and creates nothing, if the Pose Asset is not available. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_import_selection_sets_from_json: {
     epicSchema: S_epic_import_selection_sets_from_json,
     epicTool: { toolset: "ControlRigEditor.ControlRigSequencerEditorLibrary", name: "ControlRigEditor.ControlRigSequencerEditorLibrary.ImportSelectionSetsFromJson", engines: ["5.9"] },
     ...bp("mutate", "[Epic ControlRigEditor.ControlRigSequencerEditorLibrary] Add the selection sets in a JSON string written by ExportSelectionSetsToJson, as Import Sets does. Raises a script error if no level sequence is open in Sequencer or the string is not selection sets JSON. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_import_skin_weight_profile_from_file: {
+    epicSchema: S_epic_import_skin_weight_profile_from_file,
+    epicTool: { toolset: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem", name: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.ImportSkinWeightProfileFromFile", engines: ["5.9"] },
+    ...bp("mutate", "[Epic SkeletalMeshEditor.SkeletalMeshEditorSubsystem] Imports the skin weights of a LOD into a profile, created if the mesh has none of that name, from a file holding the mesh of the LOD with other weights. Raises if a previous call on the mesh has not completed yet. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_invert_input_pose: {
     epicSchema: S_epic_invert_input_pose,
@@ -3963,6 +5178,16 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "ControlRigEditor.ControlRigSequencerEditorLibrary", name: "ControlRigEditor.ControlRigSequencerEditorLibrary.IsFKControlRig", engines: ["5.9"] },
     ...bp("read", "[Epic ControlRigEditor.ControlRigSequencerEditorLibrary] Whether or not the control rig is an FK Control Rig. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_is_goal_connected_to_any_solver: {
+    epicSchema: S_epic_is_goal_connected_to_any_solver,
+    epicTool: { toolset: "IKRigEditor.IKRigToolset", name: "IKRigEditor.IKRigToolset.IsGoalConnectedToAnySolver", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRigToolset] Returns true if the given Goal is connected to ANY solver. False otherwise. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_is_goal_connected_to_solver: {
+    epicSchema: S_epic_is_goal_connected_to_solver,
+    epicTool: { toolset: "IKRigEditor.IKRigToolset", name: "IKRigEditor.IKRigToolset.IsGoalConnectedToSolver", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRigToolset] Returns true if the given Goal is connected to the given Solver. False otherwise. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_is_layered_control_rig: {
     epicSchema: S_epic_is_layered_control_rig,
     epicTool: { toolset: "animation_toolset.toolsets.controlrig_sequencer.SequencerControlRigTools", name: "animation_toolset.toolsets.controlrig_sequencer.SequencerControlRigTools.is_layered_control_rig", engines: ["5.8"] },
@@ -4033,6 +5258,11 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "animation_toolset.toolsets.sequencer.SequencerTools", name: "animation_toolset.toolsets.sequencer.SequencerTools.is_sequence_locked", engines: ["5.8"] },
     ...bp("read", "[Epic animation_toolset.toolsets.sequencer.SequencerTools] Check if the current sequence and its descendants are locked. Available on UE 5.8; absent from UE 5.9.", "epic_call_tool"),
   },
+  epic_is_skeletal_mesh_compatible: {
+    epicSchema: S_epic_is_skeletal_mesh_compatible,
+    epicTool: { toolset: "IKRigEditor.IKRigToolset", name: "IKRigEditor.IKRigToolset.IsSkeletalMeshCompatible", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRigToolset] Returns true if the provided skeletal mesh could be used with this IK Rig. Raises a script error, and returns false, if the mesh is not available. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_is_time_posing_active: {
     epicSchema: S_epic_is_time_posing_active,
     epicTool: { toolset: "SequencerAnimTools.SequencerAnimToolsEditorLibrary", name: "SequencerAnimTools.SequencerAnimToolsEditorLibrary.IsTimePosingActive", engines: ["5.9"] },
@@ -4052,6 +5282,11 @@ export const actions: Record<string, ActionSpec> = {
     epicSchema: S_epic_is_valid,
     epicTool: { toolset: "SequencerScripting.MovieSceneBindingExtensions", name: "SequencerScripting.MovieSceneBindingExtensions.IsValid", engines: ["5.9"] },
     ...bp("read", "[Epic SequencerScripting.MovieSceneBindingExtensions] Check whether the specified binding is valid Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_is_viewport_selection_limited: {
+    epicSchema: S_epic_is_viewport_selection_limited,
+    epicTool: { toolset: "LevelSequenceEditor.LevelSequenceEditorSubsystem", name: "LevelSequenceEditor.LevelSequenceEditorSubsystem.IsViewportSelectionLimited", engines: ["5.9"] },
+    ...bp("read", "[Epic LevelSequenceEditor.LevelSequenceEditorSubsystem] Whether the active Sequencer limits viewport selection to the objects it binds, as its Limit Viewport Selection toggle shows. Raises when no level sequence is open in Sequencer, the sequence is hidden from scripting, or the host does not support limiting selection. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_isolate_linked_anim_track: {
     epicSchema: S_epic_isolate_linked_anim_track,
@@ -4108,6 +5343,11 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "SequencerScriptingEditor.SequencerToolsFunctionLibrary", name: "SequencerScriptingEditor.SequencerToolsFunctionLibrary.LinkAnimSequence", engines: ["5.9"] },
     ...bp("mutate", "[Epic SequencerScriptingEditor.SequencerToolsFunctionLibrary] Links a LevelSequence's SkeletalMesh binding to an existing anim sequence. Both assets must be writable, and the binding must belong to the sequence. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_list_bones: {
+    epicSchema: S_epic_list_bones,
+    epicTool: { toolset: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem", name: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.ListBones", engines: ["5.9"] },
+    ...bp("read", "[Epic SkeletalMeshEditor.SkeletalMeshEditorSubsystem] The bones of the reference skeleton of the mesh, parents first, with their reference pose transforms. The mesh keeps its own reference pose, which can differ from the one of its skeleton. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_list_component_sources: {
     epicSchema: S_epic_list_component_sources,
     epicTool: { toolset: "OptimusScripting.DeformerGraphScriptingSubsystem", name: "OptimusScripting.DeformerGraphScriptingSubsystem.ListComponentSources", engines: ["5.9"] },
@@ -4123,6 +5363,21 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "animation_toolset.toolsets.controlrig.ControlRigTools", name: "animation_toolset.toolsets.controlrig.ControlRigTools.list_graphs", engines: ["5.8","5.9"] },
     ...bp("read", "[Epic animation_toolset.toolsets.controlrig.ControlRigTools] List all graphs in the Control Rig.", "epic_call_tool"),
   },
+  epic_list_lods: {
+    epicSchema: S_epic_list_lods,
+    epicTool: { toolset: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem", name: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.ListLODs", engines: ["5.9"] },
+    ...bp("read", "[Epic SkeletalMeshEditor.SkeletalMeshEditorSubsystem] ListLODs Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_list_material_slots: {
+    epicSchema: S_epic_list_material_slots,
+    epicTool: { toolset: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem", name: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.ListMaterialSlots", engines: ["5.9"] },
+    ...bp("read", "[Epic SkeletalMeshEditor.SkeletalMeshEditorSubsystem] ListMaterialSlots Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_list_morph_targets: {
+    epicSchema: S_epic_list_morph_targets,
+    epicTool: { toolset: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem", name: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.ListMorphTargets", engines: ["5.9"] },
+    ...bp("read", "[Epic SkeletalMeshEditor.SkeletalMeshEditorSubsystem] ListMorphTargets Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_list_node_types: {
     epicSchema: S_epic_list_node_types,
     epicTool: { toolset: "OptimusScripting.DeformerGraphScriptingSubsystem", name: "OptimusScripting.DeformerGraphScriptingSubsystem.ListNodeTypes", engines: ["5.9"] },
@@ -4133,10 +5388,30 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "animation_toolset.toolsets.controlrig.ControlRigTools", name: "animation_toolset.toolsets.controlrig.ControlRigTools.list_nodes", engines: ["5.8","5.9"] },
     ...bp("read", "[Epic animation_toolset.toolsets.controlrig.ControlRigTools] List all nodes in a graph.", "epic_call_tool"),
   },
+  epic_list_open_meshes: {
+    epicSchema: S_epic_list_open_meshes,
+    epicTool: { toolset: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem", name: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.ListOpenMeshes", engines: ["5.9"] },
+    ...bp("read", "[Epic SkeletalMeshEditor.SkeletalMeshEditorSubsystem] The skeletal meshes open in the Skeletal Mesh Editor. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_list_pins: {
     epicSchema: S_epic_list_pins,
     epicTool: { toolset: "animation_toolset.toolsets.controlrig.ControlRigTools", name: "animation_toolset.toolsets.controlrig.ControlRigTools.list_pins", engines: ["5.8","5.9"] },
     ...bp("read", "[Epic animation_toolset.toolsets.controlrig.ControlRigTools] List all pins on a node.", "epic_call_tool"),
+  },
+  epic_list_sections: {
+    epicSchema: S_epic_list_sections,
+    epicTool: { toolset: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem", name: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.ListSections", engines: ["5.9"] },
+    ...bp("read", "[Epic SkeletalMeshEditor.SkeletalMeshEditorSubsystem] ListSections Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_list_skin_weight_profiles: {
+    epicSchema: S_epic_list_skin_weight_profiles,
+    epicTool: { toolset: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem", name: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.ListSkinWeightProfiles", engines: ["5.9"] },
+    ...bp("read", "[Epic SkeletalMeshEditor.SkeletalMeshEditorSubsystem] ListSkinWeightProfiles Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_list_sockets: {
+    epicSchema: S_epic_list_sockets,
+    epicTool: { toolset: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem", name: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.ListSockets", engines: ["5.9"] },
+    ...bp("read", "[Epic SkeletalMeshEditor.SkeletalMeshEditorSubsystem] The sockets of the mesh and of its skeleton. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_list_variables: {
     epicSchema: S_epic_list_variables,
@@ -4183,6 +5458,11 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "ControlRigEditor.ControlRigSequencerEditorLibrary", name: "ControlRigEditor.ControlRigSequencerEditorLibrary.MergeAnimLayersWithSettingsAsync", engines: ["5.9"] },
     ...bp("mutate", "[Epic ControlRigEditor.ControlRigSequencerEditorLibrary] MergeAnimLayersWithSettings as an async operation. See MergeAnimLayersWithSettings for the parameters. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_mirror_retarget_chain: {
+    epicSchema: S_epic_mirror_retarget_chain,
+    epicTool: { toolset: "IKRigEditor.IKRigToolset", name: "IKRigEditor.IKRigToolset.MirrorRetargetChain", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRigToolset] Add a copy of the given Chain on the opposite side of the skeleton (the chain the editor's Mirror Chain makes), and return its name. The new Chain gets the mirrored name and bones and takes the Goal that is on its end bone. The solvers are not changed: the new Goal is not connected to any of them, so connect it with ConnectGoalToSolver() where it is needed. Raises a script error, and adds nothing, if there is no Chain with that name, the Chain is not valid or is in the center of the skeleton, or its bones have no mirrored equivalents. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_mirror_selected_controls: {
     epicSchema: S_epic_mirror_selected_controls,
     epicTool: { toolset: "animation_toolset.toolsets.controlrig_sequencer.SequencerControlRigTools", name: "animation_toolset.toolsets.controlrig_sequencer.SequencerControlRigTools.mirror_selected_controls", engines: ["5.8"] },
@@ -4203,10 +5483,30 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "ControlRigEditor.ControlRigSequencerEditorLibrary", name: "ControlRigEditor.ControlRigSequencerEditorLibrary.MoveConstraintKey", engines: ["5.9"] },
     ...bp("mutate", "[Epic ControlRigEditor.ControlRigSequencerEditorLibrary] Move the constraint active key in the current open Sequencer, as dragging it does: the child's compensation key one tick before moves with it, and keys the switch passes are re-expressed to keep their world transform. A LookAt constraint keys no compensation, so its child's keys are left as they are. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_move_constraint_to_index: {
+    epicSchema: S_epic_move_constraint_to_index,
+    epicTool: { toolset: "ControlRigEditor.ControlRigSequencerEditorLibrary", name: "ControlRigEditor.ControlRigSequencerEditorLibrary.MoveConstraintToIndex", engines: ["5.9"] },
+    ...bp("mutate", "[Epic ControlRigEditor.ControlRigSequencerEditorLibrary] Move a constraint to an index in the evaluation order, as dragging it in the Constraints panel does: it is set to tick before or after each constraint it passes, which overrides a dependency on a constraint it passes. As in the panel, the new order is not saved with the level and cannot be undone. Raises a script error if the world or constraint is null, the constraint is not in the world, or the index is outside the evaluation order. If the evaluation order still does not put it at the index, every constraint's tick order is restored and a script error is raised. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_move_control_rig_space: {
     epicSchema: S_epic_move_control_rig_space,
     epicTool: { toolset: "ControlRigEditor.ControlRigSequencerEditorLibrary", name: "ControlRigEditor.ControlRigSequencerEditorLibrary.MoveControlRigSpace", engines: ["5.9"] },
     ...bp("mutate", "[Epic ControlRigEditor.ControlRigSequencerEditorLibrary] Move the Control Rig Space Key for the Control at the specified time to the new time. This will also move any Control Rig keys at this space switch boundary. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_move_retarget_chain: {
+    epicSchema: S_epic_move_retarget_chain,
+    epicTool: { toolset: "IKRigEditor.IKRigToolset", name: "IKRigEditor.IKRigToolset.MoveRetargetChain", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRigToolset] Move the given Chain to the given position in the list of Chains (0 is the first). This does not change how retargeting behaves. Raises a script error, and leaves the list as it was, if there is no Chain with that name or NewIndex is not a position in the list. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_move_retarget_op_in_stack: {
+    epicSchema: S_epic_move_retarget_op_in_stack,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.MoveRetargetOpInStack", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargeterToolset] Move the retarget op at the given index to the target index. NOTE: due to constraints on execution order, the actual index may differ from what is requested Raises a script error, returns false and leaves the stack unchanged if either index is outside the stack. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_move_solver_in_stack: {
+    epicSchema: S_epic_move_solver_in_stack,
+    epicTool: { toolset: "IKRigEditor.IKRigToolset", name: "IKRigEditor.IKRigToolset.MoveSolverInStack", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRigToolset] Move the solver at the given index to the target index. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_move_space: {
     epicSchema: S_epic_move_space,
@@ -4261,7 +5561,12 @@ export const actions: Record<string, ActionSpec> = {
   epic_paste_control_rig_pose_from_clipboard: {
     epicSchema: S_epic_paste_control_rig_pose_from_clipboard,
     epicTool: { toolset: "ControlRigEditor.ControlRigSequencerEditorLibrary", name: "ControlRigEditor.ControlRigSequencerEditorLibrary.PasteControlRigPoseFromClipboard", engines: ["5.9"] },
-    ...bp("mutate", "[Epic ControlRigEditor.ControlRigSequencerEditorLibrary] Paste the pose in Animation Mode's pose clipboard onto the selected controls, as Paste Pose and Paste Mirror Pose do. Raises a script error if Animation Mode is not active or the clipboard is empty. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+    ...bp("mutate", "[Epic ControlRigEditor.ControlRigSequencerEditorLibrary] Paste the pose in Animation Mode's pose clipboard onto the selected controls, as Paste Pose and Paste Mirror Pose do. A pose saved from selected keys is keyed starting at the current time, keeping its key spacing. Raises a script error if Animation Mode is not active or the clipboard is empty. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_paste_control_rig_world_pose_from_clipboard: {
+    epicSchema: S_epic_paste_control_rig_world_pose_from_clipboard,
+    epicTool: { toolset: "ControlRigEditor.ControlRigSequencerEditorLibrary", name: "ControlRigEditor.ControlRigSequencerEditorLibrary.PasteControlRigWorldPoseFromClipboard", engines: ["5.9"] },
+    ...bp("mutate", "[Epic ControlRigEditor.ControlRigSequencerEditorLibrary] Paste the world-space pose in Animation Mode's world pose clipboard, as Paste Selected World Pose does: onto the selected controls, or with no control selected, onto every saved control of the selected bound actor's rig. Each control goes back to its saved world transform, making up for any move of the actor since the save. A pose saved from selected keys is keyed starting at the current time, keeping its key spacing; otherwise the pose is keyed onto the selected keys (Curve Editor first, else Sequencer), or else set at the current time, keyed when auto-key is on. With bRelative, as Paste Selected World Pose Relative: each pasted control keeps its saved world offset from the last selected control, which is not pasted, so select at least one other control first. Raises a script error if Animation Mode is not active, the clipboard is empty, nothing is selected, or with bRelative, no control is selected. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_paste_folders: {
     epicSchema: S_epic_paste_folders,
@@ -4348,6 +5653,11 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "LevelSequenceEditor.LevelSequenceEditorSubsystem", name: "LevelSequenceEditor.LevelSequenceEditorSubsystem.PlayToFrameAsync", engines: ["5.9"] },
     ...bp("mutate", "[Epic LevelSequenceEditor.LevelSequenceEditorSubsystem] Play to a frame of the focused sequence, in its local display-rate time, and wait for the final pose. Fails if playback stops at another frame. Pauses playback and fails if the focused sequence changes, the tool call is canceled, or playback is still running after TimeoutSeconds (for example in loop mode). Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_read: {
+    epicSchema: S_epic_read,
+    epicTool: { toolset: "AnimBlueprintToolset.AnimBlueprintDslToolset", name: "AnimBlueprintToolset.AnimBlueprintDslToolset.Read", engines: ["5.9"] },
+    ...bp("read", "[Epic AnimBlueprintToolset.AnimBlueprintDslToolset] Reads an Animation Blueprint scope as canonical DSL and returns the revision required by Edit. Scope is empty for the whole asset, or an entry name for one entry: an AnimGraph, or a state machine by its path. Backtick-quote a segment containing spaces, syntax characters, or `/`. Set bIncludePositions only when node positions are needed. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_rebake_linked_anim_sequences: {
     epicSchema: S_epic_rebake_linked_anim_sequences,
     epicTool: { toolset: "ControlRigEditor.ControlRigSequencerEditorLibrary", name: "ControlRigEditor.ControlRigSequencerEditorLibrary.RebakeLinkedAnimSequences", engines: ["5.9"] },
@@ -4383,6 +5693,11 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "animation_toolset.toolsets.sequencer.SequencerTools", name: "animation_toolset.toolsets.sequencer.SequencerTools.refresh_sequence", engines: ["5.8"] },
     ...bp("mutate", "[Epic animation_toolset.toolsets.sequencer.SequencerTools] Force refresh the Sequencer editor UI on the next tick. Available on UE 5.8; absent from UE 5.9.", "epic_call_tool"),
   },
+  epic_refresh_thumbnails: {
+    epicSchema: S_epic_refresh_thumbnails,
+    epicTool: { toolset: "LevelSequenceEditor.LevelSequenceEditorSubsystem", name: "LevelSequenceEditor.LevelSequenceEditorSubsystem.RefreshThumbnails", engines: ["5.9"] },
+    ...bp("mutate", "[Epic LevelSequenceEditor.LevelSequenceEditorSubsystem] Redraw the thumbnails of sections that draw them, such as shot and camera cut sections, as a section's Refresh thumbnails action does. Raises, redrawing nothing, when no Level Sequence is open, for a null section, for a section the active Sequencer does not show and for a section without thumbnails. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_remove: {
     epicSchema: S_epic_remove,
     epicTool: { toolset: "SequencerScripting.MovieSceneBindingExtensions", name: "SequencerScripting.MovieSceneBindingExtensions.Remove", engines: ["5.9"] },
@@ -4413,6 +5728,16 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "OptimusScripting.DeformerGraphScriptingSubsystem", name: "OptimusScripting.DeformerGraphScriptingSubsystem.RemoveAllLinks", engines: ["5.9"] },
     ...bp("mutate", "[Epic OptimusScripting.DeformerGraphScriptingSubsystem] RemoveAllLinks Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_remove_all_ops: {
+    epicSchema: S_epic_remove_all_ops,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.RemoveAllOps", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargeterToolset] Remove all ops in the stack. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_remove_all_property_overrides_from_set: {
+    epicSchema: S_epic_remove_all_property_overrides_from_set,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.RemoveAllPropertyOverridesFromSet", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargeterToolset] Remove all property overrides from all ops stored in the given override set. Raises a script error, and returns false, if there is no override set with that name. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_remove_binding: {
     epicSchema: S_epic_remove_binding,
     epicTool: { toolset: "animation_toolset.toolsets.sequencer.SequencerTools", name: "animation_toolset.toolsets.sequencer.SequencerTools.remove_binding", engines: ["5.8"] },
@@ -4427,6 +5752,11 @@ export const actions: Record<string, ActionSpec> = {
     epicSchema: S_epic_remove_binding_tag__movie_scene_binding_tag_extensions,
     epicTool: { toolset: "SequencerScripting.MovieSceneBindingTagExtensions", name: "SequencerScripting.MovieSceneBindingTagExtensions.RemoveBindingTag", engines: ["5.9"] },
     ...bp("mutate", "[Epic SequencerScripting.MovieSceneBindingTagExtensions] Remove a tag entirely from the sequence. Clears the tag from every binding that had it, and removes the registration. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_remove_bone_setting: {
+    epicSchema: S_epic_remove_bone_setting,
+    epicTool: { toolset: "IKRigEditor.IKRigToolset", name: "IKRigEditor.IKRigToolset.RemoveBoneSetting", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRigToolset] Remove settings for the given Bone/Solver. Raises a script error, and changes nothing, if there is no solver at SolverIndex, the Bone is not in the skeleton, or the Bone has no settings in this Solver. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_remove_channel_key_at_frame: {
     epicSchema: S_epic_remove_channel_key_at_frame,
@@ -4478,6 +5808,16 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "SequencerScripting.MovieSceneSectionExtensions", name: "SequencerScripting.MovieSceneSectionExtensions.RemoveDefault", engines: ["5.9"] },
     ...bp("mutate", "[Epic SequencerScripting.MovieSceneSectionExtensions] Clear the channel's default value. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_remove_filter_bone_op_bone_to_filter: {
+    epicSchema: S_epic_remove_filter_bone_op_bone_to_filter,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.RemoveFilterBoneOpBoneToFilter", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargetOpToolset] Remove a target bone so it is no longer filtered (the first entry for it, if the list has more than one). Raises a script error, and changes nothing, if the bone is not being filtered. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_remove_goal: {
+    epicSchema: S_epic_remove_goal,
+    epicTool: { toolset: "IKRigEditor.IKRigToolset", name: "IKRigEditor.IKRigToolset.RemoveGoal", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRigToolset] Remove the Goal by name. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_remove_graph: {
     epicSchema: S_epic_remove_graph,
     epicTool: { toolset: "OptimusScripting.DeformerGraphScriptingSubsystem", name: "OptimusScripting.DeformerGraphScriptingSubsystem.RemoveGraph", engines: ["5.9"] },
@@ -4523,10 +5863,25 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "OptimusScripting.DeformerGraphScriptingSubsystem", name: "OptimusScripting.DeformerGraphScriptingSubsystem.RemoveLink", engines: ["5.9"] },
     ...bp("mutate", "[Epic OptimusScripting.DeformerGraphScriptingSubsystem] Remove Link Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_remove_lod: {
+    epicSchema: S_epic_remove_lod,
+    epicTool: { toolset: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem", name: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.RemoveLOD", engines: ["5.9"] },
+    ...bp("mutate", "[Epic SkeletalMeshEditor.SkeletalMeshEditorSubsystem] Removes a LOD other than the first one. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_remove_loop_binding: {
     epicSchema: S_epic_remove_loop_binding,
     epicTool: { toolset: "OptimusScripting.DeformerGraphScriptingSubsystem", name: "OptimusScripting.DeformerGraphScriptingSubsystem.RemoveLoopBinding", engines: ["5.9"] },
     ...bp("mutate", "[Epic OptimusScripting.DeformerGraphScriptingSubsystem] Remove Loop Binding Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_remove_material_slot: {
+    epicSchema: S_epic_remove_material_slot,
+    epicTool: { toolset: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem", name: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.RemoveMaterialSlot", engines: ["5.9"] },
+    ...bp("mutate", "[Epic SkeletalMeshEditor.SkeletalMeshEditorSubsystem] Removes a material slot. The slots after it move down, and the sections using them follow. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_remove_morph_targets: {
+    epicSchema: S_epic_remove_morph_targets,
+    epicTool: { toolset: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem", name: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.RemoveMorphTargets", engines: ["5.9"] },
+    ...bp("mutate", "[Epic SkeletalMeshEditor.SkeletalMeshEditorSubsystem] RemoveMorphTargets Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_remove_node_paths_from_node_group: {
     epicSchema: S_epic_remove_node_paths_from_node_group,
@@ -4543,10 +5898,40 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "LevelSequenceEditor.LevelSequenceEditorSubsystem", name: "LevelSequenceEditor.LevelSequenceEditorSubsystem.RemoveNodesFromNodeGroup", engines: ["5.9"] },
     ...bp("mutate", "[Epic LevelSequenceEditor.LevelSequenceEditorSubsystem] Remove nodes from a Sequencer Group of the focused sequence. A node that is not in the group is left alone. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_remove_pin_bone_op_bone_pair: {
+    epicSchema: S_epic_remove_pin_bone_op_bone_pair,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.RemovePinBoneOpBonePair", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargetOpToolset] Remove the bone pair that copies animation to a bone (the first one, if the list has more than one for that bone). Raises a script error, and changes nothing, if no pair copies animation to that bone. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_remove_property_override_from_op: {
+    epicSchema: S_epic_remove_property_override_from_op,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.RemovePropertyOverrideFromOp", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargeterToolset] Remove a given property override for a specific op within a specific override set. Raises a script error, and returns false, if there is no override set with that name or it has no override of that property on that op. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_remove_resource: {
     epicSchema: S_epic_remove_resource,
     epicTool: { toolset: "OptimusScripting.DeformerGraphScriptingSubsystem", name: "OptimusScripting.DeformerGraphScriptingSubsystem.RemoveResource", engines: ["5.9"] },
     ...bp("mutate", "[Epic OptimusScripting.DeformerGraphScriptingSubsystem] Removes a resource and every node accessing it. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_remove_retarget_chain: {
+    epicSchema: S_epic_remove_retarget_chain,
+    epicTool: { toolset: "IKRigEditor.IKRigToolset", name: "IKRigEditor.IKRigToolset.RemoveRetargetChain", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRigToolset] Remove a Chain with the given name. Returns true if a Chain was removed. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_remove_retarget_op: {
+    epicSchema: S_epic_remove_retarget_op,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.RemoveRetargetOp", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargeterToolset] Remove the retarget op at the given stack index NOTE: if this op is a parent, all it's children will be removed as well Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_remove_retarget_override_set: {
+    epicSchema: S_epic_remove_retarget_override_set,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.RemoveRetargetOverrideSet", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargeterToolset] Remove an override set by name. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_remove_retarget_pose: {
+    epicSchema: S_epic_remove_retarget_pose,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.RemoveRetargetPose", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargeterToolset] Remove a retarget pose. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_remove_root_folder: {
     epicSchema: S_epic_remove_root_folder,
@@ -4578,10 +5963,25 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "ControlRigEditor.ControlRigSequencerEditorLibrary", name: "ControlRigEditor.ControlRigSequencerEditorLibrary.RemoveSelectionFromSelectionSet", engines: ["5.9"] },
     ...bp("mutate", "[Epic ControlRigEditor.ControlRigSequencerEditorLibrary] Remove the controls and actors selected in Sequencer from a selection set. Raises a script error if no level sequence is open in Sequencer, the set does not exist, or nothing is selected. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_remove_skin_weight_profile: {
+    epicSchema: S_epic_remove_skin_weight_profile,
+    epicTool: { toolset: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem", name: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.RemoveSkinWeightProfile", engines: ["5.9"] },
+    ...bp("mutate", "[Epic SkeletalMeshEditor.SkeletalMeshEditorSubsystem] Removes the weights of a profile for one LOD, or the whole profile. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_remove_socket: {
     epicSchema: S_epic_remove_socket,
     epicTool: { toolset: "editor_toolset.toolsets.skeletal_mesh.SkeletalMeshTools", name: "editor_toolset.toolsets.skeletal_mesh.SkeletalMeshTools.remove_socket", engines: ["5.8"], successors: [{ toolset: "EditorToolset.SkeletalMeshToolset", name: "EditorToolset.SkeletalMeshToolset.RemoveSocket", engines: ["5.9"], schema: S_epic_remove_socket__1, rename: {"socket_name":"socketName"} }] },
     ...bp("mutate", "[Epic editor_toolset.toolsets.skeletal_mesh.SkeletalMeshTools] Removes a named socket from a skeletal mesh. On UE 5.9 it calls EditorToolset.SkeletalMeshToolset.RemoveSocket.", "epic_call_tool"),
+  },
+  epic_remove_sockets: {
+    epicSchema: S_epic_remove_sockets,
+    epicTool: { toolset: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem", name: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.RemoveSockets", engines: ["5.9"] },
+    ...bp("mutate", "[Epic SkeletalMeshEditor.SkeletalMeshEditorSubsystem] Removes sockets from the mesh, and from its skeleton for the sockets it has. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_remove_solver: {
+    epicSchema: S_epic_remove_solver,
+    epicTool: { toolset: "IKRigEditor.IKRigToolset", name: "IKRigEditor.IKRigToolset.RemoveSolver", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRigToolset] Remove the solver at the given stack index. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_remove_track: {
     epicSchema: S_epic_remove_track,
@@ -4633,6 +6033,11 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "ControlRigEditor.ControlRigSequencerEditorLibrary", name: "ControlRigEditor.ControlRigSequencerEditorLibrary.RenameControlRigPoseAssetControl", engines: ["5.9"] },
     ...bp("mutate", "[Epic ControlRigEditor.ControlRigSequencerEditorLibrary] Rename a control stored in a pose asset, for pasting onto a rig with other control names, as the Pose Library's Rename Controls does. Raises a script error if the pose asset is null, CurrentName is not in the pose, or NewName is empty or already in it. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_rename_goal: {
+    epicSchema: S_epic_rename_goal,
+    epicTool: { toolset: "IKRigEditor.IKRigToolset", name: "IKRigEditor.IKRigToolset.RenameGoal", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRigToolset] Rename a Goal. Returns new name, which may be different after being sanitized. Raises a script error, returns NAME_None and changes nothing, if there is no Goal named OldName, or if the new name is None (None means no goal). Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_rename_graph: {
     epicSchema: S_epic_rename_graph,
     epicTool: { toolset: "OptimusScripting.DeformerGraphScriptingSubsystem", name: "OptimusScripting.DeformerGraphScriptingSubsystem.RenameGraph", engines: ["5.9"] },
@@ -4643,10 +6048,30 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "OptimusScripting.DeformerGraphScriptingSubsystem", name: "OptimusScripting.DeformerGraphScriptingSubsystem.RenameKernelInputGroup", engines: ["5.9"] },
     ...bp("mutate", "[Epic OptimusScripting.DeformerGraphScriptingSubsystem] Renames a secondary input group, which is also the HLSL namespace of its bindings. Links are kept. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_rename_morph_target: {
+    epicSchema: S_epic_rename_morph_target,
+    epicTool: { toolset: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem", name: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.RenameMorphTarget", engines: ["5.9"] },
+    ...bp("mutate", "[Epic SkeletalMeshEditor.SkeletalMeshEditorSubsystem] RenameMorphTarget Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_rename_resource: {
     epicSchema: S_epic_rename_resource,
     epicTool: { toolset: "OptimusScripting.DeformerGraphScriptingSubsystem", name: "OptimusScripting.DeformerGraphScriptingSubsystem.RenameResource", engines: ["5.9"] },
     ...bp("mutate", "[Epic OptimusScripting.DeformerGraphScriptingSubsystem] RenameResource Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_rename_retarget_chain: {
+    epicSchema: S_epic_rename_retarget_chain,
+    epicTool: { toolset: "IKRigEditor.IKRigToolset", name: "IKRigEditor.IKRigToolset.RenameRetargetChain", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRigToolset] Renamed the given Chain. Returns the new name. Raises a script error, returns ChainName and changes nothing, if there is no Chain with that name. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_rename_retarget_override_set: {
+    epicSchema: S_epic_rename_retarget_override_set,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.RenameRetargetOverrideSet", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargeterToolset] Rename an existing override set. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_rename_retarget_pose: {
+    epicSchema: S_epic_rename_retarget_pose,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.RenameRetargetPose", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargeterToolset] Rename current retarget pose. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_rename_socket: {
     epicSchema: S_epic_rename_socket,
@@ -4655,6 +6080,11 @@ export const actions: Record<string, ActionSpec> = {
   },
   epic_rename_variable: {
     epicSchema: S_epic_rename_variable,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.RenameVariable", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargeterToolset] Renames an existing variable and updates all internal property bindings to reflect the new name. Invalid characters in the new name are replaced with underscores, as they are when a name is typed in the Variables tab (\"My Var\" becomes \"My_Var\"); use GetVariableNames() to read the result. Raises a script error, and changes nothing, if there is no variable with that name, or the new name is None, is taken, or only changes the case of the old one (variable names ignore case). Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_rename_variable__deformer_graph_scripting_subsystem: {
+    epicSchema: S_epic_rename_variable__deformer_graph_scripting_subsystem,
     epicTool: { toolset: "OptimusScripting.DeformerGraphScriptingSubsystem", name: "OptimusScripting.DeformerGraphScriptingSubsystem.RenameVariable", engines: ["5.9"] },
     ...bp("mutate", "[Epic OptimusScripting.DeformerGraphScriptingSubsystem] RenameVariable Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
@@ -4686,37 +6116,102 @@ export const actions: Record<string, ActionSpec> = {
   epic_replace_control_rig: {
     epicSchema: S_epic_replace_control_rig,
     epicTool: { toolset: "ControlRigEditor.ControlRigSequencerEditorLibrary", name: "ControlRigEditor.ControlRigSequencerEditorLibrary.ReplaceControlRig", engines: ["5.9"] },
-    ...bp("mutate", "[Epic ControlRigEditor.ControlRigSequencerEditorLibrary] Replace the Control Rig on the track with a new Control Rig. Note it will now be owned by the track. When the track's sequence is focused in Sequencer, a rig with no bound object is bound to the track's skeletal mesh and initialized, and the new rig replaces the old one in Sequencer and Animation Mode, so setting its values keys it. The new rig is constructed with the track's settings and rotation order overrides, and the controls selected on the old rig are selected on it. One undoable step. Raises a script error if the track is not a writable Control Rig track, the rig is already on it or on another track, one is layered and the other is not, or the editor's asset reference filter refuses a reference from the track's sequence to the rig's asset (as in UEFN). ReplaceControlRigFromReference creates the new rig from a Control Rig class or asset. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+    ...bp("mutate", "[Epic ControlRigEditor.ControlRigSequencerEditorLibrary] Replace the Control Rig on the track with a new Control Rig. Note it will now be owned by the track. When the track's sequence is focused in Sequencer, a rig with no bound object is bound to the track's skeletal mesh and initialized, and the new rig replaces the old one in Sequencer and Animation Mode, so setting its values keys it. The new rig is constructed with the track's settings and rotation order overrides, and the controls selected on the old rig are selected on it. One undoable step. Raises a script error if the track is not a writable Control Rig track, the rig is already on it or on another track, the rig's current outer is read-only, one is layered and the other is not, or the editor's asset reference filter refuses a reference from the track's sequence to the rig's asset (as in UEFN). ReplaceControlRigFromReference creates the new rig from a Control Rig class or asset. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_replace_control_rig_from_reference: {
     epicSchema: S_epic_replace_control_rig_from_reference,
     epicTool: { toolset: "ControlRigEditor.ControlRigSequencerEditorLibrary", name: "ControlRigEditor.ControlRigSequencerEditorLibrary.ReplaceControlRigFromReference", engines: ["5.9"] },
     ...bp("mutate", "[Epic ControlRigEditor.ControlRigSequencerEditorLibrary] Replace the Control Rig on a Control Rig track with a new rig created from a Control Rig class or asset, as FindOrCreateControlRigTrackFromReference creates one. Keys on controls the new rig also has are kept, a layered track stays layered, an FK rig keeps the old FK rig's apply mode, and the track is renamed after the new rig when it comes from a different class or asset. The new rig is constructed with the track's settings and rotation order overrides, and the controls selected on the old rig are selected on it. When the track's sequence is focused in Sequencer, the new rig is bound to the track's skeletal mesh and replaces the old one in Sequencer and Animation Mode, so it can be read and keyed at once. One undoable step. Raises a script error if the track is not a writable Control Rig track, the reference is not a Control Rig class or asset, the track is layered and the new rig is not an FK rig and has no backwards solve event, or the editor's asset reference filter refuses a reference from the track's sequence to the rig (as in UEFN). Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_reset_chain_settings_in_all_ops: {
+    epicSchema: S_epic_reset_chain_settings_in_all_ops,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.ResetChainSettingsInAllOps", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargeterToolset] Tell each op to reset any settings associated with this chain Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_reset_chain_settings_to_default: {
+    epicSchema: S_epic_reset_chain_settings_to_default,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.ResetChainSettingsToDefault", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargeterToolset] Reset the settings for the given chain in the given op back to the defaults. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_reset_control_rig_controls_to_default: {
     epicSchema: S_epic_reset_control_rig_controls_to_default,
     epicTool: { toolset: "ControlRigEditor.ControlRigSequencerEditorLibrary", name: "ControlRigEditor.ControlRigSequencerEditorLibrary.ResetControlRigControlsToDefault", engines: ["5.9"] },
     ...bp("mutate", "[Epic ControlRigEditor.ControlRigSequencerEditorLibrary] Set controls to their initial values at the current Sequencer time, as Anim Details' Reset To Default does; this covers every control type, where ZeroTransforms covers transforms. Raises a script error if the sequence is not the one focused in Sequencer or a control does not exist. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_reset_copy_base_pose_op_bones_to_exclude: {
+    epicSchema: S_epic_reset_copy_base_pose_op_bones_to_exclude,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.ResetCopyBasePoseOpBonesToExclude", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargetOpToolset] Reset the array of Bones to Exclude Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_reset_goal_transforms: {
+    epicSchema: S_epic_reset_goal_transforms,
+    epicTool: { toolset: "IKRigEditor.IKRigToolset", name: "IKRigEditor.IKRigToolset.ResetGoalTransforms", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRigToolset] Reset all Goals back to the transforms of the bones they are attached to (the same as Reset Goals in the editor). Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_reset_playback_context: {
     epicSchema: S_epic_reset_playback_context,
     epicTool: { toolset: "LevelSequenceEditor.LevelSequenceEditorSubsystem", name: "LevelSequenceEditor.LevelSequenceEditorSubsystem.ResetPlaybackContext", engines: ["5.9"] },
     ...bp("mutate", "[Epic LevelSequenceEditor.LevelSequenceEditorSubsystem] Let the open Level Sequence editor choose its world automatically again, from the auto-bind to PIE and Simulate settings. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_reset_preview_bone_transforms: {
+    epicSchema: S_epic_reset_preview_bone_transforms,
+    epicTool: { toolset: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem", name: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.ResetPreviewBoneTransforms", engines: ["5.9"] },
+    ...bp("mutate", "[Epic SkeletalMeshEditor.SkeletalMeshEditorSubsystem] Puts bones of the preview pose back to the pose without edits. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_reset_retarget_pose: {
+    epicSchema: S_epic_reset_retarget_pose,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.ResetRetargetPose", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargeterToolset] Reset a retarget pose for the specified bones. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_restore_pre_animated_state_async: {
     epicSchema: S_epic_restore_pre_animated_state_async,
     epicTool: { toolset: "LevelSequenceEditor.LevelSequenceEditorSubsystem", name: "LevelSequenceEditor.LevelSequenceEditorSubsystem.RestorePreAnimatedStateAsync", engines: ["5.9"] },
     ...bp("mutate", "[Epic LevelSequenceEditor.LevelSequenceEditorSubsystem] Restore captured pre-animated state and wait for the editor world to tick. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_retarget_frame: {
+    epicSchema: S_epic_retarget_frame,
+    epicTool: { toolset: "IKRigEditor.IKRetargetEvaluationToolset", name: "IKRigEditor.IKRetargetEvaluationToolset.RetargetFrame", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargetEvaluationToolset] Retarget one frame of an animation with the given retargeter, exactly as the batch retarget does, and return the target pose. The frames before it are retargeted first, in order, so that ops that carry state from frame to frame (speed planting, stride warping, filters) give the same result as the batch retarget; a late frame of a long animation takes longer. To read many frames, call RetargetFrames() once rather than this for each frame. The pose also carries the animation's curves at that frame, run through the retargeter's curve ops as the batch retarget runs them (the batch then stores the curves an op changed as baked keys, so between those keys its curves can differ slightly). This is a synchronous call, like RunBatchRetarget. Raises a script error, and returns an empty pose, if there is no retargeter or animation, the animation has no skeleton, the frame is not in the animation, a mesh has no skeleton or is missing, an override set does not exist, or the retargeter would not run with these meshes (see UIKRetargeterController::ValidateRetargeter()). Raises one, and reads nothing, if the animation, the retargeter, its IK Rigs or a mesh it would use is not available. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_retarget_frames: {
+    epicSchema: S_epic_retarget_frames,
+    epicTool: { toolset: "IKRigEditor.IKRetargetEvaluationToolset", name: "IKRigEditor.IKRetargetEvaluationToolset.RetargetFrames", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargetEvaluationToolset] Retarget a range of frames of an animation with the given retargeter, exactly as the batch retarget does, and return the target pose of each. The animation is retargeted once, in order from frame 0, so that ops that carry state from frame to frame (speed planting, stride warping, filters) give the same result as the batch retarget; frames before StartFrame are retargeted but not returned. Every pose returned is held in memory, so for a long animation read it in ranges. Each pose also carries the animation's curves at its frame, run through the retargeter's curve ops as the batch retarget runs them (the batch then stores the curves an op changed as baked keys, so between those keys its curves can differ slightly). This is a synchronous call, like RunBatchRetarget; an asynchronous form will come with the batch retarget's. Raises a script error, and returns an empty array, if there is no retargeter or animation, the animation has no skeleton, the range is not in the animation, a mesh has no skeleton or is missing, an override set does not exist, or the retargeter would not run with these meshes (see UIKRetargeterController::ValidateRetargeter()). Raises one, and reads nothing, if the animation, the retargeter, its IK Rigs or a mesh it would use is not available. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_retarget_pose: {
+    epicSchema: S_epic_retarget_pose,
+    epicTool: { toolset: "IKRigEditor.IKRetargetEvaluationToolset", name: "IKRigEditor.IKRetargetEvaluationToolset.RetargetPose", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargetEvaluationToolset] Retarget a single pose from the source mesh to the target mesh with the given retargeter, and return the target pose. The pose is retargeted on its own, as the first frame of a playback, so ops that carry state from frame to frame (speed planting, stride warping, filters) start fresh, and overrides bound to curves use their default values. Use RetargetFrame() to match the batch retarget of an animation. The returned pose also carries SourcePose's curves, run through the retargeter's curve ops (Curve Remap and the others) as the batch retarget runs them. This is a synchronous call, like RunBatchRetarget; an asynchronous form will come with the batch retarget's. Raises a script error, and returns an empty pose, if there is no retargeter, a mesh is missing or has no skeleton, an override set does not exist, the retargeter would not run with these meshes (see UIKRetargeterController::ValidateRetargeter()), or SourcePose lacks a bone of the source mesh. Raises one, and reads nothing, if the retargeter, its IK Rigs or a mesh it would use is not available. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_run_batch_retarget_async: {
+    epicSchema: S_epic_run_batch_retarget_async,
+    epicTool: { toolset: "IKRigEditor.IKRetargetEvaluationToolset", name: "IKRigEditor.IKRetargetEvaluationToolset.RunBatchRetargetAsync", engines: ["5.9"] },
+    ...bp("unknown", "[Epic IKRigEditor.IKRetargetEvaluationToolset] Run a batch animation retarget like UIKRetargetBatchOperation::RunBatchRetargetWithResults, without blocking the editor, and return a result to await (in Python, await it in an async function, or poll is_complete) whose value is the result for each asset, as RunBatchRetargetWithResults returns them. The batch duplicates its assets on the next editor frame, then retargets one animation per frame, and finishes (Animation Blueprints, curve ops, overwrites) on the frame after the last one; it produces the same assets as the synchronous batch. Raises a script error, duplicates nothing, and returns a result that has already failed with the same reason, if there is no IK Retargeter, no assets, or no source or target mesh (none given, and none on the IK Rigs), if Play In Editor is running, if an earlier asynchronous batch with the same IK Retargeter has not finished (await it first), or in every case RunBatchRetargetWithResults raises before it duplicates anything: a target path that is not in any content folder, a folder the copies would be created in that is not writable, a sequence that can only come out empty, or a retargeter that cannot retarget anything. The result fails with an error, and every copy the run made is deleted (as the Retarget Animations window does when it is cancelled), if the call is cancelled through the cancellation token its dispatcher installed (as a tool call has), if the result is completed by someone else (a script stops the run with set_error), if the IK Retargeter, its IK Rigs or a mesh is deleted or edited, or an undo or redo changes one of them or the copies, during the run, if Play In Editor starts, if a copy is saved before it is finished, or if the run creates nothing. A source asset, or its copy, that is deleted during the run does not stop it: that asset's result is Failed, with the reason, and its copy is deleted. Deleting a copy also deletes its file if it was saved during the run (an autosave, for example), and closes any editor open on it. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_run_batch_retarget_with_results: {
+    epicSchema: S_epic_run_batch_retarget_with_results,
+    epicTool: { toolset: "IKRigEditor.IKRetargetEvaluationToolset", name: "IKRigEditor.IKRetargetEvaluationToolset.RunBatchRetargetWithResults", engines: ["5.9"] },
+    ...bp("unknown", "[Epic IKRigEditor.IKRetargetEvaluationToolset] Run a batch animation retarget like RunBatchRetarget, and return what happened to each asset instead of only the new ones. There is one result per asset the batch handled: the requested assets in the order given (an asset given twice gets one result), then the assets they reference that the batch took in (bWasRequested is false for those). Each says whether a retargeted copy was made, and which, or why not: an asset that could not be loaded, is not an animation asset or Animation Blueprint, or is an Animation Blueprint with no compiled class is skipped before anything is duplicated; an asset that could not be duplicated fails. A result reports the asset as it was when the batch started, so it is there even when the run deleted it to put the copy in its place (overwrite in the source folder). Raises a script error, and returns no results, in the same cases RunBatchRetarget does: a sequence that can only come out empty, a retargeter none of whose ops can run, a target path that is not in any content folder, a folder the copies would be created in that is not writable, an asset it reads or would copy that is in a folder no one may see, or a run that creates nothing (including a cancelled one). A run where only some assets are skipped or fail does not raise; read the results. If the retargeter cannot be initialized with the meshes after the assets were duplicated, it raises, deletes the copies, and returns each asset as Failed with the reason. When TargetPath is a virtual path, as the Content Browser shows it, each result's RetargetedAssetPath is the copy's virtual object path; otherwise it is the copy's package object path. RetargetedAsset and SourceAsset always hold package paths, so they load. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_run_op_initial_setup: {
+    epicSchema: S_epic_run_op_initial_setup,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.RunOpInitialSetup", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargeterToolset] Force the op to run the initial setup. This is normally run when an Op is added through the editor UI. NOTE: ops may not have custom initial setup routines; the exact behavior is op-dependent Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_save_control_rig_pose_to_clipboard: {
     epicSchema: S_epic_save_control_rig_pose_to_clipboard,
     epicTool: { toolset: "ControlRigEditor.ControlRigSequencerEditorLibrary", name: "ControlRigEditor.ControlRigSequencerEditorLibrary.SaveControlRigPoseToClipboard", engines: ["5.9"] },
-    ...bp("mutate", "[Epic ControlRigEditor.ControlRigSequencerEditorLibrary] Save the pose of the selected controls to Animation Mode's pose clipboard, as Save Pose does; with bWholePose, every control of the rig with a selected control, or else of the selected bound actor's rig, as Save Whole Pose does. Raises a script error if Animation Mode is not active, or without bWholePose if no control is selected. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+    ...bp("mutate", "[Epic ControlRigEditor.ControlRigSequencerEditorLibrary] Save the pose of the selected controls to Animation Mode's pose clipboard, as Save Current Pose does, and the world-space pose of every control on their rigs to the world pose clipboard. With bWholePose, save every control of the rig with a selected control, or else of the selected bound actor's rig, to both clipboards, as Save Pose does. With keys selected (Curve Editor first, else Sequencer), save one pose per selected key frame. Raises a script error if Animation Mode is not active, or without bWholePose if no control is selected. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_save_default_spawnable_state: {
     epicSchema: S_epic_save_default_spawnable_state,
     epicTool: { toolset: "animation_toolset.toolsets.custom_bindings.SequencerCustomBindingTools", name: "animation_toolset.toolsets.custom_bindings.SequencerCustomBindingTools.save_default_spawnable_state", engines: ["5.8"], successors: [{ toolset: "LevelSequenceEditor.LevelSequenceEditorSubsystem", name: "LevelSequenceEditor.LevelSequenceEditorSubsystem.SaveDefaultSpawnableState", engines: ["5.9"], schema: S_epic_save_default_spawnable_state__1 }] },
     ...bp("mutate", "[Epic animation_toolset.toolsets.custom_bindings.SequencerCustomBindingTools] Save the current state of a spawnable as its default. On UE 5.9 it calls LevelSequenceEditor.LevelSequenceEditorSubsystem.SaveDefaultSpawnableState.", "epic_call_tool"),
+  },
+  epic_schema: {
+    epicSchema: S_epic_schema,
+    epicTool: { toolset: "AnimBlueprintToolset.AnimBlueprintDslToolset", name: "AnimBlueprintToolset.AnimBlueprintDslToolset.Schema", engines: ["5.9"] },
+    ...bp("read", "[Epic AnimBlueprintToolset.AnimBlueprintDslToolset] Returns one anim graph node type's schema as a DSL form: its pose inputs and writable properties. Query unfamiliar node types before writing. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_select_all_control_rig_controls: {
     epicSchema: S_epic_select_all_control_rig_controls,
@@ -4838,6 +6333,21 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "ControlRigEditor.ControlRigSequencerEditorLibrary", name: "ControlRigEditor.ControlRigSequencerEditorLibrary.SetActorWorldTransformsAsync", engines: ["5.9"] },
     ...bp("mutate", "[Epic ControlRigEditor.ControlRigSequencerEditorLibrary] SetActorWorldTransforms as an async operation. See SetActorWorldTransforms for the parameters. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_set_additive_pose_op_settings: {
+    epicSchema: S_epic_set_additive_pose_op_settings,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.SetAdditivePoseOpSettings", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargetOpToolset] Set the op settings. Input is a custom struct type for this op. Applies every setting the op takes while it runs, and raises a script error naming any requested setting it could not apply (a chain entry for a chain the op does not have, or a field that has its own function on this controller); the other settings are still applied. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_set_align_pole_vector_op_ikrig: {
+    epicSchema: S_epic_set_align_pole_vector_op_ikrig,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.SetAlignPoleVectorOpIKRig", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargetOpToolset] Set the target IK Rig whose chains this op aligns the pole vectors of. As with the editor's Assign IK Rig, the op updates its chain list to the new rig's chains. SetSettings() leaves the IK Rig alone, since changing it requires the op to reinitialize. In the editor, it also raises, and changes nothing, if the editor's asset reference filter does not let the retargeter reference the IK Rig. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_set_align_pole_vector_op_settings: {
+    epicSchema: S_epic_set_align_pole_vector_op_settings,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.SetAlignPoleVectorOpSettings", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargetOpToolset] Set the op settings. Input is a custom struct type for this op. Applies every setting the op takes while it runs, and raises a script error naming any requested setting it could not apply (a chain entry for a chain the op does not have, or a field that has its own function on this controller); the other settings are still applied. In the editor, it raises a script error, and changes nothing, if the settings change the op's IK Rig to one the editor's asset reference filter does not let the retargeter reference (settings that keep the op's IK Rig are not checked). It leaves the op's IK Rig alone and names it if the settings change it, since changing it requires the op to reinitialize: use SetIKRig(). Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_set_anim_layer_key: {
     epicSchema: S_epic_set_anim_layer_key,
     epicTool: { toolset: "ControlRigEditor.ControlRigSequencerEditorLibrary", name: "ControlRigEditor.ControlRigSequencerEditorLibrary.SetAnimLayerKey", engines: ["5.9"] },
@@ -4908,6 +6418,11 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "animation_toolset.toolsets.sequencer.SequencerTools", name: "animation_toolset.toolsets.sequencer.SequencerTools.set_binding_name", engines: ["5.8"] },
     ...bp("mutate", "[Epic animation_toolset.toolsets.sequencer.SequencerTools] Set the display name of a binding. Available on UE 5.8; absent from UE 5.9.", "epic_call_tool"),
   },
+  epic_set_blend_to_source_op_settings: {
+    epicSchema: S_epic_set_blend_to_source_op_settings,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.SetBlendToSourceOpSettings", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargetOpToolset] Set the op settings. Input is a custom struct type for this op. Applies every setting the op takes while it runs, and raises a script error naming any requested setting it could not apply (a chain entry for a chain the op does not have, or a field that has its own function on this controller); the other settings are still applied. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_set_blend_type: {
     epicSchema: S_epic_set_blend_type,
     epicTool: { toolset: "SequencerScripting.MovieSceneSectionExtensions", name: "SequencerScripting.MovieSceneSectionExtensions.SetBlendType", engines: ["5.9"] },
@@ -4917,6 +6432,21 @@ export const actions: Record<string, ActionSpec> = {
     epicSchema: S_epic_set_blender_system,
     epicTool: { toolset: "SequencerScripting.MovieSceneTrackExtensions", name: "SequencerScripting.MovieSceneTrackExtensions.SetBlenderSystem", engines: ["5.9"] },
     ...bp("mutate", "[Epic SequencerScripting.MovieSceneTrackExtensions] Set the system that blends the track's overlapping sections. Must be one of GetSupportedBlenderSystems. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_set_body_mover_goal_settings: {
+    epicSchema: S_epic_set_body_mover_goal_settings,
+    epicTool: { toolset: "IKRigEditor.IKRigSolverToolset", name: "IKRigEditor.IKRigSolverToolset.SetBodyMoverGoalSettings", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRigSolverToolset] Set the settings for the specified goal. Raises a script error, and changes nothing, if the goal has no settings on this solver (connect it with the IK Rig controller's ConnectGoalToSolver()). Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_set_body_mover_solver_settings: {
+    epicSchema: S_epic_set_body_mover_solver_settings,
+    epicTool: { toolset: "IKRigEditor.IKRigSolverToolset", name: "IKRigEditor.IKRigSolverToolset.SetBodyMoverSolverSettings", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRigSolverToolset] Set the solver settings. Input is a custom struct type for this solver. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_set_bone_excluded: {
+    epicSchema: S_epic_set_bone_excluded,
+    epicTool: { toolset: "IKRigEditor.IKRigToolset", name: "IKRigEditor.IKRigToolset.SetBoneExcluded", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRigToolset] Include/exclude a bone from all the solvers. All bones are included by default. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_set_bool: {
     epicSchema: S_epic_set_bool,
@@ -5058,10 +6588,30 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "ControlRigEditor.ControlRigSequencerEditorLibrary", name: "ControlRigEditor.ControlRigSequencerEditorLibrary.SetControlsMask", engines: ["5.9"] },
     ...bp("mutate", "[Epic ControlRigEditor.ControlRigSequencerEditorLibrary] Set whether the section animates the given controls (bVisible true) or masks them out (false). Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_set_copy_base_pose_op_copy_from_start: {
+    epicSchema: S_epic_set_copy_base_pose_op_copy_from_start,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.SetCopyBasePoseOpCopyFromStart", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargetOpToolset] Set the name of the bone to use as the \"Copy From Start\" in the op Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_set_copy_base_pose_op_settings: {
+    epicSchema: S_epic_set_copy_base_pose_op_settings,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.SetCopyBasePoseOpSettings", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargetOpToolset] Set the op settings. Input is a custom struct type for this op. Applies every setting the op takes while it runs, and raises a script error naming any requested setting it could not apply (a chain entry for a chain the op does not have, or a field that has its own function on this controller); the other settings are still applied. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_set_current_retarget_pose: {
+    epicSchema: S_epic_set_current_retarget_pose,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.SetCurrentRetargetPose", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargeterToolset] Change which retarget pose is used by the retargeter at runtime. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_set_curve_editor_view_mode: {
     epicSchema: S_epic_set_curve_editor_view_mode,
     epicTool: { toolset: "LevelSequenceEditor.LevelSequenceEditorSubsystem", name: "LevelSequenceEditor.LevelSequenceEditorSubsystem.SetCurveEditorViewMode", engines: ["5.9"] },
     ...bp("mutate", "[Epic LevelSequenceEditor.LevelSequenceEditorSubsystem] Set how the active Sequencer's Curve Editor lays out its curves. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_set_curve_remap_op_settings: {
+    epicSchema: S_epic_set_curve_remap_op_settings,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.SetCurveRemapOpSettings", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargetOpToolset] Set the op settings. Input is a custom struct type for this op. Applies every setting the op takes while it runs, and raises a script error naming any requested setting it could not apply (a chain entry for a chain the op does not have, or a field that has its own function on this controller); the other settings are still applied. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_set_custom_clock_source: {
     epicSchema: S_epic_set_custom_clock_source,
@@ -5138,6 +6688,11 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "LevelSequenceEditor.LevelSequenceEditorSubsystem", name: "LevelSequenceEditor.LevelSequenceEditorSubsystem.SetEmulatedNetworkMaskAsync", engines: ["5.9"] },
     ...bp("mutate", "[Epic LevelSequenceEditor.LevelSequenceEditorSubsystem] Set the network mode the active Sequencer's root sequence emulates during playback and wait for evaluation. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_set_end_bone: {
+    epicSchema: S_epic_set_end_bone,
+    epicTool: { toolset: "IKRigEditor.IKRigToolset", name: "IKRigEditor.IKRigToolset.SetEndBone", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRigToolset] Set the end bone on a given solver. (not all solvers require extra end bones, checks CanSetEndBone() first) Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_set_end_frame_bounded: {
     epicSchema: S_epic_set_end_frame_bounded,
     epicTool: { toolset: "SequencerScripting.MovieSceneSectionExtensions", name: "SequencerScripting.MovieSceneSectionExtensions.SetEndFrameBounded", engines: ["5.9"] },
@@ -5183,6 +6738,16 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "LevelSequenceEditor.LevelSequenceEditorSubsystem", name: "LevelSequenceEditor.LevelSequenceEditorSubsystem.SetFilmOverlayTint", engines: ["5.9"] },
     ...bp("mutate", "[Epic LevelSequenceEditor.LevelSequenceEditorSubsystem] Set the tint a Cinematic Viewport applies to the composition overlay it shows, like the Film Overlay menu's tint control. Raises when the viewport is not open. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_set_filter_bone_op_settings: {
+    epicSchema: S_epic_set_filter_bone_op_settings,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.SetFilterBoneOpSettings", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargetOpToolset] Set the op settings. Input is a custom struct type for this op. Applies every setting the op takes while it runs, and raises a script error naming any requested setting it could not apply (a chain entry for a chain the op does not have, or a field that has its own function on this controller); the other settings are still applied. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_set_fkchains_op_settings: {
+    epicSchema: S_epic_set_fkchains_op_settings,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.SetFKChainsOpSettings", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargetOpToolset] Set the op settings. Input is a custom struct type for this op. Applies every setting the op takes while it runs, and raises a script error naming any requested setting it could not apply (a chain entry for a chain the op does not have, or a field that has its own function on this controller); the other settings are still applied. In the editor, it raises a script error, and changes nothing, if the settings change the op's IK Rig, or an IK Rig of its ChainMapping, to one the editor's asset reference filter does not let the retargeter reference (references the settings keep are not checked). Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_set_fkcontrol_rig_controls_active: {
     epicSchema: S_epic_set_fkcontrol_rig_controls_active,
     epicTool: { toolset: "ControlRigEditor.ControlRigSequencerEditorLibrary", name: "ControlRigEditor.ControlRigSequencerEditorLibrary.SetFKControlRigControlsActive", engines: ["5.9"] },
@@ -5203,6 +6768,11 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "SequencerScripting.MovieSceneSectionExtensions", name: "SequencerScripting.MovieSceneSectionExtensions.SetFloatKeyValue", engines: ["5.9"] },
     ...bp("mutate", "[Epic SequencerScripting.MovieSceneSectionExtensions] Set a live float key's value. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_set_floor_constraint_op_settings: {
+    epicSchema: S_epic_set_floor_constraint_op_settings,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.SetFloorConstraintOpSettings", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargetOpToolset] Set the op settings. Input is a custom struct type for this op. Applies every setting the op takes while it runs, and raises a script error naming any requested setting it could not apply (a chain entry for a chain the op does not have, or a field that has its own function on this controller); the other settings are still applied. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_set_folder_color: {
     epicSchema: S_epic_set_folder_color,
     epicTool: { toolset: "SequencerScripting.MovieSceneFolderExtensions", name: "SequencerScripting.MovieSceneFolderExtensions.SetFolderColor", engines: ["5.9"] },
@@ -5213,6 +6783,21 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "SequencerScripting.MovieSceneFolderExtensions", name: "SequencerScripting.MovieSceneFolderExtensions.SetFolderName", engines: ["5.9"] },
     ...bp("mutate", "[Epic SequencerScripting.MovieSceneFolderExtensions] Set the name of the given folder Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_set_full_body_ikbone_settings: {
+    epicSchema: S_epic_set_full_body_ikbone_settings,
+    epicTool: { toolset: "IKRigEditor.IKRigSolverToolset", name: "IKRigEditor.IKRigSolverToolset.SetFullBodyIKBoneSettings", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRigSolverToolset] Apply settings to a given bone. Raises a script error, and changes nothing, if the bone has no settings on this solver (add them with the IK Rig controller's AddBoneSetting()). Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_set_full_body_ikgoal_settings: {
+    epicSchema: S_epic_set_full_body_ikgoal_settings,
+    epicTool: { toolset: "IKRigEditor.IKRigSolverToolset", name: "IKRigEditor.IKRigSolverToolset.SetFullBodyIKGoalSettings", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRigSolverToolset] Set the settings for the specified goal. Raises a script error, and changes nothing, if the goal has no settings on this solver (connect it with the IK Rig controller's ConnectGoalToSolver()). Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_set_full_body_iksolver_settings: {
+    epicSchema: S_epic_set_full_body_iksolver_settings,
+    epicTool: { toolset: "IKRigEditor.IKRigSolverToolset", name: "IKRigEditor.IKRigSolverToolset.SetFullBodyIKSolverSettings", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRigSolverToolset] Set the solver settings. Input is a custom struct type for this solver. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_set_function_settings: {
     epicSchema: S_epic_set_function_settings,
     epicTool: { toolset: "OptimusScripting.DeformerGraphScriptingSubsystem", name: "OptimusScripting.DeformerGraphScriptingSubsystem.SetFunctionSettings", engines: ["5.9"] },
@@ -5222,6 +6807,26 @@ export const actions: Record<string, ActionSpec> = {
     epicSchema: S_epic_set_global_transform,
     epicTool: { toolset: "animation_toolset.toolsets.controlrig.ControlRigTools", name: "animation_toolset.toolsets.controlrig.ControlRigTools.set_global_transform", engines: ["5.8","5.9"] },
     ...bp("mutate", "[Epic animation_toolset.toolsets.controlrig.ControlRigTools] Set global transform of a hierarchy element.", "epic_call_tool"),
+  },
+  epic_set_goal_bone: {
+    epicSchema: S_epic_set_goal_bone,
+    epicTool: { toolset: "IKRigEditor.IKRigToolset", name: "IKRigEditor.IKRigToolset.SetGoalBone", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRigToolset] The the Bone that the given Goal should be parented to / associated with. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_set_goal_current_transform: {
+    epicSchema: S_epic_set_goal_current_transform,
+    epicTool: { toolset: "IKRigEditor.IKRigToolset", name: "IKRigEditor.IKRigToolset.SetGoalCurrentTransform", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRigToolset] Set the Goal to the given global-space transform. Raises a script error, and changes nothing, if there is no Goal with that name. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_set_ikchains_op_settings: {
+    epicSchema: S_epic_set_ikchains_op_settings,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.SetIKChainsOpSettings", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargetOpToolset] Set the op settings. Input is a custom struct type for this op. Applies every setting the op takes while it runs, and raises a script error naming any requested setting it could not apply (a chain entry for a chain the op does not have, or a field that has its own function on this controller); the other settings are still applied. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_set_ikrig: {
+    epicSchema: S_epic_set_ikrig,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.SetIKRig", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargeterToolset] Set the IK Rig to use as the source or target (to copy animation FROM/TO) The ops that use their own target IK Rig keep it. In the editor, setting the IK Rig asks whether to assign it to all ops; a call from a script does not ask, so call AssignIKRigToAllOps to do that. Raises a script error, and changes nothing, if the editor's asset reference filter does not let this retargeter reference the IK Rig (the asset pickers in the editor would not offer it). Passing None, or the IK Rig the retargeter already has, is always allowed. The filter can only be asked on the game thread, so called on another thread while a filter is bound, it raises and changes nothing. The IK Rig's preview mesh is copied to the retargeter, unless the filter does not let the retargeter reference the mesh: then the IK Rig is still set, the retargeter keeps showing the preview mesh it showed (storing it as its own preview mesh if it came from the previous IK Rig), and a warning naming the mesh and the reason is logged (no script error is raised). If it showed none, no preview mesh is set. Raises a script error, and changes nothing, if the IK Rig or its preview mesh is not available. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_set_int: {
     epicSchema: S_epic_set_int,
@@ -5272,6 +6877,11 @@ export const actions: Record<string, ActionSpec> = {
     epicSchema: S_epic_set_letterbox_aspect_ratio,
     epicTool: { toolset: "LevelSequenceEditor.LevelSequenceEditorSubsystem", name: "LevelSequenceEditor.LevelSequenceEditorSubsystem.SetLetterboxAspectRatio", engines: ["5.9"] },
     ...bp("mutate", "[Epic LevelSequenceEditor.LevelSequenceEditorSubsystem] Set the width and height terms of the ratio the LetterBox frame overlay masks the viewport to. Raises when either term is outside the range the Film Overlay menu accepts. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_set_limb_solver_settings: {
+    epicSchema: S_epic_set_limb_solver_settings,
+    epicTool: { toolset: "IKRigEditor.IKRigSolverToolset", name: "IKRigEditor.IKRigSolverToolset.SetLimbSolverSettings", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRigSolverToolset] Set the solver settings. Input is a custom struct type for this solver. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_set_linked_anim_sequence_settings: {
     epicSchema: S_epic_set_linked_anim_sequence_settings,
@@ -5393,6 +7003,11 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "LevelSequenceEditor.LevelSequenceEditorBlueprintLibrary", name: "LevelSequenceEditor.LevelSequenceEditorBlueprintLibrary.SetLockLevelSequence", engines: ["5.9"] },
     ...bp("mutate", "[Epic LevelSequenceEditor.LevelSequenceEditorBlueprintLibrary] Sets the lock for the current level sequence and its descendants for editing. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_set_lodproperties: {
+    epicSchema: S_epic_set_lodproperties,
+    epicTool: { toolset: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem", name: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.SetLODProperties", engines: ["5.9"] },
+    ...bp("mutate", "[Epic SkeletalMeshEditor.SkeletalMeshEditorSubsystem] Sets properties GetLODProperties lists, all or none. New reduction settings apply when the LODs are generated again, see GenerateLODs. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_set_loop_count: {
     epicSchema: S_epic_set_loop_count,
     epicTool: { toolset: "OptimusScripting.DeformerGraphScriptingSubsystem", name: "OptimusScripting.DeformerGraphScriptingSubsystem.SetLoopCount", engines: ["5.9"] },
@@ -5417,6 +7032,16 @@ export const actions: Record<string, ActionSpec> = {
     epicSchema: S_epic_set_material,
     epicTool: { toolset: "editor_toolset.toolsets.skeletal_mesh.SkeletalMeshTools", name: "editor_toolset.toolsets.skeletal_mesh.SkeletalMeshTools.set_material", engines: ["5.8"], successors: [{ toolset: "EditorToolset.SkeletalMeshToolset", name: "EditorToolset.SkeletalMeshToolset.SetMaterial", engines: ["5.9"], schema: S_epic_set_material__1, rename: {"slot_name":"slotName"} }] },
     ...bp("mutate", "[Epic editor_toolset.toolsets.skeletal_mesh.SkeletalMeshTools] Assigns a material to a named slot on a skeletal mesh asset. This affects all instances of the mesh that do not override the slot material. On UE 5.9 it calls EditorToolset.SkeletalMeshToolset.SetMaterial.", "epic_call_tool"),
+  },
+  epic_set_material_slot_properties: {
+    epicSchema: S_epic_set_material_slot_properties,
+    epicTool: { toolset: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem", name: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.SetMaterialSlotProperties", engines: ["5.9"] },
+    ...bp("mutate", "[Epic SkeletalMeshEditor.SkeletalMeshEditorSubsystem] Sets properties GetMaterialSlotProperties lists, all or none. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_set_mesh_properties: {
+    epicSchema: S_epic_set_mesh_properties,
+    epicTool: { toolset: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem", name: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.SetMeshProperties", engines: ["5.9"] },
+    ...bp("mutate", "[Epic SkeletalMeshEditor.SkeletalMeshEditorSubsystem] Sets properties GetMeshProperties lists, all or none: every value is checked before any is set. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_set_motion_trail_offset: {
     epicSchema: S_epic_set_motion_trail_offset,
@@ -5513,6 +7138,16 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "SequencerScripting.MovieSceneFloatVectorTrackExtensions", name: "SequencerScripting.MovieSceneFloatVectorTrackExtensions.SetNumChannelsUsed", engines: ["5.9"] },
     ...bp("mutate", "[Epic SequencerScripting.MovieSceneFloatVectorTrackExtensions] Set the number of channels used for this track Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_set_offset_goals_op_settings: {
+    epicSchema: S_epic_set_offset_goals_op_settings,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.SetOffsetGoalsOpSettings", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargetOpToolset] Set the op settings. Input is a custom struct type for this op. Applies every setting the op takes while it runs, and raises a script error naming any requested setting it could not apply (a chain entry for a chain the op does not have, or a field that has its own function on this controller); the other settings are still applied. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_set_op_name: {
+    epicSchema: S_epic_set_op_name,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.SetOpName", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargeterToolset] Set the name of the op at the given index in the stack. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_set_origin_override_mask: {
     epicSchema: S_epic_set_origin_override_mask,
     epicTool: { toolset: "SequencerScripting.MovieSceneSectionExtensions", name: "SequencerScripting.MovieSceneSectionExtensions.SetOriginOverrideMask", engines: ["5.9"] },
@@ -5523,10 +7158,50 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "animation_toolset.toolsets.outliner.SequencerOutlinerTools", name: "animation_toolset.toolsets.outliner.SequencerOutlinerTools.set_outliner_selection", engines: ["5.8"], successors: [{ toolset: "LevelSequenceEditor.LevelSequenceEditorSubsystem", name: "LevelSequenceEditor.LevelSequenceEditorSubsystem.SetOutlinerSelection", engines: ["5.9"], schema: S_epic_set_outliner_selection__1 }] },
     ...bp("mutate", "[Epic animation_toolset.toolsets.outliner.SequencerOutlinerTools] Set the outliner selection. On UE 5.9 it calls LevelSequenceEditor.LevelSequenceEditorSubsystem.SetOutlinerSelection.", "epic_call_tool"),
   },
+  epic_set_override_set_active_by_default: {
+    epicSchema: S_epic_set_override_set_active_by_default,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.SetOverrideSetActiveByDefault", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargeterToolset] Set the given override set to be active by default (unless otherwise overridden by the user). Raises a script error, and returns false, if there is no override set with that name. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_set_parent_op_by_name: {
+    epicSchema: S_epic_set_parent_op_by_name,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.SetParentOpByName", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargeterToolset] Set the name of the op to parent this op to Children ops are forced to execute before their parent Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_set_parent_override_set: {
+    epicSchema: S_epic_set_parent_override_set,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.SetParentOverrideSet", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargeterToolset] Assign a parent to the given override set. NOTE: Override sets can be applied hierarchically to make for easy composition of property overrides. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_set_pelvis_motion_op_settings: {
+    epicSchema: S_epic_set_pelvis_motion_op_settings,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.SetPelvisMotionOpSettings", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargetOpToolset] Set the op settings. Input is a custom struct type for this op. Applies every setting the op takes while it runs, and raises a script error naming any requested setting it could not apply (a chain entry for a chain the op does not have, or a field that has its own function on this controller); the other settings are still applied. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_set_pelvis_motion_op_source_pelvis_bone: {
+    epicSchema: S_epic_set_pelvis_motion_op_source_pelvis_bone,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.SetPelvisMotionOpSourcePelvisBone", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargetOpToolset] Set the pelvis bone for the source. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_set_pelvis_motion_op_target_pelvis_bone: {
+    epicSchema: S_epic_set_pelvis_motion_op_target_pelvis_bone,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.SetPelvisMotionOpTargetPelvisBone", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargetOpToolset] Set the pelvis bone for the target. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_set_perlin_noise_params: {
     epicSchema: S_epic_set_perlin_noise_params,
     epicTool: { toolset: "SequencerScripting.MovieSceneSectionExtensions", name: "SequencerScripting.MovieSceneSectionExtensions.SetPerlinNoiseParams", engines: ["5.9"] },
     ...bp("mutate", "[Epic SequencerScripting.MovieSceneSectionExtensions] Set the noise parameters of a channel overridden with Perlin noise. All values must be finite and Frequency non-negative. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_set_pin_bone_op_bone_pair: {
+    epicSchema: S_epic_set_pin_bone_op_bone_pair,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.SetPinBoneOpBonePair", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargetOpToolset] Add a pair of bones to copy animation between. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_set_pin_bone_op_settings: {
+    epicSchema: S_epic_set_pin_bone_op_settings,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.SetPinBoneOpSettings", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargetOpToolset] Set the op settings. Input is a custom struct type for this op. Applies every setting the op takes while it runs, and raises a script error naming any requested setting it could not apply (a chain entry for a chain the op does not have, or a field that has its own function on this controller); the other settings are still applied. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_set_pin_value: {
     epicSchema: S_epic_set_pin_value,
@@ -5593,6 +7268,11 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "LevelSequenceEditor.LevelSequenceEditorSubsystem", name: "LevelSequenceEditor.LevelSequenceEditorSubsystem.SetPlayheadFrameAsync", engines: ["5.9"] },
     ...bp("mutate", "[Epic LevelSequenceEditor.LevelSequenceEditorSubsystem] Move the global playhead to a frame of the root sequence, in its display rate, after pending structure changes settle, then wait for the pose to evaluate. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_set_pole_solver_settings: {
+    epicSchema: S_epic_set_pole_solver_settings,
+    epicTool: { toolset: "IKRigEditor.IKRigSolverToolset", name: "IKRigEditor.IKRigSolverToolset.SetPoleSolverSettings", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRigSolverToolset] Set the solver settings. Input is a custom struct type for this solver. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_set_position: {
     epicSchema: S_epic_set_position,
     epicTool: { toolset: "animation_toolset.toolsets.controlrig_sequencer.SequencerControlRigTools", name: "animation_toolset.toolsets.controlrig_sequencer.SequencerControlRigTools.set_position", engines: ["5.8"] },
@@ -5608,6 +7288,11 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "SequencerScripting.MovieSceneSectionExtensions", name: "SequencerScripting.MovieSceneSectionExtensions.SetPreRollFrames", engines: ["5.9"] },
     ...bp("mutate", "[Epic SequencerScripting.MovieSceneSectionExtensions] Set non-negative pre-roll in tick-resolution frames. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_set_preview_bone_transform: {
+    epicSchema: S_epic_set_preview_bone_transform,
+    epicTool: { toolset: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem", name: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.SetPreviewBoneTransform", engines: ["5.9"] },
+    ...bp("mutate", "[Epic SkeletalMeshEditor.SkeletalMeshEditorSubsystem] Moves a bone of the preview pose, its children following. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_set_preview_language: {
     epicSchema: S_epic_set_preview_language,
     epicTool: { toolset: "LevelSequenceEditor.LevelSequenceEditorSubsystem", name: "LevelSequenceEditor.LevelSequenceEditorSubsystem.SetPreviewLanguage", engines: ["5.9"] },
@@ -5615,6 +7300,11 @@ export const actions: Record<string, ActionSpec> = {
   },
   epic_set_preview_mesh: {
     epicSchema: S_epic_set_preview_mesh,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.SetPreviewMesh", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargeterToolset] Set the preview skeletal mesh for either source or target Raises a script error, and changes nothing, if the editor's asset reference filter does not let this retargeter reference the mesh (the asset pickers in the editor would not offer it), or, while a filter is bound, if called on another thread than the game thread. Passing None, or the preview mesh the retargeter already stores, is always allowed. It also raises, and changes nothing, if the mesh is not available. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_set_preview_mesh__deformer_graph_scripting_subsystem: {
+    epicSchema: S_epic_set_preview_mesh__deformer_graph_scripting_subsystem,
     epicTool: { toolset: "OptimusScripting.DeformerGraphScriptingSubsystem", name: "OptimusScripting.DeformerGraphScriptingSubsystem.SetPreviewMesh", engines: ["5.9"] },
     ...bp("mutate", "[Epic OptimusScripting.DeformerGraphScriptingSubsystem] SetPreviewMesh Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
@@ -5632,6 +7322,11 @@ export const actions: Record<string, ActionSpec> = {
     epicSchema: S_epic_set_property_name_and_path__movie_scene_property_track_extensions,
     epicTool: { toolset: "SequencerScripting.MovieScenePropertyTrackExtensions", name: "SequencerScripting.MovieScenePropertyTrackExtensions.SetPropertyNameAndPath", engines: ["5.9"] },
     ...bp("mutate", "[Epic SequencerScripting.MovieScenePropertyTrackExtensions] Set this track's property name and path Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_set_property_override_value: {
+    epicSchema: S_epic_set_property_override_value,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.SetPropertyOverrideValue", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargeterToolset] Set the value of a property override from text, in the form GetPropertyOverrideValue() returns. Raises a script error, and changes nothing, if the override set does not exist or has no override of that property on that op, or the text is not a value of the property's type. It also raises, and changes nothing, if the text holds an asset reference (directly, or nested in a struct, array, set or map), other than the one in the same place in the override's value, that the editor's asset reference filter does not let this retargeter reference. A soft reference is judged by its path, without loading the asset, even when no asset is there. It also raises, and changes nothing, if the text names an asset that is not available; the paths in the text are judged before the text is read, so such an asset is not loaded. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_set_range: {
     epicSchema: S_epic_set_range,
@@ -5653,10 +7348,95 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "OptimusScripting.DeformerGraphScriptingSubsystem", name: "OptimusScripting.DeformerGraphScriptingSubsystem.SetResourceDataType", engines: ["5.9"] },
     ...bp("mutate", "[Epic OptimusScripting.DeformerGraphScriptingSubsystem] Set Resource Data Type Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_set_retarget_chain_end_bone: {
+    epicSchema: S_epic_set_retarget_chain_end_bone,
+    epicTool: { toolset: "IKRigEditor.IKRigToolset", name: "IKRigEditor.IKRigToolset.SetRetargetChainEndBone", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRigToolset] Set the End Bone for the given Chain. Returns true if operation was successful. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_set_retarget_chain_goal: {
+    epicSchema: S_epic_set_retarget_chain_goal,
+    epicTool: { toolset: "IKRigEditor.IKRigToolset", name: "IKRigEditor.IKRigToolset.SetRetargetChainGoal", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRigToolset] Set the Goal for the given Chain. Returns true if operation was successful. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_set_retarget_chain_start_bone: {
+    epicSchema: S_epic_set_retarget_chain_start_bone,
+    epicTool: { toolset: "IKRigEditor.IKRigToolset", name: "IKRigEditor.IKRigToolset.SetRetargetChainStartBone", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRigToolset] Set the Start Bone for the given Chain. Returns true if operation was successful. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_set_retarget_op_enabled: {
+    epicSchema: S_epic_set_retarget_op_enabled,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.SetRetargetOpEnabled", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargeterToolset] Toggle an op on/off. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_set_retarget_pose_bone_rotation_offset: {
+    epicSchema: S_epic_set_retarget_pose_bone_rotation_offset,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.SetRetargetPoseBoneRotationOffset", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargeterToolset] Set the rotation offset of a bone in a retarget pose. This changes any pose by name, not only the current one, and can be undone. Raises a script error, and changes nothing, if there is no pose with that name on that side, BoneName is None, or the side's preview mesh has no bone with that name. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_set_retarget_pose_op_settings: {
+    epicSchema: S_epic_set_retarget_pose_op_settings,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.SetRetargetPoseOpSettings", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargetOpToolset] Set the op settings. Input is a custom struct type for this op. Applies every setting the op takes while it runs, and raises a script error naming any requested setting it could not apply (a chain entry for a chain the op does not have, or a field that has its own function on this controller); the other settings are still applied. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_set_retarget_pose_root_offset: {
+    epicSchema: S_epic_set_retarget_pose_root_offset,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.SetRetargetPoseRootOffset", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargeterToolset] Set the translation offset on the retarget pelvis bone in a retarget pose. This changes any pose by name, not only the current one, and can be undone. Raises a script error, and changes nothing, if there is no pose with that name on that side. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_set_retarget_root: {
+    epicSchema: S_epic_set_retarget_root,
+    epicTool: { toolset: "IKRigEditor.IKRigToolset", name: "IKRigEditor.IKRigToolset.SetRetargetRoot", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRigToolset] Set the Pelvis Bone of the retargeting (can only be one). Raises a script error, and leaves the current Pelvis Bone as it was, if the bone is not in the skeleton. None clears it. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_set_root_motion_bone: {
+    epicSchema: S_epic_set_root_motion_bone,
+    epicTool: { toolset: "IKRigEditor.IKRigToolset", name: "IKRigEditor.IKRigToolset.SetRootMotionBone", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRigToolset] Set the bone used to store root motion for the skeleton (could be different from the root of the hierarchy). Raises a script error, and leaves the current bone as it was, if the bone is not in the skeleton. None clears it. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_set_root_motion_op_settings: {
+    epicSchema: S_epic_set_root_motion_op_settings,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.SetRootMotionOpSettings", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargetOpToolset] Set the op settings. Input is a custom struct type for this op. Applies every setting the op takes while it runs, and raises a script error naming any requested setting it could not apply (a chain entry for a chain the op does not have, or a field that has its own function on this controller); the other settings are still applied. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_set_root_motion_op_source_root_bone: {
+    epicSchema: S_epic_set_root_motion_op_source_root_bone,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.SetRootMotionOpSourceRootBone", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargetOpToolset] Set the root bone for the source. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_set_root_motion_op_target_pelvis_bone: {
+    epicSchema: S_epic_set_root_motion_op_target_pelvis_bone,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.SetRootMotionOpTargetPelvisBone", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargetOpToolset] Set the pelvis bone for the target. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_set_root_motion_op_target_root_bone: {
+    epicSchema: S_epic_set_root_motion_op_target_root_bone,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.SetRootMotionOpTargetRootBone", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargetOpToolset] Set the root bone for the target. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_set_root_offset_in_retarget_pose: {
+    epicSchema: S_epic_set_root_offset_in_retarget_pose,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.SetRootOffsetInRetargetPose", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargeterToolset] Set the translation offset on the retarget pelvis bone for the current retarget pose. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_set_rotation_offset_for_retarget_pose_bone: {
+    epicSchema: S_epic_set_rotation_offset_for_retarget_pose_bone,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.SetRotationOffsetForRetargetPoseBone", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargeterToolset] Set a delta rotation for a given bone in the current retarget pose. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_set_rotator: {
     epicSchema: S_epic_set_rotator,
     epicTool: { toolset: "animation_toolset.toolsets.controlrig_sequencer.SequencerControlRigTools", name: "animation_toolset.toolsets.controlrig_sequencer.SequencerControlRigTools.set_rotator", engines: ["5.8"] },
     ...bp("mutate", "[Epic animation_toolset.toolsets.controlrig_sequencer.SequencerControlRigTools] Set a rotator control value at a specific frame. Available on UE 5.8; absent from UE 5.9.", "epic_call_tool"),
+  },
+  epic_set_run_ikrig_op_ikrig: {
+    epicSchema: S_epic_set_run_ikrig_op_ikrig,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.SetRunIKRigOpIKRig", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargetOpToolset] Set the target IK Rig this op runs. As with the editor's Assign IK Rig, the op remaps its chains and regenerates its chain settings for the new rig, then its child ops update their chain settings to match. SetSettings() leaves the IK Rig alone, since changing it requires the op to reinitialize. In the editor, it also raises, and changes nothing, if the editor's asset reference filter does not let the retargeter reference the IK Rig. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_set_run_ikrig_op_settings: {
+    epicSchema: S_epic_set_run_ikrig_op_settings,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.SetRunIKRigOpSettings", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargetOpToolset] Set the op settings. Input is a custom struct type for this op. Applies every setting the op takes while it runs, and raises a script error naming any requested setting it could not apply (a chain entry for a chain the op does not have, or a field that has its own function on this controller); the other settings are still applied. In the editor, it raises a script error, and changes nothing, if the settings change the op's IK Rig to one the editor's asset reference filter does not let the retargeter reference (settings that keep the op's IK Rig are not checked). Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_set_safe_frame_size: {
     epicSchema: S_epic_set_safe_frame_size,
@@ -5667,6 +7447,16 @@ export const actions: Record<string, ActionSpec> = {
     epicSchema: S_epic_set_scale,
     epicTool: { toolset: "animation_toolset.toolsets.controlrig_sequencer.SequencerControlRigTools", name: "animation_toolset.toolsets.controlrig_sequencer.SequencerControlRigTools.set_scale", engines: ["5.8"] },
     ...bp("mutate", "[Epic animation_toolset.toolsets.controlrig_sequencer.SequencerControlRigTools] Set a scale control value at a specific frame. Available on UE 5.8; absent from UE 5.9.", "epic_call_tool"),
+  },
+  epic_set_scale_goals_op_settings: {
+    epicSchema: S_epic_set_scale_goals_op_settings,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.SetScaleGoalsOpSettings", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargetOpToolset] Set the op settings. Input is a custom struct type for this op. Applies every setting the op takes while it runs, and raises a script error naming any requested setting it could not apply (a chain entry for a chain the op does not have, or a field that has its own function on this controller); the other settings are still applied. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_set_scale_source_op_settings: {
+    epicSchema: S_epic_set_scale_source_op_settings,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.SetScaleSourceOpSettings", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargetOpToolset] Set the op settings. Input is a custom struct type for this op. Applies every setting the op takes while it runs, and raises a script error naming any requested setting it could not apply (a chain entry for a chain the op does not have, or a field that has its own function on this controller); the other settings are still applied. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_set_section_animation: {
     epicSchema: S_epic_set_section_animation,
@@ -5703,6 +7493,11 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "animation_toolset.toolsets.sequencer.SequencerTools", name: "animation_toolset.toolsets.sequencer.SequencerTools.set_section_end_bounded", engines: ["5.8"] },
     ...bp("mutate", "[Epic animation_toolset.toolsets.sequencer.SequencerTools] Set whether the section end frame is bounded or infinite. Available on UE 5.8; absent from UE 5.9.", "epic_call_tool"),
   },
+  epic_set_section_material_slot: {
+    epicSchema: S_epic_set_section_material_slot,
+    epicTool: { toolset: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem", name: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.SetSectionMaterialSlot", engines: ["5.9"] },
+    ...bp("mutate", "[Epic SkeletalMeshEditor.SkeletalMeshEditorSubsystem] SetSectionMaterialSlot Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_set_section_play_rate: {
     epicSchema: S_epic_set_section_play_rate,
     epicTool: { toolset: "SequencerScripting.MovieSceneTimeWarpExtensions", name: "SequencerScripting.MovieSceneTimeWarpExtensions.SetSectionPlayRate", engines: ["5.9"] },
@@ -5728,10 +7523,20 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "SequencerScripting.MovieSceneSectionExtensions", name: "SequencerScripting.MovieSceneSectionExtensions.SetSectionRowIndex", engines: ["5.9"] },
     ...bp("mutate", "[Epic SequencerScripting.MovieSceneSectionExtensions] Set the zero-based track row. A negative row is invalid, and so is any row but 0 on a track that does not support multiple rows. The owning track may also refuse a row, for example an animation mixer layer that holds a child track; the section then stays where it was and an error is raised. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_set_section_settings: {
+    epicSchema: S_epic_set_section_settings,
+    epicTool: { toolset: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem", name: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.SetSectionSettings", engines: ["5.9"] },
+    ...bp("mutate", "[Epic SkeletalMeshEditor.SkeletalMeshEditorSubsystem] Sets the settings of a section, e.g. edited from the ones ListSections returns. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_set_section_start_bounded: {
     epicSchema: S_epic_set_section_start_bounded,
     epicTool: { toolset: "animation_toolset.toolsets.sequencer.SequencerTools", name: "animation_toolset.toolsets.sequencer.SequencerTools.set_section_start_bounded", engines: ["5.8"] },
     ...bp("mutate", "[Epic animation_toolset.toolsets.sequencer.SequencerTools] Set whether the section start frame is bounded or infinite. Available on UE 5.8; absent from UE 5.9.", "epic_call_tool"),
+  },
+  epic_set_selected_bones: {
+    epicSchema: S_epic_set_selected_bones,
+    epicTool: { toolset: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem", name: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.SetSelectedBones", engines: ["5.9"] },
+    ...bp("mutate", "[Epic SkeletalMeshEditor.SkeletalMeshEditorSubsystem] Selects bones in the Skeletal Mesh Editor the mesh is open in, replacing the selection. Raises if the mesh is not open in one. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_set_selection_range: {
     epicSchema: S_epic_set_selection_range,
@@ -5778,6 +7583,11 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "animation_toolset.toolsets.sequencer.SequencerTools", name: "animation_toolset.toolsets.sequencer.SequencerTools.set_sequence_locked", engines: ["5.8"] },
     ...bp("mutate", "[Epic animation_toolset.toolsets.sequencer.SequencerTools] Lock or unlock the current sequence and its descendants. Available on UE 5.8; absent from UE 5.9.", "epic_call_tool"),
   },
+  epic_set_set_transform_solver_settings: {
+    epicSchema: S_epic_set_set_transform_solver_settings,
+    epicTool: { toolset: "IKRigEditor.IKRigSolverToolset", name: "IKRigEditor.IKRigSolverToolset.SetSetTransformSolverSettings", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRigSolverToolset] Set the solver settings. Input is a custom struct type for this solver. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_set_show_curve: {
     epicSchema: S_epic_set_show_curve,
     epicTool: { toolset: "SequencerScripting.MovieSceneSectionExtensions", name: "SequencerScripting.MovieSceneSectionExtensions.SetShowCurve", engines: ["5.9"] },
@@ -5788,25 +7598,90 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "SequencerScripting.MovieSceneSectionExtensions", name: "SequencerScripting.MovieSceneSectionExtensions.SetSkeletalAnimation", engines: ["5.9"] },
     ...bp("mutate", "[Epic SequencerScripting.MovieSceneSectionExtensions] Assign an animation asset by content path to a skeletal animation section. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_set_skeletal_mesh: {
+    epicSchema: S_epic_set_skeletal_mesh,
+    epicTool: { toolset: "IKRigEditor.IKRigToolset", name: "IKRigEditor.IKRigToolset.SetSkeletalMesh", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRigToolset] Sets the preview mesh to use. Loads the hierarchy into the asset's IKRigSkeleton. Returns true if the mesh was able to be set. False if it was incompatible for any reason. Raises a script error, and changes nothing, if the editor's asset reference filter does not let this IK Rig reference the mesh (the asset pickers in the editor would not offer it), or, while a filter is bound, if called on another thread than the game thread. Passing None, or the IK Rig's own preview mesh (to rebuild its hierarchy from the mesh), is always allowed by that filter. It also raises, and changes nothing, if the mesh is not available. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_set_socket_bone: {
+    epicSchema: S_epic_set_socket_bone,
+    epicTool: { toolset: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem", name: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.SetSocketBone", engines: ["5.9"] },
+    ...bp("mutate", "[Epic SkeletalMeshEditor.SkeletalMeshEditorSubsystem] Attaches a socket to another bone, keeping its transform relative to the bone. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_set_socket_name: {
+    epicSchema: S_epic_set_socket_name,
+    epicTool: { toolset: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem", name: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.SetSocketName", engines: ["5.9"] },
+    ...bp("mutate", "[Epic SkeletalMeshEditor.SkeletalMeshEditorSubsystem] Renames a socket, and the preview assets attached to it follow. A mesh socket overriding a skeleton socket is renamed with it. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_set_socket_properties: {
+    epicSchema: S_epic_set_socket_properties,
+    epicTool: { toolset: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem", name: "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.SetSocketProperties", engines: ["5.9"] },
+    ...bp("mutate", "[Epic SkeletalMeshEditor.SkeletalMeshEditorSubsystem] Sets properties GetSocketProperties lists, all or none. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_set_socket_transform: {
     epicSchema: S_epic_set_socket_transform,
     epicTool: { toolset: "editor_toolset.toolsets.skeletal_mesh.SkeletalMeshTools", name: "editor_toolset.toolsets.skeletal_mesh.SkeletalMeshTools.set_socket_transform", engines: ["5.8"], successors: [{ toolset: "EditorToolset.SkeletalMeshToolset", name: "EditorToolset.SkeletalMeshToolset.SetSocketTransform", engines: ["5.9"], schema: S_epic_set_socket_transform__1, rename: {"socket_name":"socketName"} }] },
     ...bp("mutate", "[Epic editor_toolset.toolsets.skeletal_mesh.SkeletalMeshTools] Sets the local transform of a socket relative to its parent bone. On UE 5.9 it calls EditorToolset.SkeletalMeshToolset.SetSocketTransform.", "epic_call_tool"),
+  },
+  epic_set_solver_enabled: {
+    epicSchema: S_epic_set_solver_enabled,
+    epicTool: { toolset: "IKRigEditor.IKRigToolset", name: "IKRigEditor.IKRigToolset.SetSolverEnabled", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRigToolset] Set enabled/disabled status of the given solver. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_set_sorting_order: {
     epicSchema: S_epic_set_sorting_order,
     epicTool: { toolset: "SequencerScripting.MovieSceneFolderExtensions", name: "SequencerScripting.MovieSceneFolderExtensions.SetSortingOrder", engines: ["5.9"] },
     ...bp("mutate", "[Epic SequencerScripting.MovieSceneFolderExtensions] Set the sorting order of the given folder. Siblings that each have a custom order sort by it, with higher values further down the list. A sibling folder with a negative order compares by name instead. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_set_source_chain: {
+    epicSchema: S_epic_set_source_chain,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.SetSourceChain", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargeterToolset] Assign a source chain to the given target chain. Animation will be copied from the source to the target. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_set_space: {
     epicSchema: S_epic_set_space,
     epicTool: { toolset: "animation_toolset.toolsets.controlrig_sequencer.SequencerControlRigTools", name: "animation_toolset.toolsets.controlrig_sequencer.SequencerControlRigTools.set_space", engines: ["5.8"] },
     ...bp("mutate", "[Epic animation_toolset.toolsets.controlrig_sequencer.SequencerControlRigTools] Set the space for a Control Rig control at a given frame. Available on UE 5.8; absent from UE 5.9.", "epic_call_tool"),
   },
+  epic_set_speed_planting_op_settings: {
+    epicSchema: S_epic_set_speed_planting_op_settings,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.SetSpeedPlantingOpSettings", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargetOpToolset] Set the op settings. Input is a custom struct type for this op. Applies every setting the op takes while it runs, and raises a script error naming any requested setting it could not apply (a chain entry for a chain the op does not have, or a field that has its own function on this controller); the other settings are still applied. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_set_start_bone: {
+    epicSchema: S_epic_set_start_bone,
+    epicTool: { toolset: "IKRigEditor.IKRigToolset", name: "IKRigEditor.IKRigToolset.SetStartBone", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRigToolset] Set the root bone on a given solver. (not all solvers support root bones, checks CanSetStartBone() first) Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_set_start_frame_bounded: {
     epicSchema: S_epic_set_start_frame_bounded,
     epicTool: { toolset: "SequencerScripting.MovieSceneSectionExtensions", name: "SequencerScripting.MovieSceneSectionExtensions.SetStartFrameBounded", engines: ["5.9"] },
     ...bp("mutate", "[Epic SequencerScripting.MovieSceneSectionExtensions] Set start frame bounded Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_set_stretch_chain_op_ikrig: {
+    epicSchema: S_epic_set_stretch_chain_op_ikrig,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.SetStretchChainOpIKRig", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargetOpToolset] Set the target IK Rig this op stretches the chains of. As with the editor's Assign IK Rig, the op updates its chain list to the new rig's chains. SetSettings() leaves the IK Rig alone, since changing it requires the op to reinitialize. In the editor, it also raises, and changes nothing, if the editor's asset reference filter does not let the retargeter reference the IK Rig. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_set_stretch_chain_op_settings: {
+    epicSchema: S_epic_set_stretch_chain_op_settings,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.SetStretchChainOpSettings", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargetOpToolset] Set the op settings. Input is a custom struct type for this op. Applies every setting the op takes while it runs, and raises a script error naming any requested setting it could not apply (a chain entry for a chain the op does not have, or a field that has its own function on this controller); the other settings are still applied. In the editor, it raises a script error, and changes nothing, if the settings change the op's IK Rig to one the editor's asset reference filter does not let the retargeter reference (settings that keep the op's IK Rig are not checked). Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_set_stretch_limb_bone_settings: {
+    epicSchema: S_epic_set_stretch_limb_bone_settings,
+    epicTool: { toolset: "IKRigEditor.IKRigSolverToolset", name: "IKRigEditor.IKRigSolverToolset.SetStretchLimbBoneSettings", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRigSolverToolset] Apply settings to a given bone. Raises a script error, and changes nothing, if the bone has no settings on this solver (add them with the IK Rig controller's AddBoneSetting()). Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_set_stretch_limb_solver_settings: {
+    epicSchema: S_epic_set_stretch_limb_solver_settings,
+    epicTool: { toolset: "IKRigEditor.IKRigSolverToolset", name: "IKRigEditor.IKRigSolverToolset.SetStretchLimbSolverSettings", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRigSolverToolset] Set the solver settings. Input is a custom struct type for this solver. The start bone, end bone and goal are read only here: they follow the IK Rig controller's SetStartBone() and the goal connected to the solver. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_set_stride_warping_op_settings: {
+    epicSchema: S_epic_set_stride_warping_op_settings,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.SetStrideWarpingOpSettings", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargetOpToolset] Set the solver settings. Input is a custom struct type for this solver. Applies every setting the op takes while it runs, and raises a script error naming any requested setting it could not apply (a chain entry for a chain the op does not have, or a field that has its own function on this controller); the other settings are still applied. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_set_thumbnail_reference_offset: {
     epicSchema: S_epic_set_thumbnail_reference_offset,
@@ -5878,6 +7753,11 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "SequencerScripting.MovieSceneSectionExtensions", name: "SequencerScripting.MovieSceneSectionExtensions.SetTransformMask", engines: ["5.9"] },
     ...bp("mutate", "[Epic SequencerScripting.MovieSceneSectionExtensions] Set the channels a 3D transform section animates. Disabled channels keep their keys. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_set_variable_container_type: {
+    epicSchema: S_epic_set_variable_container_type,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.SetVariableContainerType", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargeterToolset] Make a variable hold one value, an array, a set or a map of values of its type, as the container picker in the Variables tab does. The variable keeps its value type; a map's values are of that type, and its keys of InMapKeyType. Bindings to properties of a type the variable can no longer bind to are removed. SetVariableValueType() makes the variable hold one value again, so set the value type first. Raises a script error, and changes nothing, if there is no variable with that name, InContainerType is not a container type, a set's value type or a map's key type cannot be hashed (Bool, Text, and structs without a hash), InMapKeyType is not a type, InMapKeyTypeObject does not suit InMapKeyType (as for SetVariableValueType()), or InMapKeyTypeObject is given for a container that is not a map. It also raises, and changes nothing, if InMapKeyTypeObject is not available, or the editor's asset reference filter does not let this retargeter reference it. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_set_variable_data_type: {
     epicSchema: S_epic_set_variable_data_type,
     epicTool: { toolset: "OptimusScripting.DeformerGraphScriptingSubsystem", name: "OptimusScripting.DeformerGraphScriptingSubsystem.SetVariableDataType", engines: ["5.9"] },
@@ -5885,8 +7765,18 @@ export const actions: Record<string, ActionSpec> = {
   },
   epic_set_variable_default_value: {
     epicSchema: S_epic_set_variable_default_value,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.SetVariableDefaultValue", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargeterToolset] Set the default value of a variable from text, in the form GetVariableDefaultValue() returns. Raises a script error, and changes nothing, if there is no variable with that name or the text is not a value of the variable's type. It also raises, and changes nothing, if the text holds an asset reference (directly, or nested in a struct, array, set or map), other than the one in the same place in the variable's value, that the editor's asset reference filter does not let this retargeter reference. A soft reference is judged by its path, without loading the asset, even when no asset is there. It also raises, and changes nothing, if the text names an asset that is not available; the paths in the text are judged before the text is read, so such an asset is not loaded. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_set_variable_default_value__deformer_graph_scripting_subsystem: {
+    epicSchema: S_epic_set_variable_default_value__deformer_graph_scripting_subsystem,
     epicTool: { toolset: "OptimusScripting.DeformerGraphScriptingSubsystem", name: "OptimusScripting.DeformerGraphScriptingSubsystem.SetVariableDefaultValue", engines: ["5.9"] },
     ...bp("mutate", "[Epic OptimusScripting.DeformerGraphScriptingSubsystem] SetVariableDefaultValue Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_set_variable_value_type: {
+    epicSchema: S_epic_set_variable_value_type,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.SetVariableValueType", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargeterToolset] Change the type of a variable, as picking a type in the Variables tab does. Bindings to properties of a type the variable can no longer bind to are removed. Raises a script error, and changes nothing, if there is no variable with that name, InValueType is None, or InValueTypeObject does not suit the type: Enum takes an enum, Struct a struct, Object, SoftObject, Class and SoftClass a class, and the other types take none. It also raises, and changes nothing, if the editor's asset reference filter does not let this retargeter reference InValueTypeObject; the type object the variable already has is not checked again. It raises too, and changes nothing, if InValueTypeObject is an asset (a user defined enum or struct, or a Blueprint class) that is not available. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_set_vector2d: {
     epicSchema: S_epic_set_vector2d,
@@ -5902,6 +7792,21 @@ export const actions: Record<string, ActionSpec> = {
     epicSchema: S_epic_set_view_range__movie_scene_sequence_extensions,
     epicTool: { toolset: "SequencerScripting.MovieSceneSequenceExtensions", name: "SequencerScripting.MovieSceneSequenceExtensions.SetViewRange", engines: ["5.9"] },
     ...bp("mutate", "[Epic SequencerScripting.MovieSceneSequenceExtensions] Set both view range bounds atomically in seconds. Requires finite bounds with start before end. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_set_viewport_selection_limited: {
+    epicSchema: S_epic_set_viewport_selection_limited,
+    epicTool: { toolset: "LevelSequenceEditor.LevelSequenceEditorSubsystem", name: "LevelSequenceEditor.LevelSequenceEditorSubsystem.SetViewportSelectionLimited", engines: ["5.9"] },
+    ...bp("mutate", "[Epic LevelSequenceEditor.LevelSequenceEditorSubsystem] Limit viewport selection to the objects the active Sequencer binds, or lift the limit, like its Limit Viewport Selection toggle. Raises when no level sequence is open in Sequencer, the sequence is hidden from scripting, or the host does not support limiting selection. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_set_weapon_goals_op_bone: {
+    epicSchema: S_epic_set_weapon_goals_op_bone,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.SetWeaponGoalsOpBone", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargetOpToolset] Set the bone the op uses for one of its weapon bones. The bones are setup data and stay constant once the op is running: SetSettings() and retarget profiles applied at runtime leave them alone, so set them here on the op in the retargeter asset. (A retarget profile applied before the retargeter initializes copies every setting, bones included.) The bone is not checked here; the op warns about missing bones when it initializes. Raises a script error, and changes nothing, if InWeaponBone is not one of the bones (Count). Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_set_weapon_goals_op_settings: {
+    epicSchema: S_epic_set_weapon_goals_op_settings,
+    epicTool: { toolset: "IKRigEditor.IKRetargetOpToolset", name: "IKRigEditor.IKRetargetOpToolset.SetWeaponGoalsOpSettings", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargetOpToolset] Set the op settings. Input is a custom struct type for this op. Applies every setting the op takes while it runs, and raises a script error naming any requested setting it could not apply (a chain entry for a chain the op does not have, or a field that has its own function on this controller); the other settings are still applied. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_set_work_range: {
     epicSchema: S_epic_set_work_range,
@@ -5953,6 +7858,11 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "ControlRigEditor.ControlRigSequencerEditorLibrary", name: "ControlRigEditor.ControlRigSequencerEditorLibrary.SmartReduceSection", engines: ["5.9"] },
     ...bp("mutate", "[Epic ControlRigEditor.ControlRigSequencerEditorLibrary] Perform the Smart Reduce filter over a Control Rig section in the level sequence open in Sequencer. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_snap_bone_to_ground: {
+    epicSchema: S_epic_snap_bone_to_ground,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.SnapBoneToGround", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRetargeterToolset] Moves the entire skeleton vertically until the specified bone is the same height off the ground as in the reference pose. Raises a script error, and leaves the current retarget pose unchanged, if the skeleton has no bone with that name. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_snap_control_rig: {
     epicSchema: S_epic_snap_control_rig,
     epicTool: { toolset: "animation_toolset.toolsets.controlrig_sequencer.SequencerControlRigTools", name: "animation_toolset.toolsets.controlrig_sequencer.SequencerControlRigTools.snap_control_rig", engines: ["5.8"] },
@@ -5967,6 +7877,11 @@ export const actions: Record<string, ActionSpec> = {
     epicSchema: S_epic_snap_control_rig_async,
     epicTool: { toolset: "ControlRigEditor.ControlRigSequencerEditorLibrary", name: "ControlRigEditor.ControlRigSequencerEditorLibrary.SnapControlRigAsync", engines: ["5.9"] },
     ...bp("mutate", "[Epic ControlRigEditor.ControlRigSequencerEditorLibrary] SnapControlRig as an async operation. See SnapControlRig for the parameters. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_solve_ikrig: {
+    epicSchema: S_epic_solve_ikrig,
+    epicTool: { toolset: "IKRigEditor.IKRetargetEvaluationToolset", name: "IKRigEditor.IKRetargetEvaluationToolset.SolveIKRig", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargetEvaluationToolset] Solve an IK Rig on a pose with the given goals, and return the solved pose. Each goal is matched to a goal of the IK Rig by name and used as given (position, rotation, alphas and spaces). Goals of the IK Rig that are not given keep the bone where the input pose has it (an additive offset of zero). World-space goals are brought into the mesh's component space with ComponentToWorld, the transform the mesh would have in the world. A goal's SourceBone cannot be set from script, so goals with TransformSource Bone are not supported here. Raises a script error, and returns an empty pose, if there is no IK Rig, there is no mesh or it has no skeleton, the IK Rig cannot run on the mesh (see UIKRigController::ValidateIKRig()), InputPose lacks a bone of the mesh, or a goal is not a goal of the IK Rig. Raises one, and reads nothing, if the IK Rig or the mesh is not available. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_sort_all_curve_editor_nodes: {
     epicSchema: S_epic_sort_all_curve_editor_nodes,
@@ -5983,6 +7898,11 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "LevelSequenceEditor.LevelSequenceEditorSubsystem", name: "LevelSequenceEditor.LevelSequenceEditorSubsystem.SortNodesByStartTime", engines: ["5.9"] },
     ...bp("mutate", "[Epic LevelSequenceEditor.LevelSequenceEditorSubsystem] Sort nodes among their siblings by the start of their earliest section, as the outliner's Sort by Start Time does, storing the result in their sorting orders. A folder in Nodes has its children sorted too. A node in Nodes with a descendant also in Nodes keeps its place, an unbounded section starts at its first key, and a node with no start, such as one with no sections or keys, counts as frame 0. Raises for a node that cannot be sorted, such as a channel row, and for a node under a binding, whose children keep their type and label order. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_sort_retarget_chains: {
+    epicSchema: S_epic_sort_retarget_chains,
+    epicTool: { toolset: "IKRigEditor.IKRigToolset", name: "IKRigEditor.IKRigToolset.SortRetargetChains", engines: ["5.9"] },
+    ...bp("mutate", "[Epic IKRigEditor.IKRigToolset] Sort the Chains from root to tip, based on the Start Bone of each Chain. This does not change how retargeting behaves. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_space_compensate: {
     epicSchema: S_epic_space_compensate,
     epicTool: { toolset: "ControlRigEditor.ControlRigSequencerEditorLibrary", name: "ControlRigEditor.ControlRigSequencerEditorLibrary.SpaceCompensate", engines: ["5.9"] },
@@ -5992,6 +7912,16 @@ export const actions: Record<string, ActionSpec> = {
     epicSchema: S_epic_space_compensate_all,
     epicTool: { toolset: "ControlRigEditor.ControlRigSequencerEditorLibrary", name: "ControlRigEditor.ControlRigSequencerEditorLibrary.SpaceCompensateAll", engines: ["5.9"] },
     ...bp("mutate", "[Epic ControlRigEditor.ControlRigSequencerEditorLibrary] Perform compensation for all spaces for the specified control rig Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_split_section: {
+    epicSchema: S_epic_split_section,
+    epicTool: { toolset: "SequencerScripting.MovieSceneSectionExtensions", name: "SequencerScripting.MovieSceneSectionExtensions.SplitSection", engines: ["5.9"] },
+    ...bp("mutate", "[Epic SequencerScripting.MovieSceneSectionExtensions] Split the section at a display-rate frame strictly inside its range and return the new section that starts there. Both parts keep every key unless bDeleteKeys is set, which drops the section's keys after Frame and the new section's keys before it, after each channel keys its value at Frame. Sections that carry an offset into their source, such as skeletal animation and sub-sequence sections, keep that offset in step. Raises when the section is open on either side or Frame is not strictly inside its range. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_swap_buffered_curves: {
+    epicSchema: S_epic_swap_buffered_curves,
+    epicTool: { toolset: "LevelSequenceEditor.LevelSequenceEditorSubsystem", name: "LevelSequenceEditor.LevelSequenceEditorSubsystem.SwapBufferedCurves", engines: ["5.9"] },
+    ...bp("mutate", "[Epic LevelSequenceEditor.LevelSequenceEditorSubsystem] Apply the buffered curves as ApplyBufferedCurves does, and buffer each selected curve's previous keys Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_tag_binding: {
     epicSchema: S_epic_tag_binding,
@@ -6027,6 +7957,11 @@ export const actions: Record<string, ActionSpec> = {
     epicSchema: S_epic_transform_controls_about_pivot_async,
     epicTool: { toolset: "ControlRigEditor.ControlRigSequencerEditorLibrary", name: "ControlRigEditor.ControlRigSequencerEditorLibrary.TransformControlsAboutPivotAsync", engines: ["5.9"] },
     ...bp("mutate", "[Epic ControlRigEditor.ControlRigSequencerEditorLibrary] TransformControlsAboutPivot as an async operation. See TransformControlsAboutPivot for the parameters. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_trim_section: {
+    epicSchema: S_epic_trim_section,
+    epicTool: { toolset: "SequencerScripting.MovieSceneSectionExtensions", name: "SequencerScripting.MovieSceneSectionExtensions.TrimSection", engines: ["5.9"] },
+    ...bp("mutate", "[Epic SequencerScripting.MovieSceneSectionExtensions] Move the section's start (bTrimLeft) or exclusive end to a display-rate frame inside its range. Keys on the trimmed side of Frame are kept unless bDeleteKeys is set, which drops them after each channel keys its value at Frame. Sections that carry an offset into their source, such as skeletal animation and sub-sequence sections, keep that offset in step. Raises when the section is open on either side, Frame is outside its range, or an end trim at its start would leave it empty. Open a bound or move it past the range with SetStartFrame, SetEndFrame or the bounded setters instead. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_tween_control_rig: {
     epicSchema: S_epic_tween_control_rig,
@@ -6078,6 +8013,16 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "ControlRigEditor.ControlRigSequencerEditorLibrary", name: "ControlRigEditor.ControlRigSequencerEditorLibrary.UpdateControlRigPoseAsset", engines: ["5.9"] },
     ...bp("mutate", "[Epic ControlRigEditor.ControlRigSequencerEditorLibrary] Replace a pose asset's pose with a Control Rig's current values, as the Pose Library's Update Pose does. Raises a script error if the pose asset or Control Rig is null, or bUseAllControls is false and no control is selected. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_validate_ikrig: {
+    epicSchema: S_epic_validate_ikrig,
+    epicTool: { toolset: "IKRigEditor.IKRigToolset", name: "IKRigEditor.IKRigToolset.ValidateIKRig", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRigToolset] Check whether the IK Rig can run on a skeletal mesh, and if not why, by setting it up the way the IK Rig editor and the animation nodes do. The report has the errors and warnings that setup logs (the ones the IK Rig editor shows in its output log), plus a warning when the IK Rig has retarget chains but no retarget root, and an error for each solver whose type no longer exists (the rig is not set up while it has one). Problems with the IK Rig are returned in the report and raise no script error. SkeletalMesh is the mesh to check against; if it is null, the IK Rig's own skeletal mesh is used (see GetSkeletalMesh()). Raises a script error, and returns a report that is not valid and has the reason as its error, if that mesh is not available. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_validate_retargeter: {
+    epicSchema: S_epic_validate_retargeter,
+    epicTool: { toolset: "IKRigEditor.IKRetargeterToolset", name: "IKRigEditor.IKRetargeterToolset.ValidateRetargeter", engines: ["5.9"] },
+    ...bp("read", "[Epic IKRigEditor.IKRetargeterToolset] Check whether the retargeter can retarget between two skeletal meshes, and if not why, by setting it up the way the IK Retarget editor, the animation nodes and the batch retarget do. The report has the errors and warnings that setup logs (the ones the IK Retarget editor shows in its output log), the enabled ops that could not be set up, and whether any enabled op is ready to run. An op whose type no longer exists, or an IK Rig that a Run IK Rig op runs with a solver whose type no longer exists, is an error, and the retargeter is not set up while there is one. It checks the asset's own settings: override sets that a caller applies at runtime are not taken into account. Problems with the retargeter are returned in the report and raise no script error. The asset is not changed. It raises a script error, and returns a report that is not ready and has the reason as its error, if an asset the check would read is not available: the meshes, the retargeter's IK Rigs and their preview meshes, or the IK Rig of an op. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_validate_sequence: {
     epicSchema: S_epic_validate_sequence,
     epicTool: { toolset: "SequenceValidator.SequenceValidatorSubsystem", name: "SequenceValidator.SequenceValidatorSubsystem.ValidateSequence", engines: ["5.9"] },
@@ -6087,6 +8032,11 @@ export const actions: Record<string, ActionSpec> = {
     epicSchema: S_epic_wait_for_evaluation_async,
     epicTool: { toolset: "LevelSequenceEditor.LevelSequenceEditorSubsystem", name: "LevelSequenceEditor.LevelSequenceEditorSubsystem.WaitForEvaluationAsync", engines: ["5.9"] },
     ...bp("mutate", "[Epic LevelSequenceEditor.LevelSequenceEditorSubsystem] Wait for a complete editor world tick after this call. TimeoutSeconds must be positive. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_write: {
+    epicSchema: S_epic_write,
+    epicTool: { toolset: "AnimBlueprintToolset.AnimBlueprintDslToolset", name: "AnimBlueprintToolset.AnimBlueprintDslToolset.Write", engines: ["5.9"] },
+    ...bp("mutate", "[Epic AnimBlueprintToolset.AnimBlueprintDslToolset] Transactionally applies a DSL document and returns its canonical form and a new revision. A failure leaves the asset unchanged. Use Write for a complete document or a large structural change. Use Edit for a targeted change that can be expressed as exact replacements against text you just read. Top-level entries use upsert semantics: omitted entries remain and produce a warning. Entries cannot be deleted here. Dsl is omitted when bDslOmitted is true because the submitted document is already canonical. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_zero_transforms: {
     epicSchema: S_epic_zero_transforms,
@@ -6121,35 +8071,44 @@ export const schema: Record<string, z.ZodType> = {
   animStartRange: z.record(z.string(), z.unknown()).optional().describe("First frame of the anim sequence to load, in the anim sequence's own frames; used if bUseCustomAnimRange is true"),
   ascii: z.boolean().optional(),
   asset_name: z.string().optional(),
-  assetName: z.string().optional().describe("The asset name"),
+  assetName: z.string().optional().describe("Name of the new asset, or empty for the menu's default"),
   assetOrClassPath: z.string().optional().describe("A Control Rig asset path (\"/Game/Rigs/CR_Body\" or \"/Game/Rigs/CR_Body.CR_Body\"), or a Control Rig class path (\"/Script/ControlRig.FKControlRig\" or \"/Game/Rigs/…"),
-  assetPath: z.string().optional().describe("Path of the new asset, e.g. \"/Game/Deformers/DG_Inflate\". Virtual paths are accepted."),
+  assetPath: z.string().optional().describe("Content-browser path to the Animation Blueprint."),
   attachment: z.string().optional().describe("Control name for a Control Rig, or optional socket name for a component or actor"),
   atTimes: z.array(z.unknown()).optional().describe("The times to key"),
+  autoMapType: z.string().optional().describe("an enum specifying the type of mapping to perform (ie, Exact, Fuzzy or Clear)"),
   bActive: z.boolean().optional().describe("Whether or not it's active"),
+  bActiveByDefault: z.boolean().optional(),
   bAdd: z.boolean().optional().describe("Add to the current selection instead of replacing it"),
   bAddIfDoesNotExist: z.boolean().optional().describe("If it doesn't exist create it"),
   bAdditive: z.boolean().optional().describe("Blend the pose on top of the current values"),
   bAddToExistingLayers: z.boolean().optional().describe("If a layer with the same name exists, add to it if true, otherwise create a new layer with a number added to the name"),
+  bAddToSkeleton: z.boolean().optional().describe("Whether the socket belongs to the skeleton, and so to every mesh using it, rather than to the mesh."),
   bakeInterval: z.record(z.string(), z.unknown()).optional().describe("The interval, in display-rate frames, between baked keys; must be at least 1"),
   bAlreadySelected: z.boolean().optional().describe("If true, only select on the Control Rigs that already have a selected control, as the Select All Controls command does"),
+  bAssign: z.boolean().optional().describe("Whether the mesh uses the new physics asset."),
   bAutoArrangeSections: z.boolean().optional(),
   bCallInEditor: z.boolean().optional().describe("When true, the event will also fire during editor scrub (matches the CustomEvent's CallInEditor flag). Payload parameters: this entry point supplies no payload…"),
   bCanBlend: z.boolean().optional(),
   bClearSelection: z.boolean().optional().describe("Whether to clear the current selection first"),
   bCompensate: z.boolean().optional().describe("If true re-key the child to keep its world transform, if false leave its keys as they are"),
+  bComponentSpace: z.boolean().optional().describe("Whether the transform is relative to the root of the mesh, rather than to the parent bone."),
   bCreateIfNeeded: z.boolean().optional().describe("Create the channel if it doesn't exist"),
   bCreateLink: z.boolean().optional().describe("If true will create a link between the animation sequence and the level sequence"),
   bCreatePhysicsAsset: z.boolean().optional().describe("When true, create a PhysicsAsset bound to the imported mesh's skeleton."),
   bDeactivated: z.boolean().optional(),
+  bDeleteKeys: z.boolean().optional(),
   bDescending: z.boolean().optional(),
   bEnabled: z.boolean().optional(),
+  bExclude: z.boolean().optional(),
   bExpanded: z.boolean().optional(),
+  bForceRemap: z.boolean().optional().describe("if false, will only remap those mappings that unset/None"),
   bHidden: z.boolean().optional(),
   bImportAnimations: z.boolean().optional().describe("When true, create AnimSequence assets for any animations contained in the file."),
   bImportMaterials: z.boolean().optional().describe("When true, create Material assets for any materials referenced in the file. When false, the imported mesh has no materials assigned."),
   bImportTextures: z.boolean().optional().describe("When true, create Texture2D assets for any textures referenced by the imported materials. Only effective when bImportMaterials is true."),
   bIncludeChannels: z.boolean().optional().describe("Include channels in addition to parent controls"),
+  bIncludePositions: z.boolean().optional().describe("Include :!pos metadata for every node in the output."),
   binding: z.record(z.string(), z.unknown()).optional().describe("The MovieSceneBindingProxy whose backing binding is a MovieSceneReplaceableDirectorBlueprintBinding (or a custom-binding variant carrying a FMovieSceneDynamicB…"),
   binding_type_class: z.string().optional(),
   bindingName: z.string().optional().describe("Made unique if needed."),
@@ -6158,6 +8117,7 @@ export const schema: Record<string, z.ZodType> = {
   bInLocked: z.boolean().optional(),
   bInShowCurve: z.boolean().optional(),
   bIsBounded: z.boolean().optional().describe("Whether to reset the upper bound to the playback end (or zero), or open it."),
+  bIsEnabled: z.boolean().optional().describe("if true, turns the op On, else Off"),
   bIsLayeredControlRig: z.boolean().optional().describe("Create a layered (additive) rig; requires the rig to have a backwards solve event, or to be an FK rig"),
   bIsolate: z.boolean().optional().describe("True to isolate, false to un-isolate"),
   bIsolated: z.boolean().optional(),
@@ -6170,6 +8130,7 @@ export const schema: Record<string, z.ZodType> = {
   blenderSystem: z.union([z.string(), z.record(z.string(), z.unknown())]).optional(),
   blendOperation: z.string().optional().describe("The operation to perform"),
   blendValue: z.number().optional().describe("0 keeps the current values, 1 pastes the pose"),
+  bLimited: z.boolean().optional(),
   bLock: z.boolean().optional(),
   bLocked: z.boolean().optional(),
   bMaintainOffset: z.boolean().optional().describe("Whether to maintain offset between child and parent when setting the constraint"),
@@ -6177,6 +8138,9 @@ export const schema: Record<string, z.ZodType> = {
   bMuted: z.boolean().optional(),
   bone_name: z.string().optional(),
   boneName: z.string().optional().describe("The name of the bone to attach the socket to."),
+  boneNames: z.array(z.unknown()).optional().describe("The bones to reset, all of them if empty."),
+  bonesToAlign: z.array(z.unknown()).optional().describe("The array of bone names to align; bones not in mapped chains are ignored"),
+  bonesToReset: z.array(z.unknown()).optional().describe("The array of bone names to reset; if empty, resets all bones to the reference pose"),
   bOntoSelectedControls: z.boolean().optional().describe("if true will only load onto selected controls on the Control Rig, otherwise will load onto all controls that aren't masked out"),
   bOpen: z.boolean().optional().describe("Open (true) or close (false) it"),
   bounded: z.boolean().optional(),
@@ -6184,6 +8148,7 @@ export const schema: Record<string, z.ZodType> = {
   bPin: z.boolean().optional(),
   bPinned: z.boolean().optional(),
   bReduceKeys: z.boolean().optional().describe("If true do key reduction based upon Tolerance, if false don't"),
+  bRelative: z.boolean().optional().describe("Paste relative to the last selected control instead of at the saved world transforms"),
   bReplaceExisting: z.boolean().optional().describe("Overwrite existing assets the import would produce instead of failing."),
   bResetControls: z.boolean().optional().describe("If true will reset all controls to initial value on every frame"),
   bSave: z.boolean().optional().describe("Save the imported assets; otherwise they are left unsaved."),
@@ -6199,14 +8164,17 @@ export const schema: Record<string, z.ZodType> = {
   bSupportAtomic: z.boolean().optional().describe("Allow atomic writes when the data type supports them."),
   bSupportRead: z.boolean().optional().describe("Let the kernel read the output too."),
   bToggle: z.boolean().optional().describe("Toggle each item's selection instead of setting it"),
+  bTrimLeft: z.boolean().optional(),
   bUseAllControls: z.boolean().optional().describe("Store every animatable control instead of only the selected ones"),
   bUseCustomAnimRange: z.boolean().optional().describe("If true we will load in a specific animation range from the anim sequence"),
   bUseViewportSelection: z.boolean().optional().describe("True to act on the viewport selection"),
   bVisible: z.boolean().optional().describe("Whether its controls are visible"),
   bWholePose: z.boolean().optional().describe("Save every control of the selected controls' rig, or the selected actor's rig, instead of only the selected controls"),
+  bWorldSpace: z.boolean().optional().describe("Whether the transform is in world space, rather than relative to the parent bone."),
   camera_binding_id: z.string().optional(),
   cameraBinding: z.record(z.string(), z.unknown()).optional(),
   category: z.string().optional().describe("Category ListNodeTypes lists the function under."),
+  chainName: z.string().optional(),
   channel: z.record(z.string(), z.unknown()).optional(),
   channel_name: z.string().optional(),
   channelName: z.string().optional(),
@@ -6228,6 +8196,7 @@ export const schema: Record<string, z.ZodType> = {
   componentName: z.string().optional(),
   componentOrSocketName: z.string().optional().describe("A component, socket or bone of SpaceActor; None, or a name that does not resolve, uses its root component"),
   componentSource: z.string().optional().describe("Name from ListComponentSources."),
+  componentToWorld: z.record(z.string(), z.unknown()).optional().describe("The world transform of the mesh, used to bring World-space goals into component space (identity by default)."),
   condition_class: z.string().optional(),
   conditionClass: z.union([z.string(), z.record(z.string(), z.unknown())]).optional(),
   conditionHost: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("A UMovieSceneSection or UMovieSceneTrack to gate."),
@@ -6249,6 +8218,7 @@ export const schema: Record<string, z.ZodType> = {
   creationTime: z.string().optional().describe("Key the constraint active at the current time, from the start of the sequence, or with no keys so it is always active"),
   culture: z.string().optional(),
   currentName: z.string().optional(),
+  currentPose: z.string().optional().describe("The name of the retarget pose to set as current"),
   customBindingType: z.union([z.string(), z.record(z.string(), z.unknown())]).optional(),
   dataDomain: z.string().optional().describe("\"\" for a parameter, which only inputs can be."),
   dataType: z.string().optional(),
@@ -6263,11 +8233,14 @@ export const schema: Record<string, z.ZodType> = {
   direction: z.string().optional().describe("\"Input\" or \"Output\"."),
   display_name: z.string().optional(),
   displayRate: z.record(z.string(), z.unknown()).optional().describe("The display rate that this sequence is displayed as"),
+  dsl: z.string().optional().describe("Complete DSL document to apply to the selected scope."),
   duration: z.number().optional(),
+  edits: z.array(z.unknown()).optional().describe("Ordered list of text replacements to apply."),
   element_type: z.string().optional().describe("Type of element to create: \"bone\" or \"null\"."),
   enabled: z.boolean().optional(),
   end_frame: z.number().optional(),
   end_seconds: z.number().optional(),
+  endBoneName: z.string().optional(),
   endFrame: z.unknown().optional().describe("End of the snap"),
   endTimeInSeconds: z.number().optional(),
   enum_class_path: z.string().optional(),
@@ -6282,7 +8255,10 @@ export const schema: Record<string, z.ZodType> = {
   exportOptions: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("Export options for creating an animation sequence"),
   fbx_file_path: z.string().optional(),
   filenameFormat: z.string().optional().describe("Filename pattern recorded for each shot's referenced movie file. A value other than \"{shot_name}\" adds a warning message to the log, since that is the only for…"),
+  filePath: z.string().optional().describe("The file to import, on disk."),
   filter: z.string().optional().describe("Case-insensitive text matched against the type, display name and category. Empty lists everything."),
+  filterClass: z.union([z.string(), z.record(z.string(), z.unknown())]).optional(),
+  filterSettings: z.record(z.string(), z.unknown()).optional(),
   filterText: z.string().optional(),
   flag: z.string().optional(),
   folder: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("Represents a reference to a UObject or UClass."),
@@ -6292,9 +8268,13 @@ export const schema: Record<string, z.ZodType> = {
   folderToAdd: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("The child folder to be added"),
   folderToRemove: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("The child folder to be removed"),
   frame: z.unknown().optional().describe("Display-rate frame on the section where the event key is placed."),
+  frameIndex: z.number().optional().describe("The frame of the animation to retarget, from 0."),
   frameName: z.string().optional(),
   frames: z.unknown().optional().describe("The frames to bake, if the array is empty it will use the active time ranges of the constraint to determine where it should bake"),
   functionName: z.string().optional().describe("Reflected UFUNCTION name on BoundObject's class (e.g. \"SetActorScale3D\"), NOT the spaced Blueprint-editor display name. CreateQuickBinding resolves it via UCla…"),
+  goalName: z.string().optional(),
+  goals: z.array(z.unknown()).optional().describe("The goals to solve for, by name (may be empty)."),
+  goalToRemove: z.string().optional(),
   graph: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("The graph to add the event to."),
   graph_name: z.string().optional().describe("Name of the graph (e.g., \"RigVMModel\")."),
   graphName: z.string().optional().describe("Name of a trigger graph. Ignored for \"Setup\"."),
@@ -6307,6 +8287,7 @@ export const schema: Record<string, z.ZodType> = {
   height: z.number().optional(),
   hide: z.boolean().optional(),
   id: z.string().optional().describe("The set to add to"),
+  iKRig: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("The IK Rig to solve."),
   import_animations: z.boolean().optional(),
   import_file_path: z.string().optional(),
   import_materials: z.boolean().optional(),
@@ -6317,18 +8298,25 @@ export const schema: Record<string, z.ZodType> = {
   inAnimSequence: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("Animation asset to inspect."),
   inAnimSequences: z.array(z.unknown()).optional().describe("The anim sequences to link, one per binding in the same order. Must be the same length as InBindings, and each entry must be compatible with the skeleton of it…"),
   inApplyMode: z.string().optional().describe("Set the EControlRigFKRigExecuteMode mode (Replace, Additive or Direct)"),
+  inAssetName: z.string().optional().describe("the name of the new IK Rig; the script raises if an asset of that name is already in the folder"),
   inBinding: z.record(z.string(), z.unknown()).optional().describe("The binding (actor binding) whose Control Rig components get tracks"),
   inBindings: z.array(z.unknown()).optional().describe("The bindings to configure for auto-baking"),
   inBlendType: z.string().optional(),
+  inBoneName: z.string().optional().describe("the name of the bone to use for it"),
+  inBoneToCopyFrom: z.string().optional().describe("the name of the bone to copy animation from"),
+  inBoneToCopyTo: z.string().optional().describe("the bone the pair applies animation to (the key in GetAllBonePairs())"),
   inChild: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("The handle to the transformable to be constrained"),
+  inChildOpName: z.string().optional().describe("the op to be parented"),
   inClockSource: z.string().optional().describe("The clock source to set for this sequence"),
   include_channels: z.boolean().optional(),
   inCompletionMode: z.string().optional(),
   inConstraint: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("The transform constraint to compensate"),
+  inContainerType: z.string().optional().describe("None for one value, Array, Set or Map."),
   inControlName: z.string().optional().describe("The name of the existing Vector type control"),
   inControlNames: z.array(z.unknown()).optional().describe("The name of the Controls to bake"),
   inControlRig: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("ControlRig to bake"),
   inControlRigTrack: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("ControlRigTrack to replace"),
+  inCurveName: z.string().optional().describe("The name of the curve to bind."),
   inDefaultValue: z.number().optional(),
   index: z.number().optional().describe("The index of the anim layer"),
   indices: z.array(z.unknown()).optional().describe("The indices to merge"),
@@ -6339,37 +8327,72 @@ export const schema: Record<string, z.ZodType> = {
   inFolderColor: z.record(z.string(), z.unknown()).optional().describe("The new display color for the folder"),
   inFolderName: z.string().optional().describe("The new name for the folder"),
   inFrame: z.record(z.string(), z.unknown()).optional().describe("Time to set the value"),
+  inGoalName: z.string().optional().describe("the name of the goal to get settings for"),
+  inIKRetargetOpType: z.string().optional(),
+  inIKRig: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("the IK Rig asset to assign"),
+  inIKRigSolverType: z.string().optional(),
   inImportFBXSettings: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("Settings that control the import."),
   inImportFilename: z.string().optional().describe("Path to an existing FBX file to import from."),
   inInterpolation: z.string().optional(),
   initial: z.boolean().optional().describe("If True, returns the initial (setup) transform."),
   inLabel: z.string().optional(),
   inLevelSequence: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("Level sequence to inspect."),
-  inName: z.string().optional().describe("The name for this track"),
+  inMapKeyType: z.string().optional().describe("The type of a map's keys (Name unless given). Only a map has keys, so the other containers do not use it."),
+  inMapKeyTypeObject: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("The enum, struct or class that completes a map's key type, if it needs one."),
+  inName: z.string().optional().describe("the new name to use"),
   inNewControlNames: z.array(z.unknown()).optional().describe("The name of the new Control Rig Channels"),
+  inNewName: z.string().optional().describe("The new name."),
   inNewTime: z.record(z.string(), z.unknown()).optional().describe("New time for the constraint key"),
   inNumChannelsUsed: z.number().optional().describe("The number of channels to use for this track: 2, 3 or 4"),
   inObjectBinding: z.record(z.string(), z.unknown()).optional().describe("The binding to add. Only its GUID is stored; a supplied sequence must be accessible."),
   inOldControlNames: z.array(z.unknown()).optional().describe("The name of the old Control Rig Control Channels to change. Will be replaced by the corresponding name in the InNewControlNames array"),
+  inOpIndex: z.number().optional().describe("the index of the op to get the name of"),
+  inOpName: z.string().optional().describe("if specified, will auto-map only the chain mapping in the specified op, otherwise applies to all ops"),
+  inOpToMoveIndex: z.number().optional(),
+  inOtherIKRig: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("the IK Rig to compare it with, for example the one a generated script made"),
+  inOtherRetargeter: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("the IK Retargeter to compare it with, for example the one a generated script made"),
+  inOverrideSetName: z.string().optional().describe("The name of the new set."),
+  inPackagePath: z.string().optional().describe("the folder the script creates the new IK Rig in, for example \"/Game/Rebuilt\""),
   inParams: z.record(z.string(), z.unknown()).optional(),
   inParent: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("The handle to the parent of the constraint"),
+  inParentName: z.string().optional().describe("The new parent name or NAME_None."),
+  inParentOpName: z.string().optional().describe("the name of the op to parent to"),
   inPostRollFrames: z.number().optional(),
   inPreRollFrames: z.number().optional(),
+  inPreviewMesh: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("a skeletal mesh asset to use as the preview mesh in the retarget editor (may be used on other meshes at runtime)"),
   inPropertyName: z.string().optional().describe("The property name"),
-  inPropertyPath: z.string().optional().describe("The property path"),
+  inPropertyPath: z.string().optional().describe("The leaf property path within the op settings."),
   inputPinPath: z.string().optional(),
+  inputPose: z.record(z.string(), z.unknown()).optional().describe("The pose to solve from, for the mesh; pass an empty AnimPose to start from the mesh's reference pose."),
+  inputs: z.record(z.string(), z.unknown()).optional().describe("a struct with all the inputs required to run a batch process"),
   inRange: z.record(z.string(), z.unknown()).optional().describe("The four anchors"),
   inRef: z.record(z.string(), z.unknown()).optional().describe("Strong reference identifying the Control Rig (class or runtime asset)"),
+  inRetargeter: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("an IK Retargeter, for example the original"),
+  inRetargetOpIndex: z.number().optional().describe("the index of the op to get the enabled state for"),
   inSection: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("Section to bake time warp from; it must have a time warp"),
   inSequence: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("Unused; the bake uses the sequence open in Sequencer"),
   inSettings: z.record(z.string(), z.unknown()).optional().describe("The settings for the bake, e.g, how long to bake, to key reduce etc."),
   inSettingsToOverride: z.record(z.string(), z.unknown()).optional().describe("Map of public variable name and value strings that should be applied to the rig."),
+  inSourceChainName: z.string().optional().describe("the name of the source retarget chain to assign"),
+  inSourceOrTarget: z.string().optional().describe("whether to assign the provided IK Rig as a source or target IK Rig"),
+  inSourcePelvisBone: z.string().optional().describe("the name of the pelvis bone on the source skeleton."),
+  inSourceRootBone: z.string().optional().describe("the name of the root bone on the source skeleton."),
   inSpaceKey: z.record(z.string(), z.unknown()).optional().describe("The new space for the Control: another element, GetDefaultParentKey, or GetWorldSpaceReferenceKey"),
   inStartFrame: z.record(z.string(), z.unknown()).optional().describe("Frames after the playback range start to insert the animation at; ignored when the section has both a start and an end bound, where the animation starts at the…"),
+  inTargetBone: z.string().optional().describe("the name of the bone to stop filtering"),
+  inTargetChainName: z.string().optional().describe("the name of the target retarget chain to get a mapping for"),
+  inTargetIndex: z.number().optional(),
+  inTargetPelvisBone: z.string().optional().describe("the name of the pelvis bone on the target skeleton."),
+  inTargetRootBone: z.string().optional().describe("the name of the root bone on the target skeleton."),
   interpolation: z.string().optional().describe("The key interpolation type to set the keys, defaults to EMovieSceneKeyInterpolation::SmartAuto"),
   inTime: z.record(z.string(), z.unknown()).optional().describe("Time to compensate"),
   inTrack: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("Track for layers to collapse"),
   inType: z.string().optional().describe("Type of constraint to create"),
+  inValue: z.string().optional().describe("The new value as text."),
+  inValueType: z.string().optional().describe("The new type."),
+  inValueTypeObject: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("The enum, struct or class that completes the type, if it needs one."),
+  inVariableName: z.string().optional().describe("The desired name for the new variable (if Name_None, a default name is created)"),
+  inWeaponBone: z.string().optional().describe("which of the op's bones to read Value display names: IKHandLeft = \"IK Hand Left\", IKHandRight = \"IK Hand Right\"."),
   inWorld: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("The world whose constraints to search"),
   is_getter: z.boolean().optional().describe("True for getter node, False for setter node."),
   is_layered: z.boolean().optional(),
@@ -6382,20 +8405,28 @@ export const schema: Record<string, z.ZodType> = {
   key: z.record(z.string(), z.unknown()).optional(),
   key_reduce: z.boolean().optional(),
   label: z.string().optional().describe("The label for the new mark or mark range, or empty to generate a unique one"),
-  levelSequence: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("The LevelSequence we are baking; the binding must belong to it"),
+  levelSequence: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("Level sequence focused in Sequencer"),
+  library: z.union([z.string(), z.record(z.string(), z.unknown())]).optional(),
   location_x: z.number().optional(),
   location_y: z.number().optional(),
   location_z: z.number().optional(),
   lock: z.boolean().optional(),
   locked: z.boolean().optional(),
   lod_index: z.number().optional(),
+  lODCount: z.number().optional().describe("The number of LODs, at least 1."),
   lodIndex: z.number().optional().describe("The LOD index to query. Defaults to 0 (highest quality)."),
+  lODIndex: z.number().optional().describe("The LOD to read."),
   loop: z.boolean().optional(),
   mask: z.record(z.string(), z.unknown()).optional().describe("The channels to enable"),
   material: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("Represents a reference to a UObject or UClass."),
+  materialPath: z.string().optional().describe("The material of the slot, \"/Path/Name\". Empty for no material."),
+  materialSlotName: z.string().optional().describe("The material slot the section uses."),
   mergeAnimLayerSettings: z.record(z.string(), z.unknown()).optional().describe("Settings with per frame or key options and key reduction"),
   mesh: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("Represents a reference to a UObject or UClass."),
+  method: z.string().optional().describe("The method to use for automatic alignment (defaults to ChainToChain)"),
   moduleName: z.string().optional().describe("A module of a modular rig, or empty for the rig itself"),
+  morphTargetName: z.string().optional().describe("The morph target to create or replace."),
+  morphTargetNames: z.array(z.unknown()).optional().describe("The morph targets to remove."),
   movieExtension: z.string().optional().describe("Movie file extension recorded for each shot's referenced movie file, for example \".avi\" or \".mov\"."),
   movieSceneSection: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("The Control rig section we want to bake"),
   muted: z.boolean().optional(),
@@ -6405,6 +8436,8 @@ export const schema: Record<string, z.ZodType> = {
   new_index: z.number().optional(),
   new_name: z.string().optional(),
   new_type: z.string().optional().describe("New type path (e.g., \"double\", \"float\")."),
+  newBoneName: z.string().optional(),
+  newChainName: z.string().optional(),
   newControlRig: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("ControlRig to put on track"),
   newFolderName: z.string().optional().describe("The name to give the added folder"),
   newFrame: z.number().optional(),
@@ -6413,6 +8446,8 @@ export const schema: Record<string, z.ZodType> = {
   newLoopMode: z.string().optional().describe("Value display names: SLM_NoLoop = \"No Looping\", SLM_Loop = \"Loop\", SLM_LoopSelectionRange = \"Loop Selection Range\"."),
   newName: z.string().optional().describe("The new name to give the socket."),
   newPlaybackSpeed: z.number().optional(),
+  newPoseName: z.string().optional().describe("The name to assign to the new retarget pose"),
+  newRetargetPoseName: z.string().optional().describe("The name of the new retarget pose (made unique); if None, ImportedRetargetPose, as in the editor"),
   newValue: z.number().optional(),
   node: z.unknown().optional().describe("The node to delete."),
   node_name: z.string().optional().describe("Optional custom name for the node."),
@@ -6420,7 +8455,7 @@ export const schema: Record<string, z.ZodType> = {
   nodePath: z.string().optional().describe("Path of the sub-graph node."),
   nodePaths: z.array(z.unknown()).optional(),
   nodes: z.array(z.unknown()).optional(),
-  nodeType: z.string().optional().describe("Node type from ListNodeTypes, e.g. \"DataInterface/OptimusSkinnedMeshDataInterface\"."),
+  nodeType: z.string().optional().describe("Node type as it appears as a DSL call head; backticks are optional."),
   numerator: z.number().optional(),
   obj: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("Represents a reference to a UObject or UClass."),
   object: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("The constrained object: a Control Rig, a scene component or an actor"),
@@ -6434,9 +8469,12 @@ export const schema: Record<string, z.ZodType> = {
   old_name: z.string().optional(),
   oldIndex: z.number().optional().describe("The old index where the anim layer exists, can not be zero, can not move the base layer"),
   oldName: z.string().optional().describe("The current name of the socket."),
+  oldPoseName: z.string().optional().describe("The current name of the retarget pose to rename"),
   only_rig: z.boolean().optional(),
   operation: z.string().optional(),
+  opName: z.string().optional().describe("the name of the Copy Base Pose op in its op stack"),
   optionalSectionToSet: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("The section that should get the keys, if not set, it will use the current section to key setup on the track."),
+  options: z.record(z.string(), z.unknown()).optional().describe("How to convert it, as the Convert to Skeletal Mesh dialog sets it."),
   order: z.number().optional(),
   outBools: z.array(z.unknown()).optional().describe("Array of whether or not it's active at the specified times"),
   outFrames: z.array(z.unknown()).optional().describe("The Times for the keys"),
@@ -6444,8 +8482,9 @@ export const schema: Record<string, z.ZodType> = {
   overlayName: z.string().optional(),
   override_options: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("Represents a reference to a UObject or UClass."),
   overrideClass: z.union([z.string(), z.record(z.string(), z.unknown())]).optional(),
+  overrideSetNames: z.array(z.unknown()).optional().describe("The override sets to apply, as the batch retarget applies them (may be empty)."),
   package_path: z.string().optional(),
-  packagePath: z.string().optional().describe("The folder, for example /Game/Poses"),
+  packagePath: z.string().optional().describe("Folder for the new asset, e.g. /Game/Poses, or empty for the menu's default"),
   params: z.record(z.string(), z.unknown()).optional(),
   parent: z.record(z.string(), z.unknown()).optional().describe("Parent element in the hierarchy. None creates at root level."),
   parent_folder: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("Represents a reference to a UObject or UClass."),
@@ -6470,26 +8509,39 @@ export const schema: Record<string, z.ZodType> = {
   pivotTransform: z.record(z.string(), z.unknown()).optional().describe("The world-space pivot when PivotObject is empty; otherwise an offset in the pivot object's space"),
   playRate: z.number().optional(),
   poseAsset: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("The pose to blend toward"),
+  poseName: z.string().optional().describe("The name of the retarget pose to read"),
+  poseToDuplicate: z.string().optional().describe("The name of the retarget pose to duplicate"),
+  poseToRemove: z.string().optional().describe("The name of the retarget pose to remove"),
+  poseToReset: z.string().optional().describe("The name of the retarget pose to reset"),
   position: z.record(z.string(), z.unknown()).optional().describe("Position in the graph. Uses (200, 200) if None."),
+  potentialNewName: z.string().optional(),
   previewMesh: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("The mesh the editor previews the deformer on. Null clears it."),
   priorityOrder: z.number().optional(),
+  profileName: z.string().optional().describe("The profile to import the weights into."),
   properties: z.record(z.string(), z.unknown()).optional().describe("The properties to set, typically from GetAnimLayerProperties with fields changed"),
   property_path: z.string().optional(),
   propertyPath: z.string().optional().describe("The control setting, in the forms SetControlRigOverride takes"),
   recursive: z.boolean().optional().describe("If True, returns all descendants recursively."),
   reduce_keys: z.boolean().optional(),
   reduceParams: z.record(z.string(), z.unknown()).optional().describe("Key reduction parameters"),
+  referenceBone: z.string().optional().describe("The name of the bone to use as a reference for ground snapping"),
   referenceName: z.string().optional().describe("Optional socket or bone name on the component; NAME_None returns the component's transform"),
   reset_controls: z.boolean().optional(),
   resourceName: z.string().optional(),
   resX: z.number().optional().describe("Resolution width recorded in the exported file. Must be positive."),
   resY: z.number().optional().describe("Resolution height recorded in the exported file. Must be positive."),
+  retargetDefinition: z.record(z.string(), z.unknown()).optional(),
+  retargeter: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("the IK Retargeter to change"),
+  retargetPoseName: z.string().optional().describe("The name of the retarget pose to export"),
+  revision: z.string().optional().describe("Revision token from the most recent Read/Write/Edit on this asset."),
   roll: z.number().optional(),
+  rootBoneName: z.string().optional(),
   rootSequence: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("The root sequence that contains both the destination sequence (that will resolve the binding ID) and the target sequence that contains the actual binding"),
   rotation: z.record(z.string(), z.unknown()).optional().describe("The new local rotation, or unset to keep the current one."),
   rotation_pitch: z.number().optional(),
   rotation_roll: z.number().optional(),
   rotation_yaw: z.number().optional(),
+  rotationOffset: z.record(z.string(), z.unknown()).optional().describe("The local-space rotation offset of the bone (identity for no offset)"),
   rotationOrder: z.string().optional().describe("The order to use"),
   row_index: z.number().optional(),
   rowIndex: z.number().optional().describe("For a track host, the row to gate; -1 gates the whole track. Ignored for a section host."),
@@ -6499,8 +8551,10 @@ export const schema: Record<string, z.ZodType> = {
   scale_x: z.number().optional(),
   scale_y: z.number().optional(),
   scale_z: z.number().optional(),
+  scope: z.string().optional().describe("Entry selector from the operation that returned Revision."),
   section: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("Represents a reference to a UObject or UClass."),
   sectionClass: z.union([z.string(), z.record(z.string(), z.unknown())]).optional(),
+  sectionIndex: z.number().optional().describe("The section to edit, as ListSections indexes it."),
   sections: z.array(z.unknown()).optional(),
   selected: z.boolean().optional(),
   selected_controls: z.array(z.unknown()).optional(),
@@ -6514,8 +8568,11 @@ export const schema: Record<string, z.ZodType> = {
   size: z.record(z.string(), z.unknown()).optional().describe("Size of the comment box, in graph units."),
   sizePercentage: z.number().optional(),
   skeletal_mesh: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("The skeletal mesh to import bones from."),
+  skeletalMesh: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("The mesh to solve on; if null, the IK Rig's own skeletal mesh."),
   skeletalMeshComponent: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("The SkeletalMeshComponent"),
+  skeletalMeshToCheck: z.union([z.string(), z.record(z.string(), z.unknown())]).optional(),
   skeleton: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("Represents a reference to a UObject or UClass."),
+  skeletonMode: z.string().optional().describe("Specifies whether the bone belongs to the source or target skeleton"),
   skelMeshComp: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("The skeletal mesh component the Control Rig is bound to; if null it is found from the section's binding, which requires the section's sequence to be focused in…"),
   slot_name: z.string().optional(),
   slotName: z.string().optional().describe("The name of the material slot to query."),
@@ -6525,14 +8582,21 @@ export const schema: Record<string, z.ZodType> = {
   snapSettings: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("Settings to use. With BakingKeySettings KeysOnly, the default, only frames keyed on the children or the parent between StartFrame and EndFrame are snapped, and…"),
   socket_name: z.string().optional(),
   socketName: z.string().optional().describe("The name to give the new socket."),
+  socketNames: z.array(z.unknown()).optional().describe("The sockets to remove."),
   soloed: z.boolean().optional(),
+  solverIndex: z.number().optional().describe("the index of the Body Mover solver in its solver stack"),
+  solverToMoveIndex: z.number().optional(),
   sortingOrder: z.number().optional().describe("The new sorting order for the folder"),
   source: z.string().optional().describe("Can call the functions in FDeformerGraphKernelInfo::Declarations; the invocation index is \"Index\". Put the kernel body in a KERNEL {} block when the source als…"),
   source_file: z.string().optional(),
   source_pin: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("The source (output) pin."),
   sourceFile: z.string().optional().describe("The absolute path to the source mesh file on disk."),
+  sourceIKRig: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("a new, empty IK Rig to set up for the source mesh"),
+  sourceMesh: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("the mesh to retarget from; if null, the source preview mesh (see GetPreviewMesh())"),
+  sourceOrTarget: z.string().optional().describe("Specifies whether to align bones in the source or target skeleton"),
   sourcePaths: z.array(z.unknown()).optional().describe("Asset paths of UComputeSource assets (e.g. Deformer Graph Source assets), in include order. Empty clears the list."),
   sourcePinPath: z.string().optional(),
+  sourcePose: z.record(z.string(), z.unknown()).optional().describe("The pose to retarget, for the source mesh (for example from AnimPoseExtensions.get_anim_pose_at_frame())."),
   space: z.unknown().optional().describe("The rig element to list"),
   space_target: z.string().optional(),
   space_type: z.string().optional(),
@@ -6542,19 +8606,25 @@ export const schema: Record<string, z.ZodType> = {
   speed: z.number().optional(),
   start_frame: z.number().optional(),
   start_seconds: z.number().optional(),
+  startBoneName: z.string().optional(),
   startFrame: z.unknown().optional().describe("Beginning of the snap"),
   startTimeInSeconds: z.number().optional(),
+  staticMesh: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("The mesh to convert, which is not changed."),
   sub_section: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("Represents a reference to a UObject or UClass."),
   subFrame: z.number().optional(),
   subSection: z.union([z.string(), z.record(z.string(), z.unknown())]).optional(),
   tag_name: z.string().optional(),
   tagName: z.string().optional(),
+  tangents: z.record(z.string(), z.unknown()).optional(),
   target_actor_name: z.string().optional(),
   target_bindings: z.array(z.unknown()).optional(),
   target_pin: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("The target (input) pin."),
   target_tracks: z.array(z.unknown()).optional(),
   targetFolder: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("The folder to add a child folder to"),
+  targetIKRig: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("a new, empty IK Rig to set up for the target mesh"),
+  targetMesh: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("the mesh to retarget to; if null, the target preview mesh (see GetPreviewMesh())"),
   targetNodePath: z.string().optional(),
+  targetSolverIndex: z.number().optional(),
   templateSequence: z.union([z.string(), z.record(z.string(), z.unknown())]).optional(),
   textToImport: z.string().optional(),
   tickResolution: z.record(z.string(), z.unknown()).optional().describe("The tick resolution of the sequence, defining the smallest unit of time representable on this sequence"),
@@ -6572,7 +8642,9 @@ export const schema: Record<string, z.ZodType> = {
   trackType: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("A UMovieSceneTrack class type specifying the type of track to create"),
   trailId: z.string().optional().describe("The pinned trail"),
   transform: z.record(z.string(), z.unknown()).optional().describe("Initial world transform. Uses identity if None. Only specified fields are applied; unset fields use identity."),
+  transformTrack: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("Transform track to add the section to."),
   translation: z.record(z.string(), z.unknown()).optional().describe("The new local position, or unset to keep the current one."),
+  translationOffset: z.record(z.string(), z.unknown()).optional().describe("The global-space translation offset of the pelvis bone"),
   tween_value: z.number().optional(),
   tweenValue: z.number().optional().describe("The tween value to use, range from -1(blend to previous) to 1(blend to next)"),
   type: z.string().optional().describe("Type of constraint to create"),

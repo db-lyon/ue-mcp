@@ -811,6 +811,18 @@ export const EPIC_TOOL_EFFECTS: Record<string, ActionEffect> = {
   // Return the Director Blueprint owned by the sequence, creating it if one does not yet exist. Returns nullptr if
   "AnimationAssistantToolset.SequencerDirectorToolset.GetOrCreateDirectorBlueprint": "mutate", // EPIC accessMode=write
 
+  /* ── AnimBlueprintToolset.AnimBlueprintDslToolset ──────────────── */
+  // Returns the common grammar followed by the Animation Blueprint dialect reference. Read it before the first Wri
+  "AnimBlueprintToolset.AnimBlueprintDslToolset.Docs": "read", // EPIC accessMode=read
+  // Applies ordered exact replacements to the latest session text. Revision must come from the latest Read, Write,
+  "AnimBlueprintToolset.AnimBlueprintDslToolset.Edit": "mutate", // EPIC accessMode=write
+  // Reads an Animation Blueprint scope as canonical DSL and returns the revision required by Edit. Scope is empty 
+  "AnimBlueprintToolset.AnimBlueprintDslToolset.Read": "read", // EPIC accessMode=read
+  // Returns one anim graph node type's schema as a DSL form: its pose inputs and writable properties. Query unfami
+  "AnimBlueprintToolset.AnimBlueprintDslToolset.Schema": "read", // EPIC accessMode=read
+  // Transactionally applies a DSL document and returns its canonical form and a new revision. A failure leaves the
+  "AnimBlueprintToolset.AnimBlueprintDslToolset.Write": "mutate", // EPIC accessMode=write
+
   /* ── AutomationTestToolset.AutomationTestToolset ───────────────── */
   // Initialize automation worker discovery and load the test list. Must be called once before ListTests or RunTest
   "AutomationTestToolset.AutomationTestToolset.DiscoverTests": "mutate",
@@ -852,6 +864,8 @@ export const EPIC_TOOL_EFFECTS: Record<string, ActionEffect> = {
   "BlueprintToolsets.BlueprintToolset.AddEvent": "mutate", // EPIC accessMode=write
   // Adds an event dispatcher to a Blueprint.
   "BlueprintToolsets.BlueprintToolset.AddEventDispatcher": "mutate", // EPIC accessMode=write
+  // Adds an event graph page to the Blueprint. Idempotent - if an event graph page with that name already exists, 
+  "BlueprintToolsets.BlueprintToolset.AddEventGraph": "mutate", // EPIC accessMode=write
   // Adds a function graph to the Blueprint. If GraphName matches an inherited overridable function, the new graph 
   "BlueprintToolsets.BlueprintToolset.AddFunctionGraph": "mutate", // EPIC accessMode=write
   // Adds an input or output to a function or event dispatcher. Output params are not supported on event dispatcher
@@ -872,18 +886,28 @@ export const EPIC_TOOL_EFFECTS: Record<string, ActionEffect> = {
   "BlueprintToolsets.BlueprintToolset.AddStructFunctionParam": "mutate", // EPIC accessMode=write
   // Adds a member or local variable of a struct type to a Blueprint. Use this to add variables of any UStruct type
   "BlueprintToolsets.BlueprintToolset.AddStructVariable": "mutate", // EPIC accessMode=write
+  // Adds a timeline to the Blueprint and its node to an event graph.
+  "BlueprintToolsets.BlueprintToolset.AddTimeline": "mutate", // EPIC accessMode=write
   // Adds a member or local variable to a Blueprint. Supported type names: primitives (bool, int, float, byte, stri
   "BlueprintToolsets.BlueprintToolset.AddVariable": "mutate", // EPIC accessMode=write
+  // Copies the property values and added components of a placed instance of a Blueprint class into that Blueprint'
+  "BlueprintToolsets.BlueprintToolset.ApplyInstanceChanges": "mutate", // EPIC accessMode=write
   // Arranges a whole graph in a readable left-to-right layout, per connected component: each component becomes a h
   "BlueprintToolsets.BlueprintToolset.ArrangeGraphLayered": "mutate", // EPIC accessMode=write
   // Arranges Nodes in a readable left-to-right layout, using every other node in Graph as a fixed anchor so the ar
   "BlueprintToolsets.BlueprintToolset.ArrangeNodes": "mutate", // EPIC accessMode=write
+  // Changes the type of a member or local variable, container included. Getter and setter nodes of the variable, i
+  "BlueprintToolsets.BlueprintToolset.ChangeVariableType": "mutate", // EPIC accessMode=write
   // Compiles the given Blueprint. Blueprints should be compiled after all graph modifications are complete.
   "BlueprintToolsets.BlueprintToolset.CompileBlueprint": "mutate", // EPIC accessMode=write
   // Makes a connection between source (output) and dest (input) pins.
   "BlueprintToolsets.BlueprintToolset.ConnectPins": "mutate", // EPIC accessMode=write
   // Creates a new Blueprint asset in the project.
   "BlueprintToolsets.BlueprintToolset.Create": "mutate", // EPIC accessMode=write
+  // Creates a new Blueprint asset from an actor placed in a level. The actor's class becomes the parent class, and
+  "BlueprintToolsets.BlueprintToolset.CreateFromActor": "mutate", // EPIC accessMode=write
+  // Creates a new Blueprint Macro Library asset in the project.
+  "BlueprintToolsets.BlueprintToolset.CreateMacroLibrary": "mutate", // EPIC accessMode=write
   // Adds a new node to the graph.
   "BlueprintToolsets.BlueprintToolset.CreateNode": "mutate", // EPIC accessMode=write
   // Deletes the node from its graph.
@@ -892,12 +916,14 @@ export const EPIC_TOOL_EFFECTS: Record<string, ActionEffect> = {
   "BlueprintToolsets.BlueprintToolset.DiffGraphs": "read", // EPIC accessMode=read
   // Breaks two connected pins.
   "BlueprintToolsets.BlueprintToolset.DisconnectPins": "mutate", // EPIC accessMode=write
-  // Retrieves the available node categories in a Blueprint graph, optionally filtered by compatible pin types. Cat
-  "BlueprintToolsets.BlueprintToolset.FindNodeCategories": "read", // EPIC accessMode=read
+  // Finds the nodes a graph can create whose palette text or reference matches a query.
+  "BlueprintToolsets.BlueprintToolset.FindNodeReferences": "read", // EPIC accessMode=read
   // Finds nodes in a graph by title, class, and/or execution role. All filters are optional and ANDed together.
   "BlueprintToolsets.BlueprintToolset.FindNodes": "read", // EPIC accessMode=read
-  // Finds node types that can be created in a particular graph matching the search criteria. To list all nodes wit
-  "BlueprintToolsets.BlueprintToolset.FindNodeTypes": "read", // EPIC accessMode=read
+  // Finds the references for a node as it appears in the editor's palette.
+  "BlueprintToolsets.BlueprintToolset.FindReferencesForPaletteEntry": "read", // EPIC accessMode=read
+  // Gets the Class Settings of a Blueprint.
+  "BlueprintToolsets.BlueprintToolset.GetClassSettings": "read", // EPIC accessMode=read
   // Returns the text of a comment box.
   "BlueprintToolsets.BlueprintToolset.GetCommentBoxText": "read", // EPIC accessMode=read
   // Returns detailed information for all nodes connected to the given node, including itself.
@@ -908,6 +934,8 @@ export const EPIC_TOOL_EFFECTS: Record<string, ActionEffect> = {
   "BlueprintToolsets.BlueprintToolset.GetDefaultObject": "read", // EPIC accessMode=read
   // Returns the signature a Create Event node's bound function must implement. Each param is listed on its own lin
   "BlueprintToolsets.BlueprintToolset.GetDelegateSignature": "read", // EPIC accessMode=read
+  // Gets where calls to a custom event run.
+  "BlueprintToolsets.BlueprintToolset.GetEventReplication": "read", // EPIC accessMode=read
   // Returns the detail-panel settings of a Blueprint function.
   "BlueprintToolsets.BlueprintToolset.GetFunctionFlags": "read", // EPIC accessMode=read
   // Retrieves a specific graph from a Blueprint asset by name.
@@ -926,6 +954,8 @@ export const EPIC_TOOL_EFFECTS: Record<string, ActionEffect> = {
   "BlueprintToolsets.BlueprintToolset.GetPinValue": "read", // EPIC accessMode=read
   // Gets the user-defined category of a Blueprint variable. Categories group variables in the My Blueprint panel. 
   "BlueprintToolsets.BlueprintToolset.GetVariableCategory": "read", // EPIC accessMode=read
+  // Gets the detail-panel flags of a Blueprint member variable.
+  "BlueprintToolsets.BlueprintToolset.GetVariableFlags": "read", // EPIC accessMode=read
   // Gets whether a member variable is Blueprint Read Only (graphs can read but not write it).
   "BlueprintToolsets.BlueprintToolset.GetVariableReadOnly": "read", // EPIC accessMode=read
   // Gets the replication mode of a Blueprint member variable.
@@ -952,6 +982,16 @@ export const EPIC_TOOL_EFFECTS: Record<string, ActionEffect> = {
   "BlueprintToolsets.BlueprintToolset.ListInterfaces": "read", // EPIC accessMode=read
   // Lists a Blueprint's variables in one scope, leaving out ones a graph cannot read.
   "BlueprintToolsets.BlueprintToolset.ListVariables": "read", // EPIC accessMode=read
+  // Moves a member category ahead of another in the order the My Blueprint panel lists categories in, as dragging 
+  "BlueprintToolsets.BlueprintToolset.MoveCategory": "mutate", // EPIC accessMode=write
+  // Moves an input or output of a function to a new position in the function's signature. Calls to the function ke
+  "BlueprintToolsets.BlueprintToolset.MoveFunctionParam": "mutate", // EPIC accessMode=write
+  // Moves a function or macro graph just before another of the same kind in the order the My Blueprint panel lists
+  "BlueprintToolsets.BlueprintToolset.MoveGraph": "mutate", // EPIC accessMode=write
+  // Moves a member variable to another place in the order the My Blueprint panel and the details panel list the Bl
+  "BlueprintToolsets.BlueprintToolset.MoveVariable": "mutate", // EPIC accessMode=write
+  // Moves a member variable this Blueprint declares up to its parent Blueprint, as the editor's Move to Parent Cla
+  "BlueprintToolsets.BlueprintToolset.MoveVariableToParent": "mutate", // EPIC accessMode=write
   // Removes a comment box from its graph.
   "BlueprintToolsets.BlueprintToolset.RemoveCommentBox": "mutate", // EPIC accessMode=write
   // Removes a function graph or event dispatcher from the Blueprint.
@@ -964,14 +1004,30 @@ export const EPIC_TOOL_EFFECTS: Record<string, ActionEffect> = {
   "BlueprintToolsets.BlueprintToolset.RemoveNodePin": "mutate", // EPIC accessMode=write
   // Removes a member or local variable from a Blueprint.
   "BlueprintToolsets.BlueprintToolset.RemoveVariable": "mutate", // EPIC accessMode=write
+  // Renames an event dispatcher of a Blueprint. Nodes that call, bind, unbind or clear it, in this Blueprint and i
+  "BlueprintToolsets.BlueprintToolset.RenameDispatcher": "mutate", // EPIC accessMode=write
+  // Renames an input or output of a function. Calls to the function and nodes reading the input keep their connect
+  "BlueprintToolsets.BlueprintToolset.RenameFunctionParam": "mutate", // EPIC accessMode=write
+  // Renames a function, macro or event graph page of a Blueprint. Nodes that call the function, in this Blueprint 
+  "BlueprintToolsets.BlueprintToolset.RenameGraph": "mutate", // EPIC accessMode=write
+  // Renames a member or local variable of a Blueprint. Nodes that read or write the variable follow the new name, 
+  "BlueprintToolsets.BlueprintToolset.RenameVariable": "mutate", // EPIC accessMode=write
   // Replaces a node's baked-in class reference from OldClass to NewClass in place, and reconstructs the node so it
   "BlueprintToolsets.BlueprintToolset.RetargetNodeClass": "mutate", // EPIC accessMode=write
+  // Sets Class Settings of a Blueprint. The Blueprint must be recompiled for the change to take effect.
+  "BlueprintToolsets.BlueprintToolset.SetClassSettings": "mutate", // EPIC accessMode=write
   // Sets the text on a comment box.
   "BlueprintToolsets.BlueprintToolset.SetCommentBoxText": "mutate", // EPIC accessMode=write
   // Binds a function to a Create Event node. Use ListCompatibleEventFunctions to find valid function names.
   "BlueprintToolsets.BlueprintToolset.SetCreateEventFunction": "mutate", // EPIC accessMode=write
+  // Replaces an event dispatcher's params with copies of a function's params, as the dispatcher's Copy Signature F
+  "BlueprintToolsets.BlueprintToolset.SetDispatcherSignature": "mutate", // EPIC accessMode=write
+  // Sets where calls to a custom event run. The Blueprint must be recompiled for the change to take effect.
+  "BlueprintToolsets.BlueprintToolset.SetEventReplication": "mutate", // EPIC accessMode=write
   // Sets detail-panel settings on a Blueprint function. Only the fields set on Flags are applied; leave a field un
   "BlueprintToolsets.BlueprintToolset.SetFunctionFlags": "mutate", // EPIC accessMode=write
+  // Changes the type of an input or output of a function, clearing its default value. Connections the new type can
+  "BlueprintToolsets.BlueprintToolset.SetFunctionParamType": "mutate", // EPIC accessMode=write
   // Sets the note text on a Blueprint node (its comment bubble). The bubble is made immediately visible in the gra
   "BlueprintToolsets.BlueprintToolset.SetNodeNote": "mutate", // EPIC accessMode=write
   // Sets whether a node's note bubble is pinned (always visible), vs. only shown on hover.
@@ -984,6 +1040,8 @@ export const EPIC_TOOL_EFFECTS: Record<string, ActionEffect> = {
   "BlueprintToolsets.BlueprintToolset.SetPinValue": "mutate", // EPIC accessMode=write
   // Sets the user-defined category on a Blueprint variable. Pass an empty string to reset to the default (the Blue
   "BlueprintToolsets.BlueprintToolset.SetVariableCategory": "mutate", // EPIC accessMode=write
+  // Sets detail-panel flags of a Blueprint member variable. Every set field is checked against the variable's type
+  "BlueprintToolsets.BlueprintToolset.SetVariableFlags": "mutate", // EPIC accessMode=write
   // Sets whether a member variable is editable per-instance on actors placed in the level.
   "BlueprintToolsets.BlueprintToolset.SetVariableInstanceEditable": "mutate", // EPIC accessMode=write
   // Sets whether a member variable is Blueprint Read Only. A read-only variable can still be read by graphs, but a
@@ -1073,28 +1131,6 @@ export const EPIC_TOOL_EFFECTS: Record<string, ActionEffect> = {
   // Replaces the platforms the project declares support for and saves the .uproject file, checking it out first wh
   "ConfigSettingsToolset.ConfigSettingsToolset.SetSupportedPlatforms": "mutate", // EPIC accessMode=write
 
-  /* ── ConsoleToolset.ConsoleToolset ─────────────────────────────── */
-  // Reads the current value of a console variable as its canonical string representation (e.g. "true"/"false" for 
-  "ConsoleToolset.ConsoleToolset.GetCVarValue": "read", // EPIC accessMode=read
-  // Executes an arbitrary UE exec command. Output is written to the session log. Python is refused: any command co
-  "ConsoleToolset.ConsoleToolset.RunConsoleCommand": "unknown", // EPIC accessMode=execute
-  // Returns exec commands whose name contains the search string (case-insensitive).
-  "ConsoleToolset.ConsoleToolset.SearchConsoleCommands": "read", // EPIC accessMode=read
-  // Finds all console variables that contain a given name.
-  "ConsoleToolset.ConsoleToolset.SearchCVars": "read", // EPIC accessMode=read
-  // Sets the value of a console variable. The value is parsed according to the variable's declared type.
-  "ConsoleToolset.ConsoleToolset.SetCVarValue": "mutate", // EPIC accessMode=write
-
-  /* ── ConsoleToolset.LogsToolset ────────────────────────────────── */
-  // Returns a sorted list of log categories.
-  "ConsoleToolset.LogsToolset.GetLogCategories": "read", // EPIC accessMode=read
-  // Returns log entries from a log file. Reads the current session's log file by default, but can read other log f
-  "ConsoleToolset.LogsToolset.GetLogEntries": "read", // EPIC accessMode=read
-  // Returns the current verbosity level for a log category.
-  "ConsoleToolset.LogsToolset.GetVerbosity": "read", // EPIC accessMode=read
-  // Sets the verbosity level for a log category.
-  "ConsoleToolset.LogsToolset.SetVerbosity": "mutate", // EPIC accessMode=write
-
   /* ── ControlRigEditor.ControlRigSequencerEditorLibrary ─────────── */
   // Add an anim layer containing the controls and objects selected in Sequencer, adding the Base layer first if th
   "ControlRigEditor.ControlRigSequencerEditorLibrary.AddAnimLayerFromSelection": "mutate", // EPIC accessMode=write
@@ -1126,8 +1162,14 @@ export const EPIC_TOOL_EFFECTS: Record<string, ActionEffect> = {
   "ControlRigEditor.ControlRigSequencerEditorLibrary.BakeControlRigSpace": "mutate", // EPIC accessMode=write
   // BakeControlRigSpace as an async operation. See BakeControlRigSpace for the parameters.
   "ControlRigEditor.ControlRigSequencerEditorLibrary.BakeControlRigSpaceAsync": "mutate", // EPIC accessMode=write
+  // Bake the inversion of a layered Control Rig's input pose into its keys over the playback range, as the track's
+  "ControlRigEditor.ControlRigSequencerEditorLibrary.BakeInvertedPose": "mutate", // EPIC accessMode=write
+  // BakeInvertedPose as an async operation. See BakeInvertedPose for the parameters.
+  "ControlRigEditor.ControlRigSequencerEditorLibrary.BakeInvertedPoseAsync": "mutate", // EPIC accessMode=write
   // Bake (resample) all keys on the specified control rig section at a fixed display-frame interval.
   "ControlRigEditor.ControlRigSequencerEditorLibrary.BakeKeys": "mutate", // EPIC accessMode=write
+  // Bake a skeletal mesh binding's pose at a frame into a new Pose Asset, as the binding's Bake Pose Asset menu do
+  "ControlRigEditor.ControlRigSequencerEditorLibrary.BakePoseAsset": "mutate", // EPIC accessMode=write
   // Bake a section's time warp into its keys and remove the time warp
   "ControlRigEditor.ControlRigSequencerEditorLibrary.BakeTimeWarp": "mutate", // EPIC accessMode=write
   // Bake the current animation in the binding to a Control Rig track, replacing any existing Control Rig tracks on
@@ -1166,6 +1208,8 @@ export const EPIC_TOOL_EFFECTS: Record<string, ActionEffect> = {
   "ControlRigEditor.ControlRigSequencerEditorLibrary.CreateAnimLayersFromSelectedTracks": "mutate", // EPIC accessMode=write
   // Create a pose asset from a Control Rig's controls, as the Pose Library's Create Pose does; a unique name is us
   "ControlRigEditor.ControlRigSequencerEditorLibrary.CreateControlRigPoseAsset": "mutate", // EPIC accessMode=write
+  // Create an AnimSequence for a skeletal mesh binding, bake the binding's animation into it and link it to the bi
+  "ControlRigEditor.ControlRigSequencerEditorLibrary.CreateLinkedAnimSequence": "mutate", // EPIC accessMode=write
   // Create a selection set with the mirrored control names of an existing set, as the panel's Create Mirror does. 
   "ControlRigEditor.ControlRigSequencerEditorLibrary.CreateMirroredSelectionSet": "mutate", // EPIC accessMode=write
   // Create a selection set from the controls and actors selected in Sequencer, as the Selection Sets panel's Add S
@@ -1224,6 +1268,8 @@ export const EPIC_TOOL_EFFECTS: Record<string, ActionEffect> = {
   "ControlRigEditor.ControlRigSequencerEditorLibrary.GetAnimLayerProperties": "read", // EPIC accessMode=read
   // Get the anim layers of the level sequence open in Sequencer. With the default bAddIfDoesNotExist this adds ani
   "ControlRigEditor.ControlRigSequencerEditorLibrary.GetAnimLayers": "mutate", // EPIC accessMode=write
+  // Get the constraints in the world in the order they evaluate, as the Constraints panel lists them. Raises a scr
+  "ControlRigEditor.ControlRigSequencerEditorLibrary.GetConstraintEvaluationOrder": "read", // EPIC accessMode=read
   // Get the constraint keys for the specified constraint
   "ControlRigEditor.ControlRigSequencerEditorLibrary.GetConstraintKeys": "read", // EPIC accessMode=read
   // Get all constraints for this object, which is described by a transformable handle
@@ -1336,6 +1382,8 @@ export const EPIC_TOOL_EFFECTS: Record<string, ActionEffect> = {
   "ControlRigEditor.ControlRigSequencerEditorLibrary.GetWorldSpaceReferenceKey": "read", // EPIC accessMode=read
   // Whether Animation Mode's pose clipboard holds a saved pose. Raises a script error if Animation Mode is not act
   "ControlRigEditor.ControlRigSequencerEditorLibrary.HasControlRigPoseInClipboard": "read", // EPIC accessMode=read
+  // Whether Animation Mode's world pose clipboard holds a saved pose. SaveControlRigPoseToClipboard fills it. Rais
+  "ControlRigEditor.ControlRigSequencerEditorLibrary.HasControlRigWorldPoseInClipboard": "read", // EPIC accessMode=read
   // Mask out every control on the section so none of them are animated.
   "ControlRigEditor.ControlRigSequencerEditorLibrary.HideAllControls": "mutate", // EPIC accessMode=write
   // Import FBX animation onto a control rig with the specified track and section.
@@ -1382,6 +1430,8 @@ export const EPIC_TOOL_EFFECTS: Record<string, ActionEffect> = {
   "ControlRigEditor.ControlRigSequencerEditorLibrary.MirrorUnselectedControls": "mutate", // EPIC accessMode=write
   // Move the constraint active key in the current open Sequencer, as dragging it does: the child's compensation ke
   "ControlRigEditor.ControlRigSequencerEditorLibrary.MoveConstraintKey": "mutate", // EPIC accessMode=write
+  // Move a constraint to an index in the evaluation order, as dragging it in the Constraints panel does: it is set
+  "ControlRigEditor.ControlRigSequencerEditorLibrary.MoveConstraintToIndex": "mutate", // EPIC accessMode=write
   // Move the Control Rig Space Key for the Control at the specified time to the new time. This will also move any 
   "ControlRigEditor.ControlRigSequencerEditorLibrary.MoveControlRigSpace": "mutate", // EPIC accessMode=write
   // Opens the Control Rig Pose Library panel. Requires Animation Mode to be active.
@@ -1390,6 +1440,8 @@ export const EPIC_TOOL_EFFECTS: Record<string, ActionEffect> = {
   "ControlRigEditor.ControlRigSequencerEditorLibrary.PasteControlRigPoseAsset": "mutate", // EPIC accessMode=write
   // Paste the pose in Animation Mode's pose clipboard onto the selected controls, as Paste Pose and Paste Mirror P
   "ControlRigEditor.ControlRigSequencerEditorLibrary.PasteControlRigPoseFromClipboard": "mutate", // EPIC accessMode=write
+  // Paste the world-space pose in Animation Mode's world pose clipboard, as Paste Selected World Pose does: onto t
+  "ControlRigEditor.ControlRigSequencerEditorLibrary.PasteControlRigWorldPoseFromClipboard": "mutate", // EPIC accessMode=write
   // Export the binding's animation again into every Anim Sequence linked to it, each with its link's settings, as 
   "ControlRigEditor.ControlRigSequencerEditorLibrary.RebakeLinkedAnimSequences": "mutate", // EPIC accessMode=write
   // RebakeLinkedAnimSequences as an async operation; the result holds the number of Anim Sequences re-baked. See R
@@ -1573,6 +1625,164 @@ export const EPIC_TOOL_EFFECTS: Record<string, ActionEffect> = {
   // Returns speaker/participant information.
   "conversation_toolset.toolsets.conversation.ConversationTools.list_speakers": "read",
 
+  /* ── CustomizableObjectEditor.CustomizableObjectScriptingSubsystem  */
+  // Adds the automatic blocks (GetLayoutUVInfo's AutomaticBlocks) to a UV layout's blocks, as the layout editor's 
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.AddAutomaticLayoutBlocks": "mutate", // EPIC accessMode=write
+  // Adds a comment box: a frame with a title, to group and describe the nodes inside it. It has no pins. Its other
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.AddComment": "mutate", // EPIC accessMode=write
+  // Adds a block to a UV layout, with a new Id, as the layout editor's Add Block does, as one undo step. Not for a
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.AddLayoutBlock": "mutate", // EPIC accessMode=write
+  // Links an output pin to an input pin, as the graph editor does. An input pin that is not an array loses its pre
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.AddLink": "mutate", // EPIC accessMode=write
+  // Adds a macro to a Macro Library, with an empty graph and no inputs or outputs, as one undo step.
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.AddMacro": "mutate", // EPIC accessMode=write
+  // Adds an input or an output to a macro, as one undo step. Macro Instance nodes get its pin once refreshed: see 
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.AddMacroVariable": "mutate", // EPIC accessMode=write
+  // Adds a node.
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.AddNode": "mutate", // EPIC accessMode=write
+  // Adds a pin to a node that has an "Add pin" button in the graph editor (bCanAddPin), as pressing it does: e.g. 
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.AddPin": "mutate", // EPIC accessMode=write
+  // Applies what an instance generated for one of its components to a skeletal mesh component, as one undo step, a
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.ApplyInstanceToSkeletalMeshComponent": "mutate", // EPIC accessMode=write
+  // Bakes an instance into regular assets (skeletal meshes, materials, textures...), as the Customizable Object ed
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.BakeCustomizableObjectInstance": "mutate", // EPIC accessMode=write
+  // Compiles a Customizable Object in the background, so the editor stays responsive. Compile the root object to v
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.CompileCustomizableObject": "mutate", // EPIC accessMode=write
+  // Creates a Customizable Object asset, with a graph holding its base Object node.
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.CreateCustomizableObject": "mutate", // EPIC accessMode=write
+  // Creates a Customizable Object instance asset, as the Customizable Object's "Create New Instance" menu entry do
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.CreateCustomizableObjectInstance": "mutate", // EPIC accessMode=write
+  // Creates a Macro Library asset holding one macro, with an empty graph and no inputs or outputs.
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.CreateMacroLibrary": "mutate", // EPIC accessMode=write
+  // Deletes a Customizable Object asset. Refuses, listing them, while other assets reference it (e.g. a child obje
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.DeleteCustomizableObject": "mutate", // EPIC accessMode=write
+  // Deletes a Customizable Object instance asset. Refuses, listing them, while other assets reference it, as Delet
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.DeleteCustomizableObjectInstance": "mutate", // EPIC accessMode=write
+  // Returns all the parameter values of an instance and its state as text, as the instance editor's "Copy All Para
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.ExportInstanceParameters": "read", // EPIC accessMode=read
+  // Returns the value of a Anim Class parameter of an instance, or no value if it raises.
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.GetAnimClassParameter": "read", // EPIC accessMode=read
+  // Returns the value of a Bool parameter of an instance, or no value if it raises.
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.GetBoolParameter": "read", // EPIC accessMode=read
+  // Returns the value of a Color parameter of an instance, or no value if it raises.
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.GetColorParameter": "read", // EPIC accessMode=read
+  // Returns the parent of a Customizable Object, its own settings (Properties: compile options...) and, once it is
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.GetCustomizableObjectInfo": "read", // EPIC accessMode=read
+  // Returns the object of an instance, its current state and its parameters with their values: every parameter of 
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.GetCustomizableObjectInstanceInfo": "read", // EPIC accessMode=read
+  // Returns the value of a Enum parameter of an instance, or no value if it raises.
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.GetEnumParameter": "read", // EPIC accessMode=read
+  // Returns the value of a Float parameter of an instance, or no value if it raises.
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.GetFloatParameter": "read", // EPIC accessMode=read
+  // Returns the nodes of the graph of a Customizable Object or macro, with their pins, and its links.
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.GetGraphInfo": "read", // EPIC accessMode=read
+  // Returns the value of a InstancedStruct parameter of an instance, or no value if it raises.
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.GetInstancedStructParameter": "read", // EPIC accessMode=read
+  // Returns a UV layout: its settings and its blocks, with the Ids the block functions take.
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.GetLayoutInfo": "read", // EPIC accessMode=read
+  // Returns what a UV layout's layout editor shows of its mesh: the grid cells its UVs fall in, those no block cov
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.GetLayoutUVInfo": "read", // EPIC accessMode=read
+  // Returns a macro of a Macro Library, to pass to the graph functions to edit its graph, as a Customizable Object
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.GetMacro": "read", // EPIC accessMode=read
+  // Returns the macros of a Macro Library, with their inputs and outputs.
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.GetMacroLibraryInfo": "read", // EPIC accessMode=read
+  // Returns the value of a Material parameter of an instance, or no value if it raises.
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.GetMaterialParameter": "read", // EPIC accessMode=read
+  // Returns a node with its pins, their links, and its settable properties.
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.GetNodeInfo": "read", // EPIC accessMode=read
+  // Returns a node type with the pins and settable properties of a new node of that type.
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.GetNodeTypeInfo": "read", // EPIC accessMode=read
+  // Returns the value of a Primitive parameter of an instance, or no value if it raises.
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.GetPrimitiveParameter": "read", // EPIC accessMode=read
+  // Returns the value of a Projector parameter of an instance, or no value if it raises.
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.GetProjectorParameter": "read", // EPIC accessMode=read
+  // Returns the value of a Skeletal Mesh parameter of an instance, or no value if it raises.
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.GetSkeletalMeshParameter": "read", // EPIC accessMode=read
+  // Returns the value of a Texture parameter of an instance, or no value if it raises.
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.GetTextureParameter": "read", // EPIC accessMode=read
+  // Returns the value of a Transform parameter of an instance, or no value if it raises.
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.GetTransformParameter": "read", // EPIC accessMode=read
+  // Sets all the parameter values of an instance from text that ExportInstanceParameters returned, or that the ins
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.ImportInstanceParameters": "mutate", // EPIC accessMode=write
+  // Lists the node types that can be added, without their pins and properties (see GetNodeTypeInfo).
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.ListNodeTypes": "read", // EPIC accessMode=read
+  // Sets random values to the Float (between 0 and 1, whatever the parameter's range), Bool, enum and Color parame
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.RandomizeInstanceParameters": "mutate", // EPIC accessMode=write
+  // Removes every link of a pin, as the graph editor's "Break All Pin Links" menu entry does, also of an orphaned 
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.RemoveAllLinks": "mutate", // EPIC accessMode=write
+  // Removes blocks of a UV layout, as the layout editor's Delete does, as one undo step. Not for an Overlay layout
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.RemoveLayoutBlocks": "mutate", // EPIC accessMode=write
+  // Removes the link between an output pin and an input pin, also of an orphaned pin (see PinDetails' bIsOrphaned)
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.RemoveLink": "mutate", // EPIC accessMode=write
+  // Removes a macro from a Macro Library, as one undo step. Closes the library's open editors. Macro Instance node
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.RemoveMacro": "mutate", // EPIC accessMode=write
+  // Removes an input or an output of a macro, as one undo step. The links of its pins in the macro's graph and in 
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.RemoveMacroVariable": "mutate", // EPIC accessMode=write
+  // Removes nodes and comment boxes, and their links, as the graph editor's Delete command does, as one undo step.
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.RemoveNodes": "mutate", // EPIC accessMode=write
+  // Removes a pin the node allows to remove (bCanRemove), as the graph editor's "Remove pin" menu entry does: usua
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.RemovePin": "mutate", // EPIC accessMode=write
+  // Sets parameters of an instance back to their object's defaults, as the instance editor's reset buttons do, as 
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.ResetInstanceParameters": "mutate", // EPIC accessMode=write
+  // Sets the value of a Anim Class parameter of an instance, as one undo step.
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.SetAnimClassParameter": "mutate", // EPIC accessMode=write
+  // Sets the value of a Bool parameter of an instance, as one undo step.
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.SetBoolParameter": "mutate", // EPIC accessMode=write
+  // Sets the value of a Color parameter of an instance, as one undo step.
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.SetColorParameter": "mutate", // EPIC accessMode=write
+  // Sets settings of a Customizable Object itself, as listed in its info's Properties, as the Customizable Object 
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.SetCustomizableObjectProperties": "mutate", // EPIC accessMode=write
+  // Sets the value of a Enum parameter of an instance, as one undo step.
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.SetEnumParameter": "mutate", // EPIC accessMode=write
+  // Sets the Expose Pin node an External Pin node takes its value from, as its details panel does: the External Pi
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.SetExternalPinSource": "mutate", // EPIC accessMode=write
+  // Sets the value of a Float parameter of an instance, as one undo step.
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.SetFloatParameter": "mutate", // EPIC accessMode=write
+  // Makes an instance an instance of another Customizable Object. The values of the parameters the objects share a
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.SetInstanceCustomizableObject": "mutate", // EPIC accessMode=write
+  // Sets the value of a InstancedStruct parameter of an instance, as one undo step.
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.SetInstancedStructParameter": "mutate", // EPIC accessMode=write
+  // Sets the state of an instance, as the instance editor's state selector does, as one undo step.
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.SetInstanceState": "mutate", // EPIC accessMode=write
+  // Sets the same field values on blocks of a UV layout, as the layout editor does on the selected blocks, as one 
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.SetLayoutBlockProperties": "mutate", // EPIC accessMode=write
+  // Sets settings of a UV layout (its Properties), as its layout editor does, as one undo step: a mesh pin's layou
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.SetLayoutProperties": "mutate", // EPIC accessMode=write
+  // Sets settings of a macro, as one undo step. Nothing is set if any setting cannot be.
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.SetMacroProperties": "mutate", // EPIC accessMode=write
+  // Sets settings of an input or an output of a macro, as one undo step. Nothing is set if any setting cannot be. 
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.SetMacroVariableProperties": "mutate", // EPIC accessMode=write
+  // Sets the value of a Material parameter of an instance, as one undo step.
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.SetMaterialParameter": "mutate", // EPIC accessMode=write
+  // Sets the comment of a node: the text of a comment box, or the comment bubble shown above any other node.
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.SetNodeComment": "mutate", // EPIC accessMode=write
+  // Moves a node in the graph editor.
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.SetNodePosition": "mutate", // EPIC accessMode=write
+  // Sets properties of a node, as listed in its Properties, as one undo step. The node updates as when the details
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.SetNodeProperties": "mutate", // EPIC accessMode=write
+  // Makes a Customizable Object a child of another one, attached to a Group node of the parent, or a root object a
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.SetParentObject": "mutate", // EPIC accessMode=write
+  // Hides or shows a pin, as the visibility box of the node's Pin Viewer does. Only unlinked pins of nodes with a 
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.SetPinHidden": "mutate", // EPIC accessMode=write
+  // Sets the name typed in a pin's name box in the graph editor (EditableName), for pins that have one (bCanRename
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.SetPinName": "mutate", // EPIC accessMode=write
+  // Sets settings of a pin, as listed in its Properties (in its node's PinDetails), as the node's Pin Viewer edits
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.SetPinProperties": "mutate", // EPIC accessMode=write
+  // Changes the type or subtype of a pin, as the "Pin Type" and "Pin Subtype" entries of the pin's context menu in
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.SetPinType": "mutate", // EPIC accessMode=write
+  // Sets the value of a Primitive parameter of an instance, as one undo step.
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.SetPrimitiveParameter": "mutate", // EPIC accessMode=write
+  // Sets the value of a Projector parameter of an instance, as one undo step.
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.SetProjectorParameter": "mutate", // EPIC accessMode=write
+  // Sets the value of a Skeletal Mesh parameter of an instance, as one undo step.
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.SetSkeletalMeshParameter": "mutate", // EPIC accessMode=write
+  // Sets the value of a Texture parameter of an instance, as one undo step.
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.SetTextureParameter": "mutate", // EPIC accessMode=write
+  // Sets the value of a Transform parameter of an instance, as one undo step.
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.SetTransformParameter": "mutate", // EPIC accessMode=write
+  // Generates the meshes, materials and textures of an instance from its parameters, in the background. If its obj
+  "CustomizableObjectEditor.CustomizableObjectScriptingSubsystem.UpdateCustomizableObjectInstance": "mutate", // EPIC accessMode=write
+
   /* ── DataflowAgent.DataflowAgentToolset ────────────────────────── */
   // Adds a comment box around the given nodes.
   "DataflowAgent.DataflowAgentToolset.AddCommentBox": "mutate",
@@ -1733,6 +1943,56 @@ export const EPIC_TOOL_EFFECTS: Record<string, ActionEffect> = {
   // Returns the runtime sources for a Data Registry. This is the expanded list including transient child sources g
   "DataRegistryToolset.DataRegistryTools.ListRuntimeSources": "read",
 
+  /* ── DoodleEditor.DoodleScriptSubsystem ────────────────────────── */
+  // Adds an arrow from Start to End on top of the scene.
+  "DoodleEditor.DoodleScriptSubsystem.AddArrow": "mutate", // EPIC accessMode=write
+  // Adds an ellipse on top of the scene.
+  "DoodleEditor.DoodleScriptSubsystem.AddEllipse": "mutate", // EPIC accessMode=write
+  // Adds a line along points on top of the scene, like a pen stroke.
+  "DoodleEditor.DoodleScriptSubsystem.AddFreeLine": "mutate", // EPIC accessMode=write
+  // Adds a closed shape along points on top of the scene.
+  "DoodleEditor.DoodleScriptSubsystem.AddLasso": "mutate", // EPIC accessMode=write
+  // Adds a straight line on top of the scene.
+  "DoodleEditor.DoodleScriptSubsystem.AddLine": "mutate", // EPIC accessMode=write
+  // Adds a rectangle on top of the scene.
+  "DoodleEditor.DoodleScriptSubsystem.AddRectangle": "mutate", // EPIC accessMode=write
+  // Adds a triangle on top of the scene.
+  "DoodleEditor.DoodleScriptSubsystem.AddTriangle": "mutate", // EPIC accessMode=write
+  // Removes every primitive and erased part of a scene.
+  "DoodleEditor.DoodleScriptSubsystem.ClearScene": "mutate", // EPIC accessMode=write
+  // Returns the drawing of the doodle debug canvas tab. Raises error if the tab is not open.
+  "DoodleEditor.DoodleScriptSubsystem.GetDebugCanvasScene": "read", // EPIC accessMode=read
+  // Returns the drawing of the doodle overlay on the active level editor viewport. Raises error if the overlay is 
+  "DoodleEditor.DoodleScriptSubsystem.GetLevelEditorScene": "read", // EPIC accessMode=read
+  // Returns the objects that primitives of a scene are drawn over, as the level editor viewport shows them, in the
+  "DoodleEditor.DoodleScriptSubsystem.GetObjectsUnderPrimitives": "read", // EPIC accessMode=read
+  // Returns the primitives of a scene.
+  "DoodleEditor.DoodleScriptSubsystem.GetSceneInfo": "read", // EPIC accessMode=read
+  // Returns the doodle scenes registered within a scope. The level editor drawing is not one of them.
+  "DoodleEditor.DoodleScriptSubsystem.GetScenes": "read", // EPIC accessMode=read
+  // Returns whether the doodle debug canvas tab is open.
+  "DoodleEditor.DoodleScriptSubsystem.IsDebugCanvasOpen": "read", // EPIC accessMode=read
+  // Returns whether the doodle overlay is open on the active level editor viewport.
+  "DoodleEditor.DoodleScriptSubsystem.IsLevelEditorOverlayOpen": "read", // EPIC accessMode=read
+  // Moves primitives of a scene and returns them.
+  "DoodleEditor.DoodleScriptSubsystem.MovePrimitives": "mutate", // EPIC accessMode=write
+  // Opens the doodle debug canvas tab, unless it is open already, and returns its drawing. The drawing is lost whe
+  "DoodleEditor.DoodleScriptSubsystem.OpenDebugCanvas": "mutate", // EPIC accessMode=write
+  // Opens the doodle overlay on the active level editor viewport, unless it is open already, and returns its drawi
+  "DoodleEditor.DoodleScriptSubsystem.OpenLevelEditorOverlay": "mutate", // EPIC accessMode=write
+  // Removes primitives from a scene.
+  "DoodleEditor.DoodleScriptSubsystem.RemovePrimitives": "mutate", // EPIC accessMode=write
+
+  /* ── EaseCurveTool.EaseCurveToolSubsystem ──────────────────────── */
+  // Eases each selected key toward the key after it with the preset Library holds under Category and Name, compare
+  "EaseCurveTool.EaseCurveToolSubsystem.ApplyPresetToSelectedKeys": "mutate", // EPIC accessMode=write
+  // Eases each selected key toward the key after it with Tangents, which describe the ease normalized to run from 
+  "EaseCurveTool.EaseCurveToolSubsystem.ApplyTangentsToSelectedKeys": "mutate", // EPIC accessMode=write
+  // What keeps the selected keys from showing an ease, or None. LastKey stops an apply, and the other values descr
+  "EaseCurveTool.EaseCurveToolSubsystem.GetSelectedKeyError": "read", // EPIC accessMode=read
+  // The average ease of the selected keys toward the keys after them, normalized to run from (0, 0) to (1, 1), as 
+  "EaseCurveTool.EaseCurveToolSubsystem.GetSelectedKeyTangents": "read", // EPIC accessMode=read
+
   /* ── editor_toolset.toolsets.actor.ActorTools ──────────────────── */
   // Adds a component to an actor instance or blueprint.
   "editor_toolset.toolsets.actor.ActorTools.add_component": "mutate",
@@ -1820,16 +2080,6 @@ export const EPIC_TOOL_EFFECTS: Record<string, ActionEffect> = {
   "editor_toolset.toolsets.blueprint_diff.BlueprintDiffTools.diff_blueprint_revisions_html": "mutate", // EPIC accessMode=write
   // Writes one HTML diff per Blueprint asset that a changelist modifies. Works for submitted and shelved changelis
   "editor_toolset.toolsets.blueprint_diff.BlueprintDiffTools.diff_changelist_blueprints_html": "mutate", // EPIC accessMode=write
-
-  /* ── editor_toolset.toolsets.blueprint.BlueprintDslTools ───────── */
-  // Returns a unified text diff between two Blueprint assets.
-  "editor_toolset.toolsets.blueprint.BlueprintDslTools.diff": "read", // EPIC accessMode=read
-  // Returns the full syntax reference for write_graph_dsl. Call this before using write_graph_dsl for the first ti
-  "editor_toolset.toolsets.blueprint.BlueprintDslTools.get_graph_dsl_docs": "read", // EPIC accessMode=read
-  // Reads a Blueprint graph and returns a DSL script. The returned code uses the same syntax that write_graph_dsl 
-  "editor_toolset.toolsets.blueprint.BlueprintDslTools.read_graph_dsl": "read", // EPIC accessMode=read
-  // Makes a Blueprint graph match a DSL script and compiles the Blueprint. Statements whose DSL is unchanged from 
-  "editor_toolset.toolsets.blueprint.BlueprintDslTools.write_graph_dsl": "mutate", // EPIC accessMode=write
 
   /* ── editor_toolset.toolsets.blueprint.BlueprintTools ──────────── */
   // Creates a component bound event node in the event graph.
@@ -2272,6 +2522,8 @@ export const EPIC_TOOL_EFFECTS: Record<string, ActionEffect> = {
   "EditorToolset.ActorToolset.GetRootComponent": "read", // EPIC accessMode=read
   // Returns the list of Actor tags on an actor.
   "EditorToolset.ActorToolset.GetTags": "read", // EPIC accessMode=read
+  // Returns the materials a component draws with, including those its slots don't list, such as Nanite, landscape 
+  "EditorToolset.ActorToolset.GetUsedMaterials": "read", // EPIC accessMode=read
   // Returns whether an actor has a specific Actor tag.
   "EditorToolset.ActorToolset.HasTag": "read", // EPIC accessMode=read
   // Rotates an actor so its forward vector points at a world-space position.
@@ -2502,6 +2754,8 @@ export const EPIC_TOOL_EFFECTS: Record<string, ActionEffect> = {
   "EditorToolset.EditorAppToolset.SetViewportViewMode": "mutate", // EPIC accessMode=write
   // Shows a transient editor notification (Slate toast, bottom-right).
   "EditorToolset.EditorAppToolset.ShowNotification": "mutate", // EPIC accessMode=write
+  // Shows an object to the user. An actor in the editor's level is framed in the level viewport, and a Blueprint's
+  "EditorToolset.EditorAppToolset.ShowObject": "mutate", // EPIC accessMode=write
   // Starts PIE or simulation in the current level, then waits for warmup. Local single-player worlds usually exist
   "EditorToolset.EditorAppToolset.StartPIE": "mutate",
   // Stops PIE or simulation and waits for shutdown. Normally handled on an editor tick; pending online login defer
@@ -2546,14 +2800,14 @@ export const EPIC_TOOL_EFFECTS: Record<string, ActionEffect> = {
   "EditorToolset.LevelToolset.GetDataLayers": "read", // EPIC accessMode=read
   // Returns all folders currently in use in the outliner, including those inside level instances. Includes all int
   "EditorToolset.LevelToolset.GetFolders": "read", // EPIC accessMode=read
+  // Returns the level a level instance places, loaded or not, without loading it.
+  "EditorToolset.LevelToolset.GetLevelInstanceLevel": "read", // EPIC accessMode=read
   // Returns the level instance that directly contains an actor, loaded or not.
   "EditorToolset.LevelToolset.GetParentLevelInstance": "read", // EPIC accessMode=read
   // Returns whether the actor is hidden in the editor viewport and outliner.
   "EditorToolset.LevelToolset.IsActorHidden": "read", // EPIC accessMode=read
   // Returns whether a level instance's level is loaded. Level instances created by other tools, or that came with 
   "EditorToolset.LevelToolset.IsLevelInstanceLoaded": "read", // EPIC accessMode=read
-  // Loads the actors described by the given descriptors into the editor and returns them.
-  "EditorToolset.LevelToolset.LoadActors": "mutate", // EPIC accessMode=write
   // Loads a level in the editor, closing the current one.
   "EditorToolset.LevelToolset.LoadLevel": "mutate", // EPIC accessMode=write
   // Loads a level instance's level, making its actors available as loaded actors.
@@ -2572,14 +2826,16 @@ export const EPIC_TOOL_EFFECTS: Record<string, ActionEffect> = {
   "EditorToolset.LevelToolset.ReplaceActorsWithClass": "mutate", // EPIC accessMode=write
   // Saves the actor to disk.
   "EditorToolset.LevelToolset.SaveActor": "mutate", // EPIC accessMode=write
+  // Saves the current level together with its unsaved external packages, such as One File Per Actor (OFPA) actors 
+  "EditorToolset.LevelToolset.SaveCurrentLevel": "mutate", // EPIC accessMode=write
   // Assigns an actor to the specified folder in the outliner. Creates the folder implicitly if it does not already
   "EditorToolset.LevelToolset.SetActorFolder": "mutate", // EPIC accessMode=write
   // Shows or hides the actor in the editor viewport and outliner. This is the same transient, editor-only visibili
   "EditorToolset.LevelToolset.SetActorHidden": "mutate", // EPIC accessMode=write
+  // Sweeps an upright capsule through the world and returns the first blocking hit.
+  "EditorToolset.LevelToolset.SweepWorld": "read", // EPIC accessMode=read
   // Traces a line through the world and returns the distance to the first hit.
   "EditorToolset.LevelToolset.TraceWorld": "read", // EPIC accessMode=read
-  // Unloads previously loaded World Partition actors from the editor.
-  "EditorToolset.LevelToolset.UnloadActors": "mutate", // EPIC accessMode=write
   // Unloads a level instance's level.
   "EditorToolset.LevelToolset.UnloadLevelInstance": "mutate", // EPIC accessMode=write
 
@@ -2887,6 +3143,34 @@ export const EPIC_TOOL_EFFECTS: Record<string, ActionEffect> = {
   // Sets a variable's developer tooltip.
   "EditorToolset.UserDefinedStructToolset.SetVariableTooltip": "mutate", // EPIC accessMode=write
 
+  /* ── Engine.ConsoleSubsystem ───────────────────────────────────── */
+  // Reads the current value of a console variable as its canonical string representation (e.g. "true"/"false" for 
+  "Engine.ConsoleSubsystem.GetCVarValue": "read", // EPIC accessMode=read
+  // Executes an arbitrary UE exec command. Output is written to the session log. Python is refused: any command co
+  "Engine.ConsoleSubsystem.RunConsoleCommand": "unknown", // EPIC accessMode=execute
+  // Returns exec commands whose name contains the search string (case-insensitive).
+  "Engine.ConsoleSubsystem.SearchConsoleCommands": "read", // EPIC accessMode=read
+  // Finds all console variables that contain a given name.
+  "Engine.ConsoleSubsystem.SearchCVars": "read", // EPIC accessMode=read
+  // Sets the value of a console variable. The value is parsed according to the variable's declared type.
+  "Engine.ConsoleSubsystem.SetCVarValue": "mutate", // EPIC accessMode=write
+
+  /* ── Engine.LogSubsystem ───────────────────────────────────────── */
+  // Returns a sorted list of log categories.
+  "Engine.LogSubsystem.GetLogCategories": "read", // EPIC accessMode=read
+  // Returns log entries from a log file. Reads the current session's log file by default, but can read other log f
+  "Engine.LogSubsystem.GetLogEntries": "read", // EPIC accessMode=read
+  // Returns the current verbosity level for a log category.
+  "Engine.LogSubsystem.GetVerbosity": "read", // EPIC accessMode=read
+  // Sets the verbosity level for a log category.
+  "Engine.LogSubsystem.SetVerbosity": "mutate", // EPIC accessMode=write
+
+  /* ── Engine.WorldPartitionBlueprintLibrary ─────────────────────── */
+  // Pins the actors with these GUIDs (FActorDesc.Guid) so the editor world's World Partition keeps them loaded unt
+  "Engine.WorldPartitionBlueprintLibrary.PinActors": "mutate", // EPIC accessMode=write
+  // Unpins the actors with these GUIDs whoever pinned them, the Outliner included, so editor streaming may unload 
+  "Engine.WorldPartitionBlueprintLibrary.UnpinActors": "mutate", // EPIC accessMode=write
+
   /* ── FabToolset.FabToolset ─────────────────────────────────────── */
   // Starts Fab sign-in by opening the Epic account portal in the user's system browser. Only needed when another t
   "FabToolset.FabToolset.FabSignIn": "mutate", // EPIC accessMode=write
@@ -3027,6 +3311,526 @@ export const EPIC_TOOL_EFFECTS: Record<string, ActionEffect> = {
   // Appends a torus to the component's mesh.
   "geometry_toolset.geometry_ops.GeometryTools.append_torus": "mutate", // EPIC accessMode=write
 
+  /* ── IKRigEditor.IKRetargeterToolset ───────────────────────────── */
+  // Automatically add basic retargeting operations Adds these ops in the following order: Pelvis Motion, FK Chains
+  "IKRigEditor.IKRetargeterToolset.AddDefaultOps": "mutate", // EPIC accessMode=write
+  // Add a new override set to store retarget op setting overrides.
+  "IKRigEditor.IKRetargeterToolset.AddNewRetargetOverrideSet": "mutate", // EPIC accessMode=write
+  // Adds a new variable to the retargeter's variable container (defaults to float type)
+  "IKRigEditor.IKRetargeterToolset.AddNewVariable": "mutate", // EPIC accessMode=write
+  // Add a property override for a specific op within a specific override set. The override takes the op's current 
+  "IKRigEditor.IKRetargeterToolset.AddPropertyOverrideToOp": "mutate", // EPIC accessMode=write
+  // Add a new retarget op of the given type to the bottom of the stack. Returns the stack index, or -1 if the op w
+  "IKRigEditor.IKRetargeterToolset.AddRetargetOp": "mutate", // EPIC accessMode=write
+  // Force all ops to use the assigned IK Rig and update their chain mappings. NOTE: some ops may not reference an 
+  "IKRigEditor.IKRetargeterToolset.AssignIKRigToAllOps": "mutate", // EPIC accessMode=write
+  // Automatically align all bones in mapped chains and store in the current retarget pose. Raises a script error, 
+  "IKRigEditor.IKRetargeterToolset.AutoAlignAllBones": "mutate", // EPIC accessMode=write
+  // Automatically align an array of bones and store in the current retarget pose.
+  "IKRigEditor.IKRetargeterToolset.AutoAlignBones": "mutate", // EPIC accessMode=write
+  // Use string comparision to find "best" Source chain to map to each Target chain or clear the mappings Raises a 
+  "IKRigEditor.IKRetargeterToolset.AutoMapChains": "mutate", // EPIC accessMode=write
+  // Bind a property override to a curve, so that while the retargeter runs the curve's value drives the property. 
+  "IKRigEditor.IKRetargeterToolset.BindPropertyOverrideToCurve": "mutate", // EPIC accessMode=write
+  // Bind the given variable to the given property override. This removes a curve binding. Raises a script error, a
+  "IKRigEditor.IKRetargeterToolset.BindPropertyOverrideToVariable": "mutate", // EPIC accessMode=write
+  // Clear all bindings on the given property override. Raises a script error, and returns false, if the override s
+  "IKRigEditor.IKRetargeterToolset.ClearPropertyOverrideBinding": "mutate", // EPIC accessMode=write
+  // Add new retarget pose.
+  "IKRigEditor.IKRetargeterToolset.CreateRetargetPose": "mutate", // EPIC accessMode=write
+  // Deletes a variable from the retargeter and clears any associated property bindings. Raises a script error, and
+  "IKRigEditor.IKRetargeterToolset.DeleteVariable": "mutate", // EPIC accessMode=write
+  // Duplicate an existing override set, creating a new set with all the same property overrides.
+  "IKRigEditor.IKRetargeterToolset.DuplicateRetargetOverrideSet": "mutate", // EPIC accessMode=write
+  // Duplicate a retarget pose.
+  "IKRigEditor.IKRetargeterToolset.DuplicateRetargetPose": "mutate", // EPIC accessMode=write
+  // Create a Pose Asset holding a retarget pose, like the retarget editor's Export Retarget Pose. The asset is cre
+  "IKRigEditor.IKRetargeterToolset.ExportRetargetPoseToPoseAsset": "mutate", // EPIC accessMode=write
+  // Get all target IK Rigs referenced by all ops
+  "IKRigEditor.IKRetargeterToolset.GetAllTargetIKRigs": "read", // EPIC accessMode=read
+  // Get the chain map of the given op: each target chain mapped to the source chain it copies animation from (None
+  "IKRigEditor.IKRetargeterToolset.GetChainMap": "read", // EPIC accessMode=read
+  // Get the names of the ops that are parented to the op with the given name, in stack order (empty if it has none
+  "IKRigEditor.IKRetargeterToolset.GetChildOpsByName": "read", // EPIC accessMode=read
+  // Get the current retarget pose. Raises a script error if the asset's current pose name no longer matches a pose
+  "IKRigEditor.IKRetargeterToolset.GetCurrentRetargetPose": "read", // EPIC accessMode=read
+  // Get the name of the current retarget pose.
+  "IKRigEditor.IKRetargeterToolset.GetCurrentRetargetPoseName": "read", // EPIC accessMode=read
+  // Get the name of the curve bound to the given property override. Raises a script error, and returns None, if th
+  "IKRigEditor.IKRetargeterToolset.GetCurveBoundToPropertyOverride": "read", // EPIC accessMode=read
+  // Get either source or target IK Rig
+  "IKRigEditor.IKRetargeterToolset.GetIKRig": "read", // EPIC accessMode=read
+  // Get the index of an op.
+  "IKRigEditor.IKRetargeterToolset.GetIndexOfOpByName": "read", // EPIC accessMode=read
+  // Get the number of Ops in the stack.
+  "IKRigEditor.IKRetargeterToolset.GetNumRetargetOps": "read", // EPIC accessMode=read
+  // Get the name of the op at the given index in the stack.
+  "IKRigEditor.IKRetargeterToolset.GetOpName": "read", // EPIC accessMode=read
+  // Get the names of the ops that have a chain map (a mapping from target chains to source chains), in stack order
+  "IKRigEditor.IKRetargeterToolset.GetOpsWithChainMaps": "read", // EPIC accessMode=read
+  // Get the names of the ops that have property overrides in the given override set. Raises a script error, and re
+  "IKRigEditor.IKRetargeterToolset.GetOpsWithOverrides": "read", // EPIC accessMode=read
+  // Get the type of the op with the given name, as the full path of its UStruct type (the form AddRetargetOp() tak
+  "IKRigEditor.IKRetargeterToolset.GetOpTypeByName": "read", // EPIC accessMode=read
+  // Get the paths of the properties of the given op that can be overridden, in the form AddPropertyOverrideToOp() 
+  "IKRigEditor.IKRetargeterToolset.GetOverridablePropertyPaths": "read", // EPIC accessMode=read
+  // Get if the given override set is configured to be active by default. Raises a script error, and returns false,
+  "IKRigEditor.IKRetargeterToolset.GetOverrideSetActiveByDefault": "read", // EPIC accessMode=read
+  // Get the names of all the override sets in the retargeter. Use GetParentOverrideSet() to read how they are nest
+  "IKRigEditor.IKRetargeterToolset.GetOverrideSetNames": "read", // EPIC accessMode=read
+  // Get the name of the parent op for the given op.
+  "IKRigEditor.IKRetargeterToolset.GetParentOpByName": "read", // EPIC accessMode=read
+  // Get the name of the parent for the given override set.
+  "IKRigEditor.IKRetargeterToolset.GetParentOverrideSet": "read", // EPIC accessMode=read
+  // Get the preview skeletal mesh
+  "IKRigEditor.IKRetargeterToolset.GetPreviewMesh": "read", // EPIC accessMode=read
+  // Get the paths of the properties of the given op that are overridden in the given override set (empty if the op
+  "IKRigEditor.IKRetargeterToolset.GetPropertyOverridePaths": "read", // EPIC accessMode=read
+  // Get the value of a property override as text, in the form the property's type is written in (for example "0.5"
+  "IKRigEditor.IKRetargeterToolset.GetPropertyOverrideValue": "read", // EPIC accessMode=read
+  // Get enabled status of the given Op.
+  "IKRigEditor.IKRetargeterToolset.GetRetargetOpEnabled": "read", // EPIC accessMode=read
+  // Get the types of op that can be added to the stack (the ones the editor's add op menu offers), sorted by type.
+  "IKRigEditor.IKRetargeterToolset.GetRetargetOpTypes": "read", // EPIC accessMode=read
+  // Get all the bone rotation offsets stored in a retarget pose. This reads any pose by name, not only the current
+  "IKRigEditor.IKRetargeterToolset.GetRetargetPoseBoneRotationOffsets": "read", // EPIC accessMode=read
+  // Get the translation offset on the retarget pelvis bone stored in a retarget pose. This reads any pose by name,
+  "IKRigEditor.IKRetargeterToolset.GetRetargetPoseRootOffset": "read", // EPIC accessMode=read
+  // Get access to array of retarget poses. In Python (and Blueprint) this returns a copy: changing it does not cha
+  "IKRigEditor.IKRetargeterToolset.GetRetargetPoses": "read", // EPIC accessMode=read
+  // Get the translation offset on the retarget pelvis bone for the current retarget pose.
+  "IKRigEditor.IKRetargeterToolset.GetRootOffsetInRetargetPose": "read", // EPIC accessMode=read
+  // Get a delta rotation for a given bone in the current retarget pose.
+  "IKRigEditor.IKRetargeterToolset.GetRotationOffsetForRetargetPoseBone": "read", // EPIC accessMode=read
+  // Get the name of the source chain mapped to a given target chain (the chain animation is copied FROM).
+  "IKRigEditor.IKRetargeterToolset.GetSourceChain": "read", // EPIC accessMode=read
+  // Get the target IK Rig associated with the given Op. May be different than the default IK Rig. NOTE: all ops us
+  "IKRigEditor.IKRetargeterToolset.GetTargetIKRigForOp": "read", // EPIC accessMode=read
+  // Get the name of the variable bound to the given property override. Raises a script error, and returns None, if
+  "IKRigEditor.IKRetargeterToolset.GetVariableBoundToPropertyOverride": "read", // EPIC accessMode=read
+  // Get the default value of a variable as text, in the form its type is written in (for example "0.500000" or "Tr
+  "IKRigEditor.IKRetargeterToolset.GetVariableDefaultValue": "read", // EPIC accessMode=read
+  // Check if a variable with the given name exists in this asset.
+  "IKRigEditor.IKRetargeterToolset.GetVariableExists": "read", // EPIC accessMode=read
+  // Get the names of all the variables in this retarget asset.
+  "IKRigEditor.IKRetargeterToolset.GetVariableNames": "read", // EPIC accessMode=read
+  // Get the type of a variable. Raises a script error, and returns None, if there is no variable with that name.
+  "IKRigEditor.IKRetargeterToolset.GetVariableValueType": "read", // EPIC accessMode=read
+  // Get the enum, struct or class that completes the type of a variable whose type is Enum, Struct, Object, SoftOb
+  "IKRigEditor.IKRetargeterToolset.GetVariableValueTypeObject": "read", // EPIC accessMode=read
+  // Returns true if the given override set has an override for the given property on the given op. Raises a script
+  "IKRigEditor.IKRetargeterToolset.HasPropertyOverride": "read", // EPIC accessMode=read
+  // Create a retarget pose from a frame of an animation sequence, the same way the retarget editor's Import Retarg
+  "IKRigEditor.IKRetargeterToolset.ImportRetargetPoseFromAnimSequence": "mutate", // EPIC accessMode=write
+  // Create a retarget pose from a pose in a Pose Asset, the same way the retarget editor's Import Retarget Pose do
+  "IKRigEditor.IKRetargeterToolset.ImportRetargetPoseFromPoseAsset": "mutate", // EPIC accessMode=write
+  // Move the retarget op at the given index to the target index. NOTE: due to constraints on execution order, the 
+  "IKRigEditor.IKRetargeterToolset.MoveRetargetOpInStack": "mutate", // EPIC accessMode=write
+  // Remove all ops in the stack.
+  "IKRigEditor.IKRetargeterToolset.RemoveAllOps": "mutate", // EPIC accessMode=write
+  // Remove all property overrides from all ops stored in the given override set. Raises a script error, and return
+  "IKRigEditor.IKRetargeterToolset.RemoveAllPropertyOverridesFromSet": "mutate", // EPIC accessMode=write
+  // Remove a given property override for a specific op within a specific override set. Raises a script error, and 
+  "IKRigEditor.IKRetargeterToolset.RemovePropertyOverrideFromOp": "mutate", // EPIC accessMode=write
+  // Remove the retarget op at the given stack index NOTE: if this op is a parent, all it's children will be remove
+  "IKRigEditor.IKRetargeterToolset.RemoveRetargetOp": "mutate", // EPIC accessMode=write
+  // Remove an override set by name.
+  "IKRigEditor.IKRetargeterToolset.RemoveRetargetOverrideSet": "mutate", // EPIC accessMode=write
+  // Remove a retarget pose.
+  "IKRigEditor.IKRetargeterToolset.RemoveRetargetPose": "mutate", // EPIC accessMode=write
+  // Rename an existing override set.
+  "IKRigEditor.IKRetargeterToolset.RenameRetargetOverrideSet": "mutate", // EPIC accessMode=write
+  // Rename current retarget pose.
+  "IKRigEditor.IKRetargeterToolset.RenameRetargetPose": "mutate", // EPIC accessMode=write
+  // Renames an existing variable and updates all internal property bindings to reflect the new name. Invalid chara
+  "IKRigEditor.IKRetargeterToolset.RenameVariable": "mutate", // EPIC accessMode=write
+  // Tell each op to reset any settings associated with this chain
+  "IKRigEditor.IKRetargeterToolset.ResetChainSettingsInAllOps": "mutate", // EPIC accessMode=write
+  // Reset the settings for the given chain in the given op back to the defaults.
+  "IKRigEditor.IKRetargeterToolset.ResetChainSettingsToDefault": "mutate", // EPIC accessMode=write
+  // Reset a retarget pose for the specified bones.
+  "IKRigEditor.IKRetargeterToolset.ResetRetargetPose": "mutate", // EPIC accessMode=write
+  // Force the op to run the initial setup. This is normally run when an Op is added through the editor UI. NOTE: o
+  "IKRigEditor.IKRetargeterToolset.RunOpInitialSetup": "mutate", // EPIC accessMode=write
+  // Change which retarget pose is used by the retargeter at runtime.
+  "IKRigEditor.IKRetargeterToolset.SetCurrentRetargetPose": "mutate", // EPIC accessMode=write
+  // Set the IK Rig to use as the source or target (to copy animation FROM/TO) The ops that use their own target IK
+  "IKRigEditor.IKRetargeterToolset.SetIKRig": "mutate", // EPIC accessMode=write
+  // Set the name of the op at the given index in the stack.
+  "IKRigEditor.IKRetargeterToolset.SetOpName": "mutate", // EPIC accessMode=write
+  // Set the given override set to be active by default (unless otherwise overridden by the user). Raises a script 
+  "IKRigEditor.IKRetargeterToolset.SetOverrideSetActiveByDefault": "mutate", // EPIC accessMode=write
+  // Set the name of the op to parent this op to Children ops are forced to execute before their parent
+  "IKRigEditor.IKRetargeterToolset.SetParentOpByName": "mutate", // EPIC accessMode=write
+  // Assign a parent to the given override set. NOTE: Override sets can be applied hierarchically to make for easy 
+  "IKRigEditor.IKRetargeterToolset.SetParentOverrideSet": "mutate", // EPIC accessMode=write
+  // Set the preview skeletal mesh for either source or target Raises a script error, and changes nothing, if the e
+  "IKRigEditor.IKRetargeterToolset.SetPreviewMesh": "mutate", // EPIC accessMode=write
+  // Set the value of a property override from text, in the form GetPropertyOverrideValue() returns. Raises a scrip
+  "IKRigEditor.IKRetargeterToolset.SetPropertyOverrideValue": "mutate", // EPIC accessMode=write
+  // Toggle an op on/off.
+  "IKRigEditor.IKRetargeterToolset.SetRetargetOpEnabled": "mutate", // EPIC accessMode=write
+  // Set the rotation offset of a bone in a retarget pose. This changes any pose by name, not only the current one,
+  "IKRigEditor.IKRetargeterToolset.SetRetargetPoseBoneRotationOffset": "mutate", // EPIC accessMode=write
+  // Set the translation offset on the retarget pelvis bone in a retarget pose. This changes any pose by name, not 
+  "IKRigEditor.IKRetargeterToolset.SetRetargetPoseRootOffset": "mutate", // EPIC accessMode=write
+  // Set the translation offset on the retarget pelvis bone for the current retarget pose.
+  "IKRigEditor.IKRetargeterToolset.SetRootOffsetInRetargetPose": "mutate", // EPIC accessMode=write
+  // Set a delta rotation for a given bone in the current retarget pose.
+  "IKRigEditor.IKRetargeterToolset.SetRotationOffsetForRetargetPoseBone": "mutate", // EPIC accessMode=write
+  // Assign a source chain to the given target chain. Animation will be copied from the source to the target.
+  "IKRigEditor.IKRetargeterToolset.SetSourceChain": "mutate", // EPIC accessMode=write
+  // Make a variable hold one value, an array, a set or a map of values of its type, as the container picker in the
+  "IKRigEditor.IKRetargeterToolset.SetVariableContainerType": "mutate", // EPIC accessMode=write
+  // Set the default value of a variable from text, in the form GetVariableDefaultValue() returns. Raises a script 
+  "IKRigEditor.IKRetargeterToolset.SetVariableDefaultValue": "mutate", // EPIC accessMode=write
+  // Change the type of a variable, as picking a type in the Variables tab does. Bindings to properties of a type t
+  "IKRigEditor.IKRetargeterToolset.SetVariableValueType": "mutate", // EPIC accessMode=write
+  // Moves the entire skeleton vertically until the specified bone is the same height off the ground as in the refe
+  "IKRigEditor.IKRetargeterToolset.SnapBoneToGround": "mutate", // EPIC accessMode=write
+  // Check whether the retargeter can retarget between two skeletal meshes, and if not why, by setting it up the wa
+  "IKRigEditor.IKRetargeterToolset.ValidateRetargeter": "read", // EPIC accessMode=read
+
+  /* ── IKRigEditor.IKRetargetEvaluationToolset ───────────────────── */
+  // Set up an IK Rig for each mesh and an IK Retargeter between them, as the Retarget Animations window's Auto Gen
+  "IKRigEditor.IKRetargetEvaluationToolset.AutoGenerateRetargetAssets": "mutate", // EPIC accessMode=write
+  // Compare two IK Rigs property by property (skeleton, goals, solvers with their settings, retarget definition an
+  "IKRigEditor.IKRetargetEvaluationToolset.CompareIKRigs": "read", // EPIC accessMode=read
+  // Compare two IK Retargeters property by property (IK Rigs, preview meshes, retarget poses, ops with their setti
+  "IKRigEditor.IKRetargetEvaluationToolset.CompareRetargeters": "read", // EPIC accessMode=read
+  // Generate a Python script that creates a new IK Rig and rebuilds InIKRig into it through the IK Rig controller 
+  "IKRigEditor.IKRetargetEvaluationToolset.GenerateIKRigPythonCommands": "read", // EPIC accessMode=read
+  // Generate a Python script that creates a new IK Retargeter and rebuilds InRetargeter into it through the IK Ret
+  "IKRigEditor.IKRetargetEvaluationToolset.GenerateRetargeterPythonCommands": "read", // EPIC accessMode=read
+  // List the settings of InIKRig that the script GenerateIKRigPythonCommands makes cannot set, each as "<property 
+  "IKRigEditor.IKRetargetEvaluationToolset.GetIKRigUnsettableFields": "read", // EPIC accessMode=read
+  // List the settings of InRetargeter that the script GenerateRetargeterPythonCommands makes cannot set, each as "
+  "IKRigEditor.IKRetargetEvaluationToolset.GetRetargeterUnsettableFields": "read", // EPIC accessMode=read
+  // Retarget one frame of an animation with the given retargeter, exactly as the batch retarget does, and return t
+  "IKRigEditor.IKRetargetEvaluationToolset.RetargetFrame": "read", // EPIC accessMode=read
+  // Retarget a range of frames of an animation with the given retargeter, exactly as the batch retarget does, and 
+  "IKRigEditor.IKRetargetEvaluationToolset.RetargetFrames": "read", // EPIC accessMode=read
+  // Retarget a single pose from the source mesh to the target mesh with the given retargeter, and return the targe
+  "IKRigEditor.IKRetargetEvaluationToolset.RetargetPose": "read", // EPIC accessMode=read
+  // Run a batch animation retarget like UIKRetargetBatchOperation::RunBatchRetargetWithResults, without blocking t
+  "IKRigEditor.IKRetargetEvaluationToolset.RunBatchRetargetAsync": "unknown", // EPIC accessMode=execute
+  // Run a batch animation retarget like RunBatchRetarget, and return what happened to each asset instead of only t
+  "IKRigEditor.IKRetargetEvaluationToolset.RunBatchRetargetWithResults": "unknown", // EPIC accessMode=execute
+  // Solve an IK Rig on a pose with the given goals, and return the solved pose. Each goal is matched to a goal of 
+  "IKRigEditor.IKRetargetEvaluationToolset.SolveIKRig": "read", // EPIC accessMode=read
+
+  /* ── IKRigEditor.IKRetargetOpToolset ───────────────────────────── */
+  // Add a bone to the "BonesToExclude" array
+  "IKRigEditor.IKRetargetOpToolset.AddCopyBasePoseOpBoneToExclude": "mutate", // EPIC accessMode=write
+  // Add a target bone to filter.
+  "IKRigEditor.IKRetargetOpToolset.AddFilterBoneOpBoneToFilter": "mutate", // EPIC accessMode=write
+  // Clear all the bones
+  "IKRigEditor.IKRetargetOpToolset.ClearFilterBoneOpBonesToFilter": "mutate", // EPIC accessMode=write
+  // Clear all the bone pairs
+  "IKRigEditor.IKRetargetOpToolset.ClearPinBoneOpAllBonePairs": "mutate", // EPIC accessMode=write
+  // Get the current op settings as a struct.
+  "IKRigEditor.IKRetargetOpToolset.GetAdditivePoseOpSettings": "read", // EPIC accessMode=read
+  // Get the current op settings as a struct.
+  "IKRigEditor.IKRetargetOpToolset.GetAlignPoleVectorOpSettings": "read", // EPIC accessMode=read
+  // Get the current op settings as a struct.
+  "IKRigEditor.IKRetargetOpToolset.GetBlendToSourceOpSettings": "read", // EPIC accessMode=read
+  // Get an array of all the excluded bones.
+  "IKRigEditor.IKRetargetOpToolset.GetCopyBasePoseOpBonesToExclude": "read", // EPIC accessMode=read
+  // Get the name of the bone to use as the "Copy From Start" in the op
+  "IKRigEditor.IKRetargetOpToolset.GetCopyBasePoseOpCopyFromStart": "read", // EPIC accessMode=read
+  // Get the current op settings as a struct.
+  "IKRigEditor.IKRetargetOpToolset.GetCopyBasePoseOpSettings": "read", // EPIC accessMode=read
+  // Get the current op settings as a struct.
+  "IKRigEditor.IKRetargetOpToolset.GetCurveRemapOpSettings": "read", // EPIC accessMode=read
+  // Get all the bones currently stored in the op.
+  "IKRigEditor.IKRetargetOpToolset.GetFilterBoneOpAllBonesToFilter": "read", // EPIC accessMode=read
+  // Get the current op settings as a struct.
+  "IKRigEditor.IKRetargetOpToolset.GetFilterBoneOpSettings": "read", // EPIC accessMode=read
+  // Get the current op settings as a struct.
+  "IKRigEditor.IKRetargetOpToolset.GetFKChainsOpSettings": "read", // EPIC accessMode=read
+  // Get the current op settings as a struct.
+  "IKRigEditor.IKRetargetOpToolset.GetFloorConstraintOpSettings": "read", // EPIC accessMode=read
+  // Get the current op settings as a struct.
+  "IKRigEditor.IKRetargetOpToolset.GetIKChainsOpSettings": "read", // EPIC accessMode=read
+  // Get the current op settings as a struct.
+  "IKRigEditor.IKRetargetOpToolset.GetOffsetGoalsOpSettings": "read", // EPIC accessMode=read
+  // Get the current op settings as a struct.
+  "IKRigEditor.IKRetargetOpToolset.GetPelvisMotionOpSettings": "read", // EPIC accessMode=read
+  // Get the pelvis bone for the source.
+  "IKRigEditor.IKRetargetOpToolset.GetPelvisMotionOpSourcePelvisBone": "read", // EPIC accessMode=read
+  // Get the pelvis bone for the target.
+  "IKRigEditor.IKRetargetOpToolset.GetPelvisMotionOpTargetPelvisBone": "read", // EPIC accessMode=read
+  // Get all the bone pairs currently stored in the op.
+  "IKRigEditor.IKRetargetOpToolset.GetPinBoneOpAllBonePairs": "read", // EPIC accessMode=read
+  // Get the current op settings as a struct.
+  "IKRigEditor.IKRetargetOpToolset.GetPinBoneOpSettings": "read", // EPIC accessMode=read
+  // Get the current op settings as a struct.
+  "IKRigEditor.IKRetargetOpToolset.GetRetargetPoseOpSettings": "read", // EPIC accessMode=read
+  // Get the current op settings as a struct.
+  "IKRigEditor.IKRetargetOpToolset.GetRootMotionOpSettings": "read", // EPIC accessMode=read
+  // Get the root bone for the source.
+  "IKRigEditor.IKRetargetOpToolset.GetRootMotionOpSourceRootBone": "read", // EPIC accessMode=read
+  // Get the pelvis bone for the target.
+  "IKRigEditor.IKRetargetOpToolset.GetRootMotionOpTargetPelvisBone": "read", // EPIC accessMode=read
+  // Get the root bone for the target.
+  "IKRigEditor.IKRetargetOpToolset.GetRootMotionOpTargetRootBone": "read", // EPIC accessMode=read
+  // Get the current op settings as a struct.
+  "IKRigEditor.IKRetargetOpToolset.GetRunIKRigOpSettings": "read", // EPIC accessMode=read
+  // Get the current op settings as a struct.
+  "IKRigEditor.IKRetargetOpToolset.GetScaleGoalsOpSettings": "read", // EPIC accessMode=read
+  // Get the current op settings as a struct.
+  "IKRigEditor.IKRetargetOpToolset.GetScaleSourceOpSettings": "read", // EPIC accessMode=read
+  // Get the current op settings as a struct.
+  "IKRigEditor.IKRetargetOpToolset.GetSpeedPlantingOpSettings": "read", // EPIC accessMode=read
+  // Get the current op settings as a struct.
+  "IKRigEditor.IKRetargetOpToolset.GetStretchChainOpSettings": "read", // EPIC accessMode=read
+  // Get the current op settings as a struct.
+  "IKRigEditor.IKRetargetOpToolset.GetStrideWarpingOpSettings": "read", // EPIC accessMode=read
+  // Get the bone the op uses for one of its weapon bones. Raises a script error, and returns None, if InWeaponBone
+  "IKRigEditor.IKRetargetOpToolset.GetWeaponGoalsOpBone": "read", // EPIC accessMode=read
+  // Get the current op settings as a struct.
+  "IKRigEditor.IKRetargetOpToolset.GetWeaponGoalsOpSettings": "read", // EPIC accessMode=read
+  // Remove a target bone so it is no longer filtered (the first entry for it, if the list has more than one). Rais
+  "IKRigEditor.IKRetargetOpToolset.RemoveFilterBoneOpBoneToFilter": "mutate", // EPIC accessMode=write
+  // Remove the bone pair that copies animation to a bone (the first one, if the list has more than one for that bo
+  "IKRigEditor.IKRetargetOpToolset.RemovePinBoneOpBonePair": "mutate", // EPIC accessMode=write
+  // Reset the array of Bones to Exclude
+  "IKRigEditor.IKRetargetOpToolset.ResetCopyBasePoseOpBonesToExclude": "mutate", // EPIC accessMode=write
+  // Set the op settings. Input is a custom struct type for this op. Applies every setting the op takes while it ru
+  "IKRigEditor.IKRetargetOpToolset.SetAdditivePoseOpSettings": "mutate", // EPIC accessMode=write
+  // Set the target IK Rig whose chains this op aligns the pole vectors of. As with the editor's Assign IK Rig, the
+  "IKRigEditor.IKRetargetOpToolset.SetAlignPoleVectorOpIKRig": "mutate", // EPIC accessMode=write
+  // Set the op settings. Input is a custom struct type for this op. Applies every setting the op takes while it ru
+  "IKRigEditor.IKRetargetOpToolset.SetAlignPoleVectorOpSettings": "mutate", // EPIC accessMode=write
+  // Set the op settings. Input is a custom struct type for this op. Applies every setting the op takes while it ru
+  "IKRigEditor.IKRetargetOpToolset.SetBlendToSourceOpSettings": "mutate", // EPIC accessMode=write
+  // Set the name of the bone to use as the "Copy From Start" in the op
+  "IKRigEditor.IKRetargetOpToolset.SetCopyBasePoseOpCopyFromStart": "mutate", // EPIC accessMode=write
+  // Set the op settings. Input is a custom struct type for this op. Applies every setting the op takes while it ru
+  "IKRigEditor.IKRetargetOpToolset.SetCopyBasePoseOpSettings": "mutate", // EPIC accessMode=write
+  // Set the op settings. Input is a custom struct type for this op. Applies every setting the op takes while it ru
+  "IKRigEditor.IKRetargetOpToolset.SetCurveRemapOpSettings": "mutate", // EPIC accessMode=write
+  // Set the op settings. Input is a custom struct type for this op. Applies every setting the op takes while it ru
+  "IKRigEditor.IKRetargetOpToolset.SetFilterBoneOpSettings": "mutate", // EPIC accessMode=write
+  // Set the op settings. Input is a custom struct type for this op. Applies every setting the op takes while it ru
+  "IKRigEditor.IKRetargetOpToolset.SetFKChainsOpSettings": "mutate", // EPIC accessMode=write
+  // Set the op settings. Input is a custom struct type for this op. Applies every setting the op takes while it ru
+  "IKRigEditor.IKRetargetOpToolset.SetFloorConstraintOpSettings": "mutate", // EPIC accessMode=write
+  // Set the op settings. Input is a custom struct type for this op. Applies every setting the op takes while it ru
+  "IKRigEditor.IKRetargetOpToolset.SetIKChainsOpSettings": "mutate", // EPIC accessMode=write
+  // Set the op settings. Input is a custom struct type for this op. Applies every setting the op takes while it ru
+  "IKRigEditor.IKRetargetOpToolset.SetOffsetGoalsOpSettings": "mutate", // EPIC accessMode=write
+  // Set the op settings. Input is a custom struct type for this op. Applies every setting the op takes while it ru
+  "IKRigEditor.IKRetargetOpToolset.SetPelvisMotionOpSettings": "mutate", // EPIC accessMode=write
+  // Set the pelvis bone for the source.
+  "IKRigEditor.IKRetargetOpToolset.SetPelvisMotionOpSourcePelvisBone": "mutate", // EPIC accessMode=write
+  // Set the pelvis bone for the target.
+  "IKRigEditor.IKRetargetOpToolset.SetPelvisMotionOpTargetPelvisBone": "mutate", // EPIC accessMode=write
+  // Add a pair of bones to copy animation between.
+  "IKRigEditor.IKRetargetOpToolset.SetPinBoneOpBonePair": "mutate", // EPIC accessMode=write
+  // Set the op settings. Input is a custom struct type for this op. Applies every setting the op takes while it ru
+  "IKRigEditor.IKRetargetOpToolset.SetPinBoneOpSettings": "mutate", // EPIC accessMode=write
+  // Set the op settings. Input is a custom struct type for this op. Applies every setting the op takes while it ru
+  "IKRigEditor.IKRetargetOpToolset.SetRetargetPoseOpSettings": "mutate", // EPIC accessMode=write
+  // Set the op settings. Input is a custom struct type for this op. Applies every setting the op takes while it ru
+  "IKRigEditor.IKRetargetOpToolset.SetRootMotionOpSettings": "mutate", // EPIC accessMode=write
+  // Set the root bone for the source.
+  "IKRigEditor.IKRetargetOpToolset.SetRootMotionOpSourceRootBone": "mutate", // EPIC accessMode=write
+  // Set the pelvis bone for the target.
+  "IKRigEditor.IKRetargetOpToolset.SetRootMotionOpTargetPelvisBone": "mutate", // EPIC accessMode=write
+  // Set the root bone for the target.
+  "IKRigEditor.IKRetargetOpToolset.SetRootMotionOpTargetRootBone": "mutate", // EPIC accessMode=write
+  // Set the target IK Rig this op runs. As with the editor's Assign IK Rig, the op remaps its chains and regenerat
+  "IKRigEditor.IKRetargetOpToolset.SetRunIKRigOpIKRig": "mutate", // EPIC accessMode=write
+  // Set the op settings. Input is a custom struct type for this op. Applies every setting the op takes while it ru
+  "IKRigEditor.IKRetargetOpToolset.SetRunIKRigOpSettings": "mutate", // EPIC accessMode=write
+  // Set the op settings. Input is a custom struct type for this op. Applies every setting the op takes while it ru
+  "IKRigEditor.IKRetargetOpToolset.SetScaleGoalsOpSettings": "mutate", // EPIC accessMode=write
+  // Set the op settings. Input is a custom struct type for this op. Applies every setting the op takes while it ru
+  "IKRigEditor.IKRetargetOpToolset.SetScaleSourceOpSettings": "mutate", // EPIC accessMode=write
+  // Set the op settings. Input is a custom struct type for this op. Applies every setting the op takes while it ru
+  "IKRigEditor.IKRetargetOpToolset.SetSpeedPlantingOpSettings": "mutate", // EPIC accessMode=write
+  // Set the target IK Rig this op stretches the chains of. As with the editor's Assign IK Rig, the op updates its 
+  "IKRigEditor.IKRetargetOpToolset.SetStretchChainOpIKRig": "mutate", // EPIC accessMode=write
+  // Set the op settings. Input is a custom struct type for this op. Applies every setting the op takes while it ru
+  "IKRigEditor.IKRetargetOpToolset.SetStretchChainOpSettings": "mutate", // EPIC accessMode=write
+  // Set the solver settings. Input is a custom struct type for this solver. Applies every setting the op takes whi
+  "IKRigEditor.IKRetargetOpToolset.SetStrideWarpingOpSettings": "mutate", // EPIC accessMode=write
+  // Set the bone the op uses for one of its weapon bones. The bones are setup data and stay constant once the op i
+  "IKRigEditor.IKRetargetOpToolset.SetWeaponGoalsOpBone": "mutate", // EPIC accessMode=write
+  // Set the op settings. Input is a custom struct type for this op. Applies every setting the op takes while it ru
+  "IKRigEditor.IKRetargetOpToolset.SetWeaponGoalsOpSettings": "mutate", // EPIC accessMode=write
+
+  /* ── IKRigEditor.IKRigSolverToolset ────────────────────────────── */
+  // Get the settings for the specified goal.
+  "IKRigEditor.IKRigSolverToolset.GetBodyMoverGoalSettings": "read", // EPIC accessMode=read
+  // Get the current solver settings as a struct.
+  "IKRigEditor.IKRigSolverToolset.GetBodyMoverSolverSettings": "read", // EPIC accessMode=read
+  // Get the settings associated with a particular bone. Note that you must AddBoneSettings() using the IK Rig cont
+  "IKRigEditor.IKRigSolverToolset.GetFullBodyIKBoneSettings": "read", // EPIC accessMode=read
+  // Get the settings for the specified goal.
+  "IKRigEditor.IKRigSolverToolset.GetFullBodyIKGoalSettings": "read", // EPIC accessMode=read
+  // Get the current solver settings as a struct.
+  "IKRigEditor.IKRigSolverToolset.GetFullBodyIKSolverSettings": "read", // EPIC accessMode=read
+  // Get the current solver settings as a struct.
+  "IKRigEditor.IKRigSolverToolset.GetLimbSolverSettings": "read", // EPIC accessMode=read
+  // Get the current solver settings as a struct.
+  "IKRigEditor.IKRigSolverToolset.GetPoleSolverSettings": "read", // EPIC accessMode=read
+  // Get the current solver settings as a struct.
+  "IKRigEditor.IKRigSolverToolset.GetSetTransformSolverSettings": "read", // EPIC accessMode=read
+  // Get the settings associated with a particular bone. Note that you must AddBoneSetting() using the IK Rig contr
+  "IKRigEditor.IKRigSolverToolset.GetStretchLimbBoneSettings": "read", // EPIC accessMode=read
+  // Get the current solver settings as a struct.
+  "IKRigEditor.IKRigSolverToolset.GetStretchLimbSolverSettings": "read", // EPIC accessMode=read
+  // Set the settings for the specified goal. Raises a script error, and changes nothing, if the goal has no settin
+  "IKRigEditor.IKRigSolverToolset.SetBodyMoverGoalSettings": "mutate", // EPIC accessMode=write
+  // Set the solver settings. Input is a custom struct type for this solver.
+  "IKRigEditor.IKRigSolverToolset.SetBodyMoverSolverSettings": "mutate", // EPIC accessMode=write
+  // Apply settings to a given bone. Raises a script error, and changes nothing, if the bone has no settings on thi
+  "IKRigEditor.IKRigSolverToolset.SetFullBodyIKBoneSettings": "mutate", // EPIC accessMode=write
+  // Set the settings for the specified goal. Raises a script error, and changes nothing, if the goal has no settin
+  "IKRigEditor.IKRigSolverToolset.SetFullBodyIKGoalSettings": "mutate", // EPIC accessMode=write
+  // Set the solver settings. Input is a custom struct type for this solver.
+  "IKRigEditor.IKRigSolverToolset.SetFullBodyIKSolverSettings": "mutate", // EPIC accessMode=write
+  // Set the solver settings. Input is a custom struct type for this solver.
+  "IKRigEditor.IKRigSolverToolset.SetLimbSolverSettings": "mutate", // EPIC accessMode=write
+  // Set the solver settings. Input is a custom struct type for this solver.
+  "IKRigEditor.IKRigSolverToolset.SetPoleSolverSettings": "mutate", // EPIC accessMode=write
+  // Set the solver settings. Input is a custom struct type for this solver.
+  "IKRigEditor.IKRigSolverToolset.SetSetTransformSolverSettings": "mutate", // EPIC accessMode=write
+  // Apply settings to a given bone. Raises a script error, and changes nothing, if the bone has no settings on thi
+  "IKRigEditor.IKRigSolverToolset.SetStretchLimbBoneSettings": "mutate", // EPIC accessMode=write
+  // Set the solver settings. Input is a custom struct type for this solver. The start bone, end bone and goal are 
+  "IKRigEditor.IKRigSolverToolset.SetStretchLimbSolverSettings": "mutate", // EPIC accessMode=write
+
+  /* ── IKRigEditor.IKRigToolset ──────────────────────────────────── */
+  // Add settings to the given Bone/Solver. Raises a script error, and changes nothing, if there is no solver at So
+  "IKRigEditor.IKRigToolset.AddBoneSetting": "mutate", // EPIC accessMode=write
+  // Add a new Goal associated with the given Bone. GoalName must be unique. Bones can have multiple Goals (rare). 
+  "IKRigEditor.IKRigToolset.AddNewGoal": "mutate", // EPIC accessMode=write
+  // Add a new chain with the given Chain and Bone names. Returns newly created chain name (uniquified). Only the C
+  "IKRigEditor.IKRigToolset.AddRetargetChain": "mutate", // EPIC accessMode=write
+  // Add a new solver of the given type to the bottom of the stack. Returns the stack index. The type here is the f
+  "IKRigEditor.IKRigToolset.AddSolver": "mutate", // EPIC accessMode=write
+  // Analyse the skeleton to see if it matches a known template and automatically generates a full body IK setup Re
+  "IKRigEditor.IKRigToolset.ApplyAutoFBIK": "mutate", // EPIC accessMode=write
+  // Same as ApplyAutoFBIK(), and also reports why it did not succeed (see FIKRigAutoFBIKReport::Outcome for the po
+  "IKRigEditor.IKRigToolset.ApplyAutoFBIKWithReport": "mutate", // EPIC accessMode=write
+  // Analyse the skeleton to see if it matches a known template and automatically generates all retarget chains and
+  "IKRigEditor.IKRigToolset.ApplyAutoGeneratedRetargetDefinition": "mutate", // EPIC accessMode=write
+  // Replace the whole retarget definition, for example with one read from another rig using GetRetargetDefinition(
+  "IKRigEditor.IKRigToolset.ApplyRetargetDefinition": "mutate", // EPIC accessMode=write
+  // Connect the given Goal to the given Solver. This creates an "Effector" with settings specific to this Solver.
+  "IKRigEditor.IKRigToolset.ConnectGoalToSolver": "mutate", // EPIC accessMode=write
+  // Create a new IK Rig rig asset at a specified location in your project's content folder. Raises a script error,
+  "IKRigEditor.IKRigToolset.CreateIKRig": "mutate", // EPIC accessMode=write
+  // Disconnect the given Goal from the given Solver. This removes the Effector that associates the Goal with the S
+  "IKRigEditor.IKRigToolset.DisconnectGoalFromSolver": "mutate", // EPIC accessMode=write
+  // Returns true if the given Bone has settings in any Solver. A Bone that is not in the skeleton has none.
+  "IKRigEditor.IKRigToolset.DoesBoneHaveSettings": "read", // EPIC accessMode=read
+  // returns true if the goal has custom settings for the given solver
+  "IKRigEditor.IKRigToolset.DoesSolverHaveCustomGoalSettings": "read", // EPIC accessMode=read
+  // Returns true if the given Bone is excluded, false otherwise.
+  "IKRigEditor.IKRigToolset.GetBoneExcluded": "read", // EPIC accessMode=read
+  // The the Bone associated with the given Goal.
+  "IKRigEditor.IKRigToolset.GetBoneForGoal": "read", // EPIC accessMode=read
+  // Get the Bones that have settings in the given Solver, in skeleton order. Raises a script error if there is no 
+  "IKRigEditor.IKRigToolset.GetBonesWithSettings": "read", // EPIC accessMode=read
+  // Analyse the skeleton the same way ApplyAutoGeneratedRetargetDefinition() does, but only report what it found: 
+  "IKRigEditor.IKRigToolset.GetCharacterizationReport": "read", // EPIC accessMode=read
+  // Get the name of the end bone on a given solver. (not all solvers require extra end bones, checks CanSetEndBone
+  "IKRigEditor.IKRigToolset.GetEndBone": "read", // EPIC accessMode=read
+  // Get the global-space transform of the given Goal. This may be set by the user in the editor, or at runtime. Ra
+  "IKRigEditor.IKRigToolset.GetGoalCurrentTransform": "read", // EPIC accessMode=read
+  // Get the Goal associated with the given Bone (may be NAME_None)
+  "IKRigEditor.IKRigToolset.GetGoalNameForBone": "read", // EPIC accessMode=read
+  // Get the Goals that have their own settings in the given Solver, in the order the Goals are listed. Only some s
+  "IKRigEditor.IKRigToolset.GetGoalsWithSettings": "read", // EPIC accessMode=read
+  // Get the number of solvers in the stack.
+  "IKRigEditor.IKRigToolset.GetNumSolvers": "read", // EPIC accessMode=read
+  // Get the global-space retarget pose transform of the given Bone.
+  "IKRigEditor.IKRigToolset.GetRefPoseTransformOfBone": "read", // EPIC accessMode=read
+  // Get the End Bone name for the given Chain.
+  "IKRigEditor.IKRigToolset.GetRetargetChainEndBone": "read", // EPIC accessMode=read
+  // Get the Goal name for the given Chain.
+  "IKRigEditor.IKRigToolset.GetRetargetChainGoal": "read", // EPIC accessMode=read
+  // Get read-only access to the list of Chains. In Python (and Blueprint) this returns a copy: changing it does no
+  "IKRigEditor.IKRigToolset.GetRetargetChains": "read", // EPIC accessMode=read
+  // Get the Start Bone name for the given Chain.
+  "IKRigEditor.IKRigToolset.GetRetargetChainStartBone": "read", // EPIC accessMode=read
+  // Get a copy of the whole retarget definition: the root motion bone, the pelvis and every chain.
+  "IKRigEditor.IKRigToolset.GetRetargetDefinition": "read", // EPIC accessMode=read
+  // Get the name of the Pelvis Bone of the retargeting (can only be one).
+  "IKRigEditor.IKRigToolset.GetRetargetRoot": "read", // EPIC accessMode=read
+  // Get the bone used to store root motion for the skeleton (could be different from the root of the hierarchy).
+  "IKRigEditor.IKRigToolset.GetRootMotionBone": "read", // EPIC accessMode=read
+  // Get the skeletal mesh this asset is initialized with
+  "IKRigEditor.IKRigToolset.GetSkeletalMesh": "read", // EPIC accessMode=read
+  // Get enabled status of the given solver.
+  "IKRigEditor.IKRigToolset.GetSolverEnabled": "read", // EPIC accessMode=read
+  // Get the display name of the solver at the given stack index, for example "Full Body IK". Raises a script error
+  "IKRigEditor.IKRigToolset.GetSolverName": "read", // EPIC accessMode=read
+  // Get the type of the solver at the given stack index, as the full package path of its UStruct type (the form Ad
+  "IKRigEditor.IKRigToolset.GetSolverType": "read", // EPIC accessMode=read
+  // Get the types of solver that can be added to the stack, as the full package path of each UStruct type (the for
+  "IKRigEditor.IKRigToolset.GetSolverTypes": "read", // EPIC accessMode=read
+  // Get the name of the root bone on a given solver. (not all solvers support start bones, checks CanSetStartBone(
+  "IKRigEditor.IKRigToolset.GetStartBone": "read", // EPIC accessMode=read
+  // Returns true if the given Goal is connected to ANY solver. False otherwise.
+  "IKRigEditor.IKRigToolset.IsGoalConnectedToAnySolver": "read", // EPIC accessMode=read
+  // Returns true if the given Goal is connected to the given Solver. False otherwise.
+  "IKRigEditor.IKRigToolset.IsGoalConnectedToSolver": "read", // EPIC accessMode=read
+  // Returns true if the provided skeletal mesh could be used with this IK Rig. Raises a script error, and returns 
+  "IKRigEditor.IKRigToolset.IsSkeletalMeshCompatible": "read", // EPIC accessMode=read
+  // Add a copy of the given Chain on the opposite side of the skeleton (the chain the editor's Mirror Chain makes)
+  "IKRigEditor.IKRigToolset.MirrorRetargetChain": "mutate", // EPIC accessMode=write
+  // Move the given Chain to the given position in the list of Chains (0 is the first). This does not change how re
+  "IKRigEditor.IKRigToolset.MoveRetargetChain": "mutate", // EPIC accessMode=write
+  // Move the solver at the given index to the target index.
+  "IKRigEditor.IKRigToolset.MoveSolverInStack": "mutate", // EPIC accessMode=write
+  // Remove settings for the given Bone/Solver. Raises a script error, and changes nothing, if there is no solver a
+  "IKRigEditor.IKRigToolset.RemoveBoneSetting": "mutate", // EPIC accessMode=write
+  // Remove the Goal by name.
+  "IKRigEditor.IKRigToolset.RemoveGoal": "mutate", // EPIC accessMode=write
+  // Remove a Chain with the given name. Returns true if a Chain was removed.
+  "IKRigEditor.IKRigToolset.RemoveRetargetChain": "mutate", // EPIC accessMode=write
+  // Remove the solver at the given stack index.
+  "IKRigEditor.IKRigToolset.RemoveSolver": "mutate", // EPIC accessMode=write
+  // Rename a Goal. Returns new name, which may be different after being sanitized. Raises a script error, returns 
+  "IKRigEditor.IKRigToolset.RenameGoal": "mutate", // EPIC accessMode=write
+  // Renamed the given Chain. Returns the new name. Raises a script error, returns ChainName and changes nothing, i
+  "IKRigEditor.IKRigToolset.RenameRetargetChain": "mutate", // EPIC accessMode=write
+  // Reset all Goals back to the transforms of the bones they are attached to (the same as Reset Goals in the edito
+  "IKRigEditor.IKRigToolset.ResetGoalTransforms": "mutate", // EPIC accessMode=write
+  // Include/exclude a bone from all the solvers. All bones are included by default.
+  "IKRigEditor.IKRigToolset.SetBoneExcluded": "mutate", // EPIC accessMode=write
+  // Set the end bone on a given solver. (not all solvers require extra end bones, checks CanSetEndBone() first)
+  "IKRigEditor.IKRigToolset.SetEndBone": "mutate", // EPIC accessMode=write
+  // The the Bone that the given Goal should be parented to / associated with.
+  "IKRigEditor.IKRigToolset.SetGoalBone": "mutate", // EPIC accessMode=write
+  // Set the Goal to the given global-space transform. Raises a script error, and changes nothing, if there is no G
+  "IKRigEditor.IKRigToolset.SetGoalCurrentTransform": "mutate", // EPIC accessMode=write
+  // Set the End Bone for the given Chain. Returns true if operation was successful.
+  "IKRigEditor.IKRigToolset.SetRetargetChainEndBone": "mutate", // EPIC accessMode=write
+  // Set the Goal for the given Chain. Returns true if operation was successful.
+  "IKRigEditor.IKRigToolset.SetRetargetChainGoal": "mutate", // EPIC accessMode=write
+  // Set the Start Bone for the given Chain. Returns true if operation was successful.
+  "IKRigEditor.IKRigToolset.SetRetargetChainStartBone": "mutate", // EPIC accessMode=write
+  // Set the Pelvis Bone of the retargeting (can only be one). Raises a script error, and leaves the current Pelvis
+  "IKRigEditor.IKRigToolset.SetRetargetRoot": "mutate", // EPIC accessMode=write
+  // Set the bone used to store root motion for the skeleton (could be different from the root of the hierarchy). R
+  "IKRigEditor.IKRigToolset.SetRootMotionBone": "mutate", // EPIC accessMode=write
+  // Sets the preview mesh to use. Loads the hierarchy into the asset's IKRigSkeleton. Returns true if the mesh was
+  "IKRigEditor.IKRigToolset.SetSkeletalMesh": "mutate", // EPIC accessMode=write
+  // Set enabled/disabled status of the given solver.
+  "IKRigEditor.IKRigToolset.SetSolverEnabled": "mutate", // EPIC accessMode=write
+  // Set the root bone on a given solver. (not all solvers support root bones, checks CanSetStartBone() first)
+  "IKRigEditor.IKRigToolset.SetStartBone": "mutate", // EPIC accessMode=write
+  // Sort the Chains from root to tip, based on the Start Bone of each Chain. This does not change how retargeting 
+  "IKRigEditor.IKRigToolset.SortRetargetChains": "mutate", // EPIC accessMode=write
+  // Check whether the IK Rig can run on a skeletal mesh, and if not why, by setting it up the way the IK Rig edito
+  "IKRigEditor.IKRigToolset.ValidateIKRig": "read", // EPIC accessMode=read
+
   /* ── InputToolset.InputToolset ─────────────────────────────────── */
   // Presses one or more actions/keys together, holds them for DurationSeconds, then releases them, completing once
   "InputToolset.InputToolset.ApplyInput": "mutate", // EPIC accessMode=write
@@ -3134,8 +3938,14 @@ export const EPIC_TOOL_EFFECTS: Record<string, ActionEffect> = {
   "LevelSequenceEditor.LevelSequenceEditorSubsystem.AddSpawnableFromClass": "mutate", // EPIC accessMode=write
   // Add a new binding to this sequence that will spawn the specified object.
   "LevelSequenceEditor.LevelSequenceEditorSubsystem.AddSpawnableFromInstance": "mutate", // EPIC accessMode=write
+  // Apply the buffered curves onto the selected curves of the active Sequencer's open Curve Editor
+  "LevelSequenceEditor.LevelSequenceEditorSubsystem.ApplyBufferedCurves": "mutate", // EPIC accessMode=write
+  // Apply a Curve Editor filter (e.g. /Script/CurveEditor.CurveEditorEulerFilter) to the selected keys in the acti
+  "LevelSequenceEditor.LevelSequenceEditorSubsystem.ApplyCurveEditorFilter": "mutate", // EPIC accessMode=write
   // Bake transform
   "LevelSequenceEditor.LevelSequenceEditorSubsystem.BakeTransformWithSettings": "mutate", // EPIC accessMode=write
+  // Buffer a copy of the curves selected in the active Sequencer's open Curve Editor tree or by their keys
+  "LevelSequenceEditor.LevelSequenceEditorSubsystem.BufferCurves": "mutate", // EPIC accessMode=write
   // Sets the actor class for the spawnable or replaceable template, in the case those binding types support templa
   "LevelSequenceEditor.LevelSequenceEditorSubsystem.ChangeActorTemplateClass": "mutate", // EPIC accessMode=write
   // Switch every Cinematic Viewport back to the type its slot had before OpenCinematicViewport switched it, or to 
@@ -3166,6 +3976,8 @@ export const EPIC_TOOL_EFFECTS: Record<string, ActionEffect> = {
   "LevelSequenceEditor.LevelSequenceEditorSubsystem.CreateNodeGroup": "mutate", // EPIC accessMode=write
   // Delete a Sequencer Group of the focused sequence
   "LevelSequenceEditor.LevelSequenceEditorSubsystem.DeleteNodeGroup": "mutate", // EPIC accessMode=write
+  // Discard the pre-animated state the open Sequencer holds for the objects these bindings resolve to and their su
+  "LevelSequenceEditor.LevelSequenceEditorSubsystem.DiscardPreAnimatedState": "mutate", // EPIC accessMode=write
   // Clear the active Curve Editor's selected keys.
   "LevelSequenceEditor.LevelSequenceEditorSubsystem.EmptyCurveEditorSelection": "mutate", // EPIC accessMode=write
   // Expand every item in the active Sequencer's open Curve Editor tree.
@@ -3238,6 +4050,8 @@ export const EPIC_TOOL_EFFECTS: Record<string, ActionEffect> = {
   "LevelSequenceEditor.LevelSequenceEditorSubsystem.GetNodeGroups": "read", // EPIC accessMode=read
   // Get Node Label
   "LevelSequenceEditor.LevelSequenceEditorSubsystem.GetNodeLabel": "read", // EPIC accessMode=read
+  // Return the number of curves buffered in the active Sequencer's Curve Editor
+  "LevelSequenceEditor.LevelSequenceEditorSubsystem.GetNumBufferedCurves": "read", // EPIC accessMode=read
   // The Cinematic Viewports the level editor shows, in its viewport order, by tab then slot
   "LevelSequenceEditor.LevelSequenceEditorSubsystem.GetOpenCinematicViewports": "read", // EPIC accessMode=read
   // Get immediate children with a unique path, optionally matching a node type name.
@@ -3284,6 +4098,8 @@ export const EPIC_TOOL_EFFECTS: Record<string, ActionEffect> = {
   "LevelSequenceEditor.LevelSequenceEditorSubsystem.IsNodeHidden": "read", // EPIC accessMode=read
   // Whether the node is isolated, through SetNodeIsolated on it or on an ancestor
   "LevelSequenceEditor.LevelSequenceEditorSubsystem.IsNodeIsolated": "read", // EPIC accessMode=read
+  // Whether the active Sequencer limits viewport selection to the objects it binds, as its Limit Viewport Selectio
+  "LevelSequenceEditor.LevelSequenceEditorSubsystem.IsViewportSelectionLimited": "read", // EPIC accessMode=read
   // Switch the active level editor viewport to the Cinematic Viewport type unless one is already open, which persi
   "LevelSequenceEditor.LevelSequenceEditorSubsystem.OpenCinematicViewport": "mutate", // EPIC accessMode=write
   // Open the Curve Editor for the active Sequencer. Requires an active Sequencer.
@@ -3310,6 +4126,8 @@ export const EPIC_TOOL_EFFECTS: Record<string, ActionEffect> = {
   "LevelSequenceEditor.LevelSequenceEditorSubsystem.RebindComponent": "mutate", // EPIC accessMode=write
   // Refresh the current sequence and wait for the editor world to tick.
   "LevelSequenceEditor.LevelSequenceEditorSubsystem.RefreshCurrentLevelSequenceAsync": "mutate", // EPIC accessMode=write
+  // Redraw the thumbnails of sections that draw them, such as shot and camera cut sections, as a section's Refresh
+  "LevelSequenceEditor.LevelSequenceEditorSubsystem.RefreshThumbnails": "mutate", // EPIC accessMode=write
   // Removes the given actors from the binding. Raises an error when the list is empty or any actor is not bound to
   "LevelSequenceEditor.LevelSequenceEditorSubsystem.RemoveActorsFromBinding": "mutate", // EPIC accessMode=write
   // Remove all bound actors from this track
@@ -3382,6 +4200,8 @@ export const EPIC_TOOL_EFFECTS: Record<string, ActionEffect> = {
   "LevelSequenceEditor.LevelSequenceEditorSubsystem.SetPreviewLanguage": "mutate", // EPIC accessMode=write
   // Set the inset of a safe frame overlay, from 1 to 99 percent of the viewport. Raises when the name is not a saf
   "LevelSequenceEditor.LevelSequenceEditorSubsystem.SetSafeFrameSize": "mutate", // EPIC accessMode=write
+  // Limit viewport selection to the objects the active Sequencer binds, or lift the limit, like its Limit Viewport
+  "LevelSequenceEditor.LevelSequenceEditorSubsystem.SetViewportSelectionLimited": "mutate", // EPIC accessMode=write
   // Show every hidden and isolated node again, as the filter bar's Show All Tracks does
   "LevelSequenceEditor.LevelSequenceEditorSubsystem.ShowAllNodes": "mutate", // EPIC accessMode=write
   // Show or hide a channel's curve in the active Curve Editor.
@@ -3392,6 +4212,8 @@ export const EPIC_TOOL_EFFECTS: Record<string, ActionEffect> = {
   "LevelSequenceEditor.LevelSequenceEditorSubsystem.SortAllNodes": "mutate", // EPIC accessMode=write
   // Sort nodes among their siblings by the start of their earliest section, as the outliner's Sort by Start Time d
   "LevelSequenceEditor.LevelSequenceEditorSubsystem.SortNodesByStartTime": "mutate", // EPIC accessMode=write
+  // Apply the buffered curves as ApplyBufferedCurves does, and buffer each selected curve's previous keys
+  "LevelSequenceEditor.LevelSequenceEditorSubsystem.SwapBufferedCurves": "mutate", // EPIC accessMode=write
   // Wait for a complete editor world tick after this call. TimeoutSeconds must be positive.
   "LevelSequenceEditor.LevelSequenceEditorSubsystem.WaitForEvaluationAsync": "mutate", // EPIC accessMode=write
 
@@ -3466,14 +4288,18 @@ export const EPIC_TOOL_EFFECTS: Record<string, ActionEffect> = {
   /* ── MetaSoundToolset.MetaSoundDiscoveryToolset ────────────────── */
   // A registered class's default pins, without adding a node. Resolves the highest version. Errors when no class h
   "MetaSoundToolset.MetaSoundDiscoveryToolset.DescribeNodeClass": "read", // EPIC accessMode=read
-  // Registered MetaSound data types matching Pattern, exact name first. TypeName is the spelling every data-type a
-  "MetaSoundToolset.MetaSoundDiscoveryToolset.FindDataTypes": "read", // EPIC accessMode=read
-  // Every registered MetaSound interface, at its highest registered version.
-  "MetaSoundToolset.MetaSoundDiscoveryToolset.FindInterfaces": "read", // EPIC accessMode=read
+  // Lists the data types a graph input, output or variable can use, sorted by name. Array types are not listed. Ch
+  "MetaSoundToolset.MetaSoundDiscoveryToolset.FindGraphMemberDataTypes": "read", // EPIC accessMode=read
   // Registered node classes matching Pattern, best first, one group per node. Highest versions only; no deprecated
   "MetaSoundToolset.MetaSoundDiscoveryToolset.FindNodeClasses": "read", // EPIC accessMode=read
   // Page names the project declares, Default first -- the set AddGraphPage draws from. A name means the same page 
   "MetaSoundToolset.MetaSoundDiscoveryToolset.FindRegisteredPages": "read", // EPIC accessMode=read
+  // Returns every registered interface at its highest version, sorted by name. Deprecated interfaces are listed to
+  "MetaSoundToolset.MetaSoundDiscoveryToolset.GetAllInterfaces": "read", // EPIC accessMode=read
+  // Returns one registered data type. Array types and types that only node pins use are accepted. Errors on an unk
+  "MetaSoundToolset.MetaSoundDiscoveryToolset.GetDataTypeInfo": "read", // EPIC accessMode=read
+  // Returns the highest registered version of one interface: its inputs, outputs, description and per-class option
+  "MetaSoundToolset.MetaSoundDiscoveryToolset.GetInterfaceInfo": "read", // EPIC accessMode=read
 
   /* ── MetaSoundToolset.MetaSoundInspectionToolset ───────────────── */
   // The whole document in one call: interfaces, graph I/O with defaults, variables, nodes with their pins and auth
@@ -3504,6 +4330,10 @@ export const EPIC_TOOL_EFFECTS: Record<string, ActionEffect> = {
   "MetaSoundToolset.MetaSoundInspectionToolset.FindInterfaceOutputNodes": "read", // EPIC accessMode=read
 
   /* ── MVVMToolset.MVVMToolset ───────────────────────────────────── */
+  // Adds a Viewmodel Extension to a list view (ListView, TileView or TreeView) and sets its Entry Viewmodel, like 
+  "MVVMToolset.MVVMToolset.AddListViewViewModelExtension": "mutate", // EPIC accessMode=write
+  // Adds a Viewmodel Extension to an empty panel and sets its Entry Widget Class and Entry Viewmodel, like the Det
+  "MVVMToolset.MVVMToolset.AddPanelViewModelExtension": "mutate", // EPIC accessMode=write
   // Adds a condition to the WidgetBlueprint's View: when the source value changes and compares true against Value 
   "MVVMToolset.MVVMToolset.AddViewCondition": "mutate", // EPIC accessMode=write
   // Add a property to an existing ViewModel. The ViewModel is compiled automatically when it is next added to a wi
@@ -3544,6 +4374,8 @@ export const EPIC_TOOL_EFFECTS: Record<string, ActionEffect> = {
   "MVVMToolset.MVVMToolset.ListWidgetViewEventBindings": "read", // EPIC accessMode=read
   // List Available Event Properties for a WidgetBlueprint (i.e. a Multicast Delegate)
   "MVVMToolset.MVVMToolset.ListWidgetViewEvents": "unknown", // EPIC accessMode=execute
+  // List the Viewmodel Extensions of the panels and list views in the WidgetBlueprint's widget tree.
+  "MVVMToolset.MVVMToolset.ListWidgetViewModelExtensions": "read", // EPIC accessMode=read
   // List all view models used by a widget Blueprint
   "MVVMToolset.MVVMToolset.ListWidgetViewModels": "read", // EPIC accessMode=read
   // Exports a property value from the live design-time preview widget of an open WidgetBlueprint designer. Use aft
@@ -3556,8 +4388,12 @@ export const EPIC_TOOL_EFFECTS: Record<string, ActionEffect> = {
   "MVVMToolset.MVVMToolset.SetBindingMode": "mutate", // EPIC accessMode=write
   // Sets a literal value on an input pin of a binding's conversion function, then recompiles the WidgetBlueprint. 
   "MVVMToolset.MVVMToolset.SetConversionFunctionArgumentLiteral": "mutate", // EPIC accessMode=write
+  // Binds an input pin of a binding's conversion function to a property path, so the conversion function reads tha
+  "MVVMToolset.MVVMToolset.SetConversionFunctionArgumentPath": "mutate", // EPIC accessMode=write
   // Sets a literal value on an input pin of an event binding, then recompiles the WidgetBlueprint if the edit chan
   "MVVMToolset.MVVMToolset.SetEventBindingArgumentLiteral": "mutate", // EPIC accessMode=write
+  // Binds an input pin of an event binding to a property path, so the event sends that property's value, then reco
+  "MVVMToolset.MVVMToolset.SetEventBindingArgumentPath": "mutate", // EPIC accessMode=write
   // Sets the comparison of an existing condition, then compiles the widget blueprint; compile errors do not fail t
   "MVVMToolset.MVVMToolset.SetViewConditionOperation": "mutate", // EPIC accessMode=write
   // Turns the View Bindings design-time preview on or off for a WidgetBlueprint, exactly like the eye toggle on th
@@ -4033,6 +4869,10 @@ export const EPIC_TOOL_EFFECTS: Record<string, ActionEffect> = {
   // Captures the next rendered frame's GPU work as a nested tree (2-3 frame latency). Top-level entries are GPU qu
   "PerfToolset.GpuProfilerToolset.TriggerGPUProfile": "read", // EPIC accessMode=read
 
+  /* ── PerfToolset.MemoryToolset ─────────────────────────────────── */
+  // Returns the current and peak memory use of the process this toolset runs in; in UEFN, the editor, not the isla
+  "PerfToolset.MemoryToolset.GetProcessMemory": "read", // EPIC accessMode=read
+
   /* ── PerfToolset.StatsToolset ──────────────────────────────────── */
   // Reads the engine's per-frame timing globals once (no smoothing - usually the previous frame).
   "PerfToolset.StatsToolset.GetFrameTimings": "read", // EPIC accessMode=read
@@ -4132,6 +4972,8 @@ export const EPIC_TOOL_EFFECTS: Record<string, ActionEffect> = {
   /* ── RewindDebuggerToolset.RewindDebuggerToolset ───────────────── */
   // Re-centres the Rewind Debugger visible view range on Time, preserving the current view width. Independent of t
   "RewindDebuggerToolset.RewindDebuggerToolset.CenterView": "mutate", // EPIC accessMode=write
+  // Closes the current analysis session and clears the Rewind Debugger's tracks, freeing its memory. Also clears l
+  "RewindDebuggerToolset.RewindDebuggerToolset.CloseTrace": "mutate", // EPIC accessMode=write
   // Returns all events that fired on a recorded object within a time range. Events represent discrete occurrences 
   "RewindDebuggerToolset.RewindDebuggerToolset.GetObjectEvents": "read", // EPIC accessMode=read
   // Returns the recorded property state of an object at or before a given time. Uses closest-before semantics: ret
@@ -4146,10 +4988,16 @@ export const EPIC_TOOL_EFFECTS: Record<string, ActionEffect> = {
   "RewindDebuggerToolset.RewindDebuggerToolset.ListObjects": "read", // EPIC accessMode=read
   // Lists trace events attributed to ObjectId within [StartTime, EndTime], aggregated across every registered IRew
   "RewindDebuggerToolset.RewindDebuggerToolset.ListObjectTraceEvents": "read", // EPIC accessMode=read
+  // Opens a saved Rewind Debugger recording (.utrace) by absolute path as the editor's analysis session, replacing
+  "RewindDebuggerToolset.RewindDebuggerToolset.OpenTraceFile": "mutate", // EPIC accessMode=write
   // Selects a recorded object in the Rewind Debugger panel and opens the details panel so its state and timelines 
   "RewindDebuggerToolset.RewindDebuggerToolset.SelectObject": "mutate", // EPIC accessMode=write
   // Moves the Rewind Debugger scrub cursor to a specific recording time. The engine clamps to the recording's rang
   "RewindDebuggerToolset.RewindDebuggerToolset.SetScrubTime": "mutate", // EPIC accessMode=write
+
+  /* ── RewindDebuggerVLogToolset.RewindDebuggerVLogToolset ───────── */
+  // Lists Visual Logger text lines and shapes recorded for ObjectId within [StartTraceTime, EndTraceTime] (trace t
+  "RewindDebuggerVLogToolset.RewindDebuggerVLogToolset.ListVisualLogEntries": "read", // EPIC accessMode=read
 
   /* ── SceneCaptureToolset.SceneCaptureToolset ───────────────────── */
   // Renders offscreen from the given world and camera using the specified mode. Use ListModes for names available 
@@ -4496,6 +5344,10 @@ export const EPIC_TOOL_EFFECTS: Record<string, ActionEffect> = {
   "SequencerScripting.MovieSceneSectionExtensions.SetThumbnailReferenceOffset": "mutate", // EPIC accessMode=write
   // Set the channels a 3D transform section animates. Disabled channels keep their keys.
   "SequencerScripting.MovieSceneSectionExtensions.SetTransformMask": "mutate", // EPIC accessMode=write
+  // Split the section at a display-rate frame strictly inside its range and return the new section that starts the
+  "SequencerScripting.MovieSceneSectionExtensions.SplitSection": "mutate", // EPIC accessMode=write
+  // Move the section's start (bTrimLeft) or exclusive end to a display-rate frame inside its range. Keys on the tr
+  "SequencerScripting.MovieSceneSectionExtensions.TrimSection": "mutate", // EPIC accessMode=write
 
   /* ── SequencerScripting.MovieSceneSequenceExtensions ───────────── */
   // Add a binding that resolves to nothing, to be assigned an object later, as Sequencer's New Empty Binding does.
@@ -4660,6 +5512,8 @@ export const EPIC_TOOL_EFFECTS: Record<string, ActionEffect> = {
   "SequencerScriptingEditor.SequencerToolsFunctionLibrary.GetAnimSequenceLinkFromLevelSequence": "read", // EPIC accessMode=read
   // Get the link to the level sequence if it exists on this anim sequence
   "SequencerScriptingEditor.SequencerToolsFunctionLibrary.GetLevelSequenceLinkFromAnimSequence": "read", // EPIC accessMode=read
+  // Imports an Anim Sequence's root bone animation as keys on a new additive section of a Transform track, as the 
+  "SequencerScriptingEditor.SequencerToolsFunctionLibrary.ImportAnimSequenceTransforms": "mutate", // EPIC accessMode=write
   // Import an Edit Decision List (EDL) file onto a level sequence's cinematic shot track, as one undoable transact
   "SequencerScriptingEditor.SequencerToolsFunctionLibrary.ImportLevelSequenceEDL": "mutate", // EPIC accessMode=write
   // Import animation and cameras from an FBX file onto bindings of a level sequence, as one undoable transaction. 
@@ -4674,6 +5528,100 @@ export const EPIC_TOOL_EFFECTS: Record<string, ActionEffect> = {
   "SequenceValidator.SequenceValidatorSubsystem.GetValidationRules": "read", // EPIC accessMode=read
   // Run validation rules on Sequence and its subsequences, as the Sequence Validator window does. The sequence is 
   "SequenceValidator.SequenceValidatorSubsystem.ValidateSequence": "read", // EPIC accessMode=read
+
+  /* ── ShellToolset.ShellToolset ─────────────────────────────────── */
+  // Returns the current tool working directory.
+  "ShellToolset.ShellToolset.GetWorkingDirectory": "read", // EPIC accessMode=read
+  // Runs an executable with literal arguments.
+  "ShellToolset.ShellToolset.RunProcess": "unknown", // EPIC accessMode=execute
+  // Runs a command through Windows PowerShell.
+  "ShellToolset.ShellToolset.RunShellCommand": "unknown", // EPIC accessMode=execute
+
+  /* ── SkeletalMeshEditor.SkeletalMeshEditorSubsystem ────────────── */
+  // 
+  "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.AddMaterialSlot": "mutate", // EPIC accessMode=write
+  // 
+  "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.AddSocket": "mutate", // EPIC accessMode=write
+  // Creates a physics asset for the mesh, with the bodies the editor creates by default.
+  "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.CreatePhysicsAssetAtPath": "mutate", // EPIC accessMode=write
+  // Sets the number of LODs, as the LOD count of the editor's details panel does: LODs added are generated by redu
+  "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.GenerateLODs": "mutate", // EPIC accessMode=write
+  // The editable LOD settings (screen size, reduction and build settings...), with their values in text.
+  "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.GetLODProperties": "read", // EPIC accessMode=read
+  // The editable properties of a material slot (its name, material and overlay material), with their values in tex
+  "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.GetMaterialSlotProperties": "read", // EPIC accessMode=read
+  // 
+  "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.GetMeshInfo": "read", // EPIC accessMode=read
+  // The editable properties of the mesh, by name, with their values in text. The materials, LODs, morph targets, s
+  "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.GetMeshProperties": "read", // EPIC accessMode=read
+  // 
+  "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.GetPreviewBoneTransform": "read", // EPIC accessMode=read
+  // The reference pose transform of a bone of the mesh, as ListBones returns it.
+  "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.GetReferencePoseBoneTransform": "read", // EPIC accessMode=read
+  // The bones selected in the Skeletal Mesh Editor the mesh is open in. Raises if the mesh is not open in one.
+  "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.GetSelectedBones": "read", // EPIC accessMode=read
+  // The editable properties of a socket (its transform relative to its bone), with their values in text.
+  "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.GetSocketProperties": "read", // EPIC accessMode=read
+  // Imports a LOD from a file (FBX, glTF... as the import supports), replacing it, or adding it after the last one
+  "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.ImportLODFromFile": "mutate", // EPIC accessMode=write
+  // Imports a morph target from a file holding the mesh of the LOD in the shape of the morph target, replacing the
+  "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.ImportMorphTargetFromFile": "mutate", // EPIC accessMode=write
+  // Imports the skin weights of a LOD into a profile, created if the mesh has none of that name, from a file holdi
+  "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.ImportSkinWeightProfileFromFile": "mutate", // EPIC accessMode=write
+  // The bones of the reference skeleton of the mesh, parents first, with their reference pose transforms. The mesh
+  "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.ListBones": "read", // EPIC accessMode=read
+  // 
+  "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.ListLODs": "read", // EPIC accessMode=read
+  // 
+  "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.ListMaterialSlots": "read", // EPIC accessMode=read
+  // 
+  "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.ListMorphTargets": "read", // EPIC accessMode=read
+  // The skeletal meshes open in the Skeletal Mesh Editor.
+  "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.ListOpenMeshes": "read", // EPIC accessMode=read
+  // 
+  "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.ListSections": "read", // EPIC accessMode=read
+  // 
+  "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.ListSkinWeightProfiles": "read", // EPIC accessMode=read
+  // The sockets of the mesh and of its skeleton.
+  "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.ListSockets": "read", // EPIC accessMode=read
+  // Removes a LOD other than the first one.
+  "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.RemoveLOD": "mutate", // EPIC accessMode=write
+  // Removes a material slot. The slots after it move down, and the sections using them follow.
+  "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.RemoveMaterialSlot": "mutate", // EPIC accessMode=write
+  // 
+  "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.RemoveMorphTargets": "mutate", // EPIC accessMode=write
+  // Removes the weights of a profile for one LOD, or the whole profile.
+  "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.RemoveSkinWeightProfile": "mutate", // EPIC accessMode=write
+  // Removes sockets from the mesh, and from its skeleton for the sockets it has.
+  "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.RemoveSockets": "mutate", // EPIC accessMode=write
+  // 
+  "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.RenameMorphTarget": "mutate", // EPIC accessMode=write
+  // Puts bones of the preview pose back to the pose without edits.
+  "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.ResetPreviewBoneTransforms": "mutate", // EPIC accessMode=write
+  // Sets properties GetLODProperties lists, all or none. New reduction settings apply when the LODs are generated 
+  "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.SetLODProperties": "mutate", // EPIC accessMode=write
+  // Sets properties GetMaterialSlotProperties lists, all or none.
+  "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.SetMaterialSlotProperties": "mutate", // EPIC accessMode=write
+  // Sets properties GetMeshProperties lists, all or none: every value is checked before any is set.
+  "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.SetMeshProperties": "mutate", // EPIC accessMode=write
+  // Moves a bone of the preview pose, its children following.
+  "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.SetPreviewBoneTransform": "mutate", // EPIC accessMode=write
+  // 
+  "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.SetSectionMaterialSlot": "mutate", // EPIC accessMode=write
+  // Sets the settings of a section, e.g. edited from the ones ListSections returns.
+  "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.SetSectionSettings": "mutate", // EPIC accessMode=write
+  // Selects bones in the Skeletal Mesh Editor the mesh is open in, replacing the selection. Raises if the mesh is 
+  "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.SetSelectedBones": "mutate", // EPIC accessMode=write
+  // Attaches a socket to another bone, keeping its transform relative to the bone.
+  "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.SetSocketBone": "mutate", // EPIC accessMode=write
+  // Renames a socket, and the preview assets attached to it follow. A mesh socket overriding a skeleton socket is 
+  "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.SetSocketName": "mutate", // EPIC accessMode=write
+  // Sets properties GetSocketProperties lists, all or none.
+  "SkeletalMeshEditor.SkeletalMeshEditorSubsystem.SetSocketProperties": "mutate", // EPIC accessMode=write
+
+  /* ── SkeletalMeshModelingTools.SkeletalMeshConversionSubsystem ─── */
+  // Converts a static mesh to a skeletal mesh bound to a single bone, with a new skeleton or an existing one. The 
+  "SkeletalMeshModelingTools.SkeletalMeshConversionSubsystem.ConvertStaticMeshToSkeletalMesh": "mutate", // EPIC accessMode=write
 
   /* ── SlateDebugger.SlateDebuggerSubsystem ──────────────────────── */
   // Clears all recorded events.
@@ -4798,14 +5746,22 @@ export const EPIC_TOOL_EFFECTS: Record<string, ActionEffect> = {
   "SourceControl.SourceControlHelpers.PushBranch": "mutate", // EPIC accessMode=write
   // Gets the details of a branch. Async: await the result.
   "SourceControl.SourceControlHelpers.QueryBranch": "read", // EPIC accessMode=read
+  // Lists the files that changed between two revisions, for example as listed by ListSubmittedChangelists. Async: 
+  "SourceControl.SourceControlHelpers.QueryChangedFiles": "read", // EPIC accessMode=read
   // Gets the details of a submitted changelist, such as its description, author and date. Async: await the result.
   "SourceControl.SourceControlHelpers.QueryChangelistDetails": "read", // EPIC accessMode=read
+  // Gets where files are in revision control: their path on the revision control server. Async: await the result. 
+  "SourceControl.SourceControlHelpers.QueryFileLocations": "read", // EPIC accessMode=read
   // Gets the revision history of any file, such as a Verse file, a project file or an asset, newest first. Async: 
   "SourceControl.SourceControlHelpers.QueryHistory": "read", // EPIC accessMode=read
   // Gets the status the provider reports for a repository, for example the current branch, user and workspace. Asy
   "SourceControl.SourceControlHelpers.QueryProvider": "read", // EPIC accessMode=read
+  // Compares two revisions to know which one is older. Async: await the result. Revisions are passed to the provid
+  "SourceControl.SourceControlHelpers.QueryRevisionOrder": "read", // EPIC accessMode=read
   // Gets the current source control states of files, refreshing them from the provider first. Async: await the res
   "SourceControl.SourceControlHelpers.QueryStates": "read", // EPIC accessMode=read
+  // Gets the revision the workspace is synced to, for example to pass to QueryChangedFiles. Async: await the resul
+  "SourceControl.SourceControlHelpers.QueryWorkspaceRevision": "read", // EPIC accessMode=read
   // Marks conflicted mergeable files, such as text or Verse files, resolved once their conflict markers have been 
   "SourceControl.SourceControlHelpers.Resolve": "mutate", // EPIC accessMode=write
   // Completes the resolution of conflicts, once every conflicted file has been resolved with Resolve, ResolveMine 
@@ -5024,24 +5980,54 @@ export const EPIC_TOOL_EFFECTS: Record<string, ActionEffect> = {
   "UMGEditor.UMGDebuggerSubsystem.StopWidgetLifetimeLogging": "mutate", // EPIC accessMode=write
 
   /* ── UMGEditor.WidgetBlueprintEditorSubsystem ──────────────────── */
+  // Adds a Palette entry to the Favorites category and saves the per-project user settings. Open palettes drop nam
+  "UMGEditor.WidgetBlueprintEditorSubsystem.AddPaletteFavorite": "mutate", // EPIC accessMode=write
   // Adds a UI component of the given class to the named widget.
   "UMGEditor.WidgetBlueprintEditorSubsystem.AddUIComponent": "mutate", // EPIC accessMode=write
+  // Binds a widget, or a panel slot with content, to a widget animation. Compiles the blueprint first when it has 
+  "UMGEditor.WidgetBlueprintEditorSubsystem.AddWidgetToAnimation": "mutate", // EPIC accessMode=write
   // Adds a Blueprint event handler graph node bound to a widget's multicast delegate event. Typical events: UButto
   "UMGEditor.WidgetBlueprintEditorSubsystem.BindToEventProperty": "mutate", // EPIC accessMode=write
+  // Renders the designer preview at 256x256 and sets it as the blueprint's Content Browser thumbnail, in a texture
+  "UMGEditor.WidgetBlueprintEditorSubsystem.CaptureWidgetThumbnail": "mutate", // EPIC accessMode=write
   // Compiles a widget blueprint. Returns false with error details if compilation fails. Errors include missing Bin
   "UMGEditor.WidgetBlueprintEditorSubsystem.CompileWidgetBlueprint": "mutate", // EPIC accessMode=write
   // Adds a widget to the tree at the specified position. When ParentWidget is null and no root exists, the new wid
   "UMGEditor.WidgetBlueprintEditorSubsystem.CreateAndAddWidget": "mutate", // EPIC accessMode=write
+  // Creates a widget animation the way the Animations tab's "+ Animation" button does: an empty movie scene at the
+  "UMGEditor.WidgetBlueprintEditorSubsystem.CreateWidgetAnimation": "mutate", // EPIC accessMode=write
   // Creates a new Widget Blueprint asset. Returns the blueprint or nullptr on failure.
   "UMGEditor.WidgetBlueprintEditorSubsystem.CreateWidgetBlueprint": "mutate", // EPIC accessMode=write
+  // Duplicates a widget animation with its tracks and bindings, and adds the copy to the end of the blueprint's an
+  "UMGEditor.WidgetBlueprintEditorSubsystem.DuplicateWidgetAnimation": "mutate", // EPIC accessMode=write
+  // Renders the designer preview and saves it as a PNG file (File > Export as PNG in the widget editor, without th
+  "UMGEditor.WidgetBlueprintEditorSubsystem.ExportWidgetPreviewToPNG": "mutate", // EPIC accessMode=write
+  // Finds an animation of a widget blueprint by name.
+  "UMGEditor.WidgetBlueprintEditorSubsystem.FindWidgetAnimation": "read", // EPIC accessMode=read
+  // Returns the BindWidget and BindWidgetAnim properties the blueprint's parent and skeleton classes declare, with
+  "UMGEditor.WidgetBlueprintEditorSubsystem.GetBindWidgetRequirements": "read", // EPIC accessMode=read
   // Returns navigation/focus documentation for a container widget class - both layout panels (UScrollBox, UVertica
   "UMGEditor.WidgetBlueprintEditorSubsystem.GetContainerWidgetNavigationDoc": "read", // EPIC accessMode=read
   // Returns available named slots and their content, if any (separate from tree hierarchy).
   "UMGEditor.WidgetBlueprintEditorSubsystem.GetNamedSlots": "read", // EPIC accessMode=read
+  // Returns the category the widget blueprint is listed under in the designer Palette.
+  "UMGEditor.WidgetBlueprintEditorSubsystem.GetPaletteCategory": "read", // EPIC accessMode=read
+  // Returns the Palette entry names in the Favorites category, as stored in the per-project user settings.
+  "UMGEditor.WidgetBlueprintEditorSubsystem.GetPaletteFavorites": "read", // EPIC accessMode=read
+  // Returns which channels of a 2D transform section are active (translation X/Y, rotation, scale X/Y, shear X/Y).
+  "UMGEditor.WidgetBlueprintEditorSubsystem.GetTransformMask2D": "read", // EPIC accessMode=read
+  // Lists the bindings of a widget animation with the widget each one animates and whether that widget still exist
+  "UMGEditor.WidgetBlueprintEditorSubsystem.GetWidgetAnimationBindingInfos": "read", // EPIC accessMode=read
+  // Lists the bindings of a widget animation.
+  "UMGEditor.WidgetBlueprintEditorSubsystem.GetWidgetAnimationBindings": "read", // EPIC accessMode=read
   // Returns the Category, Description, and panel flag for a single widget class. Returns an empty entry if WidgetC
   "UMGEditor.WidgetBlueprintEditorSubsystem.GetWidgetClassInfo": "read", // EPIC accessMode=read
+  // Returns the brush property path of a Widget Material track. Empty when the track has none.
+  "UMGEditor.WidgetBlueprintEditorSubsystem.GetWidgetMaterialTrackBrushPropertyPath": "read", // EPIC accessMode=read
   // Returns blueprint info and all widgets in depth-first order. Children within each parent are in their panel sl
   "UMGEditor.WidgetBlueprintEditorSubsystem.GetWidgets": "read", // EPIC accessMode=read
+  // Lists the animations of a widget blueprint in the order of the Animations tab.
+  "UMGEditor.WidgetBlueprintEditorSubsystem.ListWidgetAnimations": "read", // EPIC accessMode=read
   // Lists widget blueprints in a content folder.
   "UMGEditor.WidgetBlueprintEditorSubsystem.ListWidgetBlueprints": "read", // EPIC accessMode=read
   // Lists available widget classes, optionally filtered by name substring.
@@ -5050,12 +6036,22 @@ export const EPIC_TOOL_EFFECTS: Record<string, ActionEffect> = {
   "UMGEditor.WidgetBlueprintEditorSubsystem.MoveUIComponent": "mutate", // EPIC accessMode=write
   // Moves a widget to a new parent panel at the specified position, within one widget blueprint. Returns updated w
   "UMGEditor.WidgetBlueprintEditorSubsystem.MoveWidget": "mutate", // EPIC accessMode=write
+  // Moves a widget animation to a new position in the blueprint's animation list (the order of the Animations tab)
+  "UMGEditor.WidgetBlueprintEditorSubsystem.MoveWidgetAnimation": "mutate", // EPIC accessMode=write
+  // Removes a Palette entry from the Favorites category and saves the per-project user settings.
+  "UMGEditor.WidgetBlueprintEditorSubsystem.RemovePaletteFavorite": "mutate", // EPIC accessMode=write
   // Removes a UI component of the given class from the named widget.
   "UMGEditor.WidgetBlueprintEditorSubsystem.RemoveUIComponent": "mutate", // EPIC accessMode=write
   // Removes a widget and its children from the tree.
   "UMGEditor.WidgetBlueprintEditorSubsystem.RemoveWidget": "mutate", // EPIC accessMode=write
+  // Deletes a widget animation from a widget blueprint. An open editor that shows the animation shows no animation
+  "UMGEditor.WidgetBlueprintEditorSubsystem.RemoveWidgetAnimation": "mutate", // EPIC accessMode=write
+  // Removes a binding and its tracks from a widget animation.
+  "UMGEditor.WidgetBlueprintEditorSubsystem.RemoveWidgetBinding": "mutate", // EPIC accessMode=write
   // Renames a widget and updates the references to it. Returns updated widget info, or an empty info (with a scrip
   "UMGEditor.WidgetBlueprintEditorSubsystem.RenameWidget": "mutate", // EPIC accessMode=write
+  // Renames a widget animation, its movie scene and its display label, and updates the graph nodes that use its va
+  "UMGEditor.WidgetBlueprintEditorSubsystem.RenameWidgetAnimation": "mutate", // EPIC accessMode=write
   // Replaces a panel widget with its first child, removing the panel from the tree. The widget to replace must be 
   "UMGEditor.WidgetBlueprintEditorSubsystem.ReplaceWidgetWithChild": "mutate", // EPIC accessMode=write
   // Replaces a host widget with the content of one of its named slots. The host must implement INamedSlotInterface
@@ -5064,6 +6060,16 @@ export const EPIC_TOOL_EFFECTS: Record<string, ActionEffect> = {
   "UMGEditor.WidgetBlueprintEditorSubsystem.ReplaceWidgetWithTemplate": "mutate", // EPIC accessMode=write
   // Moves or adds content for a named slot. Use this to set new widget based on WidgetClass or attempt to find a w
   "UMGEditor.WidgetBlueprintEditorSubsystem.SetNamedSlotContent": "mutate", // EPIC accessMode=write
+  // Sets the category the widget blueprint is listed under in the designer Palette, and rebuilds open palettes. Th
+  "UMGEditor.WidgetBlueprintEditorSubsystem.SetPaletteCategory": "mutate", // EPIC accessMode=write
+  // Sets which channels of a 2D transform section are active, as the Active Channels menu of the animation editor 
+  "UMGEditor.WidgetBlueprintEditorSubsystem.SetTransformMask2D": "mutate", // EPIC accessMode=write
+  // Sets the label the Animations tab shows for a widget animation. The animation's name does not change.
+  "UMGEditor.WidgetBlueprintEditorSubsystem.SetWidgetAnimationDisplayLabel": "mutate", // EPIC accessMode=write
+  // Sets the playback range of a widget animation to start at 0 and last LengthSeconds.
+  "UMGEditor.WidgetBlueprintEditorSubsystem.SetWidgetAnimationLength": "mutate", // EPIC accessMode=write
+  // Sets the brush property that a Widget Material track animates, and names the track after it. A track with no p
+  "UMGEditor.WidgetBlueprintEditorSubsystem.SetWidgetMaterialTrackBrushPropertyPath": "mutate", // EPIC accessMode=write
   // Sets the bIsVariable flag.
   "UMGEditor.WidgetBlueprintEditorSubsystem.ToggleWidgetAsVariable": "mutate", // EPIC accessMode=write
   // Wraps one or more widgets in a new panel widget of the specified class. Only the root-most widgets in the sele
@@ -5132,6 +6138,8 @@ export const EPIC_TOOL_EFFECTS: Record<string, ActionEffect> = {
   "UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem.GetAnnotations": "read", // EPIC accessMode=read
   // Where in the frame the viewport capture reads colour.
   "UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem.GetCaptureStage": "read", // EPIC accessMode=read
+  // Return the annotations of the selected actors, in selection order. A selected annotation actor gives its own a
+  "UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem.GetSelectedAnnotations": "read", // EPIC accessMode=read
   // The colour groups shown in the viewport overlay and the matte, in ascending order.
   "UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem.GetVisibleGroups": "read", // EPIC accessMode=read
   // Show only this group, 1-8, and make it the active group.
@@ -5148,16 +6156,30 @@ export const EPIC_TOOL_EFFECTS: Record<string, ActionEffect> = {
   "UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem.RemoveAnnotation": "mutate", // EPIC accessMode=write
   // Remove every annotation the actors carry: the inverse of annotating them.
   "UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem.RemoveAnnotationsFromActors": "mutate", // EPIC accessMode=write
+  // Replace the editor selection with these annotations' own actors. An empty array clears the selection.
+  "UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem.SelectAnnotations": "mutate", // EPIC accessMode=write
   // Set the group, 1-8, that new annotations join. It must be visible, or they would not show.
   "UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem.SetActiveGroup": "mutate", // EPIC accessMode=write
   // For this editor session; Project Settings saves it. Proxies use their own DepthMode instead.
   "UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem.SetAnnotatedActorsAlwaysOnTop": "mutate", // EPIC accessMode=write
+  // Draw a proxy region behind occluders or through them. Annotated scene actors are refused: they follow SetAnnot
+  "UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem.SetAnnotationDepthMode": "mutate", // EPIC accessMode=write
+  // Set how opaque the annotation's overlay fill is, from 0 (outline only) to 1. Annotated scene actors share one 
+  "UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem.SetAnnotationFillOpacity": "mutate", // EPIC accessMode=write
   // Recolour an annotation into another group, 1-8.
   "UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem.SetAnnotationGroup": "mutate", // EPIC accessMode=write
+  // Show or hide this annotation's prompt label in the viewport.
+  "UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem.SetAnnotationLabelVisible": "mutate", // EPIC accessMode=write
+  // Give a proxy region any static mesh as its shape. Annotations on scene actors are refused.
+  "UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem.SetAnnotationMesh": "mutate", // EPIC accessMode=write
   // Set Annotation Prompt
   "UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem.SetAnnotationPrompt": "mutate", // EPIC accessMode=write
   // Change a proxy region's shape. An annotation on a scene actor takes the actor's own shape and is refused.
   "UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem.SetAnnotationShape": "mutate", // EPIC accessMode=write
+  // Point an annotation on a scene actor at another target. Proxy regions are refused.
+  "UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem.SetAnnotationTarget": "mutate", // EPIC accessMode=write
+  // Move a proxy region. Annotations on scene actors are refused: they follow their target.
+  "UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem.SetAnnotationTransform": "mutate", // EPIC accessMode=write
   // For this editor session; Project Settings saves it.
   "UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationEditorSubsystem.SetCaptureStage": "mutate", // EPIC accessMode=write
   // Set Labels Visible
@@ -5193,27 +6215,59 @@ export const EPIC_TOOL_EFFECTS: Record<string, ActionEffect> = {
   // Changes an existing annotation's prompt and/or colour group.
   "UnrealCanvasAnnotationsEditor.UnrealCanvasSpatialAnnotationToolset.UpdateAnnotation": "mutate", // EPIC accessMode=write
 
-  /* ── WidgetAnimationToolset.WidgetAnimationToolset ─────────────── */
-  // Add a UWidget (or a UPanelSlot with non-null content) as a possessable binding on a widget animation. Returns 
-  "WidgetAnimationToolset.WidgetAnimationToolset.AddWidgetToAnimation": "mutate", // EPIC accessMode=write
-  // Create a new UWidgetAnimation on a Widget Blueprint and return its summary. The empty FWidgetAnimationInfo ret
-  "WidgetAnimationToolset.WidgetAnimationToolset.CreateWidgetAnimation": "mutate", // EPIC accessMode=write
-  // Find an animation by internal name. Returns empty info (Animation == nullptr) when not found.
-  "WidgetAnimationToolset.WidgetAnimationToolset.FindWidgetAnimation": "read", // EPIC accessMode=read
-  // Get all bindings on a widget animation as FMovieSceneBindingProxy entries.
-  "WidgetAnimationToolset.WidgetAnimationToolset.GetWidgetAnimationBindings": "read", // EPIC accessMode=read
-  // List all animations on a Widget Blueprint.
-  "WidgetAnimationToolset.WidgetAnimationToolset.ListWidgetAnimations": "read", // EPIC accessMode=read
-  // Remove an animation from a Widget Blueprint.
-  "WidgetAnimationToolset.WidgetAnimationToolset.RemoveWidgetAnimation": "mutate", // EPIC accessMode=write
-  // Remove a binding (by GUID) from a widget animation. Removes both the MovieScene possessable and the UMG bindin
-  "WidgetAnimationToolset.WidgetAnimationToolset.RemoveWidgetBinding": "mutate", // EPIC accessMode=write
-  // Rename an animation. NewName must not collide with an existing animation on the blueprint.
-  "WidgetAnimationToolset.WidgetAnimationToolset.RenameWidgetAnimation": "mutate", // EPIC accessMode=write
-  // Set the user-facing display label shown in the Animations panel.
-  "WidgetAnimationToolset.WidgetAnimationToolset.SetWidgetAnimationDisplayLabel": "mutate", // EPIC accessMode=write
-  // Set the animation playback length in seconds. Updates the MovieScene playback range to [0, LengthSeconds] in t
-  "WidgetAnimationToolset.WidgetAnimationToolset.SetWidgetAnimationLength": "mutate", // EPIC accessMode=write
+  /* ── UnrealEd.EditorActorSubsystem ─────────────────────────────── */
+  // Finds the loaded actor of each actor descriptor in the editor world.
+  "UnrealEd.EditorActorSubsystem.GetActorsForActorDescs": "read", // EPIC accessMode=read
+
+  /* ── WidgetExecutor.WidgetExecutorSubsystem ────────────────────── */
+  // Bring the window holding a widget (or the window itself) to front and give it focus, keeping the focus of a wi
+  "WidgetExecutor.WidgetExecutorSubsystem.ActivateWindow": "mutate", // EPIC accessMode=write
+  // Push a gamepad axis (eg: "Gamepad_LeftX") to a value for DurationSeconds, then back to 0, for analog navigatio
+  "WidgetExecutor.WidgetExecutorSubsystem.AnalogInput": "unknown", // EPIC accessMode=execute
+  // Click a widget with a mouse button, optionally double-click, with modifiers held or held down for DurationSeco
+  "WidgetExecutor.WidgetExecutorSubsystem.Click": "unknown", // EPIC accessMode=execute
+  // Ask the window holding a widget to close, as its close button would. On the main window this asks the editor o
+  "WidgetExecutor.WidgetExecutorSubsystem.CloseWindow": "unknown", // EPIC accessMode=execute
+  // Drag from one widget and drop on another, or drag a widget by itself by MoveBy pixels (EndRef None), eg: a spl
+  "WidgetExecutor.WidgetExecutorSubsystem.Drag": "unknown", // EPIC accessMode=execute
+  // Give a widget focus for a Slate user, eg: before PressKey or gamepad navigation. Eg: {"request": {"ref": "q_12
+  "WidgetExecutor.WidgetExecutorSubsystem.Focus": "mutate", // EPIC accessMode=write
+  // List the input that is active right now, without changing it: mouse buttons down and the widget holding the po
+  "WidgetExecutor.WidgetExecutorSubsystem.GetInputState": "read", // EPIC accessMode=read
+  // Check, without acting, whether pointer input would reach a widget at a point or across an N x N lattice, and w
+  "WidgetExecutor.WidgetExecutorSubsystem.HitTest": "read", // EPIC accessMode=read
+  // Move the pointer over a widget and leave it there, so tooltips and hover-opened menus can appear. Moves the OS
+  "WidgetExecutor.WidgetExecutorSubsystem.Hover": "mutate", // EPIC accessMode=write
+  // Debugging only: press a key and leave it held until KeyUp, to inspect the state between the two halves (eg: fo
+  "WidgetExecutor.WidgetExecutorSubsystem.KeyDown": "unknown", // EPIC accessMode=execute
+  // Release a key held by KeyDown. Refused, with nothing sent, when the key is not held. Eg: {"request": {"key": "
+  "WidgetExecutor.WidgetExecutorSubsystem.KeyUp": "unknown", // EPIC accessMode=execute
+  // Debugging only: press a mouse button on a widget, or at a screen point when Ref is None, and leave it held unt
+  "WidgetExecutor.WidgetExecutorSubsystem.MouseDown": "unknown", // EPIC accessMode=execute
+  // Move the pointer and the OS cursor to a point in a widget, or a screen point when Ref is None. A button held b
+  "WidgetExecutor.WidgetExecutorSubsystem.MouseMove": "mutate", // EPIC accessMode=write
+  // Release a mouse button where the pointer is, ending a MouseDown. Refused, with nothing sent, when MouseDown do
+  "WidgetExecutor.WidgetExecutorSubsystem.MouseUp": "unknown", // EPIC accessMode=execute
+  // Press and release a key (eg: "Escape", "Ctrl+A", "Gamepad_DPad_Down"), optionally held for DurationSeconds or 
+  "WidgetExecutor.WidgetExecutorSubsystem.PressKey": "unknown", // EPIC accessMode=execute
+  // Release everything MouseDown, TouchStart, KeyDown and AnalogInput still hold, a timed AnalogInput included. Ca
+  "WidgetExecutor.WidgetExecutorSubsystem.ReleaseHeldInput": "unknown", // EPIC accessMode=execute
+  // Resize the window holding a widget, or maximize it to the primary work area. Returns the applied rect. Eg: {"r
+  "WidgetExecutor.WidgetExecutorSubsystem.ResizeWindow": "mutate", // EPIC accessMode=write
+  // Capture a widget or window as an image, to verify the result of an action. Ref None captures the active window
+  "WidgetExecutor.WidgetExecutorSubsystem.Screenshot": "read", // EPIC accessMode=read
+  // Send mouse wheel notches over a widget. Whatever scrolls or zooms under that point receives them. GestureDelta
+  "WidgetExecutor.WidgetExecutorSubsystem.Scroll": "unknown", // EPIC accessMode=execute
+  // Pick an option from a combo box, or any widget that shows a list of options when clicked: clicks it, waits ove
+  "WidgetExecutor.WidgetExecutorSubsystem.SelectOption": "unknown", // EPIC accessMode=execute
+  // Lift a finger TouchStart put down. Eg: {"request": {"touchIndex": 0}}
+  "WidgetExecutor.WidgetExecutorSubsystem.TouchEnd": "unknown", // EPIC accessMode=execute
+  // Move a finger TouchStart put down. Eg: {"request": {"screenPosition": {"x": 640, "y": 360}, "touchIndex": 0}}
+  "WidgetExecutor.WidgetExecutorSubsystem.TouchMove": "unknown", // EPIC accessMode=execute
+  // Debugging only: put a finger down on a widget, or a screen point when Ref is None, and leave it until TouchEnd
+  "WidgetExecutor.WidgetExecutorSubsystem.TouchStart": "unknown", // EPIC accessMode=execute
+  // Type text into a widget, focusing it first, and optionally press Enter after. Appends to existing text. Comple
+  "WidgetExecutor.WidgetExecutorSubsystem.Type": "unknown", // EPIC accessMode=execute
 
   /* ── WidgetFinder.WidgetFinderSubsystem ────────────────────────── */
   // Remove any highlight overlay drawn by Highlight.

@@ -21,6 +21,7 @@ const S_epic_add_event = {"properties":{"blueprint":{"type":"object","properties
 const S_epic_add_event__1 = {"properties":{"blueprint":{"type":"object","properties":{"refPath":{}}},"eventName":{"type":"string"},"position":{"type":"object","properties":{"x":{"type":"integer"},"y":{"type":"integer"}}}},"required":["blueprint","eventName"]} as const;
 const S_epic_add_event_dispatcher = {"properties":{"blueprint":{"type":"object","properties":{"refPath":{}}},"name":{"type":"string"}},"required":["blueprint","name"]} as const;
 const S_epic_add_event_dispatcher__1 = {"properties":{"blueprint":{"type":"object","properties":{"refPath":{}}},"name":{"type":"string"}},"required":["blueprint","name"]} as const;
+const S_epic_add_event_graph = {"properties":{"blueprint":{"type":"object","properties":{"refPath":{}}},"graphName":{"type":"string"}},"required":["blueprint","graphName"]} as const;
 const S_epic_add_function_graph = {"properties":{"blueprint":{"type":"object","properties":{"refPath":{}}},"graph_name":{"type":"string"}},"required":["blueprint","graph_name"]} as const;
 const S_epic_add_function_graph__1 = {"properties":{"blueprint":{"type":"object","properties":{"refPath":{}}},"graphName":{"type":"string"},"flags":{"type":"object","properties":{"access":{"type":"string","enum":["Public","Protected","Private"]},"bIsPure":{"type":"boolean"},"bIsConst":{"type":"boolean"},"bIsExec":{"type":"boolean"},"bIsThreadSafe":{"type":"boolean"},"bIsCallInEditor":{"type":"boolean"},"bIsUnsafeDuringActorConstruction":{"type":"boolean"},"bIsDeprecated":{"type":"boolean"},"deprecationMessage":{"type":"string"},"category":{"type":"string"},"tooltip":{"type":"string"},"keywords":{"type":"string"},"compactNodeTitle":{"type":"string"}}}},"required":["blueprint","graphName"]} as const;
 const S_epic_add_function_param = {"properties":{"graph":{"type":"object","properties":{"refPath":{}}},"param_name":{"type":"string"},"param_type":{"type":"string"},"input_param":{"type":"boolean"},"container_type":{"type":"string","enum":["ARRAY","SET","MAP"]}},"required":["graph","param_name","param_type","input_param"]} as const;
@@ -33,29 +34,33 @@ const S_epic_add_node_pin__1 = {"properties":{"node":{"type":"object","propertie
 const S_epic_add_object_function_param = {"properties":{"graph":{"type":"object","properties":{"refPath":{}}},"param_name":{"type":"string"},"object_class":{"type":"object","properties":{"refPath":{}}},"input_param":{"type":"boolean"},"container_type":{"type":"string","enum":["ARRAY","SET","MAP"]}},"required":["graph","param_name","object_class","input_param"]} as const;
 const S_epic_add_object_function_param__1 = {"properties":{"graph":{"type":"object","properties":{"refPath":{}}},"paramName":{"type":"string"},"objectClass":{"type":"object","properties":{"refPath":{}}},"bInputParam":{"type":"boolean"},"options":{"type":"object","properties":{"containerType":{"type":"string","enum":["Array","Set","Map"]},"bPassByReference":{"type":"boolean"},"bIsConst":{"type":"boolean"}}}},"required":["graph","paramName","objectClass","bInputParam"]} as const;
 const S_epic_add_object_variable = {"properties":{"blueprint":{"type":"object","properties":{"refPath":{}}},"name":{"type":"string"},"object_class":{"type":"object","properties":{"refPath":{}}},"graph":{"type":"object","properties":{"refPath":{}}},"container_type":{"type":"string","enum":["ARRAY","SET","MAP"]}},"required":["blueprint","name","object_class"]} as const;
-const S_epic_add_object_variable__1 = {"properties":{"blueprint":{"type":"object","properties":{"refPath":{}}},"name":{"type":"string"},"objectClass":{"type":"object","properties":{"refPath":{}}},"options":{"type":"object","properties":{"graph":{"type":"object","properties":{"refPath":{}}},"containerType":{"type":"string","enum":["Array","Set","Map"]},"tooltip":{"type":"string"},"category":{"type":"string"},"bReadOnly":{"type":"boolean"}}}},"required":["blueprint","name","objectClass"]} as const;
+const S_epic_add_object_variable__1 = {"properties":{"blueprint":{"type":"object","properties":{"refPath":{}}},"variableName":{"type":"string"},"objectClass":{"type":"object","properties":{"refPath":{}}},"options":{"type":"object","properties":{"graph":{"type":"object","properties":{"refPath":{}}},"containerType":{"type":"string","enum":["Array","Set","Map"]},"tooltip":{"type":"string"},"category":{"type":"string"},"bReadOnly":{"type":"boolean"},"defaultValue":{"type":"string"}}}},"required":["blueprint","variableName","objectClass"]} as const;
 const S_epic_add_struct_function_param = {"properties":{"graph":{"type":"object","properties":{"refPath":{}}},"param_name":{"type":"string"},"struct_type":{"type":"object","properties":{"refPath":{}}},"input_param":{"type":"boolean"},"container_type":{"type":"string","enum":["ARRAY","SET","MAP"]}},"required":["graph","param_name","struct_type","input_param"]} as const;
 const S_epic_add_struct_function_param__1 = {"properties":{"graph":{"type":"object","properties":{"refPath":{}}},"paramName":{"type":"string"},"structType":{"type":"object","properties":{"refPath":{}}},"bInputParam":{"type":"boolean"},"options":{"type":"object","properties":{"containerType":{"type":"string","enum":["Array","Set","Map"]},"bPassByReference":{"type":"boolean"},"bIsConst":{"type":"boolean"}}}},"required":["graph","paramName","structType","bInputParam"]} as const;
 const S_epic_add_struct_variable = {"properties":{"blueprint":{"type":"object","properties":{"refPath":{}}},"name":{"type":"string"},"struct_type":{"type":"object","properties":{"refPath":{}}},"graph":{"type":"object","properties":{"refPath":{}}},"container_type":{"type":"string","enum":["ARRAY","SET","MAP"]}},"required":["blueprint","name","struct_type"]} as const;
-const S_epic_add_struct_variable__1 = {"properties":{"blueprint":{"type":"object","properties":{"refPath":{}}},"name":{"type":"string"},"structType":{"type":"object","properties":{"refPath":{}}},"options":{"type":"object","properties":{"graph":{"type":"object","properties":{"refPath":{}}},"containerType":{"type":"string","enum":["Array","Set","Map"]},"tooltip":{"type":"string"},"category":{"type":"string"},"bReadOnly":{"type":"boolean"}}}},"required":["blueprint","name","structType"]} as const;
+const S_epic_add_struct_variable__1 = {"properties":{"blueprint":{"type":"object","properties":{"refPath":{}}},"variableName":{"type":"string"},"structType":{"type":"object","properties":{"refPath":{}}},"options":{"type":"object","properties":{"graph":{"type":"object","properties":{"refPath":{}}},"containerType":{"type":"string","enum":["Array","Set","Map"]},"tooltip":{"type":"string"},"category":{"type":"string"},"bReadOnly":{"type":"boolean"},"defaultValue":{"type":"string"}}}},"required":["blueprint","variableName","structType"]} as const;
+const S_epic_add_timeline = {"properties":{"blueprint":{"type":"object","properties":{"refPath":{}}},"graph":{"type":"object","properties":{"refPath":{}}},"name":{"type":"string"}},"required":["blueprint","graph","name"]} as const;
 const S_epic_add_variable = {"properties":{"blueprint":{"type":"object","properties":{"refPath":{}}},"name":{"type":"string"},"type_name":{"type":"string"},"graph":{"type":"object","properties":{"refPath":{}}},"container_type":{"type":"string","enum":["ARRAY","SET","MAP"]}},"required":["blueprint","name","type_name"]} as const;
-const S_epic_add_variable__1 = {"properties":{"blueprint":{"type":"object","properties":{"refPath":{}}},"name":{"type":"string"},"typeName":{"type":"string"},"options":{"type":"object","properties":{"graph":{"type":"object","properties":{"refPath":{}}},"containerType":{"type":"string","enum":["Array","Set","Map"]},"tooltip":{"type":"string"},"category":{"type":"string"},"bReadOnly":{"type":"boolean"}}}},"required":["blueprint","name","typeName"]} as const;
+const S_epic_add_variable__1 = {"properties":{"blueprint":{"type":"object","properties":{"refPath":{}}},"variableName":{"type":"string"},"typeName":{"type":"string"},"options":{"type":"object","properties":{"graph":{"type":"object","properties":{"refPath":{}}},"containerType":{"type":"string","enum":["Array","Set","Map"]},"tooltip":{"type":"string"},"category":{"type":"string"},"bReadOnly":{"type":"boolean"},"defaultValue":{"type":"string"}}}},"required":["blueprint","variableName","typeName"]} as const;
+const S_epic_apply_instance_changes = {"properties":{"actor":{"type":"object","properties":{"refPath":{}}}},"required":["actor"]} as const;
 const S_epic_arrange_graph_layered = {"properties":{"graph":{"type":"object","properties":{"refPath":{}}},"pinnedNodes":{"type":"array","items":{"type":"object","properties":{"refPath":{}}}},"restrictToIslandOf":{"type":"object","properties":{"refPath":{}}}},"required":["graph"]} as const;
 const S_epic_arrange_nodes = {"properties":{"nodes":{"type":"array","items":{"type":"object","properties":{"refPath":{}}}}},"required":["nodes"]} as const;
 const S_epic_arrange_nodes__1 = {"properties":{"graph":{"type":"object","properties":{"refPath":{}}},"nodes":{"type":"array","items":{"type":"object","properties":{"refPath":{}}}}},"required":["graph","nodes"]} as const;
 const S_epic_break_pins = {"properties":{"output_pin":{"type":"object","properties":{"direction":{"type":"string","enum":["EGPD_Input","EGPD_Output"]},"index_id":{"type":"integer"},"node":{"type":"object","properties":{"refPath":{}}}}},"input_pin":{"type":"object","properties":{"direction":{"type":"string","enum":["EGPD_Input","EGPD_Output"]},"index_id":{"type":"integer"},"node":{"type":"object","properties":{"refPath":{}}}}}},"required":["output_pin","input_pin"]} as const;
+const S_epic_change_variable_type = {"properties":{"blueprint":{"type":"object","properties":{"refPath":{}}},"variableName":{"type":"string"},"typeText":{"type":"string"},"graph":{"type":"object","properties":{"refPath":{}}}},"required":["blueprint","variableName","typeText"]} as const;
 const S_epic_compile_blueprint = {"properties":{"blueprint":{"type":"object","properties":{"refPath":{}}},"warnings_as_errors":{"type":"boolean"}},"required":["blueprint"]} as const;
 const S_epic_compile_blueprint__1 = {"properties":{"blueprint":{"type":"object","properties":{"refPath":{}}},"bWarningsAsErrors":{"type":"boolean"}},"required":["blueprint"]} as const;
 const S_epic_connect_pins = {"properties":{"output_pin":{"type":"object","properties":{"direction":{"type":"string","enum":["EGPD_Input","EGPD_Output"]},"index_id":{"type":"integer"},"node":{"type":"object","properties":{"refPath":{}}}}},"input_pin":{"type":"object","properties":{"direction":{"type":"string","enum":["EGPD_Input","EGPD_Output"]},"index_id":{"type":"integer"},"node":{"type":"object","properties":{"refPath":{}}}}}},"required":["output_pin","input_pin"]} as const;
 const S_epic_connect_pins__1 = {"properties":{"outputPin":{"type":"object","properties":{"node":{"type":"object","properties":{"refPath":{}}},"indexId":{"type":"integer"},"direction":{"type":"string","enum":["EGPD_Input","EGPD_Output"]}}},"inputPin":{"type":"object","properties":{"node":{"type":"object","properties":{"refPath":{}}},"indexId":{"type":"integer"},"direction":{"type":"string","enum":["EGPD_Input","EGPD_Output"]}}}},"required":["outputPin","inputPin"]} as const;
 const S_epic_create = {"properties":{"folder_path":{"type":"string"},"asset_name":{"type":"string"},"asset_type":{"type":"object","properties":{"refPath":{}}}},"required":["folder_path","asset_name","asset_type"]} as const;
 const S_epic_create__1 = {"properties":{"folderPath":{"type":"string"},"assetName":{"type":"string"},"assetType":{"type":"object","properties":{"refPath":{}}}},"required":["folderPath","assetName","assetType"]} as const;
+const S_epic_create_from_actor = {"properties":{"folderPath":{"type":"string"},"assetName":{"type":"string"},"actor":{"type":"object","properties":{"refPath":{}}},"bReplaceActor":{"type":"boolean"}},"required":["folderPath","assetName","actor"]} as const;
+const S_epic_create_macro_library = {"properties":{"folderPath":{"type":"string"},"assetName":{"type":"string"},"parentClass":{"type":"object","properties":{"refPath":{}}}},"required":["folderPath","assetName","parentClass"]} as const;
 const S_epic_create_node = {"properties":{"graph":{"type":"object","properties":{"refPath":{}}},"type_id":{"type":"string"},"pos":{"type":"object","properties":{"x":{"type":"integer"},"y":{"type":"integer"}}},"declaring_class":{"type":"object","properties":{"refPath":{}}}},"required":["graph","type_id","pos"]} as const;
-const S_epic_create_node__1 = {"properties":{"graph":{"type":"object","properties":{"refPath":{}}},"typeId":{"type":"string"},"pos":{"type":"object","properties":{"x":{"type":"integer"},"y":{"type":"integer"}}},"declaringClass":{"type":"object","properties":{"refPath":{}}}},"required":["graph","typeId","pos"]} as const;
+const S_epic_create_node__1 = {"properties":{"graph":{"type":"object","properties":{"refPath":{}}},"reference":{"type":"string"},"pos":{"type":"object","properties":{"x":{"type":"integer"},"y":{"type":"integer"}}}},"required":["graph","reference","pos"]} as const;
 const S_epic_delete_node = {"properties":{"node":{"type":"object","properties":{"refPath":{}}}},"required":["node"]} as const;
 const S_epic_delete_node__1 = {"properties":{"node":{"type":"object","properties":{"refPath":{}}}},"required":["node"]} as const;
 const S_epic_diff = {"properties":{"oldAssetPath":{"type":"string"},"newAssetPath":{"type":"string"}},"required":["oldAssetPath","newAssetPath"]} as const;
-const S_epic_diff__blueprint_dsl_tools = {"properties":{"old_asset_path":{"type":"string"},"new_asset_path":{"type":"string"}},"required":["old_asset_path","new_asset_path"]} as const;
 const S_epic_diff_blueprint_html = {"properties":{"asset_path":{"type":"string"},"output_path":{"type":"string"},"revision":{"type":"string"},"fragment":{"type":"boolean"}},"required":["asset_path","output_path"]} as const;
 const S_epic_diff_blueprint_revisions_html = {"properties":{"asset_path":{"type":"string"},"old_revision":{"type":"string"},"new_revision":{"type":"string"},"output_path":{"type":"string"},"fragment":{"type":"boolean"}},"required":["asset_path","old_revision","new_revision","output_path"]} as const;
 const S_epic_diff_changelist_blueprints_html = {"properties":{"changelist":{"type":"integer"},"output_dir":{"type":"string"},"fragment":{"type":"boolean"}},"required":["changelist","output_dir"]} as const;
@@ -64,12 +69,13 @@ const S_epic_disconnect_pins = {"properties":{"outputPin":{"type":"object","prop
 const S_epic_docs = {"properties":{}} as const;
 const S_epic_edit = {"properties":{"assetPath":{"type":"string"},"edits":{"type":"array","items":{"type":"object","properties":{"oldString":{"type":"string"},"newString":{"type":"string"},"bReplaceAll":{"type":"boolean"}}}},"revision":{"type":"string"},"scope":{"type":"string"}},"required":["assetPath","edits","revision"]} as const;
 const S_epic_find_node_categories = {"properties":{"graph":{"type":"object","properties":{"refPath":{}}},"category_filter":{"type":"string"},"context_pins":{"type":"array","items":{"type":"object","properties":{"direction":{"type":"string","enum":["EGPD_Input","EGPD_Output"]},"index_id":{"type":"integer"},"node":{"type":"object","properties":{"refPath":{}}}}}}},"required":["graph","category_filter","context_pins"]} as const;
-const S_epic_find_node_categories__1 = {"properties":{"graph":{"type":"object","properties":{"refPath":{}}},"categoryFilter":{"type":"string"},"contextPins":{"type":"array","items":{"type":"object","properties":{"node":{"type":"object","properties":{"refPath":{}}},"indexId":{"type":"integer"},"direction":{"type":"string","enum":["EGPD_Input","EGPD_Output"]}}}}},"required":["graph"]} as const;
 const S_epic_find_node_references = {"properties":{"assetPath":{"type":"string"},"query":{"type":"string"}},"required":["assetPath","query"]} as const;
+const S_epic_find_node_references__blueprint_toolset = {"properties":{"graph":{"type":"object","properties":{"refPath":{}}},"query":{"type":"string"},"contextPins":{"type":"array","items":{"type":"object","properties":{"node":{"type":"object","properties":{"refPath":{}}},"indexId":{"type":"integer"},"direction":{"type":"string","enum":["EGPD_Input","EGPD_Output"]}}}}},"required":["graph","query"]} as const;
 const S_epic_find_node_types = {"properties":{"graph":{"type":"object","properties":{"refPath":{}}},"type_id_filter":{"type":"string"},"context_pins":{"type":"array","items":{"type":"object","properties":{"direction":{"type":"string","enum":["EGPD_Input","EGPD_Output"]},"index_id":{"type":"integer"},"node":{"type":"object","properties":{"refPath":{}}}}}}},"required":["graph","type_id_filter","context_pins"]} as const;
-const S_epic_find_node_types__1 = {"properties":{"graph":{"type":"object","properties":{"refPath":{}}},"typeIdFilter":{"type":"string"},"contextPins":{"type":"array","items":{"type":"object","properties":{"node":{"type":"object","properties":{"refPath":{}}},"indexId":{"type":"integer"},"direction":{"type":"string","enum":["EGPD_Input","EGPD_Output"]}}}}},"required":["graph","typeIdFilter"]} as const;
 const S_epic_find_nodes = {"properties":{"graph":{"type":"object","properties":{"refPath":{}}},"title":{"type":"string"},"node_class":{"type":"object","properties":{"refPath":{}}},"entry_points_only":{"type":"boolean"}},"required":["graph","title"]} as const;
 const S_epic_find_nodes__1 = {"properties":{"graph":{"type":"object","properties":{"refPath":{}}},"title":{"type":"string"},"nodeClass":{"type":"object","properties":{"refPath":{}}},"bEntryPointsOnly":{"type":"boolean"}},"required":["graph"]} as const;
+const S_epic_find_references_for_palette_entry = {"properties":{"graph":{"type":"object","properties":{"refPath":{}}},"menuText":{"type":"string"}},"required":["graph","menuText"]} as const;
+const S_epic_get_class_settings = {"properties":{"blueprint":{"type":"object","properties":{"refPath":{}}}},"required":["blueprint"]} as const;
 const S_epic_get_comment_box_text = {"properties":{"commentBox":{"type":"object","properties":{"refPath":{}}}},"required":["commentBox"]} as const;
 const S_epic_get_connected_subgraph = {"properties":{"node":{"type":"object","properties":{"refPath":{}}}},"required":["node"]} as const;
 const S_epic_get_connected_subgraph__1 = {"properties":{"node":{"type":"object","properties":{"refPath":{}}}},"required":["node"]} as const;
@@ -78,16 +84,16 @@ const S_epic_get_create_event_function__1 = {"properties":{"node":{"type":"objec
 const S_epic_get_default_object = {"properties":{"blueprint":{"type":"object","properties":{"refPath":{}}}},"required":["blueprint"]} as const;
 const S_epic_get_default_object__1 = {"properties":{"blueprint":{"type":"object","properties":{"refPath":{}}}},"required":["blueprint"]} as const;
 const S_epic_get_delegate_signature = {"properties":{"node":{"type":"object","properties":{"refPath":{}}}},"required":["node"]} as const;
+const S_epic_get_event_replication = {"properties":{"eventNode":{"type":"object","properties":{"refPath":{}}}},"required":["eventNode"]} as const;
 const S_epic_get_function_flags = {"properties":{"graph":{"type":"object","properties":{"refPath":{}}}},"required":["graph"]} as const;
 const S_epic_get_graph = {"properties":{"blueprint":{"type":"object","properties":{"refPath":{}}},"graph_name":{"type":"string"}},"required":["blueprint","graph_name"]} as const;
 const S_epic_get_graph__1 = {"properties":{"blueprint":{"type":"object","properties":{"refPath":{}}},"graphName":{"type":"string"}},"required":["blueprint","graphName"]} as const;
 const S_epic_get_graph_dsl_docs = {"properties":{}} as const;
-const S_epic_get_graph_dsl_docs__blueprint_dsl_tools = {"properties":{}} as const;
 const S_epic_get_node_infos = {"properties":{"nodes":{"type":"array","items":{"type":"object","properties":{"refPath":{}}}}},"required":["nodes"]} as const;
 const S_epic_get_node_infos__1 = {"properties":{"nodes":{"type":"array","items":{"type":"object","properties":{"refPath":{}}}}},"required":["nodes"]} as const;
 const S_epic_get_node_note = {"properties":{"node":{"type":"object","properties":{"refPath":{}}}},"required":["node"]} as const;
 const S_epic_get_node_type_pins = {"properties":{"graph":{"type":"object","properties":{"refPath":{}}},"type_id":{"type":"string"}},"required":["graph","type_id"]} as const;
-const S_epic_get_node_type_pins__1 = {"properties":{"graph":{"type":"object","properties":{"refPath":{}}},"typeId":{"type":"string"}},"required":["graph","typeId"]} as const;
+const S_epic_get_node_type_pins__1 = {"properties":{"graph":{"type":"object","properties":{"refPath":{}}},"reference":{"type":"string"}},"required":["graph","reference"]} as const;
 const S_epic_get_nodes_in_comment_box = {"properties":{"commentBox":{"type":"object","properties":{"refPath":{}}}},"required":["commentBox"]} as const;
 const S_epic_get_parent = {"properties":{"blueprint":{"type":"object","properties":{"refPath":{}}}},"required":["blueprint"]} as const;
 const S_epic_get_parent__1 = {"properties":{"blueprint":{"type":"object","properties":{"refPath":{}}}},"required":["blueprint"]} as const;
@@ -95,6 +101,7 @@ const S_epic_get_pin_value = {"properties":{"pin":{"type":"object","properties":
 const S_epic_get_pin_value__1 = {"properties":{"pin":{"type":"object","properties":{"node":{"type":"object","properties":{"refPath":{}}},"indexId":{"type":"integer"},"direction":{"type":"string","enum":["EGPD_Input","EGPD_Output"]}}}},"required":["pin"]} as const;
 const S_epic_get_variable_category = {"properties":{"blueprint":{"type":"object","properties":{"refPath":{}}},"variable_name":{"type":"string"}},"required":["blueprint","variable_name"]} as const;
 const S_epic_get_variable_category__1 = {"properties":{"blueprint":{"type":"object","properties":{"refPath":{}}},"variableName":{"type":"string"},"graph":{"type":"object","properties":{"refPath":{}}}},"required":["blueprint","variableName"]} as const;
+const S_epic_get_variable_flags = {"properties":{"blueprint":{"type":"object","properties":{"refPath":{}}},"variableName":{"type":"string"}},"required":["blueprint","variableName"]} as const;
 const S_epic_get_variable_read_only = {"properties":{"blueprint":{"type":"object","properties":{"refPath":{}}},"variableName":{"type":"string"}},"required":["blueprint","variableName"]} as const;
 const S_epic_get_variable_replication = {"properties":{"blueprint":{"type":"object","properties":{"refPath":{}}},"variable_name":{"type":"string"}},"required":["blueprint","variable_name"]} as const;
 const S_epic_get_variable_replication__1 = {"properties":{"blueprint":{"type":"object","properties":{"refPath":{}}},"variableName":{"type":"string"}},"required":["blueprint","variableName"]} as const;
@@ -116,9 +123,13 @@ const S_epic_list_graphs__1 = {"properties":{"blueprint":{"type":"object","prope
 const S_epic_list_interfaces = {"properties":{"blueprint":{"type":"object","properties":{"refPath":{}}},"bIncludeInherited":{"type":"boolean"}},"required":["blueprint"]} as const;
 const S_epic_list_variables = {"properties":{"blueprint":{"type":"object","properties":{"refPath":{}}},"graph":{"type":"object","properties":{"refPath":{}}}},"required":["blueprint"]} as const;
 const S_epic_list_variables__1 = {"properties":{"blueprint":{"type":"object","properties":{"refPath":{}}},"scope":{"type":"string","enum":["Member","Local","Component"]},"graph":{"type":"object","properties":{"refPath":{}}},"bIncludeInherited":{"type":"boolean"}},"required":["blueprint"]} as const;
+const S_epic_move_category = {"properties":{"blueprint":{"type":"object","properties":{"refPath":{}}},"category":{"type":"string"},"beforeCategory":{"type":"string"}},"required":["blueprint","category","beforeCategory"]} as const;
+const S_epic_move_function_param = {"properties":{"graph":{"type":"object","properties":{"refPath":{}}},"paramName":{"type":"string"},"newIndex":{"type":"integer"},"bInputParam":{"type":"boolean"}},"required":["graph","paramName","newIndex","bInputParam"]} as const;
+const S_epic_move_graph = {"properties":{"graph":{"type":"object","properties":{"refPath":{}}},"beforeGraph":{"type":"object","properties":{"refPath":{}}}},"required":["graph","beforeGraph"]} as const;
+const S_epic_move_variable = {"properties":{"blueprint":{"type":"object","properties":{"refPath":{}}},"variableName":{"type":"string"},"newIndex":{"type":"integer"}},"required":["blueprint","variableName","newIndex"]} as const;
+const S_epic_move_variable_to_parent = {"properties":{"blueprint":{"type":"object","properties":{"refPath":{}}},"variableName":{"type":"string"}},"required":["blueprint","variableName"]} as const;
 const S_epic_read = {"properties":{"assetPath":{"type":"string"},"scope":{"type":"string"},"bIncludePositions":{"type":"boolean"}},"required":["assetPath"]} as const;
 const S_epic_read_graph_dsl = {"properties":{"graph":{"type":"object","properties":{"refPath":{}}}},"required":["graph"]} as const;
-const S_epic_read_graph_dsl__blueprint_dsl_tools = {"properties":{"graph":{"type":"object","properties":{"refPath":{}}},"entry_name":{"type":"string"},"allow_unresolved_references":{"type":"boolean"}},"required":["graph"]} as const;
 const S_epic_remove_comment_box = {"properties":{"commentBox":{"type":"object","properties":{"refPath":{}}}},"required":["commentBox"]} as const;
 const S_epic_remove_function_graph = {"properties":{"blueprint":{"type":"object","properties":{"refPath":{}}},"graph_name":{"type":"string"}},"required":["blueprint","graph_name"]} as const;
 const S_epic_remove_function_graph__1 = {"properties":{"blueprint":{"type":"object","properties":{"refPath":{}}},"graphName":{"type":"string"}},"required":["blueprint","graphName"]} as const;
@@ -128,14 +139,22 @@ const S_epic_remove_interface = {"properties":{"blueprint":{"type":"object","pro
 const S_epic_remove_node_pin = {"properties":{"node":{"type":"object","properties":{"refPath":{}}},"pin":{"type":"object","properties":{"direction":{"type":"string","enum":["EGPD_Input","EGPD_Output"]},"index_id":{"type":"integer"},"node":{"type":"object","properties":{"refPath":{}}}}}},"required":["node","pin"]} as const;
 const S_epic_remove_node_pin__1 = {"properties":{"node":{"type":"object","properties":{"refPath":{}}},"pin":{"type":"object","properties":{"node":{"type":"object","properties":{"refPath":{}}},"indexId":{"type":"integer"},"direction":{"type":"string","enum":["EGPD_Input","EGPD_Output"]}}}},"required":["node","pin"]} as const;
 const S_epic_remove_variable = {"properties":{"blueprint":{"type":"object","properties":{"refPath":{}}},"name":{"type":"string"},"graph":{"type":"object","properties":{"refPath":{}}}},"required":["blueprint","name"]} as const;
-const S_epic_remove_variable__1 = {"properties":{"blueprint":{"type":"object","properties":{"refPath":{}}},"name":{"type":"string"},"graph":{"type":"object","properties":{"refPath":{}}}},"required":["blueprint","name"]} as const;
+const S_epic_remove_variable__1 = {"properties":{"blueprint":{"type":"object","properties":{"refPath":{}}},"variableName":{"type":"string"},"graph":{"type":"object","properties":{"refPath":{}}}},"required":["blueprint","variableName"]} as const;
+const S_epic_rename_dispatcher = {"properties":{"blueprint":{"type":"object","properties":{"refPath":{}}},"name":{"type":"string"},"newName":{"type":"string"}},"required":["blueprint","name","newName"]} as const;
+const S_epic_rename_function_param = {"properties":{"graph":{"type":"object","properties":{"refPath":{}}},"paramName":{"type":"string"},"newName":{"type":"string"},"bInputParam":{"type":"boolean"}},"required":["graph","paramName","newName","bInputParam"]} as const;
+const S_epic_rename_graph = {"properties":{"graph":{"type":"object","properties":{"refPath":{}}},"newName":{"type":"string"}},"required":["graph","newName"]} as const;
+const S_epic_rename_variable = {"properties":{"blueprint":{"type":"object","properties":{"refPath":{}}},"variableName":{"type":"string"},"newName":{"type":"string"},"graph":{"type":"object","properties":{"refPath":{}}}},"required":["blueprint","variableName","newName"]} as const;
 const S_epic_retarget_node_class = {"properties":{"node":{"type":"object","properties":{"refPath":{}}},"old_class":{"type":"object","properties":{"refPath":{}}},"new_class":{"type":"object","properties":{"refPath":{}}}},"required":["node","old_class","new_class"]} as const;
 const S_epic_retarget_node_class__1 = {"properties":{"node":{"type":"object","properties":{"refPath":{}}},"oldClass":{"type":"object","properties":{"refPath":{}}},"newClass":{"type":"object","properties":{"refPath":{}}}},"required":["node","oldClass","newClass"]} as const;
 const S_epic_schema = {"properties":{"assetPath":{"type":"string"},"nodeType":{"type":"string"}},"required":["assetPath","nodeType"]} as const;
+const S_epic_set_class_settings = {"properties":{"blueprint":{"type":"object","properties":{"refPath":{}}},"settings":{"type":"object","properties":{"displayName":{"type":"string"},"description":{"type":"string"},"category":{"type":"string"},"namespace":{"type":"string"},"hideCategories":{"type":"array","items":{"type":"string"}},"importedNamespaces":{"type":"array","items":{"type":"string"}},"bAbstract":{"type":"boolean"},"bDeprecated":{"type":"boolean"},"compileMode":{"type":"string","enum":["Default","Development","FinalRelease"]}}}},"required":["blueprint","settings"]} as const;
 const S_epic_set_comment_box_text = {"properties":{"commentBox":{"type":"object","properties":{"refPath":{}}},"text":{"type":"string"}},"required":["commentBox","text"]} as const;
 const S_epic_set_create_event_function = {"properties":{"node":{"type":"object","properties":{"refPath":{}}},"function_name":{"type":"string"}},"required":["node","function_name"]} as const;
 const S_epic_set_create_event_function__1 = {"properties":{"node":{"type":"object","properties":{"refPath":{}}},"functionName":{"type":"string"}},"required":["node","functionName"]} as const;
+const S_epic_set_dispatcher_signature = {"properties":{"dispatcherGraph":{"type":"object","properties":{"refPath":{}}},"functionName":{"type":"string"}},"required":["dispatcherGraph","functionName"]} as const;
+const S_epic_set_event_replication = {"properties":{"eventNode":{"type":"object","properties":{"refPath":{}}},"replication":{"type":"string","enum":["NotReplicated","Multicast","RunOnServer","RunOnOwningClient"]},"bReliable":{"type":"boolean"}},"required":["eventNode","replication","bReliable"]} as const;
 const S_epic_set_function_flags = {"properties":{"graph":{"type":"object","properties":{"refPath":{}}},"flags":{"type":"object","properties":{"access":{"type":"string","enum":["Public","Protected","Private"]},"bIsPure":{"type":"boolean"},"bIsConst":{"type":"boolean"},"bIsExec":{"type":"boolean"},"bIsThreadSafe":{"type":"boolean"},"bIsCallInEditor":{"type":"boolean"},"bIsUnsafeDuringActorConstruction":{"type":"boolean"},"bIsDeprecated":{"type":"boolean"},"deprecationMessage":{"type":"string"},"category":{"type":"string"},"tooltip":{"type":"string"},"keywords":{"type":"string"},"compactNodeTitle":{"type":"string"}}}},"required":["graph","flags"]} as const;
+const S_epic_set_function_param_type = {"properties":{"graph":{"type":"object","properties":{"refPath":{}}},"paramName":{"type":"string"},"paramType":{"type":"string"},"bInputParam":{"type":"boolean"},"options":{"type":"object","properties":{"containerType":{"type":"string","enum":["Array","Set","Map"]},"bPassByReference":{"type":"boolean"},"bIsConst":{"type":"boolean"}}}},"required":["graph","paramName","paramType","bInputParam"]} as const;
 const S_epic_set_node_note = {"properties":{"node":{"type":"object","properties":{"refPath":{}}},"text":{"type":"string"}},"required":["node","text"]} as const;
 const S_epic_set_node_note_pinned = {"properties":{"node":{"type":"object","properties":{"refPath":{}}},"bPinned":{"type":"boolean"}},"required":["node","bPinned"]} as const;
 const S_epic_set_node_position = {"properties":{"node":{"type":"object","properties":{"refPath":{}}},"pos":{"type":"object","properties":{"x":{"type":"integer"},"y":{"type":"integer"}}}},"required":["node","pos"]} as const;
@@ -146,6 +165,7 @@ const S_epic_set_pin_value = {"properties":{"pin":{"type":"object","properties":
 const S_epic_set_pin_value__1 = {"properties":{"pin":{"type":"object","properties":{"node":{"type":"object","properties":{"refPath":{}}},"indexId":{"type":"integer"},"direction":{"type":"string","enum":["EGPD_Input","EGPD_Output"]}}},"value":{"type":"string"}},"required":["pin","value"]} as const;
 const S_epic_set_variable_category = {"properties":{"blueprint":{"type":"object","properties":{"refPath":{}}},"variable_name":{"type":"string"},"category":{"type":"string"}},"required":["blueprint","variable_name","category"]} as const;
 const S_epic_set_variable_category__1 = {"properties":{"blueprint":{"type":"object","properties":{"refPath":{}}},"variableName":{"type":"string"},"category":{"type":"string"},"graph":{"type":"object","properties":{"refPath":{}}}},"required":["blueprint","variableName","category"]} as const;
+const S_epic_set_variable_flags = {"properties":{"blueprint":{"type":"object","properties":{"refPath":{}}},"variableName":{"type":"string"},"flags":{"type":"object","properties":{"bExposeOnSpawn":{"type":"boolean"},"bPrivate":{"type":"boolean"},"bExposeToCinematics":{"type":"boolean"},"bConfig":{"type":"boolean"},"bTransient":{"type":"boolean"},"bSaveGame":{"type":"boolean"},"bAdvancedDisplay":{"type":"boolean"},"bDeprecated":{"type":"boolean"},"deprecationMessage":{"type":"string"},"sliderMin":{"type":"string"},"sliderMax":{"type":"string"},"valueMin":{"type":"string"},"valueMax":{"type":"string"},"units":{"type":"string"},"bBitmask":{"type":"boolean"},"bitmaskEnum":{"type":"string"},"getOptions":{"type":"string"},"bMultiLine":{"type":"boolean"},"replicationCondition":{"type":"string","enum":["None","InitialOnly","OwnerOnly","SkipOwner","SimulatedOnly","AutonomousOnly","SimulatedOrPhysics","InitialOrOwner","Custom","ReplayOrOwner","ReplayOnly","SimulatedOnlyNoReplay","SimulatedOrPhysicsNoReplay","SkipReplay"]},"repNotifyFunction":{"type":"string"}}}},"required":["blueprint","variableName","flags"]} as const;
 const S_epic_set_variable_instance_editable = {"properties":{"blueprint":{"type":"object","properties":{"refPath":{}}},"variable_name":{"type":"string"},"instance_editable":{"type":"boolean"}},"required":["blueprint","variable_name","instance_editable"]} as const;
 const S_epic_set_variable_instance_editable__1 = {"properties":{"blueprint":{"type":"object","properties":{"refPath":{}}},"variableName":{"type":"string"},"bInstanceEditable":{"type":"boolean"}},"required":["blueprint","variableName","bInstanceEditable"]} as const;
 const S_epic_set_variable_read_only = {"properties":{"blueprint":{"type":"object","properties":{"refPath":{}}},"variableName":{"type":"string"},"bReadOnly":{"type":"boolean"}},"required":["blueprint","variableName","bReadOnly"]} as const;
@@ -154,9 +174,8 @@ const S_epic_set_variable_replication__1 = {"properties":{"blueprint":{"type":"o
 const S_epic_set_variable_tooltip = {"properties":{"blueprint":{"type":"object","properties":{"refPath":{}}},"variableName":{"type":"string"},"tooltip":{"type":"string"},"graph":{"type":"object","properties":{"refPath":{}}}},"required":["blueprint","variableName","tooltip"]} as const;
 const S_epic_write = {"properties":{"assetPath":{"type":"string"},"dsl":{"type":"string"},"scope":{"type":"string"}},"required":["assetPath","dsl"]} as const;
 const S_epic_write_graph_dsl = {"properties":{"graph":{"type":"object","properties":{"refPath":{}}},"code":{"type":"string"}},"required":["graph","code"]} as const;
-const S_epic_write_graph_dsl__blueprint_dsl_tools = {"properties":{"graph":{"type":"object","properties":{"refPath":{}}},"code":{"type":"string"},"entry_name":{"type":"string"},"force_rewrite":{"type":"boolean"}},"required":["graph","code"]} as const;
 
-/** 92 wrapped engine tools routed to the `blueprint` category. */
+/** 113 wrapped engine tools routed to the `blueprint` category. */
 export const actions: Record<string, ActionSpec> = {
   epic_add_comment_box: {
     epicSchema: S_epic_add_comment_box,
@@ -177,6 +196,11 @@ export const actions: Record<string, ActionSpec> = {
     epicSchema: S_epic_add_event_dispatcher,
     epicTool: { toolset: "editor_toolset.toolsets.blueprint.BlueprintTools", name: "editor_toolset.toolsets.blueprint.BlueprintTools.add_event_dispatcher", engines: ["5.8"], successors: [{ toolset: "BlueprintToolsets.BlueprintToolset", name: "BlueprintToolsets.BlueprintToolset.AddEventDispatcher", engines: ["5.9"], schema: S_epic_add_event_dispatcher__1 }] },
     ...bp("mutate", "[Epic editor_toolset.toolsets.blueprint.BlueprintTools] Adds an event dispatcher to a Blueprint. On UE 5.9 it calls BlueprintToolsets.BlueprintToolset.AddEventDispatcher.", "epic_call_tool"),
+  },
+  epic_add_event_graph: {
+    epicSchema: S_epic_add_event_graph,
+    epicTool: { toolset: "BlueprintToolsets.BlueprintToolset", name: "BlueprintToolsets.BlueprintToolset.AddEventGraph", engines: ["5.9"] },
+    ...bp("mutate", "[Epic BlueprintToolsets.BlueprintToolset] Adds an event graph page to the Blueprint. Idempotent - if an event graph page with that name already exists, that graph is returned. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_add_function_graph: {
     epicSchema: S_epic_add_function_graph,
@@ -228,10 +252,20 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "editor_toolset.toolsets.blueprint.BlueprintTools", name: "editor_toolset.toolsets.blueprint.BlueprintTools.add_struct_variable", engines: ["5.8"], successors: [{ toolset: "BlueprintToolsets.BlueprintToolset", name: "BlueprintToolsets.BlueprintToolset.AddStructVariable", engines: ["5.9"], schema: S_epic_add_struct_variable__1, rename: {"struct_type":"structType"} }] },
     ...bp("mutate", "[Epic editor_toolset.toolsets.blueprint.BlueprintTools] Adds a member or local variable of a struct type to a Blueprint. Use this to add variables of any UStruct type, including custom structs and engine structs not in the basic list supported by add_variable (e.g. HitResult, GameplayTag). On UE 5.9 it calls BlueprintToolsets.BlueprintToolset.AddStructVariable.", "epic_call_tool"),
   },
+  epic_add_timeline: {
+    epicSchema: S_epic_add_timeline,
+    epicTool: { toolset: "BlueprintToolsets.BlueprintToolset", name: "BlueprintToolsets.BlueprintToolset.AddTimeline", engines: ["5.9"] },
+    ...bp("mutate", "[Epic BlueprintToolsets.BlueprintToolset] Adds a timeline to the Blueprint and its node to an event graph. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_add_variable: {
     epicSchema: S_epic_add_variable,
     epicTool: { toolset: "editor_toolset.toolsets.blueprint.BlueprintTools", name: "editor_toolset.toolsets.blueprint.BlueprintTools.add_variable", engines: ["5.8"], successors: [{ toolset: "BlueprintToolsets.BlueprintToolset", name: "BlueprintToolsets.BlueprintToolset.AddVariable", engines: ["5.9"], schema: S_epic_add_variable__1, rename: {"type_name":"typeName"} }] },
     ...bp("mutate", "[Epic editor_toolset.toolsets.blueprint.BlueprintTools] Adds a member or local variable to a Blueprint. Supported type names: Primitives: 'bool', 'int', 'float', 'byte', 'string', 'name', 'text' Structs: 'Vector', 'Rotator', 'Transform', 'Vector2D', 'LinearColor' On UE 5.9 it calls BlueprintToolsets.BlueprintToolset.AddVariable.", "epic_call_tool"),
+  },
+  epic_apply_instance_changes: {
+    epicSchema: S_epic_apply_instance_changes,
+    epicTool: { toolset: "BlueprintToolsets.BlueprintToolset", name: "BlueprintToolsets.BlueprintToolset.ApplyInstanceChanges", engines: ["5.9"] },
+    ...bp("mutate", "[Epic BlueprintToolsets.BlueprintToolset] Copies the property values and added components of a placed instance of a Blueprint class into that Blueprint's class defaults, then compiles the Blueprint. Other instances whose values matched the old defaults receive the new ones. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_arrange_graph_layered: {
     epicSchema: S_epic_arrange_graph_layered,
@@ -248,6 +282,11 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "editor_toolset.toolsets.blueprint.BlueprintTools", name: "editor_toolset.toolsets.blueprint.BlueprintTools.break_pins", engines: ["5.8"] },
     ...bp("mutate", "[Epic editor_toolset.toolsets.blueprint.BlueprintTools] Breaks the connection between two pins. Available on UE 5.8; absent from UE 5.9.", "epic_call_tool"),
   },
+  epic_change_variable_type: {
+    epicSchema: S_epic_change_variable_type,
+    epicTool: { toolset: "BlueprintToolsets.BlueprintToolset", name: "BlueprintToolsets.BlueprintToolset.ChangeVariableType", engines: ["5.9"] },
+    ...bp("mutate", "[Epic BlueprintToolsets.BlueprintToolset] Changes the type of a member or local variable, container included. Getter and setter nodes of the variable, in the Blueprint and, for a member, its loaded child Blueprints, take the new type; connections the new type cannot take are broken when the Blueprint compiles. A local variable's default value is cleared. Components are not accepted, nor are event dispatchers, whose params SetDispatcherSignature changes. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_compile_blueprint: {
     epicSchema: S_epic_compile_blueprint,
     epicTool: { toolset: "editor_toolset.toolsets.blueprint.BlueprintTools", name: "editor_toolset.toolsets.blueprint.BlueprintTools.compile_blueprint", engines: ["5.8"], successors: [{ toolset: "BlueprintToolsets.BlueprintToolset", name: "BlueprintToolsets.BlueprintToolset.CompileBlueprint", engines: ["5.9"], schema: S_epic_compile_blueprint__1, rename: {"warnings_as_errors":"bWarningsAsErrors"} }] },
@@ -263,9 +302,19 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "editor_toolset.toolsets.blueprint.BlueprintTools", name: "editor_toolset.toolsets.blueprint.BlueprintTools.create", engines: ["5.8"], successors: [{ toolset: "BlueprintToolsets.BlueprintToolset", name: "BlueprintToolsets.BlueprintToolset.Create", engines: ["5.9"], schema: S_epic_create__1, rename: {"folder_path":"folderPath","asset_name":"assetName","asset_type":"assetType"} }] },
     ...bp("mutate", "[Epic editor_toolset.toolsets.blueprint.BlueprintTools] Creates a new Blueprint asset in the project. On UE 5.9 it calls BlueprintToolsets.BlueprintToolset.Create.", "epic_call_tool"),
   },
+  epic_create_from_actor: {
+    epicSchema: S_epic_create_from_actor,
+    epicTool: { toolset: "BlueprintToolsets.BlueprintToolset", name: "BlueprintToolsets.BlueprintToolset.CreateFromActor", engines: ["5.9"] },
+    ...bp("mutate", "[Epic BlueprintToolsets.BlueprintToolset] Creates a new Blueprint asset from an actor placed in a level. The actor's class becomes the parent class, and its components and property values become the Blueprint's components and class defaults. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_create_macro_library: {
+    epicSchema: S_epic_create_macro_library,
+    epicTool: { toolset: "BlueprintToolsets.BlueprintToolset", name: "BlueprintToolsets.BlueprintToolset.CreateMacroLibrary", engines: ["5.9"] },
+    ...bp("mutate", "[Epic BlueprintToolsets.BlueprintToolset] Creates a new Blueprint Macro Library asset in the project. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_create_node: {
     epicSchema: S_epic_create_node,
-    epicTool: { toolset: "editor_toolset.toolsets.blueprint.BlueprintTools", name: "editor_toolset.toolsets.blueprint.BlueprintTools.create_node", engines: ["5.8"], successors: [{ toolset: "BlueprintToolsets.BlueprintToolset", name: "BlueprintToolsets.BlueprintToolset.CreateNode", engines: ["5.9"], schema: S_epic_create_node__1, rename: {"type_id":"typeId","declaring_class":"declaringClass"} }] },
+    epicTool: { toolset: "editor_toolset.toolsets.blueprint.BlueprintTools", name: "editor_toolset.toolsets.blueprint.BlueprintTools.create_node", engines: ["5.8"], successors: [{ toolset: "BlueprintToolsets.BlueprintToolset", name: "BlueprintToolsets.BlueprintToolset.CreateNode", engines: ["5.9"], schema: S_epic_create_node__1 }] },
     ...bp("mutate", "[Epic editor_toolset.toolsets.blueprint.BlueprintTools] Adds a new node to the graph. On UE 5.9 it calls BlueprintToolsets.BlueprintToolset.CreateNode.", "epic_call_tool"),
   },
   epic_delete_node: {
@@ -276,12 +325,7 @@ export const actions: Record<string, ActionSpec> = {
   epic_diff: {
     epicSchema: S_epic_diff,
     epicTool: { toolset: "BlueprintToolsets.BlueprintDslToolset", name: "BlueprintToolsets.BlueprintDslToolset.Diff", engines: ["5.9"] },
-    ...bp("read", "[Epic BlueprintToolsets.BlueprintDslToolset] Returns a line diff between two Blueprints' graphs, as DSL, and their class defaults. Empty when they match. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
-  },
-  epic_diff__blueprint_dsl_tools: {
-    epicSchema: S_epic_diff__blueprint_dsl_tools,
-    epicTool: { toolset: "editor_toolset.toolsets.blueprint.BlueprintDslTools", name: "editor_toolset.toolsets.blueprint.BlueprintDslTools.diff", engines: ["5.9"] },
-    ...bp("read", "[Epic editor_toolset.toolsets.blueprint.BlueprintDslTools] Returns a unified text diff between two Blueprint assets. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+    ...bp("read", "[Epic BlueprintToolsets.BlueprintDslToolset] Returns a line diff of two Blueprints: their graphs as DSL, their collapsed nodes' outputs as one line per pin, their macro graphs as one line per node, and their class defaults. A line that differs only in whitespace or letter case is shown old and new, each between bars. Empty when they match. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_diff_blueprint_html: {
     epicSchema: S_epic_diff_blueprint_html,
@@ -320,23 +364,38 @@ export const actions: Record<string, ActionSpec> = {
   },
   epic_find_node_categories: {
     epicSchema: S_epic_find_node_categories,
-    epicTool: { toolset: "editor_toolset.toolsets.blueprint.BlueprintTools", name: "editor_toolset.toolsets.blueprint.BlueprintTools.find_node_categories", engines: ["5.8"], successors: [{ toolset: "BlueprintToolsets.BlueprintToolset", name: "BlueprintToolsets.BlueprintToolset.FindNodeCategories", engines: ["5.9"], schema: S_epic_find_node_categories__1, rename: {"category_filter":"categoryFilter","context_pins":"contextPins"} }] },
-    ...bp("read", "[Epic editor_toolset.toolsets.blueprint.BlueprintTools] Retrieves a list of available node categories in a Blueprint graph, optionally filtered by compatible input and/or output pin types On UE 5.9 it calls BlueprintToolsets.BlueprintToolset.FindNodeCategories.", "epic_call_tool"),
+    epicTool: { toolset: "editor_toolset.toolsets.blueprint.BlueprintTools", name: "editor_toolset.toolsets.blueprint.BlueprintTools.find_node_categories", engines: ["5.8"] },
+    ...bp("read", "[Epic editor_toolset.toolsets.blueprint.BlueprintTools] Retrieves a list of available node categories in a Blueprint graph, optionally filtered by compatible input and/or output pin types Available on UE 5.8; absent from UE 5.9.", "epic_call_tool"),
   },
   epic_find_node_references: {
     epicSchema: S_epic_find_node_references,
     epicTool: { toolset: "BlueprintToolsets.BlueprintDslToolset", name: "BlueprintToolsets.BlueprintDslToolset.FindNodeReferences", engines: ["5.9"] },
     ...bp("read", "[Epic BlueprintToolsets.BlueprintDslToolset] Returns Graph DSL node references whose palette name, category or reference contains the query (case and spaces ignored), with each one's palette category and name. The reference, not the palette name, is what goes in a Write or Edit call head. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_find_node_references__blueprint_toolset: {
+    epicSchema: S_epic_find_node_references__blueprint_toolset,
+    epicTool: { toolset: "BlueprintToolsets.BlueprintToolset", name: "BlueprintToolsets.BlueprintToolset.FindNodeReferences", engines: ["5.9"] },
+    ...bp("read", "[Epic BlueprintToolsets.BlueprintToolset] Finds the nodes a graph can create whose palette text or reference matches a query. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_find_node_types: {
     epicSchema: S_epic_find_node_types,
-    epicTool: { toolset: "editor_toolset.toolsets.blueprint.BlueprintTools", name: "editor_toolset.toolsets.blueprint.BlueprintTools.find_node_types", engines: ["5.8"], successors: [{ toolset: "BlueprintToolsets.BlueprintToolset", name: "BlueprintToolsets.BlueprintToolset.FindNodeTypes", engines: ["5.9"], schema: S_epic_find_node_types__1, rename: {"type_id_filter":"typeIdFilter","context_pins":"contextPins"} }] },
-    ...bp("read", "[Epic editor_toolset.toolsets.blueprint.BlueprintTools] Finds node types that can be created in a particular graph meeting the search criteria. On UE 5.9 it calls BlueprintToolsets.BlueprintToolset.FindNodeTypes.", "epic_call_tool"),
+    epicTool: { toolset: "editor_toolset.toolsets.blueprint.BlueprintTools", name: "editor_toolset.toolsets.blueprint.BlueprintTools.find_node_types", engines: ["5.8"] },
+    ...bp("read", "[Epic editor_toolset.toolsets.blueprint.BlueprintTools] Finds node types that can be created in a particular graph meeting the search criteria. Available on UE 5.8; absent from UE 5.9.", "epic_call_tool"),
   },
   epic_find_nodes: {
     epicSchema: S_epic_find_nodes,
     epicTool: { toolset: "editor_toolset.toolsets.blueprint.BlueprintTools", name: "editor_toolset.toolsets.blueprint.BlueprintTools.find_nodes", engines: ["5.8"], successors: [{ toolset: "BlueprintToolsets.BlueprintToolset", name: "BlueprintToolsets.BlueprintToolset.FindNodes", engines: ["5.9"], schema: S_epic_find_nodes__1, rename: {"node_class":"nodeClass","entry_points_only":"bEntryPointsOnly"} }] },
     ...bp("read", "[Epic editor_toolset.toolsets.blueprint.BlueprintTools] Finds nodes in a graph by title, class, and/or execution role. All filters are optional and ANDed together. Useful for locating specific event chains in large graphs like EventGraph before reading them with get_connected_subgraph. On UE 5.9 it calls BlueprintToolsets.BlueprintToolset.FindNodes.", "epic_call_tool"),
+  },
+  epic_find_references_for_palette_entry: {
+    epicSchema: S_epic_find_references_for_palette_entry,
+    epicTool: { toolset: "BlueprintToolsets.BlueprintToolset", name: "BlueprintToolsets.BlueprintToolset.FindReferencesForPaletteEntry", engines: ["5.9"] },
+    ...bp("read", "[Epic BlueprintToolsets.BlueprintToolset] Finds the references for a node as it appears in the editor's palette. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_get_class_settings: {
+    epicSchema: S_epic_get_class_settings,
+    epicTool: { toolset: "BlueprintToolsets.BlueprintToolset", name: "BlueprintToolsets.BlueprintToolset.GetClassSettings", engines: ["5.9"] },
+    ...bp("read", "[Epic BlueprintToolsets.BlueprintToolset] Gets the Class Settings of a Blueprint. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_get_comment_box_text: {
     epicSchema: S_epic_get_comment_box_text,
@@ -363,6 +422,11 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "BlueprintToolsets.BlueprintToolset", name: "BlueprintToolsets.BlueprintToolset.GetDelegateSignature", engines: ["5.9"] },
     ...bp("read", "[Epic BlueprintToolsets.BlueprintToolset] Returns the signature a Create Event node's bound function must implement. Each param is listed on its own line with its type, direction and passing mode, in the terms AddFunctionParam takes. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
+  epic_get_event_replication: {
+    epicSchema: S_epic_get_event_replication,
+    epicTool: { toolset: "BlueprintToolsets.BlueprintToolset", name: "BlueprintToolsets.BlueprintToolset.GetEventReplication", engines: ["5.9"] },
+    ...bp("read", "[Epic BlueprintToolsets.BlueprintToolset] Gets where calls to a custom event run. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_get_function_flags: {
     epicSchema: S_epic_get_function_flags,
     epicTool: { toolset: "BlueprintToolsets.BlueprintToolset", name: "BlueprintToolsets.BlueprintToolset.GetFunctionFlags", engines: ["5.9"] },
@@ -378,11 +442,6 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "editor_toolset.toolsets.blueprint.BlueprintTools", name: "editor_toolset.toolsets.blueprint.BlueprintTools.get_graph_dsl_docs", engines: ["5.8"] },
     ...bp("read", "[Epic editor_toolset.toolsets.blueprint.BlueprintTools] Returns the full syntax reference for write_graph_dsl. Call this before using write_graph_dsl for the first time. Available on UE 5.8; absent from UE 5.9.", "epic_call_tool"),
   },
-  epic_get_graph_dsl_docs__blueprint_dsl_tools: {
-    epicSchema: S_epic_get_graph_dsl_docs__blueprint_dsl_tools,
-    epicTool: { toolset: "editor_toolset.toolsets.blueprint.BlueprintDslTools", name: "editor_toolset.toolsets.blueprint.BlueprintDslTools.get_graph_dsl_docs", engines: ["5.9"] },
-    ...bp("read", "[Epic editor_toolset.toolsets.blueprint.BlueprintDslTools] Returns the full syntax reference for write_graph_dsl. Call this before using write_graph_dsl for the first time. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
-  },
   epic_get_node_infos: {
     epicSchema: S_epic_get_node_infos,
     epicTool: { toolset: "editor_toolset.toolsets.blueprint.BlueprintTools", name: "editor_toolset.toolsets.blueprint.BlueprintTools.get_node_infos", engines: ["5.8"], successors: [{ toolset: "BlueprintToolsets.BlueprintToolset", name: "BlueprintToolsets.BlueprintToolset.GetNodeInfos", engines: ["5.9"], schema: S_epic_get_node_infos__1 }] },
@@ -395,13 +454,13 @@ export const actions: Record<string, ActionSpec> = {
   },
   epic_get_node_type_pins: {
     epicSchema: S_epic_get_node_type_pins,
-    epicTool: { toolset: "editor_toolset.toolsets.blueprint.BlueprintTools", name: "editor_toolset.toolsets.blueprint.BlueprintTools.get_node_type_pins", engines: ["5.8"], successors: [{ toolset: "BlueprintToolsets.BlueprintToolset", name: "BlueprintToolsets.BlueprintToolset.GetNodeTypePins", engines: ["5.9"], schema: S_epic_get_node_type_pins__1, rename: {"type_id":"typeId"} }] },
+    epicTool: { toolset: "editor_toolset.toolsets.blueprint.BlueprintTools", name: "editor_toolset.toolsets.blueprint.BlueprintTools.get_node_type_pins", engines: ["5.8"], successors: [{ toolset: "BlueprintToolsets.BlueprintToolset", name: "BlueprintToolsets.BlueprintToolset.GetNodeTypePins", engines: ["5.9"], schema: S_epic_get_node_type_pins__1 }] },
     ...bp("read", "[Epic editor_toolset.toolsets.blueprint.BlueprintTools] Returns the pin names and types for a node type. On UE 5.9 it calls BlueprintToolsets.BlueprintToolset.GetNodeTypePins.", "epic_call_tool"),
   },
   epic_get_nodes_in_comment_box: {
     epicSchema: S_epic_get_nodes_in_comment_box,
     epicTool: { toolset: "BlueprintToolsets.BlueprintToolset", name: "BlueprintToolsets.BlueprintToolset.GetNodesInCommentBox", engines: ["5.9"] },
-    ...bp("read", "[Epic BlueprintToolsets.BlueprintToolset] Returns the nodes grouped inside a comment box. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+    ...bp("read", "[Epic BlueprintToolsets.BlueprintToolset] Returns the nodes grouped inside a comment box. A box no open editor has touched yet has no registered members, so then the nodes whose position lies within its bounds are returned, leaving out other comment boxes. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_get_parent: {
     epicSchema: S_epic_get_parent,
@@ -417,6 +476,11 @@ export const actions: Record<string, ActionSpec> = {
     epicSchema: S_epic_get_variable_category,
     epicTool: { toolset: "editor_toolset.toolsets.blueprint.BlueprintTools", name: "editor_toolset.toolsets.blueprint.BlueprintTools.get_variable_category", engines: ["5.8"], successors: [{ toolset: "BlueprintToolsets.BlueprintToolset", name: "BlueprintToolsets.BlueprintToolset.GetVariableCategory", engines: ["5.9"], schema: S_epic_get_variable_category__1, rename: {"variable_name":"variableName"} }] },
     ...bp("read", "[Epic editor_toolset.toolsets.blueprint.BlueprintTools] Gets the user-defined category of a Blueprint member variable. Categories group variables in the My Blueprint panel. Variables with no explicit category default to the Blueprint's name in the UI. On UE 5.9 it calls BlueprintToolsets.BlueprintToolset.GetVariableCategory.", "epic_call_tool"),
+  },
+  epic_get_variable_flags: {
+    epicSchema: S_epic_get_variable_flags,
+    epicTool: { toolset: "BlueprintToolsets.BlueprintToolset", name: "BlueprintToolsets.BlueprintToolset.GetVariableFlags", engines: ["5.9"] },
+    ...bp("read", "[Epic BlueprintToolsets.BlueprintToolset] Gets the detail-panel flags of a Blueprint member variable. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_get_variable_read_only: {
     epicSchema: S_epic_get_variable_read_only,
@@ -483,6 +547,31 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "editor_toolset.toolsets.blueprint.BlueprintTools", name: "editor_toolset.toolsets.blueprint.BlueprintTools.list_variables", engines: ["5.8"], successors: [{ toolset: "BlueprintToolsets.BlueprintToolset", name: "BlueprintToolsets.BlueprintToolset.ListVariables", engines: ["5.9"], schema: S_epic_list_variables__1 }] },
     ...bp("read", "[Epic editor_toolset.toolsets.blueprint.BlueprintTools] Lists member or local variables defined on a Blueprint. On UE 5.9 it calls BlueprintToolsets.BlueprintToolset.ListVariables.", "epic_call_tool"),
   },
+  epic_move_category: {
+    epicSchema: S_epic_move_category,
+    epicTool: { toolset: "BlueprintToolsets.BlueprintToolset", name: "BlueprintToolsets.BlueprintToolset.MoveCategory", engines: ["5.9"] },
+    ...bp("mutate", "[Epic BlueprintToolsets.BlueprintToolset] Moves a member category ahead of another in the order the My Blueprint panel lists categories in, as dragging one category onto another there does. Categories order by their root, the text before the first \"|\". Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_move_function_param: {
+    epicSchema: S_epic_move_function_param,
+    epicTool: { toolset: "BlueprintToolsets.BlueprintToolset", name: "BlueprintToolsets.BlueprintToolset.MoveFunctionParam", engines: ["5.9"] },
+    ...bp("mutate", "[Epic BlueprintToolsets.BlueprintToolset] Moves an input or output of a function to a new position in the function's signature. Calls to the function keep their connections. Not supported on event dispatchers. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_move_graph: {
+    epicSchema: S_epic_move_graph,
+    epicTool: { toolset: "BlueprintToolsets.BlueprintToolset", name: "BlueprintToolsets.BlueprintToolset.MoveGraph", engines: ["5.9"] },
+    ...bp("mutate", "[Epic BlueprintToolsets.BlueprintToolset] Moves a function or macro graph just before another of the same kind in the order the My Blueprint panel lists them in, as dragging one onto the other there does. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_move_variable: {
+    epicSchema: S_epic_move_variable,
+    epicTool: { toolset: "BlueprintToolsets.BlueprintToolset", name: "BlueprintToolsets.BlueprintToolset.MoveVariable", engines: ["5.9"] },
+    ...bp("mutate", "[Epic BlueprintToolsets.BlueprintToolset] Moves a member variable to another place in the order the My Blueprint panel and the details panel list the Blueprint's variables in. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_move_variable_to_parent: {
+    epicSchema: S_epic_move_variable_to_parent,
+    epicTool: { toolset: "BlueprintToolsets.BlueprintToolset", name: "BlueprintToolsets.BlueprintToolset.MoveVariableToParent", engines: ["5.9"] },
+    ...bp("mutate", "[Epic BlueprintToolsets.BlueprintToolset] Moves a member variable this Blueprint declares up to its parent Blueprint, as the editor's Move to Parent Class does: the parent declares it with this Blueprint's default value, and this Blueprint's nodes keep using it, now inherited. Compile both Blueprints afterward. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_read: {
     epicSchema: S_epic_read,
     epicTool: { toolset: "BlueprintToolsets.BlueprintDslToolset", name: "BlueprintToolsets.BlueprintDslToolset.Read", engines: ["5.9"] },
@@ -492,11 +581,6 @@ export const actions: Record<string, ActionSpec> = {
     epicSchema: S_epic_read_graph_dsl,
     epicTool: { toolset: "editor_toolset.toolsets.blueprint.BlueprintTools", name: "editor_toolset.toolsets.blueprint.BlueprintTools.read_graph_dsl", engines: ["5.8"] },
     ...bp("read", "[Epic editor_toolset.toolsets.blueprint.BlueprintTools] Reads a Blueprint graph and returns a DSL script. The returned code uses the same syntax that write_graph_dsl accepts and can be edited and passed back to write_graph_dsl to modify the graph. Call get_graph_dsl_docs() for the full syntax reference. Available on UE 5.8; absent from UE 5.9.", "epic_call_tool"),
-  },
-  epic_read_graph_dsl__blueprint_dsl_tools: {
-    epicSchema: S_epic_read_graph_dsl__blueprint_dsl_tools,
-    epicTool: { toolset: "editor_toolset.toolsets.blueprint.BlueprintDslTools", name: "editor_toolset.toolsets.blueprint.BlueprintDslTools.read_graph_dsl", engines: ["5.9"] },
-    ...bp("read", "[Epic editor_toolset.toolsets.blueprint.BlueprintDslTools] Reads a Blueprint graph and returns a DSL script. The returned code uses the same syntax that write_graph_dsl accepts and can be edited and passed back to write_graph_dsl to modify the graph. Call get_graph_dsl_docs() for the full syntax reference. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_remove_comment_box: {
     epicSchema: S_epic_remove_comment_box,
@@ -528,6 +612,26 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "editor_toolset.toolsets.blueprint.BlueprintTools", name: "editor_toolset.toolsets.blueprint.BlueprintTools.remove_variable", engines: ["5.8"], successors: [{ toolset: "BlueprintToolsets.BlueprintToolset", name: "BlueprintToolsets.BlueprintToolset.RemoveVariable", engines: ["5.9"], schema: S_epic_remove_variable__1 }] },
     ...bp("mutate", "[Epic editor_toolset.toolsets.blueprint.BlueprintTools] Removes a member or local variable from a Blueprint. On UE 5.9 it calls BlueprintToolsets.BlueprintToolset.RemoveVariable.", "epic_call_tool"),
   },
+  epic_rename_dispatcher: {
+    epicSchema: S_epic_rename_dispatcher,
+    epicTool: { toolset: "BlueprintToolsets.BlueprintToolset", name: "BlueprintToolsets.BlueprintToolset.RenameDispatcher", engines: ["5.9"] },
+    ...bp("mutate", "[Epic BlueprintToolsets.BlueprintToolset] Renames an event dispatcher of a Blueprint. Nodes that call, bind, unbind or clear it, in this Blueprint and in other loaded Blueprints, follow the new name. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_rename_function_param: {
+    epicSchema: S_epic_rename_function_param,
+    epicTool: { toolset: "BlueprintToolsets.BlueprintToolset", name: "BlueprintToolsets.BlueprintToolset.RenameFunctionParam", engines: ["5.9"] },
+    ...bp("mutate", "[Epic BlueprintToolsets.BlueprintToolset] Renames an input or output of a function. Calls to the function and nodes reading the input keep their connections under the new name. Not supported on event dispatchers. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_rename_graph: {
+    epicSchema: S_epic_rename_graph,
+    epicTool: { toolset: "BlueprintToolsets.BlueprintToolset", name: "BlueprintToolsets.BlueprintToolset.RenameGraph", engines: ["5.9"] },
+    ...bp("mutate", "[Epic BlueprintToolsets.BlueprintToolset] Renames a function, macro or event graph page of a Blueprint. Nodes that call the function, in this Blueprint and in other loaded Blueprints, follow the new name, and so do overrides of it in loaded child Blueprints. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_rename_variable: {
+    epicSchema: S_epic_rename_variable,
+    epicTool: { toolset: "BlueprintToolsets.BlueprintToolset", name: "BlueprintToolsets.BlueprintToolset.RenameVariable", engines: ["5.9"] },
+    ...bp("mutate", "[Epic BlueprintToolsets.BlueprintToolset] Renames a member or local variable of a Blueprint. Nodes that read or write the variable follow the new name, and a local variable keeps its default value. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_retarget_node_class: {
     epicSchema: S_epic_retarget_node_class,
     epicTool: { toolset: "editor_toolset.toolsets.blueprint.BlueprintTools", name: "editor_toolset.toolsets.blueprint.BlueprintTools.retarget_node_class", engines: ["5.8"], successors: [{ toolset: "BlueprintToolsets.BlueprintToolset", name: "BlueprintToolsets.BlueprintToolset.RetargetNodeClass", engines: ["5.9"], schema: S_epic_retarget_node_class__1, rename: {"old_class":"oldClass","new_class":"newClass"} }] },
@@ -537,6 +641,11 @@ export const actions: Record<string, ActionSpec> = {
     epicSchema: S_epic_schema,
     epicTool: { toolset: "BlueprintToolsets.BlueprintDslToolset", name: "BlueprintToolsets.BlueprintDslToolset.Schema", engines: ["5.9"] },
     ...bp("unknown", "[Epic BlueprintToolsets.BlueprintDslToolset] Returns one node type's schema as a DSL form. Query unfamiliar node types before writing: (node `Type` (in (`Pin` Type) ...) ; data input pins (out (`Pin` Type) ...) ; data output pins (params (`Prop` Type [:over]) ...) ; writable properties, baked as :`Prop` value (determines `Prop` ...)) ; properties whose value changes the pin set (Enum A B ...) lists writable values. :over marks a property with an override input, supplied as :`Prop` (wire Source). Write an (Instanced /Script/Pkg.Base) property with a concrete class-headed value: (class:/Script/Pkg.Concrete :`Field` value ...). Empty sections are omitted. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_set_class_settings: {
+    epicSchema: S_epic_set_class_settings,
+    epicTool: { toolset: "BlueprintToolsets.BlueprintToolset", name: "BlueprintToolsets.BlueprintToolset.SetClassSettings", engines: ["5.9"] },
+    ...bp("mutate", "[Epic BlueprintToolsets.BlueprintToolset] Sets Class Settings of a Blueprint. The Blueprint must be recompiled for the change to take effect. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_set_comment_box_text: {
     epicSchema: S_epic_set_comment_box_text,
@@ -548,10 +657,25 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "editor_toolset.toolsets.blueprint.BlueprintTools", name: "editor_toolset.toolsets.blueprint.BlueprintTools.set_create_event_function", engines: ["5.8"], successors: [{ toolset: "BlueprintToolsets.BlueprintToolset", name: "BlueprintToolsets.BlueprintToolset.SetCreateEventFunction", engines: ["5.9"], schema: S_epic_set_create_event_function__1, rename: {"function_name":"functionName"} }] },
     ...bp("mutate", "[Epic editor_toolset.toolsets.blueprint.BlueprintTools] Binds a function to a Create Event node. Use list_compatible_event_functions to find valid function names. On UE 5.9 it calls BlueprintToolsets.BlueprintToolset.SetCreateEventFunction.", "epic_call_tool"),
   },
+  epic_set_dispatcher_signature: {
+    epicSchema: S_epic_set_dispatcher_signature,
+    epicTool: { toolset: "BlueprintToolsets.BlueprintToolset", name: "BlueprintToolsets.BlueprintToolset.SetDispatcherSignature", engines: ["5.9"] },
+    ...bp("mutate", "[Epic BlueprintToolsets.BlueprintToolset] Replaces an event dispatcher's params with copies of a function's params, as the dispatcher's Copy Signature From option does. Nodes that call or bind the dispatcher take the new params when the Blueprint compiles. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_set_event_replication: {
+    epicSchema: S_epic_set_event_replication,
+    epicTool: { toolset: "BlueprintToolsets.BlueprintToolset", name: "BlueprintToolsets.BlueprintToolset.SetEventReplication", engines: ["5.9"] },
+    ...bp("mutate", "[Epic BlueprintToolsets.BlueprintToolset] Sets where calls to a custom event run. The Blueprint must be recompiled for the change to take effect. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_set_function_flags: {
     epicSchema: S_epic_set_function_flags,
     epicTool: { toolset: "BlueprintToolsets.BlueprintToolset", name: "BlueprintToolsets.BlueprintToolset.SetFunctionFlags", engines: ["5.9"] },
     ...bp("mutate", "[Epic BlueprintToolsets.BlueprintToolset] Sets detail-panel settings on a Blueprint function. Only the fields set on Flags are applied; leave a field unset to keep the function's current value for that flag. The Blueprint must be recompiled for the changes to take effect. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
+  epic_set_function_param_type: {
+    epicSchema: S_epic_set_function_param_type,
+    epicTool: { toolset: "BlueprintToolsets.BlueprintToolset", name: "BlueprintToolsets.BlueprintToolset.SetFunctionParamType", engines: ["5.9"] },
+    ...bp("mutate", "[Epic BlueprintToolsets.BlueprintToolset] Changes the type of an input or output of a function, clearing its default value. Connections the new type cannot take are broken when the Blueprint compiles. Not supported on event dispatchers. Supported parameter types are the ones AddFunctionParam accepts. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
   },
   epic_set_node_note: {
     epicSchema: S_epic_set_node_note,
@@ -583,6 +707,11 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "editor_toolset.toolsets.blueprint.BlueprintTools", name: "editor_toolset.toolsets.blueprint.BlueprintTools.set_variable_category", engines: ["5.8"], successors: [{ toolset: "BlueprintToolsets.BlueprintToolset", name: "BlueprintToolsets.BlueprintToolset.SetVariableCategory", engines: ["5.9"], schema: S_epic_set_variable_category__1, rename: {"variable_name":"variableName"} }] },
     ...bp("mutate", "[Epic editor_toolset.toolsets.blueprint.BlueprintTools] Sets the user-defined category on a Blueprint member variable. Categories group variables in the My Blueprint panel. Pass an empty string to reset to the default (the Blueprint's name). On UE 5.9 it calls BlueprintToolsets.BlueprintToolset.SetVariableCategory.", "epic_call_tool"),
   },
+  epic_set_variable_flags: {
+    epicSchema: S_epic_set_variable_flags,
+    epicTool: { toolset: "BlueprintToolsets.BlueprintToolset", name: "BlueprintToolsets.BlueprintToolset.SetVariableFlags", engines: ["5.9"] },
+    ...bp("mutate", "[Epic BlueprintToolsets.BlueprintToolset] Sets detail-panel flags of a Blueprint member variable. Every set field is checked against the variable's type before any is applied. The Blueprint must be recompiled for the change to take effect. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
+  },
   epic_set_variable_instance_editable: {
     epicSchema: S_epic_set_variable_instance_editable,
     epicTool: { toolset: "editor_toolset.toolsets.blueprint.BlueprintTools", name: "editor_toolset.toolsets.blueprint.BlueprintTools.set_variable_instance_editable", engines: ["5.8"], successors: [{ toolset: "BlueprintToolsets.BlueprintToolset", name: "BlueprintToolsets.BlueprintToolset.SetVariableInstanceEditable", engines: ["5.9"], schema: S_epic_set_variable_instance_editable__1, rename: {"variable_name":"variableName","instance_editable":"bInstanceEditable"} }] },
@@ -613,22 +742,19 @@ export const actions: Record<string, ActionSpec> = {
     epicTool: { toolset: "editor_toolset.toolsets.blueprint.BlueprintTools", name: "editor_toolset.toolsets.blueprint.BlueprintTools.write_graph_dsl", engines: ["5.8"] },
     ...bp("mutate", "[Epic editor_toolset.toolsets.blueprint.BlueprintTools] Populates a Blueprint graph with nodes from a DSL script and compiles the Blueprint. Call get_graph_dsl_docs() for the full syntax reference and examples. Available on UE 5.8; absent from UE 5.9.", "epic_call_tool"),
   },
-  epic_write_graph_dsl__blueprint_dsl_tools: {
-    epicSchema: S_epic_write_graph_dsl__blueprint_dsl_tools,
-    epicTool: { toolset: "editor_toolset.toolsets.blueprint.BlueprintDslTools", name: "editor_toolset.toolsets.blueprint.BlueprintDslTools.write_graph_dsl", engines: ["5.9"] },
-    ...bp("mutate", "[Epic editor_toolset.toolsets.blueprint.BlueprintDslTools] Makes a Blueprint graph match a DSL script and compiles the Blueprint. Statements whose DSL is unchanged from the graph's current state keep their existing nodes - positions, wires, and node ids are preserved - and only changed statements are rebuilt. Call get_graph_dsl_docs() for the full syntax reference and examples. Available on UE 5.9; absent from UE 5.8.", "epic_call_tool"),
-  },
 };
 
 /** The parameters those actions accept, declared so the MCP layer stops stripping them. */
 export const schema: Record<string, z.ZodType> = {
-  allow_unresolved_references: z.boolean().optional().describe("When True, a node whose type cannot be matched to a unique creatable node type (its name is ambiguous across classes, or the member is not among the graph's av…"),
+  actor: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("A placed actor whose class is a Blueprint class."),
   asset_name: z.string().optional(),
   asset_path: z.string().optional().describe("Content path of the Blueprint (e.g. \"/Game/UI/WBP_Menu\")."),
   asset_type: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("Represents a reference to a UObject or UClass."),
   assetName: z.string().optional().describe("The name of the asset in the folder."),
-  assetPath: z.string().optional().describe("Content-browser path to the Blueprint."),
-  assetType: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("The specific kind of Blueprint to make."),
+  assetPath: z.string().optional().describe("Path to the Blueprint."),
+  assetType: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("The parent class of the new Blueprint: an Actor, component or other Blueprintable class; BlueprintFunctionLibrary for a Function Library; or Interface for a Bl…"),
+  beforeCategory: z.string().optional().describe("Another such category; Category is listed just before it."),
+  beforeGraph: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("A function graph of the same Blueprint when Graph is a function, a macro graph when it is a macro; Graph is listed just before it."),
   bEntryPointsOnly: z.boolean().optional().describe("If true, only returns entry point nodes - nodes with an exec output but no exec input (event nodes, function entry nodes, macro input tunnels, etc.)."),
   bIncludeInherited: z.boolean().optional().describe("If true, also includes interfaces inherited through the parent class chain, including natively-implemented ones."),
   bIncludePositions: z.boolean().optional().describe("Include :!pos metadata on each named bind's node."),
@@ -638,48 +764,50 @@ export const schema: Record<string, z.ZodType> = {
   bPinned: z.boolean().optional().describe("True to pin the bubble, false to make it hover-only."),
   bPreserveFunctions: z.boolean().optional().describe("If true, the interface's implemented function graphs are kept as normal Blueprint functions instead of being deleted."),
   bReadOnly: z.boolean().optional().describe("True to make the variable Blueprint Read Only, false to make it writable."),
+  bReliable: z.boolean().optional().describe("True to guarantee the call arrives. Not accepted with NOT_REPLICATED."),
+  bReplaceActor: z.boolean().optional().describe("If true, the actor in the level is replaced with an instance of the new Blueprint."),
   bWarningsAsErrors: z.boolean().optional().describe("If true, treat compile warnings as errors too."),
-  category: z.string().optional().describe("The new category text."),
+  category: z.string().optional().describe("A category of one of the Blueprint's variables, functions, macros or event dispatchers."),
   category_filter: z.string().optional(),
-  categoryFilter: z.string().optional().describe("Substring to match against the node categories (case-insensitive). Unset matches all categories."),
   changelist: z.number().optional().describe("Perforce changelist number."),
-  code: z.string().optional().describe("The S-expression DSL script to convert into Blueprint nodes."),
+  code: z.string().optional(),
   commentBox: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("The comment box to read."),
   commentText: z.string().optional().describe("The text displayed on the comment box."),
   component: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("Represents a reference to a UObject or UClass."),
   container_type: z.string().optional(),
   context_pins: z.array(z.unknown()).optional(),
-  contextPins: z.array(z.unknown()).optional().describe("If set, only returns categories with nodes whose pin types match those specified here."),
+  contextPins: z.array(z.unknown()).optional().describe("If set, restricts the results to nodes that can connect to these pins. Macros are not restricted."),
   declaring_class: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("Represents a reference to a UObject or UClass."),
-  declaringClass: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("The class that should own the created node. Only set this to disambiguate nodes that share the same type_id."),
+  dispatcherGraph: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("The event dispatcher graph, as AddEventDispatcher or ListEventDispatchers returns it."),
   dsl: z.string().optional().describe("Complete DSL document to apply to the selected scope."),
   edits: z.array(z.unknown()).optional().describe("Ordered list of text replacements to apply."),
-  entry_name: z.string().optional().describe("If set, only that one entry (event, custom event, or function) is returned, rather than the whole graph. Empty (the default) returns every entry in the graph."),
   entry_points_only: z.boolean().optional(),
   event_name: z.string().optional(),
   eventName: z.string().optional().describe("The name of the delegate event to bind, e.g. \"OnComponentBeginOverlap\"."),
+  eventNode: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("A custom event node."),
   flags: z.record(z.string(), z.unknown()).optional().describe("If set, the detail-panel flags applied to the function. Unset fields are left unchanged."),
   folder_path: z.string().optional(),
   folderPath: z.string().optional().describe("The path to the folder that will contain the asset."),
-  force_rewrite: z.boolean().optional().describe("When True, every statement is rebuilt from the script even if unchanged, discarding existing node positions, reroute knots, and engine-inserted conversion node…"),
   fragment: z.boolean().optional().describe("True writes an embeddable block instead of a full page."),
   function_name: z.string().optional(),
   functionName: z.string().optional().describe("The name for the new function graph. Empty to generate a name."),
   graph: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("Represents a reference to a UObject or UClass."),
   graph_name: z.string().optional(),
-  graphName: z.string().optional().describe("The name of the new function graph."),
+  graphName: z.string().optional().describe("The name of the new page; must not be used by another member of the Blueprint."),
   input_param: z.boolean().optional(),
   input_pin: z.record(z.string(), z.unknown()).optional(),
   inputPin: z.record(z.string(), z.unknown()).optional().describe("The FBlueprintPinID of the input pin to connect to."),
   instance_editable: z.boolean().optional(),
   interfaceClass: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("The interface class to implement."),
+  menuText: z.string().optional().describe("A menu name, optionally preceded by its category path and '|', e.g. \"Print String\" or \"Development|Print String\". Case and spaces are ignored."),
   name: z.string().optional().describe("The name of the new event dispatcher."),
-  new_asset_path: z.string().optional().describe("Content path to the new Blueprint."),
   new_class: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("Represents a reference to a UObject or UClass."),
   new_revision: z.string().optional().describe("The later revision."),
-  newAssetPath: z.string().optional().describe("Content-browser path to the Blueprint on the new side of the diff."),
+  newAssetPath: z.string().optional().describe("Path to the Blueprint on the new side of the diff."),
   newClass: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("The replacement class."),
   newGraph: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("The graph to look for changes in."),
+  newIndex: z.number().optional().describe("The param's new zero-based position among the function's inputs (or outputs)."),
+  newName: z.string().optional().describe("The new name; must not be used by another member of the Blueprint."),
   node: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("Represents a reference to a UObject or UClass."),
   node_class: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("Represents a reference to a UObject or UClass."),
   nodeClass: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("If set, only returns nodes that are instances of this class or its subclasses."),
@@ -687,10 +815,9 @@ export const schema: Record<string, z.ZodType> = {
   nodeType: z.string().optional().describe("Node type as it appears as a DSL call head; backticks are optional."),
   object_class: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("Represents a reference to a UObject or UClass."),
   objectClass: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("The class of object this param will reference."),
-  old_asset_path: z.string().optional().describe("Content path to the old Blueprint."),
   old_class: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("Represents a reference to a UObject or UClass."),
   old_revision: z.string().optional().describe("The earlier revision, as listed by SourceControlHelpers.ListAssetRevisions."),
-  oldAssetPath: z.string().optional().describe("Content-browser path to the Blueprint on the old side of the diff."),
+  oldAssetPath: z.string().optional().describe("Path to the Blueprint on the old side of the diff."),
   oldClass: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("The class currently baked into the node."),
   oldGraph: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("The baseline graph."),
   options: z.record(z.string(), z.unknown()).optional().describe("Container type and passing-mode settings for the parameter."),
@@ -702,19 +829,21 @@ export const schema: Record<string, z.ZodType> = {
   param_name: z.string().optional(),
   param_type: z.string().optional(),
   paramName: z.string().optional().describe("The name of the new parameter."),
-  paramType: z.string().optional().describe("The parameter type as a string (see above)."),
+  paramType: z.string().optional().describe("The parameter type, worded as the Blueprint editor words types: \"Integer\", \"Float\", \"Boolean\", \"String\", \"Vector Structure\", \"Actor Object Reference\", \"Pawn Cl…"),
   parent_class: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("Represents a reference to a UObject or UClass."),
-  parentClass: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("The new parent class."),
+  parentClass: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("The class the library's macros can be used in, with its subclasses."),
   pin: z.record(z.string(), z.unknown()).optional().describe("The FBlueprintPinID of the pin to read."),
   pinnedNodes: z.array(z.unknown()).optional().describe("Nodes that keep their current position. They steer placement and are avoided, but do not define columns."),
   pos: z.record(z.string(), z.unknown()).optional().describe("The x, y position of the created node."),
-  position: z.record(z.string(), z.unknown()).optional().describe("Position of the new node in the event graph."),
+  position: z.record(z.string(), z.unknown()).optional().describe("Position of the new node in the event graph. Without one, the node goes in a fresh row below the graph's nodes, clear of every one, as the DSL places a new nod…"),
   query: z.string().optional().describe("Text to look for, e.g. \"print string\"."),
   rect: z.record(z.string(), z.unknown()).optional().describe("Position and size of a standalone box (min is the top-left corner). Required when no nodes are given."),
-  replication: z.string().optional().describe("Replication mode (NONE, REPLICATED, or REP_NOTIFY)."),
+  reference: z.string().optional().describe("The node reference as returned by FindNodeReferences, e.g. \"KismetSystemLibrary.PrintString\", \"set self.Health\", \"cast Pawn\", \"parent.MyFunction\", or a macro l…"),
+  replication: z.string().optional().describe("Where calls run."),
   restrictToIslandOf: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("When set, only the connected component containing this node is arranged; everything else is left alone."),
   revision: z.string().optional().describe("Revision token from the most recent Read/Write/Edit on this asset."),
   scope: z.string().optional().describe("Sub-document selector from the operation that returned Revision."),
+  settings: z.record(z.string(), z.unknown()).optional().describe("The settings to change; unset fields keep their current value."),
   struct_type: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("Represents a reference to a UObject or UClass."),
   structType: z.union([z.string(), z.record(z.string(), z.unknown())]).optional().describe("The struct type for this parameter."),
   text: z.string().optional().describe("The new comment box text."),
@@ -723,11 +852,10 @@ export const schema: Record<string, z.ZodType> = {
   type_id: z.string().optional(),
   type_id_filter: z.string().optional(),
   type_name: z.string().optional(),
-  typeId: z.string().optional().describe("A palette type id (Category|Name, from FindNodeTypes), not a Graph DSL reference, e.g. \"Development|PrintString\", \"Utilities|Operators|Add\", a macro like \"Util…"),
-  typeIdFilter: z.string().optional().describe("Substring to match against the node type_id (case-insensitive)."),
-  typeName: z.string().optional().describe("The variable type as a string (see above)."),
+  typeName: z.string().optional().describe("The variable type, worded as the Blueprint editor words types: \"Integer\", \"Float\", \"Boolean\", \"String\", \"Vector Structure\", \"Actor Object Reference\", \"Pawn Cla…"),
+  typeText: z.string().optional().describe("The new type, in the wording AddVariable's TypeName accepts: \"Integer\", \"Array of Integer\", \"Set of Name\", \"Map of Name to Float\", \"Actor Object Reference\", an…"),
   value: z.string().optional().describe("The value to assign as a string; format depends on the pin's data type (e.g. \"42\", \"3.14\", \"true\", \"Hello World\", \"/Game/Path/To/Asset.Asset\")."),
   variable_name: z.string().optional(),
-  variableName: z.string().optional().describe("The name of the variable to query."),
+  variableName: z.string().optional().describe("The variable name."),
   warnings_as_errors: z.boolean().optional(),
 };
