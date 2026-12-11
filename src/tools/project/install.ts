@@ -24,7 +24,7 @@ export const buildProjectAction: HandlerActionSpec = {
     },
   },
   description:
-    "Build the project's C++ out of process with UnrealBuildTool. Works with the editor STOPPED, which a full rebuild requires (UBT cannot link while an editor holds the module DLLs). Blocks until the build finishes and returns the compiler output. A link that fails because another process holds an output open names the file and the holder under lockedOutputs, with the remedy in the message. (#958) A prebuilt bridge built for another engine build, or a bridge folder mixing releases, is first replaced by source so the build compiles it for this engine, reported under bridgeSource; that needs a C++ toolchain. (#2072)",
+    "Build the project's C++ out of process with UnrealBuildTool. Works with the editor STOPPED, which a full rebuild requires (UBT cannot link while an editor holds the module DLLs). Blocks until the build finishes and returns the compiler output, with UnrealBuildTool's log for this build under logPath (Saved/Logs/UBT-<Target>.txt, so builds of different projects never share one). A link that fails because another process holds an output open names the file and the holder under lockedOutputs, with the remedy in the message. (#958) A prebuilt bridge built for another engine build, or a bridge folder mixing releases, is first replaced by source so the build compiles it for this engine, reported under bridgeSource; that needs a C++ toolchain. (#2072)",
   handler: async (ctx, p) => {
     ctx.project.ensureLoaded();
     const uproject = ctx.project.projectPath!;
