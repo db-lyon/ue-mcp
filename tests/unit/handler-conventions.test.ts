@@ -117,7 +117,9 @@ const BASELINE = {
   // through MCPSetNoRollback.
   // 200: editor(time_function_calls) calls an arbitrary UFUNCTION many times, whose effects nothing can
   // invert (#1945); it says so through MCPSetNoRollback.
-  mutationsWithoutRollback: 200,
+  // 201: asset(regenerate_skeletal_lods) replaces the geometry of every LOD past 0 with a reduction of LOD 0
+  // and keeps no copy of what was there (#1816); it says so through MCPSetNoRollback.
+  mutationsWithoutRollback: 201,
   // Zero, and held there by a flat assertion. Every mutation with no inverse
   // now says so in its own result body with the reason, which is the half a
   // caller can act on.

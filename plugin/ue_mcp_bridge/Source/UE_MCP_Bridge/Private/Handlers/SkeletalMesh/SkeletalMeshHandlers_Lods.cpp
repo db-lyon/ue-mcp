@@ -477,7 +477,6 @@ TSharedPtr<FJsonValue> FSkeletalMeshHandlers::RegenerateSkeletalLods(const TShar
 			Result->SetStringField(TEXT("error"), FString::Printf(TEXT("The LODs were rewritten but the package did not save: %s"), *SaveError));
 		}
 	}
-	Result->SetBoolField(TEXT("rollbackPossible"), false);
-	Result->SetStringField(TEXT("rollbackNote"), TEXT("Each LOD past 0 is rewritten from LOD 0, so its previous geometry is gone. Revert the package to undo it, or re-import the LODs."));
+	MCPSetNoRollback(Result, TEXT("Each LOD past 0 is rewritten from LOD 0, so its previous geometry is gone. Revert the package to undo it, or re-import the LODs."));
 	return MCPResult(Result);
 }
