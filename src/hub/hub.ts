@@ -101,6 +101,30 @@ interface Live {
   item: QueueItem;
   runner: HubRunner;
   polling: boolean;
+  /** When the run is stopped if it has not ended (#2200). Moved on while it waits for a verdict. */
+  deadlineAt: number;
+  /** How long the run may take once it is playing, for moving the deadline past a verdict. */
+  playMs: number;
+}
+
+/**
+ * How long a run may take before the hub stops it (#2200): three times its
+ * length in real time plus a startup allowance, which for a hidden editor
+ * includes launching one. A run that never ends otherwise holds the editor and
+ * every run queued behind it.
+ */
+export function runBudgetMs(frames: number, rate: number, runner: HubRunner["kind"]): { startMs: number; playMs: number } {
+  const seconds = rate > 0 ? frames / rate : 0;
+  const playMs = Math.ceil(seconds * 3 * 1000) + 60_000;
+  return { startMs: runner === "headless" ? 900_000 : 120_000, playMs };
+}
+
+/** The frames a test plays: its region, or the whole arrangement, with each hold check's timeout. */
+function testFrames(a: Arrangement, region: string | undefined, length: number): number {
+  const r = region ? a.regions.find((x) => x.id === region) : undefined;
+  const span = r ? r.end - r.start : length;
+  const holds = testChecks(a, region).reduce((sum, c) => sum + (c.timeout ?? 0), 0);
+  return span + holds;
 }
 
 const id8 = (): string => crypto.randomBytes(4).toString("hex");
@@ -777,7 +801,16 @@ export class Hub {
     };
     this.machine.putRun(record);
     this.machine.updateItem(item.id, { state: "running", runId });
-    this.live.set(runId, { item: { ...item, state: "running", runId }, runner, polling: false });
+    const budget = "missing" in t
+      ? { startMs: 0, playMs: 0 }
+      : runBudgetMs(testFrames(t.a, t.region, arrangementLength(t.a, (c) => this.files.get("clip", c)?.value ?? undefined)), t.a.rate, runner.kind);
+    this.live.set(runId, {
+      item: { ...item, state: "running", runId },
+      runner,
+      polling: false,
+      deadlineAt: this.nowMs() + budget.startMs + budget.playMs,
+      playMs: budget.playMs,
+    });
     if ("missing" in t) {
       this.finish(runId, { state: "error", error: t.missing });
       return;
@@ -823,11 +856,40 @@ export class Hub {
         this.machine.putRun(next);
         this.changed(["runs"], { runId });
       }
+      // A person may take any time over a verdict; the rest of the run gets its play time after it.
+      if (state === "awaiting_verdict") live.deadlineAt = Math.max(live.deadlineAt, this.nowMs() + live.playMs);
+      else if (this.nowMs() > live.deadlineAt) await this.stopOverdue(runId, live, checks, s.frame);
     } catch (e) {
       this.finish(runId, { state: "error", error: `the run could not be read: ${e instanceof Error ? e.message : String(e)}` });
     } finally {
       live.polling = false;
     }
+  }
+
+  /**
+   * Stop a run that outlived its deadline and record it as an error, so the
+   * editor is free for the next run instead of held by one that never ends (#2200).
+   */
+  private async stopOverdue(runId: string, live: Live, checks: CheckResult[], frame: number | undefined): Promise<void> {
+    const r = this.machine.run(runId);
+    const tookS = r ? Math.round((this.nowMs() - Date.parse(r.startedAt)) / 1000) : null;
+    let stopNote = "";
+    try {
+      await live.runner.stop(runId, "deadline");
+    } catch (e) {
+      stopNote = ` Stopping it on the ${live.runner.kind} runner failed: ${e instanceof Error ? e.message : String(e)}.`;
+    }
+    this.o.host.log.warn(`hub: run ${runId} passed its deadline${tookS !== null ? ` after ${tookS}s` : ""}; stopped it`);
+    this.finish(runId, {
+      checks,
+      state: "error",
+      ...(frame !== undefined ? { frame } : {}),
+      error: `The run did not end${tookS !== null ? ` within ${tookS}s` : ""}, well past its length, so the hub stopped it.${stopNote}`,
+    });
+  }
+
+  private nowMs(): number {
+    return (this.o.now?.() ?? new Date()).getTime();
   }
 
   private finish(runId: string, end: Partial<Pick<RunRecord, "checks" | "state" | "frame" | "error">>): RunRecord {
