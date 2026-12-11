@@ -15,6 +15,7 @@
     "generate_project_files": "Launches UnrealBuildTool in a separate process with no completion signal, and UBT rewrites project files only when their content changes, so an unchanged project shows no effect a test could read back.",
     "hot_reload": "Triggers a Live Coding compile of the running editor modules, which patches the bridge under test and holds the engine-wide Live Coding lock other editors build against.",
     "play_sound_at_location": "A one-shot sound is an audible event that leaves no state in the level, on disk or in any registry the bridge can read, so there is nothing to read back.",
+    "pve_export": "Calls the Procedural Vegetation Editor subsystem's export, which exists only in UE 5.9's experimental Procedural Vegetation Editor plugin; the test project does not enable that plugin, and an export needs an executed vegetation graph and writes Nanite meshes that take minutes per plant.",
     "run_automation_tests": "The runner npm run test:automation drives every UE.MCP.* test through (scripts/automation-tests.mjs); each release run asserts its per-test results, so it is exercised by the gate itself rather than by a test body."
   }
 }
