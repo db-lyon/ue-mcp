@@ -58,6 +58,12 @@ export interface EditorLossOptions {
   isReadOnly(taskName: string): boolean;
   /** False for a task that runs without an editor (stop, build, start), which never waits for one. */
   needsEditor?(taskName: string): boolean;
+  /**
+   * True for a task that stops the editor on purpose (editor.stop_editor). Once
+   * one has run, the editor being away is the flow's own doing, so no step waits
+   * for it to come back until it does (#2221).
+   */
+  stopsEditor?(taskName: string): boolean;
   /** Restore the git snapshot now. Called at most once, while the editor is away, under `rollback`. */
   restoreWhileDown?(): boolean;
 }
@@ -71,11 +77,16 @@ export class EditorLossGuard {
   private readonly completed: Array<{ name: string; data?: Record<string, unknown> }> = [];
   private unsaved: string[] = [];
   private restored = false;
+  /** Set once a step stopped the editor on purpose; cleared when it reconnects. */
+  private stoppedByFlow = false;
   private readonly unsubscribe: () => void;
 
   constructor(private readonly source: ConnectionSource, private readonly options: EditorLossOptions) {
     this.unsubscribe = source.onConnectionChanged((c) => {
-      if (c.connected) return;
+      if (c.connected) {
+        this.stoppedByFlow = false;
+        return;
+      }
       this.drops += 1;
       this.lastDetail = c.detail ?? null;
       // Whatever completed and was not saved is what a crash just lost.
@@ -142,11 +153,15 @@ export class EditorLossGuard {
     // A task that runs without an editor never waits for one: a rebuild's build
     // step would otherwise wait out the whole timeout for the editor it just stopped.
     const needsEditor = this.options.needsEditor?.(name) ?? true;
-    if (needsEditor && this.drops > 0 && !this.source.isConnected) await this.waitBack();
+    // Nor does any step after the flow stopped the editor itself: a custom build
+    // task after stop_editor would otherwise wait out the timeout (#2221). A step
+    // that does need the editor fails on its own, at once, instead.
+    if (needsEditor && !this.stoppedByFlow && this.drops > 0 && !this.source.isConnected) await this.waitBack();
 
     const before = this.drops;
     const result = await run();
-    if (result.success || this.drops === before || !needsEditor) return result;
+    if (result.success && this.options.stopsEditor?.(name)) this.stoppedByFlow = true;
+    if (result.success || this.drops === before || !needsEditor || this.stoppedByFlow) return result;
 
     // The step failed and the editor dropped while it ran: its outcome is unknown.
     const cause = this.cause();
