@@ -1275,6 +1275,34 @@ TSharedPtr<FJsonValue> FEditorHandlers::ExecutePython(const TSharedPtr<FJsonObje
 		return MCPError(TEXT("Python scripting is not available: the Python Editor Script Plugin is not running. ") + MCPEnablePluginStep(TEXT("PythonScriptPlugin")));
 	}
 
+	// #1913: every script runs in the interpreter's one __main__, so a name it
+	// bound outlived the call and kept whatever it held alive: a deleted asset
+	// stayed loaded, and one session's names reached another's scripts.
+	// isolated (the default) drops the names this script added once its result
+	// is read, except the modules, functions and classes it imported or defined:
+	// a callback the script registered (a slate tick, a delegate) runs later
+	// against these same globals and still needs them. shared keeps every name
+	// for a later call, as before.
+	const FString Scope = OptionalString(Params, TEXT("scope"), TEXT("isolated")).TrimStartAndEnd().ToLower();
+	if (Scope != TEXT("isolated") && Scope != TEXT("shared"))
+	{
+		return MCPError(FString::Printf(
+			TEXT("scope must be 'isolated' (names the script binds are dropped after the call) or 'shared' (they stay for later calls); got '%s'."), *Scope));
+	}
+	const bool bIsolated = Scope == TEXT("isolated");
+	auto RunInMain = [PythonPlugin](const TCHAR* Source)
+	{
+		FPythonCommandEx Command;
+		Command.Command = Source;
+		Command.ExecutionMode = EPythonCommandExecutionMode::ExecuteFile;
+		Command.FileExecutionScope = EPythonFileExecutionScope::Public;
+		PythonPlugin->ExecPythonCommandEx(Command);
+	};
+	if (bIsolated)
+	{
+		RunInMain(TEXT("__import__('builtins').__uemcp_names_before__ = set(globals())\n"));
+	}
+
 	FPythonCommandEx PythonCommand;
 	PythonCommand.Command = Code;
 	PythonCommand.ExecutionMode = EPythonCommandExecutionMode::ExecuteFile;
@@ -1316,9 +1344,22 @@ TSharedPtr<FJsonValue> FEditorHandlers::ExecutePython(const TSharedPtr<FJsonObje
 		}
 	}
 
+	// Read before the names go: resultVariable is one of them.
+	if (bIsolated)
+	{
+		RunInMain(TEXT(
+			"for __uemcp_name in [n for n, v in list(globals().items()) if n not in __import__('builtins').__uemcp_names_before__\n"
+			"        and not isinstance(v, (type(__import__('builtins')), type(lambda: 0), type(len), type))]:\n"
+			"    globals().pop(__uemcp_name, None)\n"
+			"globals().pop('__uemcp_name', None)\n"
+			"del __import__('builtins').__uemcp_names_before__\n"
+			"__import__('gc').collect()\n"));
+	}
+
 	TSharedPtr<FJsonObject> Result = MakeShared<FJsonObject>();
 	Result->SetBoolField(TEXT("success"), bSuccess);
 	Result->SetStringField(TEXT("result"), ResultText);
+	Result->SetStringField(TEXT("scope"), Scope);
 	if (!ResultVariable.IsEmpty())
 	{
 		Result->SetBoolField(TEXT("resultVariableResolved"), bResultVariableResolved);
