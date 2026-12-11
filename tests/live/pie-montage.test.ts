@@ -95,6 +95,14 @@ describe("pie_montage", () => {
     const seeked = await call("pie_montage", { actorLabel: ACTOR, op: "seek", position: 0.6 });
     expect(seeked.position as number).toBeCloseTo(0.6, 2);
     expect(seeked.playing).toBe(false);
+    expect(seeked.updated).toBe(true);
+    // The seek's inverse holds the montage back at 0.3, still paused.
+    const undoSeek = seeked.rollback as { method: string; payload: Json };
+    expect(undoSeek.method).toBe("pie_montage");
+    const undone = await call(undoSeek.method, undoSeek.payload);
+    expect(undone.position as number).toBeCloseTo(0.3, 2);
+    expect(undone.playing).toBe(false);
+    await call("pie_montage", { actorLabel: ACTOR, op: "seek", position: 0.6 });
 
     const badSection = await callBridge(bridge, "pie_montage", { actorLabel: ACTOR, op: "seek", section: "NoSuchSection" });
     expect(succeeded(badSection)).toBe(false);

@@ -250,6 +250,11 @@ TSharedPtr<FJsonValue> FPIEHandlers::PieMontage(const TSharedPtr<FJsonObject>& P
 	}
 
 	auto Clamp = [&Montage](double Seconds) { return (float)FMath::Clamp(Seconds, 0.0, (double)Montage->GetPlayLength()); };
+	// The state before the op, for the inverse and the changed flag.
+	const bool bWasActive = Montage && AnimInst->Montage_IsActive(Montage);
+	const bool bWasPlaying = Montage && AnimInst->Montage_IsPlaying(Montage);
+	const float PrevPosition = bWasActive ? AnimInst->Montage_GetPosition(Montage) : 0.f;
+	const float PrevRate = bWasActive ? AnimInst->Montage_GetPlayRate(Montage) : 1.f;
 	FString Note;
 	if (Op == TEXT("play"))
 	{
@@ -329,5 +334,38 @@ TSharedPtr<FJsonValue> FPIEHandlers::PieMontage(const TSharedPtr<FJsonObject>& P
 	}
 	if (!Note.IsEmpty()) Result->SetStringField(TEXT("note"), Note);
 	Result->SetStringField(TEXT("scope"), TEXT("runtime: affects the PIE actor only and is gone when PIE stops"));
+
+	// The inverse puts the montage back the way it was: stopped, paused,
+	// playing, or at its previous position and rate.
+	const bool bNowActive = Montage && AnimInst->Montage_IsActive(Montage);
+	const bool bNowPlaying = Montage && AnimInst->Montage_IsPlaying(Montage);
+	const bool bChanged = Op != TEXT("status") && (Op == TEXT("play") || bNowActive != bWasActive || bNowPlaying != bWasPlaying
+		|| (bNowActive && (!FMath::IsNearlyEqual(AnimInst->Montage_GetPosition(Montage), PrevPosition, 1.0e-3f) || !FMath::IsNearlyEqual(AnimInst->Montage_GetPlayRate(Montage), PrevRate))));
+	if (!bChanged)
+	{
+		MCPSetExisted(Result);
+		MCPSetNoRollback(Result, Op == TEXT("status") ? TEXT("status only reads the montage") : TEXT("nothing changed"));
+		return MCPResult(Result);
+	}
+	MCPSetUpdated(Result);
+	auto Payload = MakeShared<FJsonObject>();
+	Payload->SetStringField(TEXT("actorLabel"), ActorLabel);
+	Payload->SetStringField(TEXT("componentName"), SkelMesh->GetName());
+	Payload->SetStringField(TEXT("montagePath"), Montage->GetPathName());
+	if (!bWasActive)
+	{
+		Payload->SetStringField(TEXT("op"), TEXT("stop"));
+		Payload->SetNumberField(TEXT("blendOutTime"), 0.0);
+	}
+	else
+	{
+		Payload->SetStringField(TEXT("op"), bNowActive ? TEXT("seek") : TEXT("play"));
+		Payload->SetNumberField(TEXT("position"), PrevPosition);
+		Payload->SetNumberField(TEXT("rate"), PrevRate);
+		Payload->SetBoolField(TEXT("pause"), !bWasPlaying);
+		// seek holds a paused montage but never resumes one: replay it from there.
+		if (bWasPlaying && !bNowPlaying) Payload->SetStringField(TEXT("op"), TEXT("play"));
+	}
+	MCPSetRollback(Result, TEXT("pie_montage"), Payload);
 	return MCPResult(Result);
 }
