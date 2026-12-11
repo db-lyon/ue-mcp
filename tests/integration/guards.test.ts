@@ -74,7 +74,7 @@ describe("a guard from ue-mcp.yml", () => {
 
     const spawn = await call(mutations, "level", "place_actor", { actorClass: "PointLight" });
     expect(spawn.isError).toBe(true);
-    expect(spawn.text).toContain("blocked (place_actor)");
+    expect(spawn.text).toContain("guard 'policy' blocked (place_actor)");
     const del = await call(mutations, "asset", "delete", { assetPath: "/Game/Anything" });
     expect(del.isError).toBe(true);
     expect(del.text).toContain("blocked (delete_asset)");
