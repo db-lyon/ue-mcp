@@ -6,6 +6,9 @@ import * as path from "node:path";
 import {
   ENGINES,
   REQUIRED_ENGINES,
+  buildIdProblem,
+  engineProblems,
+  fabPluginDir,
   manifestBuildIds,
   manifestEngines,
   modulesBuildId,
@@ -88,6 +91,62 @@ describe("release binaries gate", () => {
     expect(bad.stderr).toContain("UE_MCP_Bridge-1.5.0-UE5.9-Win64.zip");
     const good = run("1.5.0", [...today, "UE_MCP_Bridge-1.5.0-UE5.9-Win64.zip"], ["--manifest", built]);
     expect(good.status).toBe(0);
+  });
+
+  it("refuses a preview engine's BuildId at publish", () => {
+    expect(buildIdProblem("5.9", "61469031")).toBeNull();
+    expect(buildIdProblem("5.9", "61500000")).toBeNull();
+    expect(buildIdProblem("5.9", "60738873")).toMatch(/preview/);
+    expect(buildIdProblem("5.8", "55116800")).toBeNull();
+    expect(buildIdProblem("5.8", "1a2b-guid")).toMatch(/not a launcher release/);
+    expect(buildIdProblem("5.6", "1")).toBeNull();
+    for (const e of ENGINES) expect(Number.isInteger(e.minBuildId)).toBe(true);
+
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "rb-"));
+    const file = path.join(dir, "UE_MCP_Bridge-1.5.0-manifest.json");
+    const asset = (e: string, buildId: string) => ({ engine: e, platform: "Win64", file: `UE_MCP_Bridge-1.5.0-UE${e}-Win64.zip`, buildId });
+    const assets = [...requiredBinaries("1.5.0"), "UE_MCP_Bridge-1.5.0-UE5.9-Win64.zip"];
+    fs.writeFileSync(file, JSON.stringify({ version: "1.5.0", assets: [asset("5.7", "47537391"), asset("5.8", "55116800"), asset("5.9", "60738873")] }));
+    const bad = run("1.5.0", assets, ["--manifest", file]);
+    expect(bad.status).toBe(1);
+    expect(bad.stderr).toContain("UE 5.9: engine BuildId 60738873");
+    fs.writeFileSync(file, JSON.stringify({ version: "1.5.0", assets: [asset("5.7", "47537391"), asset("5.8", "55116800"), asset("5.9", "61469031")] }));
+    expect(run("1.5.0", assets, ["--manifest", file]).status).toBe(0);
+  });
+
+  describe("an engine the binaries build may use (#1894)", () => {
+    function fakeEngine(engineId: string, fab: { id: string; where?: "Fab" | "Marketplace" } | null): string {
+      const root = fs.mkdtempSync(path.join(os.tmpdir(), "rb-engine-"));
+      const modules = (dir: string, id: string) => {
+        fs.mkdirSync(path.join(dir, "Binaries", "Win64"), { recursive: true });
+        fs.writeFileSync(path.join(dir, "Binaries", "Win64", "UnrealEditor.modules"), JSON.stringify({ BuildId: id, Modules: {} }));
+      };
+      modules(path.join(root, "Engine"), engineId);
+      if (fab) {
+        const dir = fab.where === "Marketplace" ? path.join(root, "Engine", "Plugins", "Marketplace", "FabPlugin") : path.join(root, "Engine", "Plugins", "Fab");
+        fs.mkdirSync(path.join(dir, "Source", "Fab", "Public", "Importers"), { recursive: true });
+        fs.writeFileSync(path.join(dir, "Fab.uplugin"), "{}");
+        fs.writeFileSync(path.join(dir, "Source", "Fab", "Public", "Importers", "GenericAssetImporter.h"), "");
+        modules(dir, fab.id);
+      }
+      return root;
+    }
+
+    it("accepts a released engine with its own Fab plugin, in either place", () => {
+      expect(engineProblems(fakeEngine("61469031", { id: "61469031" }), "5.9")).toEqual([]);
+      const market = fakeEngine("55116800", { id: "55116800", where: "Marketplace" });
+      expect(fabPluginDir(market)).toContain("FabPlugin");
+      expect(engineProblems(market, "5.8")).toEqual([]);
+    });
+
+    it("refuses a preview, a missing Fab plugin, and a Fab plugin built for another engine build", () => {
+      const preview = engineProblems(fakeEngine("60738873", { id: "61469031" }), "5.9");
+      expect(preview.join("\n")).toMatch(/preview/);
+      expect(preview.join("\n")).toMatch(/built for engine BuildId 61469031 and the engine is 60738873/);
+      const noFab = engineProblems(fakeEngine("61469031", null), "5.9");
+      expect(noFab).toHaveLength(1);
+      expect(noFab[0]).toMatch(/Fab UE Plugin > Install to Engine/);
+    });
   });
 
   it("reads each asset's engine BuildId, and passes a manifest from before it with a warning", () => {
