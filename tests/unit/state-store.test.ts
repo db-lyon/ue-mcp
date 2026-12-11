@@ -261,6 +261,31 @@ describe("the file is written atomically (D4)", () => {
     expect(getDialogMode(PROJECT)).toBe("defer");
   });
 
+  // Installing the Launcher runs many ue-mcp commands at once. On Windows a
+  // state.json being renamed over or scanned refuses to open for a moment, and
+  // that refusal read as an empty state: the next write replaced the whole
+  // project list with the one change it made.
+  it("never rewrites a state.json it cannot open", () => {
+    fs.mkdirSync(stateFile, { recursive: true });
+    const warned = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      expect(() => setDialogMode("defer", PROJECT)).toThrow(/left as it is/);
+    } finally {
+      warned.mockRestore();
+    }
+    expect(fs.statSync(stateFile).isDirectory()).toBe(true);
+    expect(fs.existsSync(`${stateFile}.lock`)).toBe(false);
+  });
+
+  it("keeps every added project when another setting is written", async () => {
+    const { updateProjectList, getProjectList } = await import("../../src/config/project-list-state.js");
+    updateProjectList((l) => {
+      l.added.push("C:/A/A.uproject", "C:/B/B.uproject");
+    });
+    setDialogMode("defer", PROJECT);
+    expect(getProjectList().added).toEqual(["C:/A/A.uproject", "C:/B/B.uproject"]);
+  });
+
   it("keeps the file owner-readable only", () => {
     setDialogMode("defer", PROJECT);
     expect(fs.existsSync(getUserStatePath())).toBe(true);
