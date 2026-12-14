@@ -133,13 +133,22 @@ const ENGINE_REACH = /\bunreal\b|\bue_mcp\b|__import__|\bimportlib\b|\bsys\b|\be
 
 /**
  * True when the script cannot touch the editor: it never names the `unreal`
- * module or any way to load one by name, and imports only engine-free standard
- * library modules. No native action can stand in for such a script, so asking
- * the caller to rule out candidates is friction with nothing to find (#2096).
+ * module or any way to load one by name, imports only engine-free standard
+ * library modules, and reads no name it does not bind itself. No native action
+ * can stand in for such a script, so asking the caller to rule out candidates
+ * is friction with nothing to find (#2096).
+ *
+ * The interpreter's `__main__` outlives a call in either scope: a shared call
+ * keeps every name, and an isolated one keeps definitions, imports and the
+ * globals they read. A script that reads a name an earlier call left behind can
+ * be handed an editor object without naming `unreal`, so it is not engine-free.
+ * `resultVariable`, when given, is read back after the script and must be one
+ * of its own names too.
  */
-export function isEngineFreePython(code: string): boolean {
+export function isEngineFreePython(code: string, resultVariable?: string): boolean {
   const source = String(code ?? "");
   if (!source.trim() || ENGINE_REACH.test(source)) return false;
+  if (!readsOnlyOwnNames(source, resultVariable)) return false;
   for (const line of source.split(/\r?\n/)) {
     const statement = line.trim();
     const from = /^from\s+([\w.]+)\s+import\b/.exec(statement);
@@ -157,6 +166,208 @@ export function isEngineFreePython(code: string): boolean {
   }
   // An import inside a compound statement (`if x: import y`) is not parsed above.
   return !/[:;]\s*(import|from)\s/.test(source);
+}
+
+/** Names a script may read without binding them: keywords and the builtins that cannot list or fetch other names. */
+const PYTHON_OWN_NAMES = new Set([
+  "False", "None", "True", "and", "as", "assert", "async", "await", "break", "case", "class", "continue", "def",
+  "del", "elif", "else", "except", "finally", "for", "from", "global", "if", "import", "in", "is", "lambda", "match",
+  "nonlocal", "not", "or", "pass", "raise", "return", "try", "while", "with", "yield", "__name__",
+  "abs", "all", "any", "ascii", "bin", "bool", "bytearray", "bytes", "callable", "chr", "classmethod", "complex",
+  "dict", "divmod", "enumerate", "filter", "float", "format", "frozenset", "hasattr", "hash", "hex", "id", "int",
+  "isinstance", "issubclass", "iter", "len", "list", "map", "max", "min", "next", "object", "oct", "open", "ord",
+  "pow", "print", "property", "range", "repr", "reversed", "round", "set", "slice", "sorted", "staticmethod", "str",
+  "sum", "super", "tuple", "type", "zip", "NotImplemented", "Ellipsis",
+  "BaseException", "Exception", "ArithmeticError", "AssertionError", "AttributeError", "IndexError", "KeyError",
+  "LookupError", "NameError", "NotImplementedError", "OverflowError", "RuntimeError", "StopIteration", "TypeError",
+  "ValueError", "ZeroDivisionError",
+]);
+
+/**
+ * Replace comments and string literals with `""`, keeping the expressions inside
+ * f-string braces as code, so the names an f-string reads are still seen.
+ */
+function stripStringsAndComments(source: string): string {
+  let out = "";
+  let i = 0;
+  while (i < source.length) {
+    const ch = source[i];
+    if (ch === "#") {
+      while (i < source.length && source[i] !== "\n") i++;
+      continue;
+    }
+    if (ch !== "'" && ch !== '"') {
+      out += ch;
+      i++;
+      continue;
+    }
+    const prefix = /(?:^|[^\w])([rRbBuUfF]{1,2})$/.exec(out);
+    const isF = !!prefix && /f/i.test(prefix[1]);
+    if (prefix) out = out.slice(0, out.length - prefix[1].length);
+    const quote = source.startsWith(ch.repeat(3), i) ? ch.repeat(3) : ch;
+    i += quote.length;
+    const exprs: string[] = [];
+    let expr = "";
+    let depth = 0;
+    while (i < source.length && !(depth === 0 && source.startsWith(quote, i))) {
+      const c = source[i];
+      if (c === "\\" && depth === 0) {
+        i += 2;
+        continue;
+      }
+      if (isF && depth === 0 && c === "{") {
+        if (source[i + 1] === "{") {
+          i += 2;
+          continue;
+        }
+        depth = 1;
+        expr = "";
+      } else if (isF && depth > 0) {
+        if (c === "{") depth++;
+        if (c === "}") depth--;
+        if (depth === 0) exprs.push(expr);
+        else expr += c;
+      }
+      i++;
+    }
+    i += quote.length;
+    out += '""';
+    for (const e of exprs) {
+      // Drop a conversion (`!r`), format spec (`:.1f`) or debug `=` after the expression.
+      let cut = e.length;
+      let d = 0;
+      for (let k = 0; k < e.length; k++) {
+        const c = e[k];
+        if ("([{".includes(c)) d++;
+        else if (")]}".includes(c)) d--;
+        else if (d === 0 && (c === ":" || (c === "!" && e[k + 1] !== "=") || (c === "=" && !"=!<>".includes(e[k - 1] ?? "") && e[k + 1] !== "="))) {
+          cut = k;
+          break;
+        }
+      }
+      out += ` (${e.slice(0, cut)})`;
+    }
+  }
+  return out;
+}
+
+/** Split stripped source into logical statements: newlines and `;` outside brackets, minus continuations. */
+function logicalStatements(stripped: string): string[] {
+  const statements: string[] = [];
+  let current = "";
+  let depth = 0;
+  for (let i = 0; i < stripped.length; i++) {
+    const c = stripped[i];
+    if ("([{".includes(c)) depth++;
+    else if (")]}".includes(c)) depth = Math.max(0, depth - 1);
+    if (depth === 0 && (c === ";" || (c === "\n" && !current.endsWith("\\")))) {
+      statements.push(current);
+      current = "";
+      continue;
+    }
+    current += c === "\n" ? " " : c;
+  }
+  statements.push(current);
+  return statements.map((s) => s.trim()).filter(Boolean);
+}
+
+/** Split at a character found outside brackets. */
+function splitTopLevel(text: string, at: (text: string, index: number) => boolean): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if ("([{".includes(c)) depth++;
+    else if (")]}".includes(c)) depth--;
+    else if (depth === 0 && at(text, i)) {
+      parts.push(text.slice(start, i));
+      start = i + 1;
+    }
+  }
+  parts.push(text.slice(start));
+  return parts;
+}
+
+const isAssignEquals = (t: string, i: number): boolean =>
+  t[i] === "=" && t[i + 1] !== "=" && !"=!<>:+-*/%&|^@".includes(t[i - 1] ?? "");
+
+const COMPOUND_HEADER = /^(?:async\s+)?(?:if|elif|else|while|for|with|try|except|finally|def|class)\b/;
+
+/** Add the names a statement binds: assignment targets, loop and `as` targets, definitions, parameters and imports. */
+function collectBindings(statement: string, bound: Set<string>): void {
+  let s = statement;
+  // A compound header with its body on the same line: bind from both halves.
+  if (COMPOUND_HEADER.test(s)) {
+    const parts = splitTopLevel(s, (t, i) => t[i] === ":" && t[i + 1] !== "=");
+    if (parts.length > 1) {
+      collectBindings(parts[0], bound);
+      const body = parts.slice(1).join(":").trim();
+      if (body) collectBindings(body, bound);
+      return;
+    }
+  }
+  const def = /^(?:async\s+)?def\s+(\w+)\s*\((.*)\)/.exec(s);
+  if (def) {
+    bound.add(def[1]);
+    for (const p of splitTopLevel(def[2], (t, i) => t[i] === ",")) {
+      const name = /^\s*\**\s*(\w+)/.exec(p);
+      if (name) bound.add(name[1]);
+    }
+  }
+  const cls = /^class\s+(\w+)/.exec(s);
+  if (cls) bound.add(cls[1]);
+  const imp = /^import\s+(.+)$/.exec(s);
+  if (imp) {
+    for (const part of imp[1].split(",")) {
+      const m = /^\s*([\w.]+)(?:\s+as\s+(\w+))?/.exec(part);
+      if (m) bound.add(m[2] ?? m[1].split(".")[0]);
+    }
+    return;
+  }
+  const from = /^from\s+\S+\s+import\s+(.+)$/.exec(s);
+  if (from) {
+    for (const part of from[1].replace(/[()]/g, "").split(",")) {
+      const m = /^\s*(\w+)(?:\s+as\s+(\w+))?/.exec(part);
+      if (m) bound.add(m[2] ?? m[1]);
+    }
+    return;
+  }
+  for (const m of s.matchAll(/\bfor\s+(.+?)\s+in\b/g)) for (const n of m[1].matchAll(/\w+/g)) bound.add(n[0]);
+  for (const m of s.matchAll(/\bas\s+(\w+)/g)) bound.add(m[1]);
+  for (const m of s.matchAll(/(\w+)\s*:=/g)) bound.add(m[1]);
+  for (const m of s.matchAll(/\blambda\b([^:]*):/g)) for (const n of m[1].matchAll(/\w+/g)) bound.add(n[0]);
+  const annotated = /^(\w+)\s*:(?!=)/.exec(s);
+  if (annotated && !COMPOUND_HEADER.test(s)) bound.add(annotated[1]);
+  // Plain assignment, chained or unpacking: every segment before the last `=` is a target list. A target
+  // with an attribute or subscript binds nothing; its names are reads, checked with the rest.
+  const segments = splitTopLevel(s, isAssignEquals);
+  for (const target of segments.slice(0, -1)) {
+    const bare = target.replace(/:[^,]*$/, "");
+    if (/^[\s\w,()[\]*]*$/.test(bare) && !/\w\s*[[(]/.test(bare)) for (const n of bare.matchAll(/\w+/g)) bound.add(n[0]);
+  }
+}
+
+/**
+ * True when every name the script reads is one it binds itself, a keyword, or
+ * a builtin that cannot list or fetch other names. A conservative scan: what it
+ * cannot place counts as a read, which sends the script through the gate.
+ */
+function readsOnlyOwnNames(source: string, resultVariable?: string): boolean {
+  const stripped = stripStringsAndComments(source);
+  const statements = logicalStatements(stripped);
+  const bound = new Set<string>();
+  for (const statement of statements) collectBindings(statement, bound);
+  if (resultVariable && !bound.has(resultVariable)) return false;
+  for (const statement of statements) {
+    // An import names modules, not variables; isEngineFreePython vets the modules.
+    if (/^(?:import|from)\s/.test(statement)) continue;
+    for (const m of statement.matchAll(/(?<![\w.])([A-Za-z_]\w*)\b(?!\s*=(?!=))/g)) {
+      const name = m[1];
+      if (!bound.has(name) && !PYTHON_OWN_NAMES.has(name)) return false;
+    }
+  }
+  return true;
 }
 
 // ── Which candidates are relevant ──────────────────────────────────────────────

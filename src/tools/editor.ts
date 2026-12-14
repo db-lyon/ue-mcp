@@ -309,8 +309,10 @@ export const editorTool: ToolDef = categoryTool(
         // #2096: a script that cannot reach the editor (no `unreal`, standard
         // library arithmetic or text only) has no native alternative to rule
         // out, and is not a gap in the bridge, so it runs without the gate and
-        // is not recorded as a workaround.
-        if (isEngineFreePython(code)) {
+        // is not recorded as a workaround. The scope does not change that: what
+        // either scope keeps is the script's own names, and a script reading a
+        // name an earlier call left behind is not engine-free.
+        if (isEngineFreePython(code, typeof params.resultVariable === "string" ? params.resultVariable : undefined)) {
           const plain = await ctx.bridge.call("execute_python", {
             code,
             resultVariable: params.resultVariable,
