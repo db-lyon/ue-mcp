@@ -6,6 +6,7 @@
 #include "CoreMinimal.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "HandlerEngineVersion.h"
 #include "Engine/SceneCapture2D.h"
 #include "Engine/TextureRenderTarget2D.h"
 #include "Components/SceneCaptureComponent2D.h"
@@ -72,7 +73,7 @@ namespace UEMCP::SceneCapture
 			{
 				USkyLightComponent* Sky = *It;
 				if (!Sky || Sky->GetWorld() != World || !Sky->IsRegistered() || !Sky->IsVisible() || !RealTime->GetPropertyValue_InContainer(Sky)) continue;
-				Sky->SetRealTimeCapture(false);
+				MCPSetSkyLightRealTimeCapture(Sky, false);
 				Sky->SetCaptureIsDirty();
 				Baked.Add(Sky);
 			}
@@ -86,7 +87,7 @@ namespace UEMCP::SceneCapture
 		{
 			for (const TWeakObjectPtr<USkyLightComponent>& Sky : Baked)
 			{
-				if (Sky.IsValid()) Sky->SetRealTimeCapture(true);
+				if (Sky.IsValid()) MCPSetSkyLightRealTimeCapture(Sky.Get(), true);
 			}
 		}
 		int32 Num() const { return Baked.Num(); }
