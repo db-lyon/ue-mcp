@@ -26,7 +26,7 @@ import {
   type GateCandidate,
 } from "../../src/tools/editor/python-gate.js";
 import { editorTool } from "../../src/tools/editor.js";
-import { resetAllWorkarounds } from "../../src/tools/editor/workaround-tracker.js";
+import { resetAllWorkarounds, workaroundCount } from "../../src/tools/editor/workaround-tracker.js";
 import { PLUGIN_UPGRADE_POINTER } from "../../src/bridge/bridge.js";
 import { ALL_TOOLS } from "../../src/tools.js";
 import { handlerFailure } from "../../src/flow/handler-outcome.js";
@@ -387,6 +387,32 @@ describe("editor.execute_python end to end", () => {
     expect(calls.map((c) => c.method)).toEqual(["execute_python"]);
     expect(calls[0].params?.code).toBe(code);
   });
+
+  it("runs an engine-free shared-scope script without the gate and logs no workaround", async () => {
+    const code = "total = sum(range(10))\nprint(total)";
+    const result = await run({ code, taskSummary: "invoke a ufunction on an actor component", scope: "shared", resultVariable: "total" });
+    expect(result.blocked).toBeUndefined();
+    expect(result.gate).toBe("engine_free");
+    expect(calls.map((c) => c.method)).toEqual(["execute_python"]);
+    expect(calls[0].params?.scope).toBe("shared");
+    expect(workaroundCount(ctx)).toBe(0);
+  });
+
+  it("gates a shared-scope script that reads a name an earlier call left behind", async () => {
+    // `actor` is not bound here: it is whatever an earlier shared call stored, possibly an editor object.
+    const code = "print(actor.get_name())";
+    const result = await run({ code, taskSummary: "invoke a ufunction on an actor component", scope: "shared" });
+    expect(result.blocked).toBe(true);
+    expect(result.reason).toBe("candidates_not_ruled_out");
+    expect(result.gate).not.toBe("engine_free");
+    expect(calls).toEqual([]);
+  });
+
+  it("gates a script whose resultVariable is a name it does not bind", async () => {
+    const result = await run({ code: "x = 1 + 1", taskSummary: "invoke a ufunction on an actor component", scope: "shared", resultVariable: "actor" });
+    expect(result.blocked).toBe(true);
+    expect(calls).toEqual([]);
+  });
 });
 
 describe("isEngineFreePython (#2096)", () => {
@@ -409,5 +435,39 @@ describe("isEngineFreePython (#2096)", () => {
     ]) {
       expect(isEngineFreePython(code), code).toBe(false);
     }
+  });
+
+  it("accepts a script that reads only the names it binds itself", () => {
+    for (const code of [
+      "total = sum(range(10))\nprint(total)",
+      "a, (b, c) = 1, (2, 3)\nprint(a + b + c)",
+      "def area(w, h=2, *rest, **kw):\n    return w * h\nprint(area(3))",
+      "squares = [n * n for n in range(5) if n % 2]\nprint(squares)",
+      "from collections import Counter as C\nprint(C('abc'))",
+      "import math\nr = 2  # radius\nprint(f'{math.pi * r ** 2:.2f} {r!r} {{x}}')",
+      "s = 'leftover'\nprint(s)",
+      "try:\n    v = 1 / 0\nexcept ZeroDivisionError as err:\n    print(err)",
+      "if (n := 5) > 3: print(n)",
+    ]) {
+      expect(isEngineFreePython(code), code).toBe(true);
+    }
+    expect(isEngineFreePython("x = 1 + 1", "x")).toBe(true);
+  });
+
+  it("refuses a script that reads a name an earlier call may have left", () => {
+    for (const code of [
+      "print(actor)",
+      "print(actor.get_name())",
+      "print(f'{actor}')",
+      "total += 1",
+      "items[0] = 1",
+      "for x in leftover: print(x)",
+      "obj.label = 'a'",
+      "print(vars())",
+      "del actor",
+    ]) {
+      expect(isEngineFreePython(code), code).toBe(false);
+    }
+    expect(isEngineFreePython("x = 1 + 1", "actor")).toBe(false);
   });
 });
