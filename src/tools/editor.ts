@@ -310,7 +310,7 @@ export const editorTool: ToolDef = categoryTool(
         // library arithmetic or text only) has no native alternative to rule
         // out, and is not a gap in the bridge, so it runs without the gate and
         // is not recorded as a workaround.
-        if (isEngineFreePython(code)) {
+        if (params.scope !== "shared" && isEngineFreePython(code)) {
           const plain = await ctx.bridge.call("execute_python", {
             code,
             resultVariable: params.resultVariable,

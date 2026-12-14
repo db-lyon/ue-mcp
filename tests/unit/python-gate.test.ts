@@ -411,3 +411,22 @@ describe("isEngineFreePython (#2096)", () => {
     }
   });
 });
+
+describe("editor.execute_python shared scope (#2096)", () => {
+  it("does not bypass the gate when scope is shared", async () => {
+    const res = await editorTool.handler(
+      {
+        bridge: { call: async () => ({ success: true }) },
+        getToolGraph: () => [{ name: "blueprint", description: "Blueprint", actions: [{ name: "create", description: "Create blueprint" }] }],
+      } as never,
+      {
+        action: "execute_python",
+        taskSummary: "create a blueprint",
+        code: "x = 1 + 1",
+        scope: "shared",
+      },
+    );
+    expect((res as { success?: boolean }).success).toBe(false);
+    expect((res as { gate?: string }).gate).not.toBe("engine_free");
+  });
+});
