@@ -11,7 +11,7 @@ import type {
   FlowDefinition,
 } from "@db-lyon/flowkit";
 import type { FlowContext } from "./context.js";
-import { FlowStepKeySchema, type FlowConfig } from "./schema.js";
+import { FlowStepKeySchema, STEP_KEY_RULE, type FlowConfig } from "./schema.js";
 import type { ToolDef, ToolContext, ActionSpec } from "../surface/tool-types.js";
 import { actionEnum, SELECT_PARAM, OMIT_PARAM } from "../surface/category-tool.js";
 import { takeFieldSelection, projectResult, attachFieldReport } from "../surface/context/field-select.js";
@@ -201,7 +201,7 @@ function refuseUnorderedSteps(config: FlowConfig, flowName: string): void {
   if (bad.length > 0) {
     throw new Error(
       `Flow '${flowName}' has step key${bad.length > 1 ? "s" : ""} ${bad.map((k) => `"${k}"`).join(", ")}: `
-      + 'a flow step key is its run order, a whole number such as "1" or "2".',
+      + STEP_KEY_RULE + ".",
     );
   }
 }
