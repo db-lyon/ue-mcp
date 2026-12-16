@@ -107,6 +107,8 @@ function flowConfig(flows: Record<string, unknown>, tasks?: Record<string, unkno
 }
 
 interface StepResponse {
+  attempts?: number;
+  previousAttempts?: StepResponse[];
   name: string;
   success: boolean;
   ignoredFailure?: boolean;
@@ -311,6 +313,25 @@ describe("the inverse a FAILING step carries", () => {
     expect(step.partialWriteRollback!.step).toBe(
       '{ task: "ue-mcp.bridge", options: {"method":"rename_asset","assetPath":"/Game/New/L","newName":"L_Old"} }',
     );
+  });
+
+  it.each([false, true])("reports both partial writes after retrying a child flow (rollback %s)", async (armed) => {
+    const bridge = fakeBridge({ wipe_the_thing: PARTIAL, rename_asset: { success: true } });
+    const body = await runFlow(probeTool(ACCEPTED), bridge, {
+      parent: { rollback_on_failure: armed, steps: { "1": { flow: "child", retries: 1 } } },
+      child: { steps: { "1": { task: "probe.wipe" } } },
+    }, "parent");
+
+    const step = body.steps[0];
+    expect(step.attempts).toBe(2);
+    expect(step.previousAttempts).toHaveLength(1);
+    const earlier = step.previousAttempts![0].nestedSteps![0].partialWriteRollback!;
+    expect(earlier.replayed).toBe(armed);
+    expect(earlier.note).not.toContain("FIRST");
+    expect(earlier.record).toEqual(step.nestedSteps![0].partialWriteRollback!.record);
+    expect(bridge.calls.map((call) => call.method)).toEqual([
+      "wipe_the_thing", "wipe_the_thing", ...(armed ? ["rename_asset", "rename_asset"] : []),
+    ]);
   });
 
   it("replays it FIRST when rollback_on_failure is armed, and says so on the step", async () => {
