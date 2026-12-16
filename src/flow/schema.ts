@@ -1,6 +1,6 @@
 // @session independent: Shared flow schema declarations.
 import { z } from "zod";
-import { EngineConfigSchema, FlowDefinitionSchema } from "@db-lyon/flowkit";
+import { EngineConfigSchema, FlowDefinitionSchema, FlowStepSchema, FlowStepsSchema } from "@db-lyon/flowkit";
 import { GuardsSchema } from "./guard-schema.js";
 import { EDITOR_LOSS_POLICIES } from "./editor-loss.js";
 
@@ -54,12 +54,16 @@ export const PluginEntrySchema = z.object({
 export type PluginEntry = z.infer<typeof PluginEntrySchema>;
 
 /** A step's key is its place in the run order; the runner sorts steps by it as a number. */
-export const FlowStepKeySchema = z.coerce.string().regex(/^\d+$/, {
-  message: 'a flow step key is its run order, a whole number such as "1" or "2"',
+export const STEP_KEY_RULE = 'a flow step key is its run order. Use a nonnegative safe integer without leading zeros, such as "1" or "2"';
+export const FlowStepKeySchema = z.string().refine((key) => FlowStepsSchema.keyType.safeParse(key).success, {
+  message: STEP_KEY_RULE,
 });
 
 /** flowkit's flow definition plus what ue-mcp adds to it. See flow/editor-loss.ts. */
 export const UeMcpFlowDefinitionSchema = FlowDefinitionSchema.extend({
+  // Defer project key errors to plan/run so one bad flow cannot block startup.
+  // Plugin manifests validate keys immediately through FlowStepKeySchema.
+  steps: z.record(z.string(), FlowStepSchema).default({}),
   on_editor_loss: z.enum(EDITOR_LOSS_POLICIES).optional(),
   editor_loss_timeout_seconds: z.number().positive().optional(),
 });

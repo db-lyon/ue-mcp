@@ -11,7 +11,7 @@ import type {
   FlowDefinition,
 } from "@db-lyon/flowkit";
 import type { FlowContext } from "./context.js";
-import { FlowStepKeySchema, type FlowConfig } from "./schema.js";
+import { FlowStepKeySchema, STEP_KEY_RULE, type FlowConfig } from "./schema.js";
 import type { ToolDef, ToolContext, ActionSpec } from "../surface/tool-types.js";
 import { actionEnum, SELECT_PARAM, OMIT_PARAM } from "../surface/category-tool.js";
 import { takeFieldSelection, projectResult, attachFieldReport } from "../surface/context/field-select.js";
@@ -201,7 +201,7 @@ function refuseUnorderedSteps(config: FlowConfig, flowName: string): void {
   if (bad.length > 0) {
     throw new Error(
       `Flow '${flowName}' has step key${bad.length > 1 ? "s" : ""} ${bad.map((k) => `"${k}"`).join(", ")}: `
-      + 'a flow step key is its run order, a whole number such as "1" or "2".',
+      + STEP_KEY_RULE + ".",
     );
   }
 }
@@ -606,7 +606,7 @@ function formatFlowResult(result: FlowRunResult): Record<string, unknown> {
 /**
  * One step, and the child flow's steps under it, as the caller reads them.
  */
-function reportStep(s: FlowStepResult, replayed: boolean): Record<string, unknown> {
+function reportStep(s: FlowStepResult, replayed: boolean, prior = false): Record<string, unknown> {
   return {
     stepNumber: s.stepNumber,
     name: s.name,
@@ -619,6 +619,7 @@ function reportStep(s: FlowStepResult, replayed: boolean): Record<string, unknow
     ignoredFailure: s.ignoredFailure ? true : undefined,
     duration: s.duration,
     attempts: s.attempts,
+    previousAttempts: s.previousAttempts?.map((attempt) => reportStep(attempt, replayed, true)),
     error: s.result?.error
       ? { message: s.result.error.message, name: s.result.error.name }
       : undefined,
@@ -632,7 +633,11 @@ function reportStep(s: FlowStepResult, replayed: boolean): Record<string, unknow
           record: s.result.rollback,
           step: unappliedRollbackCall(s.result.rollback),
           replayed,
-          note: replayed
+          note: prior
+            ? (replayed
+              ? "Rollback attempted this inverse in reverse execution order. Check rollback.errors for failures."
+              : "This earlier attempt partially applied a change. Check the final state before running its inverse.")
+            : replayed
             ? "This step applied part of its change before failing. rollback_on_failure was on, so the runner " +
               "replayed this inverse FIRST, ahead of the inverses from the steps before it. Check " +
               "`rollback.errors` for the ones that did not succeed."
@@ -644,7 +649,7 @@ function reportStep(s: FlowStepResult, replayed: boolean): Record<string, unknow
     // A `flow` step's child steps, from flowkit 0.17.1. Before it, a nested
     // step was summarised to `data.stepCount` and everything else about the
     // child was reachable only by reading its run error as prose.
-    nestedSteps: s.nestedSteps?.map((child) => reportStep(child, replayed)),
+    nestedSteps: s.nestedSteps?.map((child) => reportStep(child, replayed, prior)),
   };
 }
 

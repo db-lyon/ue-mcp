@@ -113,7 +113,8 @@ flow(action="run", flowName="import_blender_anims", params={ kwargs: { skeleton:
 
 ## Steps
 
-Step keys are whole numbers and run in numeric order. A step that fails stops the flow.
+Use a unique nonnegative safe integer for each step key, without leading zeros.
+Steps run in numeric order. By default, a failed step stops the flow.
 
 ```yaml
 flows:
@@ -231,7 +232,17 @@ steps:
     retryOn: "timeout"    # retry only when the error message contains this
 ```
 
-Without `retryOn`, any error is retried. The attempt count is on `steps[i].attempts`.
+Without `retryOn`, the runner retries failures up to the configured limit.
+Task option validation errors stop immediately. The attempt count is on `steps[i].attempts`.
+
+Retrying a `flow:` step runs the entire child flow again, including successful
+steps. If repeating a write could duplicate an asset or apply an edit twice,
+put the retry on the individual task that is safe to repeat.
+
+The step reports the final attempt. Earlier failures appear in
+`steps[i].previousAttempts` in execution order. For a child flow, inspect each
+attempt's `nestedSteps` for partial writes. If the run fails with
+`rollback_on_failure` enabled, rollback includes records from earlier attempts.
 
 ## Expected failures
 

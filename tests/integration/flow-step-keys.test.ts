@@ -25,6 +25,13 @@ beforeAll(async () => {
       "    steps:",
       "      read:",
       "        task: project.get_info",
+      "  ambiguous:",
+      "    steps:",
+      "      1: { task: project.get_info }",
+      "      '01': { task: project.get_info }",
+      "  valid:",
+      "    steps:",
+      "      1: { task: project.get_info }",
       "",
     ].join("\n"),
   });
@@ -44,6 +51,17 @@ afterAll(async () => {
 });
 
 describe("named flow step keys", () => {
+  it("rejects leading zeros without blocking a valid sibling flow", async () => {
+    for (const action of ["plan", "run"]) {
+      const r = await server.callFlow({ action, flowName: "ambiguous" });
+      expect(r.isError).toBe(true);
+      expect(r.text).toContain('Flow \'ambiguous\' has step key "01"');
+      expect(r.text).toContain("without leading zeros");
+    }
+    const valid = await server.callFlow({ action: "plan", flowName: "valid" });
+    expect(valid.isError, valid.text).toBeFalsy();
+  });
+
   it("are refused by flow(plan) and flow(run) with the run-order rule", async () => {
     covers("flow.plan", "flow.run.yaml");
     for (const action of ["plan", "run"]) {
