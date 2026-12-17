@@ -226,21 +226,58 @@ describe("actor object renames", () => {
     expect(await nameOf(C)).toBe(cName);
   }, 120_000);
 
-  it("a batch with no newName generates a unique name from the class", async () => {
+  it("a batch with no newName names each actor after its editor label", async () => {
     const out = await call("rename_actor_object", { renames: [{ actorLabel: B }, { actorLabel: C, newName: "BCovRenamed_C" }] });
     expect(out.renamedCount).toBe(2);
     const [b, c] = out.renames as Json[];
-    expect(b.generatedName).toBe(true);
-    expect(String(b.newName).startsWith("StaticMeshActor")).toBe(true);
-    expect(await nameOf(B)).toBe(b.newName);
+    expect(b.generatedName).toBe(false);
+    expect(b.nameSource).toBe("label");
+    expect(b.newName).toBe(B);
+    expect(String(b.newPath)).toBe(`${RENAME}.${RENAME.split("/").pop()}:PersistentLevel.${B}`);
+    expect(await nameOf(B)).toBe(B);
+    expect(c.nameSource).toBe("newName");
     expect(await nameOf(C)).toBe("BCovRenamed_C");
     expect(c.actorLabel).toBe(C);
+
+    // The path a Sequencer possessable stores, PersistentLevel.<Label>, now resolves.
+    const byPath = await call("get_actor_details", { actorPath: String(b.newPath) });
+    expect(byPath.label).toBe(B);
 
     const rollback = out.rollback as Json;
     expect(rollback.method).toBe("rename_actor_object");
     await call("rename_actor_object", rollback.payload as Json);
     expect(await nameOf(C)).toBe(c.oldName);
     expect(await nameOf(B)).toBe(b.oldName);
+  }, 120_000);
+
+  it("a label with characters an object name may not hold becomes a valid name, and a taken one is refused", async () => {
+    const SPACED = "BCov Rename (Spaced)";
+    await cube(SPACED, { x: 900, y: 0, z: 100 });
+    const out = await call("rename_actor_object", { actorLabel: SPACED });
+    const row = (out.renames as Json[])[0];
+    expect(row.nameSource).toBe("label");
+    expect(row.newName).toBe("BCov_Rename__Spaced_");
+    expect(await nameOf(SPACED)).toBe("BCov_Rename__Spaced_");
+    expect(row.actorLabel).toBe(SPACED);
+
+    // C's label made into a name is held by another actor: refused with a way forward.
+    const cName = await nameOf(C);
+    await call("rename_actor_object", { actorLabel: SPACED, newName: C });
+    const refused = await callBridge(bridge, "rename_actor_object", { actorLabel: C });
+    expect(succeeded(refused)).toBe(false);
+    const text = JSON.stringify(refused.result ?? refused.error);
+    expect(text).toContain("already taken");
+    expect(text).toContain("pass newName");
+    expect(await nameOf(C)).toBe(cName);
+    await call("delete_actor", { actorLabel: SPACED });
+  }, 120_000);
+
+  it("an actor whose name already equals its label is reported unchanged", async () => {
+    const first = await call("rename_actor_object", { actorLabel: B });
+    expect((first.renames as Json[])[0].newName).toBe(B);
+    const again = await call("rename_actor_object", { actorLabel: B });
+    expect(again.renamedCount).toBe(0);
+    expect((again.renames as Json[])[0].unchanged).toBe(true);
   }, 120_000);
 });
 
