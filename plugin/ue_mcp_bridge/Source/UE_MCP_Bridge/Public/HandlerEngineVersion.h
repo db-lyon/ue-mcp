@@ -26,6 +26,8 @@
 #include "Runtime/Launch/Resources/Version.h"
 #include "Engine/StaticMesh.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/SkyLightComponent.h"
+#include "Components/PrimitiveComponent.h"
 
 /** True on Major.Minor and every later engine, a later major version included. */
 #define UE_MCP_ENGINE_AT_LEAST(Major, Minor) \
@@ -190,6 +192,11 @@
 #define UE_MCP_HAS_DIFF_CUSTOM_OBJECT UE_MCP_HAS_5_7_API
 // USceneComponent::GetMobility(); before 5.6 only the Mobility member.
 #define UE_MCP_HAS_SCENE_COMPONENT_GET_MOBILITY UE_MCP_HAS_5_6_API
+// USkyLightComponent::SetRealTimeCapture(bool); 5.4 spells it SetRealTimeCaptureEnabled.
+#define UE_MCP_HAS_SKYLIGHT_SET_REAL_TIME_CAPTURE UE_MCP_HAS_5_5_API
+// UPrimitiveComponent::SetDefaultCustomPrimitiveDataFloatArray; 5.4 and 5.5 keep the
+// array setter protected, so they write the same floats one slot at a time.
+#define UE_MCP_HAS_CUSTOM_PRIMITIVE_DATA_FLOAT_ARRAY UE_MCP_HAS_5_6_API
 // GetSubsystemArrayCopy() on UWorld, UGameInstance, ULocalPlayer.
 #define UE_MCP_HAS_SUBSYSTEM_ARRAY_COPY UE_MCP_HAS_5_5_API
 // SEditableText::SetEditableText; before 5.6 only SetText.
@@ -324,5 +331,25 @@ inline EComponentMobility::Type MCPGetMobility(const USceneComponent* Component)
 	return Component->GetMobility();
 #else
 	return Component->Mobility;
+#endif
+}
+
+/** A sky light's Real Time Capture switch, through SetRealTimeCapture where the engine has it. */
+inline void MCPSetSkyLightRealTimeCapture(USkyLightComponent* Sky, bool bEnabled)
+{
+#if UE_MCP_HAS_SKYLIGHT_SET_REAL_TIME_CAPTURE
+	Sky->SetRealTimeCapture(bEnabled);
+#else
+	Sky->SetRealTimeCaptureEnabled(bEnabled);
+#endif
+}
+
+/** Writes Values into a primitive's default custom primitive data from Index on. */
+inline void MCPSetDefaultCustomPrimitiveData(UPrimitiveComponent* Prim, int32 Index, const TArray<float>& Values)
+{
+#if UE_MCP_HAS_CUSTOM_PRIMITIVE_DATA_FLOAT_ARRAY
+	Prim->SetDefaultCustomPrimitiveDataFloatArray(Index, Values);
+#else
+	for (int32 I = 0; I < Values.Num(); ++I) Prim->SetDefaultCustomPrimitiveDataFloat(Index + I, Values[I]);
 #endif
 }
