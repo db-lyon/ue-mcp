@@ -10,7 +10,7 @@ import { engineLookupFor, resolveEngineRoot } from "../../editor/engine-root.js"
 import { resolveBridgeTarget } from "../../bridge/editor-target.js";
 import { readUnrealMcpServer, type UnrealMcpServerStatus } from "./unreal-mcp-server.js";
 import { readUnrealAssistant, type UnrealAssistantStatus } from "./unreal-assistant.js";
-import { canvasPortReplacement, readUnrealCanvas, type UnrealCanvasStatus } from "./unreal-canvas.js";
+import { canvasBridgeEnabled, canvasPortReplacement, readUnrealCanvas, type UnrealCanvasStatus } from "./unreal-canvas.js";
 import { deriveProjectPort } from "../../bridge/wire-contract.js";
 import { resolveSetting } from "../../core/env.js";
 import { FLOW_HTTP_PORT } from "../../core/flow-http-port.js";
@@ -51,7 +51,7 @@ export function epicIntegrations(
     liveBridge = undefined;
   }
   return {
-    unrealMcp: readUnrealMcpServer(inputs, { bridge: bridgePort, flow }),
+    unrealMcp: readUnrealMcpServer({ ...inputs, canvasBridge: canvasBridgeEnabled(inputs.uprojectPath) }, { bridge: bridgePort, flow }),
     unrealAssistant: readUnrealAssistant(inputs),
     unrealCanvas: readUnrealCanvas(inputs.uprojectPath, { bridge: pinnedBridgePort ?? bridgePort, liveBridge, flow }),
   };

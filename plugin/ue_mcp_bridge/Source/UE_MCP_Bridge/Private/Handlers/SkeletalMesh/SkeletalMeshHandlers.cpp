@@ -867,6 +867,65 @@ void FSkeletalMeshHandlers::RegisterHandlers(FMCPHandlerRegistry& Registry)
 		MCPSharedParam::DryRun().Describe(TEXT("Validate every LOD and report what would move without writing anything")),
 		MCPParam::Optional(TEXT("save"), EType::Boolean, TEXT("Save the mesh after the rebuild (default true)")).Default(true),
 	}, MCPSpec::AtLeastOne({ { TEXT("translation") }, { TEXT("rotation") }, { TEXT("scaleFactor") } }));
+	// New meshes from parts of others, in SkeletalMeshHandlers_Parts.cpp (#2098, #2209, #2207).
+	Registry.RegisterHandlerWithTimeout(TEXT("create_skeletal_mesh_from_parts"), &CreateSkeletalMeshFromParts, 600.0f, {
+		MCPParam::Required(TEXT("sourceMesh"), EType::String, TEXT("SkeletalMesh whose triangles, Skeleton and reference pose the new mesh takes; never written")),
+		MCPParam::Required(TEXT("destinationPath"), EType::String, TEXT("Package path of the new SkeletalMesh, such as /Game/Weapons/SK_Station")),
+		MCPParam::Optional(TEXT("keepBones"), EType::Array, TEXT("Keep only triangles whose three corners are each weighted most to one of these bones (default every triangle; [] keeps none)")).Items(EType::String),
+		MCPParam::Optional(TEXT("keepDescendants"), EType::Boolean, TEXT("Count the bones below each keepBones entry as kept too (default false)")),
+		MCPParam::Optional(TEXT("parts"), EType::Array, TEXT("Static meshes to add, each {staticMesh, boneName, location?, rotation?, scale?, space?: component|bone, materialSlotName?}, skinned wholly to boneName; space bone places it relative to the bone's reference pose (default component)")).Items(EType::Object),
+		MCPParam::Optional(TEXT("lodIndex"), EType::Integer, TEXT("Source LOD to read (default 0); the new mesh has one LOD")),
+		MCPParam::Optional(TEXT("replaceExisting"), EType::Boolean, TEXT("Replace a SkeletalMesh already at destinationPath when nothing references it (default false)")).Default(false),
+		MCPParam::Optional(TEXT("save"), EType::Boolean, TEXT("Save the new mesh (default true)")).Default(true),
+	});
+	Registry.RegisterHandlerWithTimeout(TEXT("bake_static_mesh_to_bone"), &BakeStaticMeshToBone, 600.0f, {
+		MCPParam::Required(TEXT("staticMesh"), EType::String, TEXT("StaticMesh to bake, such as hair, a helmet or a prop")),
+		MCPParam::Required(TEXT("skeleton"), EType::String, TEXT("Skeleton the new mesh is on, or a SkeletalMesh on it whose reference pose places the part (a Skeleton uses its preview mesh, else the first mesh on it)")),
+		MCPParam::Required(TEXT("destinationPath"), EType::String, TEXT("Package path of the new SkeletalMesh")),
+		MCPParam::Optional(TEXT("socketName"), EType::String, TEXT("Socket on the mesh or its Skeleton whose transform places the part; its bone is the one skinned to. asset(add_socket) makes one")),
+		MCPParam::Optional(TEXT("relativeTransform"), EType::Object, TEXT("The part's {location, rotation, scale} relative to boneName's reference pose, instead of socketName")),
+		MCPParam::Optional(TEXT("boneName"), EType::String, TEXT("Bone every vertex is skinned to; required with relativeTransform, and must match the socket's bone when both are given")),
+		MCPParam::Optional(TEXT("pushOutMesh"), EType::String, TEXT("SkeletalMesh on the same Skeleton whose surface the part is pushed out of, such as the body it sits on")),
+		MCPParam::Optional(TEXT("pushOutGapCm"), EType::Number, TEXT("With pushOutMesh, push part vertices inside its surface, or closer than this, out along the surface normal to this gap (default 0.2 cm)")),
+		MCPParam::Optional(TEXT("pushOutReachCm"), EType::Number, TEXT("With pushOutMesh, only part vertices within this distance of its surface are pushed (default 5)")),
+		MCPParam::Optional(TEXT("maxTriangles"), EType::Integer, TEXT("Reduce the part to at most this many triangles first, keeping its normals and first UV (default 0, no budget)")),
+		MCPParam::Optional(TEXT("materialSlotName"), EType::String, TEXT("Slot name for a part with one material (default the part's own)")),
+		MCPParam::Optional(TEXT("replaceExisting"), EType::Boolean, TEXT("Replace a SkeletalMesh already at destinationPath when nothing references it (default false)")).Default(false),
+		MCPParam::Optional(TEXT("save"), EType::Boolean, TEXT("Save the new mesh (default true)")).Default(true),
+	}, MCPSpec::ExactlyOne({ { TEXT("socketName") }, { TEXT("relativeTransform") } }));
+	Registry.RegisterHandlerWithTimeout(TEXT("split_skeletal_mesh"), &SplitSkeletalMesh, 600.0f, {
+		SpecAssetPath,
+		MCPParam::Required(TEXT("pieceSpecs"), EType::Array, TEXT("At least two pieces, each {name, bones?, includeDescendants? (default true), materialSlots?, minShare?}. A triangle goes to the first piece listing its material slot, else the first whose minShare its bone-weight share reaches, else the piece with the largest share")).Items(EType::Object),
+		MCPParam::Required(TEXT("destination"), EType::String, TEXT("Content folder the pieces are written to")),
+		MCPParam::Optional(TEXT("namePrefix"), EType::String, TEXT("Prefix of each piece's asset name, before the piece name (default SKM_)")),
+		MCPParam::Optional(TEXT("defaultPiece"), EType::String, TEXT("Piece that takes triangles no rule claims (default the last)")),
+		MCPParam::Optional(TEXT("absorbIslandsBelow"), EType::Integer, TEXT("Relabel connected islands of fewer triangles than this to their neighbours' piece (default 0, off)")),
+		MCPParam::Optional(TEXT("keepSeamNormals"), EType::Boolean, TEXT("Draw every piece with the whole mesh's normals, so seams shade alike (default true)")),
+		MCPParam::Optional(TEXT("lodIndex"), EType::Integer, TEXT("Source LOD to split (default 0); each piece has one LOD")),
+		MCPSharedParam::DryRun().Describe(TEXT("Report each piece's triangles and the seams without writing anything")),
+		MCPParam::Optional(TEXT("replaceExisting"), EType::Boolean, TEXT("Replace meshes already at the output paths when nothing references them (default false)")).Default(false),
+		MCPParam::Optional(TEXT("save"), EType::Boolean, TEXT("Save the pieces (default true)")).Default(true),
+	});
+	// Fit finishing, in SkeletalMeshHandlers_Parts.cpp (#2206).
+	Registry.RegisterHandlerWithTimeout(TEXT("copy_skin_weights_from_reference"), &CopySkinWeightsFromReference, 600.0f, {
+		SpecAssetPath,
+		MCPParam::Required(TEXT("referenceMesh"), EType::String, TEXT("SkeletalMesh whose weights the region takes, posed and placed over assetPath, with bones of the same names")),
+		MCPParam::Required(TEXT("bones"), EType::Array, TEXT("Bones of the region, such as the spine and clavicles or the thighs and calves")).Items(EType::String),
+		MCPParam::Optional(TEXT("includeDescendants"), EType::Boolean, TEXT("Count the bones below each entry too (default false)")),
+		MCPParam::Optional(TEXT("featherStart"), EType::Number, TEXT("A vertex whose own weight share on the region is at or below this keeps its weights (default 0.2)")),
+		MCPParam::Optional(TEXT("featherEnd"), EType::Number, TEXT("At or above this share a vertex takes the reference's weights wholly; between the two it blends on a smoothstep (default 0.6)")),
+		MCPParam::Optional(TEXT("maxDistanceCm"), EType::Number, TEXT("Vertices farther than this from the reference's region surface keep their weights (default 10)")),
+		MCPSharedParam::DryRun().Describe(TEXT("Report what would change without writing")),
+		MCPParam::Optional(TEXT("save"), EType::Boolean, TEXT("Save the mesh (default true)")).Default(true),
+	});
+	Registry.RegisterHandlerWithTimeout(TEXT("weld_skeletal_mesh_seams"), &WeldSkeletalMeshSeams, 600.0f, {
+		SpecAssetPath,
+		MCPParam::Optional(TEXT("lodIndex"), EType::Integer, TEXT("Source LOD to weld (default 0)")),
+		MCPParam::Optional(TEXT("weldToleranceCm"), EType::Number, TEXT("Vertices this close become one; their UVs stay apart as separate corners (default 0.001)")),
+		MCPParam::Optional(TEXT("recomputeNormals"), EType::Boolean, TEXT("Recompute normals and tangents over the welded mesh and draw those (default true)")),
+		MCPSharedParam::DryRun().Describe(TEXT("Count the vertices that would weld without writing")),
+		MCPParam::Optional(TEXT("save"), EType::Boolean, TEXT("Save the mesh (default true)")).Default(true),
+	});
 	Registry.RegisterHandlerWithTimeout(TEXT("generate_skeletal_mesh_lods"), &GenerateSkeletalMeshLods, 600.0f, {
 		MCPParam::Optional(TEXT("assetPath"), EType::String, TEXT("One SkeletalMesh")),
 		MCPParam::Optional(TEXT("assetPaths"), EType::Array, TEXT("SkeletalMeshes, at most 500")).Items(EType::String),

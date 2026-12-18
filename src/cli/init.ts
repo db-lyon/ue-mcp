@@ -314,8 +314,11 @@ async function init(argv: string[]): Promise<number | void> {
   if (mcpServer) {
     epicItems.push({
       label: "Start Epic's Unreal MCP server with the editor",
-      checked: mcpServer.autoStart,
-      suffix: `${mcpServer.url}. It runs beside ue-mcp for this project and serves the same Toolset Registry, which ue-mcp extends rather than replaces. Unchecked writes bAutoStartServer=False to ${mcpServer.userIni}.`,
+      checked: mcpServer.runsBeside,
+      suffix: `${mcpServer.url}. It runs beside ue-mcp for this project and serves the same Toolset Registry, which ue-mcp extends rather than replaces. Unchecked writes bAutoStartServer=False to ${mcpServer.userIni}` +
+        (mcpServer.canvasBridge
+          ? `, and bUseAnyFreeMCPPort=True for the Unreal Canvas Bridge, which starts the server for its panel whatever auto-start says; it then takes a port the OS picks.`
+          : "."),
     });
   }
   const assistant = epic.unrealAssistant.available ? epic.unrealAssistant : null;
