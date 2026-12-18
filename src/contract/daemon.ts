@@ -1205,7 +1205,11 @@ export interface ChangeEntry {
   untracked?: true;
   large?: true;
   diff?: string;
+  /** Why a config or source file has no diff, and how to see both versions. */
+  diffOmitted?: string;
   blueprintDiff?: unknown;
+  /** Why a modified Blueprint has no blueprintDiff, and the call that diffs it. */
+  blueprintDiffDeferred?: string;
   /** A package's diff from the editor, built on Unreal's own diff code. */
   assetDiff?: AssetDiff;
 }

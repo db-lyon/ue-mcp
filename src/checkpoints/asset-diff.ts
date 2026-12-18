@@ -241,7 +241,14 @@ export function assetDiffError(error: string): AssetDiff {
 }
 
 export function assetDiffDeferred(): AssetDiff {
-  const d: AssetDiff = { state: "deferred", summary: "", nativeDiff: { available: false, reason: "Diff it first." } };
+  const d: AssetDiff = {
+    state: "deferred",
+    summary: "",
+    nativeDiff: {
+      available: false,
+      reason: `list_changes diffs the first ${MAX_ASSET_DIFFS} packages. Diff this one with checkpoints(diff_checkpoint_asset, from, to, changedPath), then open_checkpoint_diff opens Unreal's diff of it.`,
+    },
+  };
   d.summary = summarizeAssetDiff(d);
   return d;
 }
