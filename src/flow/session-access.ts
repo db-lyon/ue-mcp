@@ -22,34 +22,8 @@ import { currentCallAsker } from "./call-elicit.js";
 import { mutationScope, type BridgeGuard, type CallContext } from "./guard.js";
 
 /** The modes a session can be in. `read-write` is what a session starts in. */
-export const SESSION_ACCESS_MODES = ["read-write", "read-only"] as const;
-export type SessionAccessMode = (typeof SESSION_ACCESS_MODES)[number];
-export const DEFAULT_SESSION_ACCESS: SessionAccessMode = "read-write";
-
-/** The mode named by `value`, or undefined when it names none. */
-export function parseSessionAccessMode(value: unknown): SessionAccessMode | undefined {
-  return SESSION_ACCESS_MODES.find((m) => m === value);
-}
-
-/** One session's mode, read per call so a change applies to the next call. */
-export class SessionAccess {
-  private current: SessionAccessMode;
-
-  constructor(mode: SessionAccessMode = DEFAULT_SESSION_ACCESS) {
-    this.current = mode;
-  }
-
-  get mode(): SessionAccessMode {
-    return this.current;
-  }
-
-  /** Set the mode. True when it changed. */
-  set(mode: SessionAccessMode): boolean {
-    if (mode === this.current) return false;
-    this.current = mode;
-    return true;
-  }
-}
+import { readOnlyGuard as accessGuard } from "@db-lyon/flowkit/guard";
+export { SESSION_ACCESS_MODES, DEFAULT_SESSION_ACCESS, SessionAccess, parseSessionAccessMode, type SessionAccessMode } from "@db-lyon/flowkit/guard";
 
 /** True when the call in flight was sent by a session in read-only mode. */
 export function callIsReadOnly(): boolean {
@@ -86,14 +60,13 @@ export function readOnlyRefusal(taskName: string, graph?: readonly ToolDef[]): s
  * in flight came from a read-only session. The pipeline runs it first, so no
  * other guard acts (a checkout, say) on a call that is about to be refused.
  */
-export const readOnlyGuard: BridgeGuard = {
-  name: "read-only",
-  order: Number.MIN_SAFE_INTEGER,
-  appliesTo: (cc: CallContext) => callIsReadOnly() && mutationScope(cc),
-  before: async (cc: CallContext): Promise<void> => {
+export const readOnlyGuard: BridgeGuard = accessGuard({
+  readOnly: callIsReadOnly,
+  mutates: mutationScope,
+  deny(cc: CallContext) {
     const subject = currentCallAsker()?.subject;
     const what = subject ? `${label(subject)} (bridge method ${cc.method})` : `bridge method ${cc.method}`;
     const { effect } = bridgeMethodEffect(cc.method, cc.params, cc.session?.toolGraph);
-    throw new McpError(ErrorCode.WRITE_BLOCKED, refusal(what, effect));
+    return new McpError(ErrorCode.WRITE_BLOCKED, refusal(what, effect));
   },
-};
+});

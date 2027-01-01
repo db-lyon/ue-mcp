@@ -29,44 +29,19 @@
  */
 import { McpError, ErrorCode } from "../core/errors.js";
 
-export type LeaseMode = "auto" | "on" | "off";
-export const LEASE_MODES: readonly LeaseMode[] = ["auto", "on", "off"];
+import { ResourceLeaseRegistry, type ResourceLease, type LeaseConfig, type LeaseHolder } from "@db-lyon/flowkit/daemon";
 
-export interface LeaseConfig {
-  mode: LeaseMode;
-  /** How long a lease lasts when the call does not say, in seconds. */
-  ttlSeconds: number;
-}
+export {
+  DEFAULT_LEASE_TTL_SECONDS, MAX_LEASE_TTL_SECONDS, LEASE_MODES, resolveLeaseConfig,
+  type LeaseConfig, type LeaseHolder, type LeaseMode,
+} from "@db-lyon/flowkit/daemon";
 
-export const DEFAULT_LEASE_TTL_SECONDS = 600;
-/** The longest a lease may be taken for. A crashed holder frees its paths within this. */
-export const MAX_LEASE_TTL_SECONDS = 24 * 60 * 60;
-
-export function resolveLeaseConfig(cfg?: { mode?: string; ttlSeconds?: number }): LeaseConfig {
-  const mode = LEASE_MODES.includes(cfg?.mode as LeaseMode) ? (cfg!.mode as LeaseMode) : "auto";
-  const ttl = typeof cfg?.ttlSeconds === "number" && cfg.ttlSeconds > 0
-    ? Math.min(cfg.ttlSeconds, MAX_LEASE_TTL_SECONDS)
-    : DEFAULT_LEASE_TTL_SECONDS;
-  return { mode, ttlSeconds: ttl };
-}
-
-/** Who holds a lease: the MCP session's id, and a name a person can read. */
-export interface LeaseHolder {
-  id: string;
-  label: string;
-}
-
-export interface Lease {
-  /** The editor session the asset lives in. */
+export interface Lease extends Omit<ResourceLease, "scope"> {
   editor: string;
-  /** The path as the holder wrote it, normalised to a package path. */
-  path: string;
-  holder: string;
-  holderLabel: string;
-  acquiredAt: number;
-  expiresAt: number;
-  /** Taken by a mutating call rather than by acquire_lease. */
-  implicit: boolean;
+}
+
+function editorLease({ scope, ...lease }: ResourceLease): Lease {
+  return { editor: scope, ...lease };
 }
 
 /**
@@ -112,105 +87,41 @@ export function leaseConflictMessage(lease: Lease, path: string, now: number): s
 }
 
 export class LeaseRegistry {
-  private readonly leases = new Map<string, Lease>();
-  config: LeaseConfig = resolveLeaseConfig();
-  /** How many MCP sessions share this registry. The daemon sets it; a stdio server has one. */
-  liveSessions: () => number = () => 1;
-  /** The clock, replaceable in tests. */
-  now: () => number = () => Date.now();
+  private readonly registry = new ResourceLeaseRegistry({
+    normalize: normalizeLeasePath,
+    key: (path) => path.toLowerCase(),
+    overlaps,
+    invalidPath: (p) => new McpError(ErrorCode.INVALID_PARAMS, `'${p}' is not a content path. A lease names an asset such as /Game/Characters/BP_Hero, or a folder with a trailing slash.`),
+    conflictError: (lease, path, now) => new McpError(ErrorCode.ASSET_LEASED, leaseConflictMessage(editorLease(lease), path, now)),
+  });
 
-  private key(editor: string, path: string): string {
-    return `${editor}\u0000${path.toLowerCase()}`;
-  }
+  get config(): LeaseConfig { return this.registry.config; }
+  set config(value: LeaseConfig) { this.registry.config = value; }
+  get liveSessions(): () => number { return this.registry.liveSessions; }
+  set liveSessions(value: () => number) { this.registry.liveSessions = value; }
+  get now(): () => number { return this.registry.now; }
+  set now(value: () => number) { this.registry.now = value; }
+  get enforcing(): boolean { return this.registry.enforcing; }
+  get implicit(): boolean { return this.registry.implicit; }
 
-  private prune(): void {
-    const t = this.now();
-    for (const [k, l] of this.leases) if (l.expiresAt <= t) this.leases.delete(k);
-  }
-
-  /** Whether dispatch checks leases at all. */
-  get enforcing(): boolean {
-    return this.config.mode !== "off";
-  }
-
-  /** Whether a mutating call takes a lease on what it names. */
-  get implicit(): boolean {
-    return this.config.mode === "on" || (this.config.mode === "auto" && this.liveSessions() > 1);
-  }
-
-  /** The first live lease another holder has over any of these paths, with the path it covers. */
   conflict(editor: string, paths: readonly string[], holder: string): { lease: Lease; path: string } | null {
-    this.prune();
-    for (const path of paths) {
-      for (const lease of this.leases.values()) {
-        if (lease.editor !== editor || lease.holder === holder) continue;
-        if (overlaps(lease.path, path)) return { lease, path };
-      }
-    }
-    return null;
+    const hit = this.registry.conflict(editor, paths, holder);
+    return hit && { lease: editorLease(hit.lease), path: hit.path };
   }
 
-  /**
-   * Take or renew leases on every path, all or none: a path another session
-   * holds refuses the whole request with ASSET_LEASED. A path this holder
-   * already has is renewed; an explicit request turns an implicit lease into
-   * an explicit one.
-   */
   acquire(editor: string, rawPaths: readonly string[], holder: LeaseHolder, ttlSeconds?: number, implicit = false): Lease[] {
-    const paths = rawPaths.map((p) => {
-      const n = normalizeLeasePath(p);
-      if (!n) throw new McpError(ErrorCode.INVALID_PARAMS, `'${p}' is not a content path. A lease names an asset such as /Game/Characters/BP_Hero, or a folder with a trailing slash.`);
-      return n;
-    });
-    const hit = this.conflict(editor, paths, holder.id);
-    if (hit) throw new McpError(ErrorCode.ASSET_LEASED, leaseConflictMessage(hit.lease, hit.path, this.now()));
-    const ttl = Math.min(Math.max(1, ttlSeconds ?? this.config.ttlSeconds), MAX_LEASE_TTL_SECONDS);
-    const t = this.now();
-    const out: Lease[] = [];
-    for (const path of [...new Set(paths)]) {
-      const k = this.key(editor, path);
-      const existing = this.leases.get(k);
-      const lease: Lease = {
-        editor,
-        path,
-        holder: holder.id,
-        holderLabel: holder.label,
-        acquiredAt: existing?.holder === holder.id ? existing.acquiredAt : t,
-        // An implicit renewal never shortens a lease the holder asked for.
-        expiresAt: Math.max(t + ttl * 1000, implicit && existing?.holder === holder.id ? existing.expiresAt : 0),
-        implicit: implicit && (existing?.holder !== holder.id || existing.implicit),
-      };
-      this.leases.set(k, lease);
-      out.push(lease);
-    }
-    return out;
+    return this.registry.acquire(editor, rawPaths, holder, ttlSeconds, implicit).map(editorLease);
   }
 
-  /** Release this holder's leases on these paths, or every one it holds in the editor when none are named. */
   release(holder: string, editor?: string, rawPaths?: readonly string[]): Lease[] {
-    this.prune();
-    const wanted = rawPaths?.map((p) => normalizeLeasePath(p)?.toLowerCase()).filter((p): p is string => !!p);
-    const out: Lease[] = [];
-    for (const [k, l] of this.leases) {
-      if (l.holder !== holder) continue;
-      if (editor !== undefined && l.editor !== editor) continue;
-      if (wanted && !wanted.includes(l.path.toLowerCase())) continue;
-      this.leases.delete(k);
-      out.push(l);
-    }
-    return out;
+    return this.registry.release(holder, editor, rawPaths).map(editorLease);
   }
 
-  /** Drop every lease a session holds, when it disconnects. */
   releaseHolder(holder: string): number {
-    return this.release(holder).length;
+    return this.registry.releaseHolder(holder);
   }
 
-  /** Live leases, optionally in one editor. */
   list(editor?: string): Lease[] {
-    this.prune();
-    return [...this.leases.values()]
-      .filter((l) => editor === undefined || l.editor === editor)
-      .sort((a, b) => a.path.localeCompare(b.path));
+    return this.registry.list(editor).map(editorLease);
   }
 }
