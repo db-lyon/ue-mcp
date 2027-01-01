@@ -28,7 +28,8 @@ import { info, warn, error } from "../core/log.js";
 import { readEnv } from "../core/env.js";
 import { packageVersion, selfCliArgs } from "../core/package-root.js";
 import { compareVersions } from "../core/semver.js";
-import { apiVersionsOverlap, DAEMON_API_RANGE, DAEMON_HEADERS, routePath, type DaemonDiscovery } from "../contract/daemon.js";
+import { supportsApiVersion } from "@db-lyon/flowkit/daemon";
+import { DAEMON_API_RANGE, DAEMON_HEADERS, routePath, type DaemonDiscovery } from "../contract/daemon.js";
 import { bearer } from "./client.js";
 import { daemonDir, projectKey, readAnsweringDiscovery, type AnsweringDiscoveryOptions } from "./discovery.js";
 import { liveStartLock } from "./start-lock.js";
@@ -82,7 +83,7 @@ export async function ensureDaemon(uproject: string, wantVersion?: string, probe
   const logFile = path.join(logDir, `${projectKey(projectDir)}.log`);
   let want = wantVersion ?? daemonVersionFor(projectDir);
   const usable = (d: DaemonDiscovery | null): d is DaemonDiscovery =>
-    !!d && apiVersionsOverlap({ min: d.apiVersion, max: d.apiVersion }, DAEMON_API_RANGE) && compareVersions(d.version, want) >= 0;
+    !!d && supportsApiVersion(DAEMON_API_RANGE, d.apiVersion) && compareVersions(d.version, want) >= 0;
 
   let spawnedAt: number | null = null;
   let sawStarter = false;

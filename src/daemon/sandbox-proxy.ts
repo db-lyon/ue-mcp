@@ -14,7 +14,8 @@
  * loopback origin. `?csp=` carries the view's declared CSP, which becomes the
  * page's Content-Security-Policy header and so the inner document's too.
  */
-import * as http from "node:http";
+import { listenLoopback } from "@db-lyon/flowkit/daemon";
+import type * as http from "node:http";
 import type { PluginUiCsp } from "../contract/daemon.js";
 import { UI_CSP_ORIGIN_RE } from "../extensions/manifest.js";
 import { warn } from "../core/log.js";
@@ -161,21 +162,15 @@ export function handleSandboxRequest(req: http.IncomingMessage, res: http.Server
 /** Start the proxy listener on a free loopback port. */
 export async function startSandboxProxy(): Promise<SandboxProxy> {
   let port = 0;
-  const server = http.createServer((req, res) => handleSandboxRequest(req, res, port));
-  await new Promise<void>((resolve, reject) => {
-    server.once("error", reject);
-    server.listen(0, "127.0.0.1", () => resolve());
+  const listener = await listenLoopback((req, res) => handleSandboxRequest(req, res, port), {
+    onError: (e) => warn("daemon", "sandbox proxy error", e),
   });
-  server.on("error", (e) => warn("daemon", "sandbox proxy error", e));
-  port = (server.address() as { port: number }).port;
+  port = listener.port;
   const origin = `http://127.0.0.1:${port}`;
   return {
     origin,
     url: `${origin}${SANDBOX_PROXY_PATH}`,
     port,
-    close: () => new Promise<void>((resolve) => {
-      server.close(() => resolve());
-      server.closeAllConnections?.();
-    }),
+    close: listener.close,
   };
 }

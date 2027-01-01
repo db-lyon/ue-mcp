@@ -279,6 +279,6 @@ The audit runs in `npm run audit`, in the pre-commit hook when plugin sources ar
 
 ## Dependencies
 
-Runtime: `@modelcontextprotocol/sdk` (MCP), `ws` (WebSocket), `zod` (schemas), `@db-lyon/flowkit` (flow engine), `js-yaml` (config and flows), `isomorphic-git` (checkpoints), `@anthropic-ai/sdk` (flow agent steps when no extension provides a model).
+Runtime: `@modelcontextprotocol/sdk` (MCP), `ws` (WebSocket), `zod` (schemas), `@db-lyon/flowkit` (flow engine, guard schemas, daemon transport and extension services), `js-yaml` (config and flows), `isomorphic-git` (checkpoints), `@anthropic-ai/sdk` (flow agent steps when no extension provides a model).
 
 Development: `typescript`, `tsx`, `vitest`, `husky`, `ajv`, `node-pty`.

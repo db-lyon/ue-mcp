@@ -79,12 +79,4 @@ export function watchSupersede(o: SupersedeWatchOptions): SupersedeWatch {
   };
 }
 
-/** Wait for in-flight calls to finish, up to `ms`. True when they drained. */
-export async function drainInflight(inflight: () => number, ms: number, sleep = (t: number) => new Promise((r) => setTimeout(r, t))): Promise<boolean> {
-  const deadline = Date.now() + ms;
-  while (inflight() > 0) {
-    if (Date.now() >= deadline) return false;
-    await sleep(250);
-  }
-  return true;
-}
+export { drainInflight } from "@db-lyon/flowkit/daemon";

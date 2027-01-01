@@ -7,6 +7,7 @@
  * ANTHROPIC_API_KEY is used. With neither, an agent step fails with
  * NO_MODEL_MESSAGE rather than reaching for a service nobody configured.
  */
+import { RegistrationStack } from "@db-lyon/flowkit/daemon";
 import Anthropic from "@anthropic-ai/sdk";
 import type { LLMCompletionRequest, LLMCompletionResponse, LLMMessage, LLMProvider } from "@db-lyon/flowkit";
 import { readEnv } from "../core/env.js";
@@ -23,32 +24,26 @@ export const NO_MODEL_MESSAGE = "No model is configured for flow agent steps.";
 /** The model an env-key run uses when a step names none. UE_MCP_FLOW_MODEL overrides it. */
 export const DEFAULT_FLOW_MODEL = "claude-opus-5-5";
 
-const registered: Array<{ provider: ModelProvider }> = [];
+const registered = new RegistrationStack<ModelProvider>();
 
 /** Register a provider for agent steps. Returns the function that removes it again. */
 export function registerModelProvider(provider: ModelProvider): () => void {
   if (!provider || typeof provider.complete !== "function") {
     throw new TypeError("A model provider needs a complete(request) function.");
   }
-  const entry = { provider };
-  registered.push(entry);
-  return () => {
-    const i = registered.indexOf(entry);
-    if (i !== -1) registered.splice(i, 1);
-  };
+  return registered.register(provider);
 }
 
 /** Where the model for the next agent step comes from, without building it. */
 export function modelSource(env: NodeJS.ProcessEnv = process.env): "extension" | "env" | null {
-  if (registered.length > 0) return "extension";
+  if (registered.current) return "extension";
   if (readEnv("anthropicApiKey", env)?.trim()) return "env";
   return null;
 }
 
 /** The provider an agent step runs on: a registered one, else the env key, else null. */
 export function resolveModelProvider(env: NodeJS.ProcessEnv = process.env): ModelProvider | null {
-  const last = registered[registered.length - 1];
-  if (last) return last.provider;
+  if (registered.current) return registered.current;
   const key = readEnv("anthropicApiKey", env)?.trim();
   if (!key) return null;
   return anthropicProvider(key, env);
