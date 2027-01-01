@@ -42,7 +42,7 @@ namespace MCPDescribeActors
 
 	inline FString MobilityName(const USceneComponent* Component)
 	{
-		switch (Component->GetMobility())
+		switch (MCPGetMobility(Component))
 		{
 		case EComponentMobility::Static: return TEXT("Static");
 		case EComponentMobility::Stationary: return TEXT("Stationary");

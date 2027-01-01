@@ -68,7 +68,7 @@ TSharedPtr<FJsonValue> FLevelHandlers::SetCustomPrimitiveData(const TSharedPtr<F
 	FScopedTransaction Transaction(NSLOCTEXT("UEMCP", "SetCustomPrimitiveData", "Set Custom Primitive Data"));
 	Actor->Modify();
 	Prim->Modify();
-	Prim->SetDefaultCustomPrimitiveDataFloatArray(Index, Values);
+	MCPSetDefaultCustomPrimitiveData(Prim, Index, Values);
 	Actor->MarkPackageDirty();
 
 	auto ToJson = [](const TArray<float>& Data)
