@@ -26,7 +26,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import * as crypto from "node:crypto";
 import git from "isomorphic-git";
-import { unifiedDiff } from "./text-diff.js";
+import { MAX_EDITS, unifiedDiff } from "./text-diff.js";
 import { CHECKPOINT_MANIFEST } from "../bridge/wire-contract.js";
 import { StatusError } from "../core/status-error.js";
 import type { ChangeEntry, ChangeKind, ChangeStatus, CheckpointInfo, CheckpointTrigger, RestoreRefusal } from "../contract/daemon.js";
@@ -648,9 +648,15 @@ export class ShadowRepo {
     if (withDiff && !entry.large && TEXT_EXTENSIONS.has(path.extname(key).toLowerCase())) {
       const ab = a && "bytes" in a ? a.bytes : Buffer.alloc(0);
       const bb = b && "bytes" in b ? b.bytes : Buffer.alloc(0);
-      if (ab.length <= MAX_TEXT_DIFF_BYTES && bb.length <= MAX_TEXT_DIFF_BYTES && !isBinary(ab) && !isBinary(bb)) {
+      const seeBoth = "To see the earlier version, restore(checkpoint=<from>, paths=[this path]) writes it back, and restore of the 'before' checkpoint that restore records undoes it.";
+      if (isBinary(ab) || isBinary(bb)) {
+        entry.diffOmitted = "One version holds binary content, which has no line diff.";
+      } else if (ab.length > MAX_TEXT_DIFF_BYTES || bb.length > MAX_TEXT_DIFF_BYTES) {
+        entry.diffOmitted = `Diff omitted: over ${MAX_TEXT_DIFF_BYTES / 1024} KB (${ab.length} bytes before, ${bb.length} after). ${seeBoth}`;
+      } else {
         const diff = unifiedDiff(ab.toString("utf-8"), bb.toString("utf-8"), key);
         if (diff) entry.diff = diff;
+        if (diff && diff.includes("(diff omitted: ")) entry.diffOmitted = `More than ${MAX_EDITS} lines changed. ${seeBoth}`;
       }
     }
     return entry;

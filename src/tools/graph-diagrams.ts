@@ -22,6 +22,19 @@ import {
 export const MAX_RULE_READS = 40;
 /** Pages of a material read for one diagram (2000 expressions each). */
 const MAX_MATERIAL_PAGES = 5;
+/** Nodes per graph read_asset_graph reports at most (its own maxNodes ceiling). */
+const MAX_ASSET_GRAPH_READ = 5000;
+
+/**
+ * Nodes per graph to read for an asset_graph diagram. The read used to stay at
+ * read_asset_graph's default of 500 whatever the drawing asked for, so a raised
+ * maxNodes or a focus past the 500th node had nothing to draw.
+ */
+export function assetGraphReadSize(p: Record<string, unknown>): number {
+  if (text(p.focus)) return MAX_ASSET_GRAPH_READ;
+  const asked = typeof p.maxNodes === "number" && Number.isFinite(p.maxNodes) ? Math.floor(p.maxNodes) : 0;
+  return Math.min(MAX_ASSET_GRAPH_READ, Math.max(500, asked));
+}
 
 const text = (v: unknown): string | undefined => (typeof v === "string" && v.trim() ? v.trim() : undefined);
 
@@ -85,7 +98,7 @@ export const animationDiagramAction: HandlerActionSpec = diagramAction({
   description:
     "Draw an Animation Blueprint graph as a diagram. With stateMachineName (or graphKind state_machine) a state machine as a " +
     "stateDiagram-v2: states with their animation asset, transitions labelled with their rule (read from each transition's rule " +
-    `graph, up to ${MAX_RULE_READS}; conditions=false skips it), blend time and inertialization. graphKind anim_graph (the default ` +
+    `graph, up to ${MAX_RULE_READS}, those of the focus state first; conditions=false skips it), blend time and inertialization. graphKind anim_graph (the default ` +
     "without stateMachineName) draws graphName (default AnimGraph) as a flowchart; graphKind control_rig draws a Control Rig's " +
     `RigVM models. ${DIAGRAM_HELP}`,
   build: async (ctx, p) => {
@@ -107,7 +120,12 @@ export const animationDiagramAction: HandlerActionSpec = diagramAction({
     const conditions = new Map<string, string>();
     const notes: string[] = [];
     if (p.conditions !== false) {
-      for (const t of transitions.slice(0, MAX_RULE_READS)) {
+      // With focus, the transitions into and out of the focused state are read first,
+      // so the part of the machine being looked at is labelled whatever its size.
+      const focus = text(p.focus);
+      const touches = (t: Record<string, unknown>) => focus !== undefined && (text(t.fromState) === focus || text(t.toState) === focus);
+      const ordered = focus ? [...transitions.filter(touches), ...transitions.filter((t) => !touches(t))] : transitions;
+      for (const t of ordered.slice(0, MAX_RULE_READS)) {
         const guid = text(t.transitionGuid);
         if (!guid) continue;
         try {
@@ -119,7 +137,11 @@ export const animationDiagramAction: HandlerActionSpec = diagramAction({
           // A rule that cannot be read leaves its transition unlabelled, not the diagram undrawn.
         }
       }
-      if (transitions.length > MAX_RULE_READS) notes.push(`Rules are shown for the first ${MAX_RULE_READS} of ${transitions.length} transitions.`);
+      if (transitions.length > MAX_RULE_READS) {
+        notes.push(focus
+          ? `Rules are shown for ${MAX_RULE_READS} of ${transitions.length} transitions, those of ${focus} first.`
+          : `Rules are shown for the first ${MAX_RULE_READS} of ${transitions.length} transitions. Pass focus=<state> to label the transitions around that state.`);
+      }
     }
     const model = stateMachineModel(answer, conditions);
     model.notes.push(...notes);
@@ -148,23 +170,30 @@ export const behaviorTreeDiagramAction: HandlerActionSpec = diagramAction({
 
 export const materialDiagramAction: HandlerActionSpec = diagramAction({
   params: {
-    optional: ["assetPath", "materialPath"],
+    optional: ["assetPath", "materialPath", "cursor"],
     choices: [{ mode: "exactlyOne", branches: [["assetPath"], ["materialPath"]] }],
   },
   description:
     "Draw a material's expression graph as a left-to-right flowchart into the material output: parameters marked, every wire " +
     "labelled with the input it feeds (and the output index when not the first), each root input (BaseColor, Roughness, ...) " +
-    `labelled on its wire into the output node. Node ids are expr:<nodeId>, the index the other material actions take. ${DIAGRAM_HELP}`,
+    `labelled on its wire into the output node. Node ids are expr:<nodeId>, the index the other material actions take. ` +
+    `One call reads up to ${MAX_MATERIAL_PAGES * 2000} expressions; past that the notes give a cursor that draws the next part. ${DIAGRAM_HELP}`,
   build: async (ctx, p) => {
     const materialPath = requirePath(p, "assetPath", "materialPath", "path");
     const pages: Array<Record<string, unknown>> = [];
-    let cursor: string | undefined;
+    let cursor: string | undefined = text(p.cursor);
     do {
       const page = await readFromBridge(ctx, "read_material_graph", { materialPath, limit: 2000, ...(cursor ? { cursor } : {}) });
       pages.push(page);
       cursor = page.hasMore === true && typeof page.nextCursor === "string" ? page.nextCursor : undefined;
     } while (cursor && pages.length < MAX_MATERIAL_PAGES);
-    return materialModel(pages);
+    const model = materialModel(pages);
+    if (cursor) {
+      model.notes = [
+        `The material has more expressions than the ${pages.length * 2000} read here. Call diagram again with cursor="${cursor}" to draw the next ${MAX_MATERIAL_PAGES * 2000}.`,
+      ];
+    }
+    return model;
   },
 });
 
@@ -181,12 +210,14 @@ export const assetGraphDiagramAction: HandlerActionSpec = diagramAction({
   description:
     "Draw the node graph of any EdGraph-backed asset read_graph can read (the types without a category of their own, " +
     "CustomizableObject among them) as a flowchart, one subgraph per graph when it has several, wires labelled with their pins. " +
-    "maxNodes here caps the drawing; the read itself takes up to 500 nodes per graph. " +
+    `maxNodes caps the drawing and raises the read to match (at least 500, at most ${MAX_ASSET_GRAPH_READ} nodes per graph); ` +
+    `focus reads up to ${MAX_ASSET_GRAPH_READ} so the node it centres on is not cut away. ` +
     DIAGRAM_HELP,
   build: async (ctx, p) => {
     const graphName = text(p.graphName);
     return assetGraphModel(await readFromBridge(ctx, "read_asset_graph", {
       assetPath: requirePath(p, "assetPath", "path"), includePins: true, ...(graphName ? { graphName } : {}),
+      maxNodes: assetGraphReadSize(p),
     }));
   },
 });
