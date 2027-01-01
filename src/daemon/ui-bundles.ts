@@ -18,7 +18,8 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { userDir } from "../core/user-dir.js";
 import { compareVersions } from "../core/semver.js";
-import { apiVersionsOverlap, type UiBundleInfo, type UiManifest } from "../contract/daemon.js";
+import { supportsApiVersion } from "@db-lyon/flowkit/daemon";
+import type { UiBundleInfo, UiManifest } from "../contract/daemon.js";
 
 export interface UiBundle {
   manifest: UiManifest;
@@ -216,7 +217,7 @@ export class UiBundleStore {
         const dir = path.join(this.root, e.name);
         try {
           const manifest = readSignedManifest(dir, this.keysFor);
-          if (apiVersionsOverlap(manifest.api, { min: this.apiVersion, max: this.apiVersion })) candidates.push({ manifest, dir });
+          if (supportsApiVersion(manifest.api, this.apiVersion)) candidates.push({ manifest, dir });
         } catch {
           // Not ours, or for a key no extension trusts: never served.
         }

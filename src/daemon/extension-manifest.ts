@@ -5,7 +5,8 @@
  * field, the API versions) is in contract/daemon.ts.
  */
 import { isNewer } from "../core/version-check.js";
-import { EXTENSION_API_MIN_VERSION, EXTENSION_API_VERSION, extensionApiSupported, type ExtensionManifest } from "../contract/daemon.js";
+import { apiVersionsOverlap } from "@db-lyon/flowkit/daemon";
+import { EXTENSION_API_MIN_VERSION, EXTENSION_API_VERSION, EXTENSION_API_RANGE, type ExtensionManifest } from "../contract/daemon.js";
 
 /** The rule for an extension's name (`ueMcpExtension.name`), which is also its folder name and its install short name. */
 export function isExtensionName(name: string): boolean {
@@ -20,7 +21,7 @@ export function isExtensionName(name: string): boolean {
 export function extensionRefusal(name: string, ext: ExtensionManifest | undefined, installed: string): { reason: string; needsUeMcp?: string } | null {
   const min = ext?.api?.min ?? 1;
   const max = ext?.api?.max ?? min;
-  if (!extensionApiSupported(min, max)) {
+  if (!apiVersionsOverlap({ min, max }, EXTENSION_API_RANGE)) {
     const fix = min > EXTENSION_API_VERSION
       ? "update ue-mcp (`npx ue-mcp update`) to run it"
       : `install a newer build of ${name}`;
