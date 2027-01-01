@@ -5,7 +5,7 @@
  * bearer token every request must carry.
  */
 import * as crypto from "node:crypto";
-import * as fs from "node:fs";
+import * as discovery from "@db-lyon/flowkit/daemon";
 import * as http from "node:http";
 import * as path from "node:path";
 import { normalizeProjectRoot } from "../bridge/wire-contract.js";
@@ -28,22 +28,17 @@ export function discoveryPath(projectDir: string): string {
 }
 
 export function readDiscovery(projectDir: string): DaemonDiscovery | null {
-  try {
-    const raw = JSON.parse(fs.readFileSync(discoveryPath(projectDir), "utf-8")) as Partial<DaemonDiscovery>;
-    if (typeof raw.pid !== "number" || typeof raw.port !== "number" || typeof raw.token !== "string") return null;
-    if (typeof raw.projectRoot !== "string" || raw.projectRoot !== normalizeProjectRoot(projectDir)) return null;
-    return {
-      pid: raw.pid,
-      port: raw.port,
-      token: raw.token,
-      version: typeof raw.version === "string" ? raw.version : "0.0.0",
-      apiVersion: typeof raw.apiVersion === "number" ? raw.apiVersion : 0,
-      projectRoot: raw.projectRoot,
-      startedAt: typeof raw.startedAt === "string" ? raw.startedAt : "",
-    };
-  } catch {
-    return null;
-  }
+  const raw = discovery.readDiscovery(discoveryPath(projectDir));
+  if (!raw || raw.projectRoot !== normalizeProjectRoot(projectDir)) return null;
+  return {
+    pid: raw.pid,
+    port: raw.port,
+    token: raw.token,
+    version: typeof raw.version === "string" ? raw.version : "0.0.0",
+    apiVersion: typeof raw.apiVersion === "number" ? raw.apiVersion : 0,
+    projectRoot: raw.projectRoot,
+    startedAt: typeof raw.startedAt === "string" ? raw.startedAt : "",
+  };
 }
 
 /** The discovery record when its process is still alive, else null. */
@@ -110,27 +105,19 @@ export async function readAnsweringDiscovery(projectDir: string, opts: Answering
   if (!(await (opts.isStale ?? discoveryIsStale)(d))) return d;
   const now = readDiscovery(projectDir);
   if (now && now.pid === d.pid && now.port === d.port && now.token === d.token) {
-    fs.rmSync(discoveryPath(projectDir), { force: true });
+    removeDiscovery(projectDir, d.pid);
   }
   return null;
 }
 
 /** Publish by write-then-rename so a reader never sees half a file. Mode 600. */
 export function writeDiscovery(projectDir: string, d: DaemonDiscovery): void {
-  const file = discoveryPath(projectDir);
-  fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
-  const tmp = `${file}.${process.pid}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify(d, null, 2), { mode: 0o600 });
-  fs.renameSync(tmp, file);
+  discovery.writeDiscovery(discoveryPath(projectDir), d);
 }
 
-/** Remove the record, but only if it is this process's. */
+/** Remove only the record for this project and process. */
 export function removeDiscovery(projectDir: string, pid: number = process.pid): void {
-  const current = readDiscovery(projectDir);
-  if (current && current.pid !== pid) return;
-  fs.rmSync(discoveryPath(projectDir), { force: true });
+  if (readDiscovery(projectDir)?.pid === pid) discovery.removeDiscovery(discoveryPath(projectDir), pid);
 }
 
-export function newToken(): string {
-  return crypto.randomBytes(32).toString("hex");
-}
+export { newToken } from "@db-lyon/flowkit/daemon";

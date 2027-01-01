@@ -9,7 +9,8 @@
  * and in the *-routes.ts modules.
  */
 import * as fs from "node:fs";
-import * as http from "node:http";
+import type * as http from "node:http";
+import { listenLoopback } from "@db-lyon/flowkit/daemon";
 import * as net from "node:net";
 import * as path from "node:path";
 import { WebSocketServer } from "ws";
@@ -1209,7 +1210,7 @@ export async function startDaemon(opts: DaemonOptions): Promise<Daemon> {
   let closing: Promise<void> | null = null;
   // The header limit is raised so a browser already holding a jar past the
   // default 16 KiB still reaches the login below, which clears it.
-  const httpServer = http.createServer({ maxHeaderSize: 64 * 1024 }, (req, res) => {
+  const listener = await listenLoopback((req, res) => {
     const first = new URL(req.url ?? "/", "http://127.0.0.1");
     if (req.method === "GET" && (first.pathname === "/ui" || first.pathname === "/ui/") && tokensMatch(first.searchParams.get("token"), token)
       && hostIsAllowed(req)) {
@@ -1229,25 +1230,21 @@ export async function startDaemon(opts: DaemonOptions): Promise<Daemon> {
       return;
     }
     route(req, res);
+  }, {
+    port: opts.port,
+    maxHeaderSize: 64 * 1024,
+    onError: (e) => warn("daemon", "HTTP server error", e),
+    onUpgrade(req, socket, head) {
+      const url = new URL(req.url ?? "/", "http://127.0.0.1");
+      if (url.pathname !== routePath("mcp") || !authorized(req) || closing) {
+        socket.write("HTTP/1.1 401 Unauthorized\r\n\r\n");
+        socket.destroy();
+        return;
+      }
+      wss.handleUpgrade(req, socket, head, (ws) => wss.emit("connection", ws, req));
+    },
   });
-
-  httpServer.on("upgrade", (req, socket, head) => {
-    const url = new URL(req.url ?? "/", "http://127.0.0.1");
-    if (url.pathname !== routePath("mcp") || !authorized(req) || closing) {
-      socket.write("HTTP/1.1 401 Unauthorized\r\n\r\n");
-      socket.destroy();
-      return;
-    }
-    wss.handleUpgrade(req, socket, head, (ws) => wss.emit("connection", ws, req));
-  });
-
-  await new Promise<void>((resolve, reject) => {
-    httpServer.once("error", reject);
-    httpServer.listen(opts.port ?? 0, "127.0.0.1", () => resolve());
-  });
-  // A server error after listening is logged; without a listener it would end the daemon.
-  httpServer.on("error", (e) => warn("daemon", "HTTP server error", e));
-  const port = (httpServer.address() as { port: number }).port;
+  const { port } = listener;
 
   // ── Idle exit and lifecycle ─────────────────────────────────────
   let lastActive = Date.now();
@@ -1308,7 +1305,7 @@ export async function startDaemon(opts: DaemonOptions): Promise<Daemon> {
       for (const s of rt.sessions.list()) s.bridge.disconnect();
       if (flowHttp) await new Promise<void>((r) => flowHttp!.close(() => r()));
       if (sandboxProxy) await sandboxProxy.close();
-      await new Promise<void>((r) => httpServer.close(() => r()));
+      await listener.close();
     })();
     return closing;
   }
