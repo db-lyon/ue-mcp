@@ -117,6 +117,55 @@ describe("readUnrealMcpServer", () => {
   });
 });
 
+describe("the Unreal Canvas Bridge starting the server (#1826)", () => {
+  const canvas = { enabled: true, by: "uproject" };
+
+  it("counts the server as running on its port when auto-start is off but the Canvas Bridge is on", () => {
+    const uproject = fixture.makeProject("Canvas", { engine: "5.9" });
+    const dir = path.dirname(uproject);
+    const root = engine("E59canvas", true);
+    write(userIniPath(dir, "win32"), `[${UNREAL_MCP_SECTION}]\nbAutoStartServer=False\n`);
+    const s = readUnrealMcpServer({ ...inputs(uproject, "5.9", root), canvasBridge: canvas }, { bridge: 8000 })!;
+    expect(s).toMatchObject({
+      autoStart: false,
+      startedBy: "canvas-bridge",
+      runsBeside: true,
+      canvasBridge: { enabledBy: "uproject", useAnyFreePort: false, startsServer: true, leavesConfiguredPortFree: false },
+    });
+    expect(s.portConflicts).toEqual(["ue-mcp's bridge port for this project is also 8000"]);
+    expect(describeUnrealMcpServer(s)).toContain("Unreal Canvas Bridge starts it on http://127.0.0.1:8000/mcp");
+
+    // Without the Canvas Bridge the same settings leave the server off.
+    expect(readUnrealMcpServer(inputs(uproject, "5.9", root))).toMatchObject({ startedBy: null, runsBeside: false, canvasBridge: null });
+  });
+
+  it("turning auto-start off also sets the bridge's free-port setting, which keeps the configured port free", () => {
+    const uproject = fixture.makeProject("CanvasWrite", { engine: "5.9" });
+    const root = engine("E59canvas2", true);
+    const s = readUnrealMcpServer({ ...inputs(uproject, "5.9", root), canvasBridge: canvas })!;
+    expect(s).toMatchObject({ autoStart: true, startedBy: "auto-start", runsBeside: true });
+    expect(writeUnrealMcpServerSettings(s, { autoStart: false })).toBe(true);
+    expect(fs.readFileSync(s.userIni, "utf8")).toBe(
+      `[${UNREAL_MCP_SECTION}]\nbAutoStartServer=False\n\n[/Script/UnrealCanvasBridge.UnrealCanvasBridgeSettings]\nbUseAnyFreeMCPPort=True\n`,
+    );
+    const after = readUnrealMcpServer({ ...inputs(uproject, "5.9", root), canvasBridge: canvas }, { bridge: 8000 })!;
+    expect(after).toMatchObject({
+      startedBy: "canvas-bridge",
+      runsBeside: false,
+      portConflicts: [],
+      canvasBridge: { useAnyFreePort: true, useAnyFreePortSource: "user", leavesConfiguredPortFree: true },
+    });
+    expect(describeUnrealMcpServer(after)).toContain("http://127.0.0.1:8000/mcp stays free");
+
+    // Turning auto-start back on turns the free port off again: it has no effect while auto-start is on.
+    expect(writeUnrealMcpServerSettings(after, { autoStart: true })).toBe(true);
+    expect(readUnrealMcpServer({ ...inputs(uproject, "5.9", root), canvasBridge: canvas })).toMatchObject({
+      startedBy: "auto-start",
+      canvasBridge: { useAnyFreePort: false, leavesConfiguredPortFree: false },
+    });
+  });
+});
+
 describe("writing the settings", () => {
   it("adds the section to a missing file, then edits it in place and changes nothing on a repeat", () => {
     const uproject = fixture.makeProject("Write", { engine: "5.9" });

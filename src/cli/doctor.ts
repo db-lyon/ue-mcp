@@ -604,7 +604,14 @@ export function formatDoctor(d: DoctorReport): string {
 
   // Facts worth knowing that are not wrong, so they do not spoil the verdict.
   const notes: string[] = [];
-  if (epicMcp?.runsBeside) {
+  if (epicMcp?.runsBeside && epicMcp.startedBy === "canvas-bridge") {
+    notes.push(
+      `Epic's Unreal MCP server is set not to auto-start for this project, but the Unreal Canvas Bridge starts it anyway, on ${epicMcp.url}, ` +
+      `because the Canvas panel's tools are served from it. \`ue-mcp init --yes --no-unreal-mcp-autostart\` sets the Canvas Bridge's ` +
+      `"Always Use a Free MCP Port" too, so the server it starts takes a port the OS picks and ${epicMcp.url} stays free. ` +
+      `Disabling UnrealCanvasBridge in the .uproject stops the server altogether.`,
+    );
+  } else if (epicMcp?.runsBeside) {
     notes.push(
       `Epic's Unreal MCP server starts with this project's editor on ${epicMcp.url}, beside ue-mcp. ` +
       `Both read the same Toolset Registry, so they can run together: ue-mcp reaches every registered toolset too, ` +

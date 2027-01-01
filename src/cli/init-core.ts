@@ -415,7 +415,9 @@ export function plan(choices: InitChoices, hooks: ProbeHooks = DEFAULT_PROBE_HOO
   let unrealMcp: InitPlan["unrealMcp"] = null;
   if (epic.unrealMcp) {
     const change: UnrealMcpServerChange = {};
-    if (choices.unrealMcpAutoStart !== undefined && choices.unrealMcpAutoStart !== epic.unrealMcp.autoStart) change.autoStart = choices.unrealMcpAutoStart;
+    // Compared with whether it runs on its port at all: with auto-start off, the Canvas Bridge
+    // can still start it there, and turning it off then means the bridge's free-port setting (#1826).
+    if (choices.unrealMcpAutoStart !== undefined && choices.unrealMcpAutoStart !== epic.unrealMcp.runsBeside) change.autoStart = choices.unrealMcpAutoStart;
     if (choices.unrealMcpPort !== undefined && choices.unrealMcpPort !== epic.unrealMcp.port) change.port = choices.unrealMcpPort;
     unrealMcp = { ...epic.unrealMcp, change };
   } else if (choices.unrealMcpAutoStart !== undefined || choices.unrealMcpPort !== undefined) {
